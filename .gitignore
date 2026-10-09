@@ -1,0 +1,9 @@
+node_modules/
+target/
+dist/
+release/
+playwright-report/
+test-results/
+*.log
+.demo-user-data/
+__pycache__/

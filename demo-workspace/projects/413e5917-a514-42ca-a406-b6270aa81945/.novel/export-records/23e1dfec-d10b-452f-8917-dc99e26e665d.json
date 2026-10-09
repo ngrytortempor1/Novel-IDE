@@ -1,0 +1,12 @@
+{
+  "artifacts": [
+    "/workspace/novel-ide/demo-workspace/projects/413e5917-a514-42ca-a406-b6270aa81945/exports/夜明けの図書館.docx"
+  ],
+  "diagnostics": [
+    "WARNING: 関連資料は出力範囲外です（相対リンクとして保持）: 人物設定 · 澪"
+  ],
+  "id": "23e1dfec-d10b-452f-8917-dc99e26e665d",
+  "percent": 100,
+  "state": "succeeded",
+  "updated_at": 1791561314543
+}

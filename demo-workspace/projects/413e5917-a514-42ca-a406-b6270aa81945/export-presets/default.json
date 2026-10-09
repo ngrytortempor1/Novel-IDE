@@ -1,0 +1,13 @@
+{
+  "chapter_break": true,
+  "cover": false,
+  "font": "Noto Serif CJK JP",
+  "font_size": 11,
+  "id": "default",
+  "margin_mm": 25,
+  "name": "標準原稿",
+  "page_numbers": true,
+  "paper": "a4",
+  "pdf_template": "",
+  "reference_doc": ""
+}

@@ -1,0 +1,33 @@
+# 検証記録
+
+環境: Linux x64コンテナ、Node 24.19.0、Rust 1.99.0、Electron 38.2.0（Chromium）、Pandoc 3.1.11.1、Typst 0.14.0、日本語Noto Serif CJK。実ElectronはXvfb上でPlaywrightから操作。
+
+## 自動チェック
+
+- `cargo test --workspace`: 原子保存UTF-8、traversal、symlink、ランダム文字列roundtrip。4テスト（property testを含む）。
+- `NOVEL_LIBREOFFICE=/workspace/novel-tools/libreoffice python3 -m unittest discover -s tests -p 'test_*.py' -v`: 49テスト。保存/強制終了/競合/履歴/構造/AI承認/権限/バックアップ/画像/テンプレート/出力/100万字検索、WASM無限ループ・メモリ上限・直接ファイルimport拒否、table上限、JSON ABI、SDK検証、資料・要約CASと権限、Git hooks/filter拒否、HTML画像埋込・EPUB、LibreOffice、DOCX承認待ち取込。
+- `npm run check`: TypeScript型検査。
+- `cargo clippy --workspace --all-targets -- -D warnings`: Rust lint。
+- `DISPLAY=:99 npm run test:e2e`: 実Electronの日本語入力、スニペット、検索、2文書、PDF/DOCX、Pi SDK模擬プロバイダー、承認/Undo、WASM異常終了、Core再接続。Chromium `Input.imeSetComposition` → `Input.insertText`によるIME変換中の保存とshortcut抑制。3ペインと設定復元、Renderer例外なしも確認。計14テスト。資料の保存・再読込、SDKの複数Provider、Piカスタムツール、Web資料の隔離、リンクlinterも検証。
+
+## 検査した出力
+
+DOCXはZIP内OpenXMLの本文、Heading1、BodyText/FirstParagraph、hard break、footnoteReference、用紙/余白、reference.docx内の独自スタイル、PAGEフッターを検査。XMLは標準パーサで読めることを検査。
+
+PDFはPyMuPDFで日本語文字抽出、章順、改ページ、A4/A5の媒体サイズ、画像の埋め込みを検査。変換失敗・キャンセル前後のMarkdownハッシュが不変であることを確認。
+
+LibreOffice 25.2.3.2がDOCXを読み込んでPDFへ変換するテストで、日本語・章順・A5用紙・章改ページを確認。Microsoft Wordの実GUIとWindows/macOSのネイティブIMEは未実施。ChromiumのcompositionテストをOS固有のIME全般の合格とはみなさない。
+
+## 性能
+
+`benchmark.json` に100シーン・100万字規模の20回検索p95を保存。コンテナの値を一般端末の保証値にはしない。500シーン・100万字作品で入力→次フレームp95 33.03ms（50入力）、ウォーム起動p95 1800ms（5回）。入力時にツリー全体を再描画する実装は目標を超えたため、ツリーとエディタ設定をメモ化して修正。基準実機では再測定。
+
+## 配布・認証
+
+Linux x64の未署名ディレクトリビルドを作成し、同梱Core/Converter/フォント/Piの起動を別の一時ワークスペースで確認済み。公開配布前にWindows/macOSの同梱バイナリ、署名、更新、ライセンスの対応ソース監査を行う。
+
+認証を要する実プロバイダー接続、公式SIWCの利用資格、ChatGPTプランによる実行はユーザー指示で後回し。認証情報を取得・利用したテストは行っていない。
+
+最終自動テストの合計はRust 4＋Python 49＋Electron 14＝67ケース。Electronの14ケースは同梱Linux配布ビルドでも再実行。認証を使うケースは合計に含めない。
+
+機械可読の結果は `checks.json`、画面例は `workbench-demo.png`、日本語PDFの目視確認は `export-japanese.png`。終了時の保存競合警告・コピー解決・正常保存終了も画面テストに含む。

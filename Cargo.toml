@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/novel-core"]
+resolver = "2"

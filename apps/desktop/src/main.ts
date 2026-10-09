@@ -1,0 +1,1056 @@
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  dialog,
+  protocol,
+  safeStorage,
+  shell,
+} from "electron";
+import { spawn, ChildProcess } from "node:child_process";
+import { createInterface } from "node:readline";
+import { randomBytes, randomUUID, createHash } from "node:crypto";
+import path from "node:path";
+import fs from "node:fs";
+import { pathToFileURL, fileURLToPath } from "node:url";
+import { z } from "zod";
+import { manifestSchema as pluginSchema } from "../../../packages/plugin-sdk/src/index";
+const repo = app.isPackaged
+  ? process.resourcesPath
+  : path.resolve(__dirname, "..");
+const tools = app.isPackaged
+  ? path.join(repo, "tools")
+  : path.join(repo, "resources");
+const corePath = app.isPackaged
+  ? path.join(
+      repo,
+      "bin",
+      process.platform === "win32" ? "novel-core.exe" : "novel-core",
+    )
+  : path.join(repo, "target/release/novel-core");
+let win: BrowserWindow,
+  core: ChildProcess | null = null,
+  pi: ChildProcess | null = null,
+  workspace = "",
+  switching = false,
+  closing = false;
+let token = "";
+let piBusy = false;
+let piGeneration = 0;
+const piToolRegistry = new Map<
+  string,
+  {
+    plugin_id: string;
+    operation: { method: string; args: Record<string, unknown> };
+  }
+>();
+const pending = new Map<
+  string,
+  {
+    resolve: (v: any) => void;
+    reject: (e: Error) => void;
+    timer: NodeJS.Timeout;
+  }
+>();
+const artifacts = new Map<string, string>();
+const activePlugins = new Map<string, any>();
+const pluginHosts = new Set<ChildProcess>();
+const uuid = z.string().uuid();
+const doc = z.object({ project_id: uuid, node_id: uuid });
+const schemas: Record<string, z.ZodTypeAny> = {
+  ping: z.object({}),
+  "workspace.list": z.object({}),
+  "project.create": z.object({ name: z.string().min(1).max(500) }),
+  "project.structure": z.object({ project_id: uuid }),
+  "research.get": z.object({ project_id: uuid }),
+  "research.set": z.object({
+    project_id: uuid,
+    revision: z.string(),
+    data: z.record(z.unknown()),
+  }),
+  "git.status": z.object({ project_id: uuid }),
+  "git.init": z.object({ project_id: uuid }),
+  "git.commit": z.object({
+    project_id: uuid,
+    message: z.string().min(1).max(2000),
+  }),
+  "project.recover": z.object({ project_id: uuid }),
+  "node.create": z.object({
+    project_id: uuid,
+    kind: z.enum([
+      "part",
+      "chapter",
+      "scene",
+      "character",
+      "world",
+      "note",
+      "reference",
+      "term",
+      "timeline",
+    ]),
+    title: z.string().min(1).max(500),
+    parent: z.string().optional(),
+    content: z.string().max(20_000_000).optional(),
+  }),
+  "node.update": doc.extend({
+    title: z.string().min(1).max(500).optional(),
+    parent: z.string().optional(),
+    status: z.string().optional(),
+    memo: z.string().optional(),
+    order: z.number().finite().optional(),
+  }),
+  "node.delete": doc,
+  "document.read": doc,
+  "document.propose": doc.extend({
+    revision: z.string(),
+    after: z.string().max(20000000),
+  }),
+  "document.write": doc.extend({
+    revision: z.string().regex(/^[a-f0-9]{64}$/),
+    content: z.string().max(20_000_000),
+  }),
+  search: z.object({
+    project_id: uuid.optional(),
+    query: z.string().max(1000),
+    case_sensitive: z.boolean().optional(),
+  }),
+  "settings.get": z.object({}),
+  "settings.set": z.record(z.unknown()),
+  "snippets.get": z.object({ project_id: uuid }),
+  "snippets.set": z.object({ project_id: uuid, data: z.record(z.unknown()) }),
+  "presets.get": z.object({ project_id: uuid }),
+  "presets.set": z.object({ project_id: uuid, data: z.record(z.unknown()) }),
+  "history.list": z.object({ project_id: uuid, node_id: z.string() }),
+  "history.read": z.object({
+    project_id: uuid,
+    node_id: z.string(),
+    snapshot: z.string().max(200),
+  }),
+  "history.restore": z.object({
+    project_id: uuid,
+    node_id: z.string(),
+    snapshot: z.string().max(200),
+    revision: z.string().optional(),
+  }),
+  "export.submit": z.object({
+    project_id: uuid,
+    format: z.enum(["docx", "pdf", "md", "html", "epub"]),
+    node_ids: z.array(uuid).optional(),
+    selection_order: z.boolean().optional(),
+    preset: z.record(z.unknown()),
+    title: z.string().optional(),
+    range: z
+      .object({
+        node_id: uuid,
+        revision: z.string(),
+        start: z.number().int().nonnegative(),
+        end: z.number().int().positive(),
+      })
+      .optional(),
+  }),
+  "export.list": z.object({ project_id: uuid }),
+  "diagnostics.list": z.object({}),
+  "export.status": z.object({ job_id: uuid }),
+  "export.cancel": z.object({ job_id: uuid }),
+  "backup.create": z.object({}),
+  "ai.apply": z.object({ proposal_id: uuid, approved: z.literal(true) }),
+  "ai.reject": z.object({ proposal_id: uuid }),
+  "ai.proposals": z.object({}),
+  "ai.revoke": z.object({}),
+  "session.list": z.object({ project_id: uuid }),
+  "session.save": z.object({
+    project_id: uuid,
+    session_id: uuid,
+    data: z.unknown(),
+  }),
+};
+function notify(event: string, data: any) {
+  if (win && !win.isDestroyed())
+    win.webContents.send("novel:event", { event, data });
+}
+function stopCore() {
+  core?.kill();
+  core = null;
+  for (const p of pending.values()) {
+    clearTimeout(p.timer);
+    p.reject(new Error("CORE_STOPPED: Coreを再接続してください"));
+  }
+  pending.clear();
+}
+function startCore(root: string) {
+  if (!path.isAbsolute(root)) throw new Error("PATH");
+  stopCore();
+  workspace = root;
+  artifacts.clear();
+  activePlugins.clear();
+  token = randomBytes(32).toString("hex");
+  const child = spawn(corePath, [root, tools], {
+    stdio: ["pipe", "pipe", "pipe"],
+    env: { ...process.env, NOVEL_RPC_TOKEN: token },
+  });
+  core = child;
+  createInterface({ input: child.stdout! }).on("line", (line) => {
+    try {
+      const res = JSON.parse(line);
+      const p = pending.get(res.id);
+      if (p) {
+        clearTimeout(p.timer);
+        pending.delete(res.id);
+        res.error
+          ? p.reject(new Error(res.error.message))
+          : p.resolve(res.result);
+      }
+    } catch {
+      notify("diagnostic", { message: "Core応答形式エラー" });
+    }
+  });
+  child.stderr?.on("data", () => {});
+  child.on("error", () => notify("core-stopped", {}));
+  child.on("exit", () => {
+    if (core !== child) return;
+    core = null;
+    for (const p of pending.values()) {
+      clearTimeout(p.timer);
+      p.reject(new Error("CORE_STOPPED: 未保存の文書を維持しています"));
+    }
+    pending.clear();
+    notify("core-stopped", {});
+  });
+  fs.mkdirSync(app.getPath("userData"), { recursive: true });
+  fs.writeFileSync(
+    path.join(app.getPath("userData"), "workspace.json"),
+    JSON.stringify({ root }),
+  );
+}
+function rpc(method: string, params: object = {}, actor = "ui"): Promise<any> {
+  if (!core?.stdin?.writable)
+    return Promise.reject(new Error("CORE_STOPPED: 再接続が必要です"));
+  return new Promise((resolve, reject) => {
+    const id = randomUUID();
+    const timer = setTimeout(
+      () => {
+        pending.delete(id);
+        reject(new Error("TIMEOUT: Core応答期限"));
+      },
+      method.startsWith("backup.") || method.startsWith("document.import_docx")
+        ? 150_000
+        : 30_000,
+    );
+    pending.set(id, { resolve, reject, timer });
+    core!.stdin!.write(
+      JSON.stringify({ api_version: "1.0", id, token, actor, method, params }) +
+        "\n",
+    );
+  });
+}
+function sender(event: Electron.IpcMainInvokeEvent) {
+  if (
+    event.sender !== win.webContents ||
+    event.senderFrame !== win.webContents.mainFrame
+  )
+    throw new Error("SENDER: 信頼されないIPC");
+  const url = event.senderFrame?.url;
+  const expected = pathToFileURL(
+    path.join(__dirname, "renderer/index.html"),
+  ).href;
+  if (
+    url !== expected &&
+    !(process.env.NOVEL_DEV_URL && url === process.env.NOVEL_DEV_URL + "/")
+  )
+    throw new Error("ORIGIN: 信頼されない送信元");
+}
+function trustedPath(file: string) {
+  const root = fs.realpathSync(workspace);
+  let check = root;
+  for (const part of path.relative(root, path.resolve(file)).split(path.sep)) {
+    if (part === "..") throw new Error("PATH");
+    check = path.join(check, part);
+    if (fs.lstatSync(check).isSymbolicLink()) throw new Error("PATH: symlink");
+  }
+  const abs = fs.realpathSync(file);
+  if (!abs.startsWith(root + path.sep))
+    throw new Error("PATH: workspace外です");
+  return abs;
+}
+function providerSecret() {
+  const file = path.join(app.getPath("userData"), "provider.enc");
+  if (!fs.existsSync(file)) return "";
+  if (
+    !safeStorage.isEncryptionAvailable() ||
+    (process.platform === "linux" &&
+      safeStorage.getSelectedStorageBackend() === "basic_text")
+  )
+    throw new Error("AUTH: 安全なOSストレージを利用できません");
+  return safeStorage.decryptString(fs.readFileSync(file));
+}
+function startPi() {
+  if (pi) return pi;
+  const entry = path.join(app.getAppPath(), "dist/pi-host.mjs");
+  const host = spawn(process.execPath, [entry], {
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  pi = host;
+  createInterface({ input: host.stdout! }).on("line", async (line) => {
+    try {
+      const msg = JSON.parse(line);
+      if (msg.type === "tool") {
+        try {
+          let result;
+          if (msg.method === "plugin.tool") {
+            const entry = piToolRegistry.get(msg.params.name);
+            if (!entry) throw new Error("PERMISSION: 未承認のAIツール");
+            const generation = piGeneration;
+            const args = z
+              .record(z.string().max(20000))
+              .parse(msg.params.args || {});
+            result = (
+              await runPlugin(
+                entry.plugin_id,
+                {
+                  method: entry.operation.method,
+                  args: { ...entry.operation.args, ...args },
+                },
+                () => {
+                  if (
+                    generation !== piGeneration ||
+                    !piToolRegistry.has(msg.params.name)
+                  )
+                    throw new Error(
+                      "PERMISSION: AIツールの許可は取り消されました",
+                    );
+                },
+              )
+            ).data;
+          } else result = await rpc(msg.method, msg.params, "pi");
+          host.stdin!.write(
+            JSON.stringify({ type: "tool-result", id: msg.id, result }) + "\n",
+          );
+        } catch (e) {
+          host.stdin!.write(
+            JSON.stringify({
+              type: "tool-result",
+              id: msg.id,
+              error: String(e),
+            }) + "\n",
+          );
+        }
+      } else {
+        if (msg.type === "done" || msg.type === "error") piBusy = false;
+        notify("ai", msg);
+      }
+    } catch {
+      notify("diagnostic", { message: "Pi応答形式エラー" });
+    }
+  });
+  host.stderr?.on("data", () => {});
+  host.on("exit", () => {
+    if (pi === host) {
+      pi = null;
+      piBusy = false;
+      notify("ai", { type: "stopped" });
+    }
+  });
+  return host;
+}
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "novel-asset",
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+    },
+  },
+]);
+app.whenReady().then(async () => {
+  if (process.env.NOVEL_USER_DATA)
+    app.setPath("userData", process.env.NOVEL_USER_DATA);
+  let previous = "";
+  try {
+    previous = JSON.parse(
+      fs.readFileSync(
+        path.join(app.getPath("userData"), "workspace.json"),
+        "utf8",
+      ),
+    ).root;
+  } catch {}
+  startCore(
+    process.env.NOVEL_WORKSPACE ||
+      previous ||
+      path.join(app.getPath("documents"), "Novel IDE Workspace"),
+  );
+  protocol.handle("novel-asset", async (request) => {
+    const u = new URL(request.url);
+    const known = artifacts.get(u.hostname);
+    let file: string;
+    if (known) {
+      file = trustedPath(known);
+    } else {
+      try {
+        uuid.parse(u.hostname);
+        const rel = decodeURIComponent(u.pathname).slice(1);
+        if (
+          !/^(assets|references)\//.test(rel) ||
+          rel.split("/").some((s) => s === ".." || s === ".")
+        )
+          throw new Error("PATH");
+        file = trustedPath(path.join(workspace, "projects", u.hostname, rel));
+        if (!/\.(png|jpe?g|gif|webp|pdf)$/i.test(file)) throw new Error("TYPE");
+      } catch {
+        return new Response("Not found", { status: 404 });
+      }
+    }
+    return new Response(fs.readFileSync(file), {
+      headers: {
+        "Content-Type": file.endsWith(".pdf")
+          ? "application/pdf"
+          : file.endsWith(".png")
+            ? "image/png"
+            : /\.jpe?g$/i.test(file)
+              ? "image/jpeg"
+              : file.endsWith(".webp")
+                ? "image/webp"
+                : file.endsWith(".gif")
+                  ? "image/gif"
+                  : "application/octet-stream",
+        "Content-Security-Policy": "default-src 'none'",
+      },
+    });
+  });
+  win = new BrowserWindow({
+    width: 1460,
+    height: 940,
+    minWidth: 1000,
+    minHeight: 680,
+    backgroundColor: "#12151c",
+    title: "Novel IDE",
+    webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      webSecurity: true,
+      spellcheck: false,
+    },
+  });
+  win.webContents.session.webRequest.onBeforeRequest(
+    { urls: ["http://*/*", "https://*/*"] },
+    (details, callback) => {
+      callback({
+        cancel:
+          !process.env.NOVEL_DEV_URL ||
+          !details.url.startsWith(process.env.NOVEL_DEV_URL + "/"),
+      });
+    },
+  );
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.webContents.on("will-navigate", (e) => e.preventDefault());
+  win.webContents.on("will-attach-webview", (e) => e.preventDefault());
+  win.on("close", (event) => {
+    if (!closing) {
+      event.preventDefault();
+      notify("before-close", {});
+    }
+  });
+  ipcMain.handle(
+    "novel:call",
+    async (event, method: string, params: unknown) => {
+      sender(event);
+      if (!schemas[method]) throw new Error("METHOD: 許可されていません");
+      const parsed = schemas[method].parse(params);
+      const result = await rpc(method, parsed);
+      if (method === "document.write" || method === "ai.apply")
+        notify("document.saved", {
+          project_id: (parsed as any).project_id,
+          node_id: (parsed as any).node_id,
+          revision: result.revision,
+        });
+      if (["node.create", "node.update", "node.delete"].includes(method))
+        notify("project.changed", { project_id: (parsed as any).project_id });
+      if (method === "export.list") {
+        for (const record of result) {
+          for (const file of record.artifacts || [])
+            artifacts.set(record.id, file);
+          record.preview_url = `novel-asset://${record.id}/artifact.pdf`;
+        }
+      }
+      if (method === "export.status") {
+        for (const file of result.artifacts || [])
+          artifacts.set(result.id, file);
+        result.preview_url = `novel-asset://${result.id}/artifact.pdf`;
+      }
+      return result;
+    },
+  );
+  ipcMain.handle("novel:system", async (event, action: string, p: any = {}) => {
+    sender(event);
+    switch (action) {
+      case "preset.share": {
+        const preset = z.record(z.unknown()).parse(p.preset);
+        const result = await dialog.showSaveDialog(win, {
+          defaultPath: "novel-export-preset.json",
+          filters: [{ name: "JSON", extensions: ["json"] }],
+        });
+        if (result.canceled || !result.filePath) return null;
+        fs.writeFileSync(result.filePath, JSON.stringify(preset, null, 2));
+        return { saved: true };
+      }
+      case "preset.import": {
+        const selected = await dialog.showOpenDialog(win, {
+          properties: ["openFile"],
+          filters: [{ name: "JSON", extensions: ["json"] }],
+        });
+        if (selected.canceled) return null;
+        const file = selected.filePaths[0];
+        if (fs.statSync(file).size > 100000) throw new Error("LIMIT: preset");
+        const preset = z
+          .object({
+            id: z
+              .string()
+              .min(1)
+              .regex(/^[a-zA-Z0-9_-]+$/),
+            name: z.string().min(1),
+          })
+          .passthrough()
+          .parse(JSON.parse(fs.readFileSync(file, "utf8")));
+        return preset;
+      }
+      case "research.browse": {
+        const address = z.string().url().max(4096).parse(p.url);
+        const url = new URL(address);
+        if (
+          !["http:", "https:"].includes(url.protocol) ||
+          url.username ||
+          url.password
+        )
+          throw new Error("NETWORK: HTTP(S)資料のみです");
+        const browser = new BrowserWindow({
+          parent: win,
+          width: 1000,
+          height: 800,
+          title: "Web資料",
+          webPreferences: {
+            sandbox: true,
+            contextIsolation: true,
+            nodeIntegration: false,
+            partition: `research-${randomUUID()}`,
+          },
+        });
+        browser.webContents.session.setPermissionRequestHandler(
+          (_wc, _permission, callback) => callback(false),
+        );
+        browser.webContents.session.webRequest.onBeforeRequest(
+          (details, callback) =>
+            callback({
+              cancel: !["http:", "https:"].includes(
+                new URL(details.url).protocol,
+              ),
+            }),
+        );
+        browser.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+        browser.webContents.on("will-navigate", (event, next) => {
+          if (!["http:", "https:"].includes(new URL(next).protocol))
+            event.preventDefault();
+        });
+        browser.webContents.on("will-attach-webview", (e) =>
+          e.preventDefault(),
+        );
+        await browser.loadURL(address);
+        return { opened: true };
+      }
+      case "workspace.info":
+        return { root: workspace, platform: process.platform };
+      case "workspace.choose": {
+        if (switching) return null;
+        switching = true;
+        try {
+          const selected = await dialog.showOpenDialog(win, {
+            properties: ["openDirectory", "createDirectory"],
+          });
+          if (selected.canceled) return null;
+          pi?.kill();
+          pi = null;
+          startCore(selected.filePaths[0]);
+          return { root: workspace };
+        } finally {
+          switching = false;
+        }
+      }
+      case "core.restart":
+        startCore(workspace);
+        return { connected: true };
+      case "close":
+        closing = true;
+        win.close();
+        return {};
+      case "import.docx": {
+        uuid.parse(p.project_id);
+        const files = await dialog.showOpenDialog(win, {
+          properties: ["openFile"],
+          filters: [{ name: "Word DOCX", extensions: ["docx"] }],
+        });
+        if (files.canceled) return null;
+        const file = files.filePaths[0];
+        if (fs.statSync(file).size > 10000000)
+          throw new Error("LIMIT: DOCX取込は10MBまでです");
+        return rpc("document.import_docx_file", {
+          project_id: p.project_id,
+          file_path: file,
+        });
+      }
+      case "import.text": {
+        const files = await dialog.showOpenDialog(win, {
+          properties: ["openFile", "multiSelections"],
+          filters: [{ name: "Markdown / Text", extensions: ["md", "txt"] }],
+        });
+        if (files.canceled) return [];
+        return files.filePaths.map((file) => ({
+          name: path.basename(file, path.extname(file)),
+          content: new TextDecoder("utf-8", { fatal: true }).decode(
+            fs.readFileSync(file),
+          ),
+        }));
+      }
+      case "import.asset": {
+        uuid.parse(p.project_id);
+        const files = await dialog.showOpenDialog(win, {
+          properties: ["openFile"],
+        });
+        if (files.canceled) return null;
+        const file = files.filePaths[0];
+        return rpc("asset.import_file", {
+          project_id: p.project_id,
+          name: path.basename(file),
+          file_path: file,
+        });
+      }
+      case "backup.restore": {
+        const files = await dialog.showOpenDialog(win, {
+          properties: ["openFile"],
+          filters: [{ name: "Backup", extensions: ["zip"] }],
+        });
+        if (files.canceled) return null;
+        return rpc("backup.restore_file", { file_path: files.filePaths[0] });
+      }
+      case "artifact.open": {
+        uuid.parse(p.job_id);
+        const file = artifacts.get(p.job_id);
+        if (!file) throw new Error("NOT_FOUND: output");
+        return shell.openPath(trustedPath(file));
+      }
+      case "artifact.save": {
+        uuid.parse(p.job_id);
+        const file = artifacts.get(p.job_id);
+        if (!file) throw new Error("NOT_FOUND: output");
+        const result = await dialog.showSaveDialog(win, {
+          defaultPath: path.basename(file),
+        });
+        if (result.canceled || !result.filePath) return null;
+        fs.copyFileSync(trustedPath(file), result.filePath);
+        return { saved: true };
+      }
+      case "backup.save": {
+        const b = await rpc("backup.create");
+        const result = await dialog.showSaveDialog(win, {
+          defaultPath: "novel-workspace-backup.zip",
+        });
+        if (result.canceled || !result.filePath) return null;
+        fs.copyFileSync(trustedPath(b.path), result.filePath);
+        return { saved: true };
+      }
+      case "auth.status":
+        return {
+          configured: fs.existsSync(
+            path.join(app.getPath("userData"), "provider.enc"),
+          ),
+          secure:
+            safeStorage.isEncryptionAvailable() &&
+            (process.platform !== "linux" ||
+              safeStorage.getSelectedStorageBackend() !== "basic_text"),
+          siwc: "deferred",
+        };
+      case "auth.set": {
+        z.string().min(1).max(4096).parse(p.key);
+        if (
+          !safeStorage.isEncryptionAvailable() ||
+          (process.platform === "linux" &&
+            safeStorage.getSelectedStorageBackend() === "basic_text")
+        )
+          throw new Error("AUTH: 安全なOSストレージを利用できません");
+        fs.writeFileSync(
+          path.join(app.getPath("userData"), "provider.enc"),
+          safeStorage.encryptString(p.key),
+        );
+        return { configured: true };
+      }
+      case "auth.signout":
+        piToolRegistry.clear();
+        piGeneration++;
+        fs.rmSync(path.join(app.getPath("userData"), "provider.enc"), {
+          force: true,
+        });
+        pi?.kill();
+        pi = null;
+        piBusy = false;
+        await rpc("ai.revoke");
+        return {};
+      case "ai.send": {
+        if (piBusy)
+          throw new Error("BUSY: 処理中のセッションを中止してください");
+        const input = z
+          .object({
+            project_id: uuid,
+            node_ids: z.array(uuid).min(1),
+            prompt: z.string().min(1).max(20_000),
+            mode: z.enum([
+              "proofread",
+              "critique",
+              "consistency",
+              "structure",
+              "generate",
+            ]),
+            provider: z.enum(["mock", "openai", "local"]),
+            model: z.string().max(200),
+            endpoint: z.string().optional(),
+            consented: z.literal(true),
+          })
+          .parse(p);
+        let key = "";
+        if (input.provider === "openai") key = providerSecret();
+        if (input.provider === "openai" && !key)
+          throw new Error("AUTH: 認証作業は後回しです。接続を設定してください");
+        if (input.provider === "local") {
+          const url = new URL(input.endpoint || "http://127.0.0.1:11434/v1");
+          if (
+            !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+            url.protocol !== "http:"
+          )
+            throw new Error("NETWORK: ローカルモデルはループバックのみです");
+        }
+        await rpc("ai.grant", {
+          project_id: input.project_id,
+          node_ids: input.node_ids,
+        });
+        piToolRegistry.clear();
+        piGeneration++;
+        const agentTools: any[] = [];
+        for (const manifest of listPlugins()) {
+          const grant = activePlugins.get(manifest.plugin_id);
+          if (
+            !grant ||
+            grant.project_id !== input.project_id ||
+            !manifest.capabilities.includes("ai.tool") ||
+            grant.node_ids.some((id: string) => !input.node_ids.includes(id))
+          )
+            continue;
+          for (const definition of manifest.agent_tools || []) {
+            if (
+              definition.operation.method === "export.submit" ||
+              (input.mode === "critique" &&
+                definition.operation.method === "ai.propose")
+            )
+              continue;
+            const name = `plugin_${createHash("sha256").update(manifest.plugin_id).digest("hex").slice(0, 8)}_${definition.name.replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 40)}`;
+            piToolRegistry.set(name, {
+              plugin_id: manifest.plugin_id,
+              operation: definition.operation,
+            });
+            agentTools.push({
+              name,
+              description: definition.description,
+              method: definition.operation.method,
+            });
+          }
+        }
+        const host = startPi();
+        piBusy = true;
+        host.stdin!.write(
+          JSON.stringify({
+            type: "prompt",
+            ...input,
+            key,
+            agent_tools: agentTools,
+          }) + "\n",
+        );
+        return { started: true };
+      }
+      case "ai.cancel":
+        piToolRegistry.clear();
+        piGeneration++;
+        pi?.stdin?.write(JSON.stringify({ type: "cancel" }) + "\n");
+        await rpc("ai.revoke");
+        return {};
+      case "ai.stop":
+        piToolRegistry.clear();
+        piGeneration++;
+        pi?.kill();
+        pi = null;
+        piBusy = false;
+        await rpc("ai.revoke");
+        return {};
+      case "plugins.list":
+        return listPlugins();
+      case "plugins.activate": {
+        const info = listPlugins().find((m) => m.plugin_id === p.plugin_id);
+        if (!info) throw new Error("NOT_FOUND: plugin");
+        await rpc("plugin.install", {
+          manifest: info,
+          grant: {
+            project_id: p.project_id,
+            node_ids: z.array(uuid).parse(p.node_ids || []),
+          },
+        });
+        activePlugins.set(info.plugin_id, {
+          project_id: p.project_id,
+          node_ids: p.node_ids || [],
+        });
+        return info;
+      }
+      case "plugins.deactivate":
+        activePlugins.delete(p.plugin_id);
+        return rpc("plugin.deactivate", {
+          plugin_id: z.string().parse(p.plugin_id),
+        });
+      case "plugins.search": {
+        const manifest = listPlugins().find((m) => m.plugin_id === p.plugin_id);
+        if (!manifest?.search_providers?.length)
+          throw new Error("PERMISSION: Search Provider");
+        return runPlugin(p.plugin_id, {
+          method: "search",
+          args: { query: z.string().max(1000).parse(p.query) },
+        });
+      }
+      case "plugins.export": {
+        const manifest = listPlugins().find((m) => m.plugin_id === p.plugin_id);
+        const provider = manifest?.export_providers?.find(
+          (e) => e.id === p.provider_id,
+        );
+        if (!provider) throw new Error("PERMISSION: Export Provider");
+        return runPlugin(p.plugin_id, {
+          method: "export.submit",
+          args: { format: provider.format, preset: provider.preset || {} },
+        });
+      }
+      case "plugins.run":
+        return runPlugin(p.plugin_id);
+      case "plugins.cancel":
+        for (const host of pluginHosts) host.kill();
+        return { cancelled: true };
+      case "plugins.install": {
+        const selected = await dialog.showOpenDialog(win, {
+          properties: ["openDirectory"],
+        });
+        if (selected.canceled) return null;
+        const source = selected.filePaths[0];
+        const manifestFile = path.join(source, "manifest.json");
+        if (
+          fs.lstatSync(manifestFile).isSymbolicLink() ||
+          fs.statSync(manifestFile).size > 1000000
+        )
+          throw new Error("PATH: Manifest");
+        const m = JSON.parse(fs.readFileSync(manifestFile, "utf8"));
+        const validated = pluginSchema.parse(m);
+        const moduleFile = path.join(source, validated.entry);
+        if (
+          fs.lstatSync(moduleFile).isSymbolicLink() ||
+          fs.statSync(moduleFile).size > 2000000
+        )
+          throw new Error("PATH: WASM");
+        const dest = path.join(
+          app.getPath("userData"),
+          "plugins",
+          validated.plugin_id,
+        );
+        if (
+          fs.existsSync(dest) ||
+          listPlugins().some((info) => info.plugin_id === validated.plugin_id)
+        )
+          throw new Error("CONFLICT: Pluginは既に導入されています");
+        const staging = dest + "-" + randomUUID() + ".tmp";
+        fs.mkdirSync(staging, { recursive: true });
+        try {
+          fs.writeFileSync(
+            path.join(staging, "manifest.json"),
+            JSON.stringify(validated, null, 2),
+          );
+          fs.copyFileSync(moduleFile, path.join(staging, validated.entry));
+          await rpc("plugin.install", { manifest: validated });
+          await rpc("plugin.deactivate", { plugin_id: validated.plugin_id });
+          fs.renameSync(staging, dest);
+        } finally {
+          fs.rmSync(staging, { recursive: true, force: true });
+        }
+        return m;
+      }
+      case "plugins.uninstall": {
+        const id = z
+          .string()
+          .regex(/^[a-z0-9.-]+$/)
+          .parse(p.plugin_id);
+        if (id === "." || id === "..") throw new Error("PATH");
+        await rpc("plugin.uninstall", { plugin_id: id });
+        activePlugins.delete(id);
+        fs.rmSync(path.join(app.getPath("userData"), "plugins", id), {
+          recursive: true,
+          force: true,
+        });
+        return {};
+      }
+      default:
+        throw new Error("METHOD: unknown system operation");
+    }
+  });
+  if (process.env.NOVEL_DEV_URL) await win.loadURL(process.env.NOVEL_DEV_URL);
+  else await win.loadFile(path.join(__dirname, "renderer/index.html"));
+});
+async function runPlugin(
+  plugin_id: string,
+  override?: { method: string; args: Record<string, unknown> },
+  ensure?: () => void,
+) {
+  const p = { plugin_id };
+
+  if (!activePlugins.has(p.plugin_id))
+    throw new Error("PERMISSION: Pluginを有効化してください");
+  const manifest = listPlugins().find((m) => m.plugin_id === p.plugin_id);
+  if (!manifest) throw new Error("NOT_FOUND: plugin");
+  const dirs = pluginDirectories();
+  let file = "";
+  for (const dir of dirs) {
+    const entry = path.join(dir, manifest.plugin_id, manifest.entry);
+    if (fs.existsSync(entry)) {
+      const abs = fs.realpathSync(entry);
+      if (!abs.startsWith(fs.realpathSync(dir) + path.sep))
+        throw new Error("PATH");
+      file = abs;
+      break;
+    }
+  }
+  if (!file) throw new Error("PLUGIN: entry");
+  const operation = override || manifest.operation;
+  let context: any = null;
+  const grant = activePlugins.get(p.plugin_id);
+  const args = {
+    ...operation?.args,
+    project_id: grant.project_id,
+    node_id: operation?.args.node_id || grant.node_ids[0],
+  };
+  if (operation && ["document.read", "search"].includes(operation.method)) {
+    ensure?.();
+    context = await rpc("plugin.call", {
+      plugin_id,
+      method: operation.method,
+      args,
+    });
+  }
+  const allSettings = await rpc("settings.get");
+  const configured = allSettings.plugin_settings?.[plugin_id] || {};
+  const settings: Record<string, unknown> = {};
+  for (const [key, spec] of Object.entries(
+    manifest.settings?.properties || {},
+  )) {
+    const value = configured[key] ?? spec.default;
+    if (value !== undefined && typeof value !== spec.type)
+      throw new Error("SCHEMA: Plugin設定");
+    settings[key] = value;
+  }
+  const input = JSON.stringify({ api_version: "1.0.0", settings, context });
+  if (input.length > 1_000_000) throw new Error("LIMIT: Plugin入力");
+  const workerPath = path.join(__dirname, "plugin-host.cjs");
+  const host = spawn(process.execPath, [workerPath, file, "--input"], {
+    env: { ELECTRON_RUN_AS_NODE: "1" },
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  host.stdin!.end(input);
+  pluginHosts.add(host);
+  host.once("exit", () => pluginHosts.delete(host));
+  const result: any = await new Promise((resolve, reject) => {
+    let out = "";
+    const timer = setTimeout(() => {
+      host.kill();
+      void rpc("plugin.failure", { plugin_id, code: "PLUGIN_TIMEOUT" }).catch(
+        () => {},
+      );
+      reject(new Error("PLUGIN_TIMEOUT: プラグインを停止しました"));
+    }, 2000);
+    host.stdout?.on("data", (b) => {
+      out += b;
+      if (out.length > 100_000) host.kill();
+    });
+    host.on("error", (e) => {
+      clearTimeout(timer);
+      reject(e);
+    });
+    host.on("exit", (code) => {
+      clearTimeout(timer);
+      if (code !== 0) {
+        void rpc("plugin.failure", { plugin_id, code: "PLUGIN_CRASH" }).catch(
+          () => {},
+        );
+        notify("plugin.crashed", { plugin_id });
+        return reject(new Error("PLUGIN_CRASH: 例外を隔離しました"));
+      }
+      try {
+        resolve(JSON.parse(out));
+      } catch {
+        reject(new Error("PLUGIN: response"));
+      }
+    });
+  });
+  if (context !== null) {
+    ensure?.();
+    return { ...result, data: context };
+  }
+  if (operation) {
+    ensure?.();
+    const grant = activePlugins.get(p.plugin_id);
+    const args = {
+      ...operation.args,
+      project_id: grant.project_id,
+      node_id: operation.args.node_id || grant.node_ids[0],
+    };
+    const data = await rpc("plugin.call", {
+      plugin_id: p.plugin_id,
+      method: operation.method,
+      args,
+    });
+    return { ...result, data };
+  }
+  return result;
+}
+function pluginDirectories() {
+  return [
+    app.isPackaged ? path.join(repo, "plugins") : path.join(repo, "plugins"),
+    path.join(app.getPath("userData"), "plugins"),
+  ];
+}
+function listPlugins() {
+  const out: z.infer<typeof pluginSchema>[] = [];
+  for (const dir of pluginDirectories()) {
+    if (!fs.existsSync(dir)) continue;
+    for (const name of fs.readdirSync(dir)) {
+      if (!/^[a-z0-9.-]+$/.test(name)) continue;
+      try {
+        const m = JSON.parse(
+          fs.readFileSync(path.join(dir, name, "manifest.json"), "utf8"),
+        );
+        if (m.plugin_id === name) out.push(pluginSchema.parse(m));
+      } catch {}
+    }
+  }
+  return out;
+}
+app.on("window-all-closed", () => app.quit());
+app.on("before-quit", (event) => {
+  if (!closing && win && !win.isDestroyed()) {
+    event.preventDefault();
+    notify("before-close", {});
+    return;
+  }
+  closing = true;
+  stopCore();
+  pi?.kill();
+  for (const host of pluginHosts) host.kill();
+});

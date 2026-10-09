@@ -1,0 +1,1 @@
+{"plugin_id":"novel.crash","name":"クラッシュ隔離テスト","description":"意図的なWASM例外で原稿保存が継続することを検証します。","version":"1.0.0","api_version":"1.0.0","runtime":"wasm","entry":"plugin.wasm","publisher":"Novel IDE sample","signature":null,"dependencies":[],"capabilities":[]}

@@ -1,0 +1,302 @@
+import React, { useEffect, useRef, useMemo } from "react";
+import Editor, {
+  DiffEditor as MonacoDiff,
+  loader,
+  type DiffEditorProps,
+} from "@monaco-editor/react";
+import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
+import "monaco-editor/esm/vs/basic-languages/markdown/markdown.contribution";
+import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
+(self as any).MonacoEnvironment = { getWorker: () => new editorWorker() };
+loader.config({ monaco });
+export interface EditorEngine {
+  readonly path: string;
+  focus(): void;
+  jump(line: number): void;
+  insertSnippet(body: string): void;
+  replaceAllUndoable(text: string): void;
+  selection(): { text: string; start: number; end: number } | null;
+}
+function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
+  return {
+    get path() {
+      return ed.getModel()?.uri.path || "";
+    },
+    focus: () => ed.focus(),
+    jump: (line) => {
+      ed.revealLineInCenter(line);
+      ed.setPosition({ lineNumber: line, column: 1 });
+    },
+    insertSnippet: (body) =>
+      ed.getContribution<any>("snippetController2")?.insert(body),
+    replaceAllUndoable: (text) => {
+      const model = ed.getModel();
+      if (!model) return;
+      ed.pushUndoStop();
+      ed.executeEdits("approved-edit", [
+        { range: model.getFullModelRange(), text },
+      ]);
+      ed.pushUndoStop();
+    },
+    selection: () => {
+      const selection = ed.getSelection(),
+        model = ed.getModel();
+      if (!selection || !model || selection.isEmpty()) return null;
+      return {
+        text: model.getValueInRange(selection),
+        start: Array.from(
+          model
+            .getValue()
+            .slice(0, model.getOffsetAt(selection.getStartPosition())),
+        ).length,
+        end: Array.from(
+          model
+            .getValue()
+            .slice(0, model.getOffsetAt(selection.getEndPosition())),
+        ).length,
+      };
+    },
+  };
+}
+export function registerSnippets(snippets: Record<string, any>) {
+  return monaco.languages.registerCompletionItemProvider("markdown", {
+    provideCompletionItems: (model, position) => {
+      const w = model.getWordUntilPosition(position);
+      return {
+        suggestions: Object.entries(snippets).map(([name, s]) => ({
+          label: s.prefix || name,
+          detail: name,
+          kind: monaco.languages.CompletionItemKind.Snippet,
+          insertText: Array.isArray(s.body) ? s.body.join("\n") : s.body,
+          insertTextRules:
+            monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+          range: new monaco.Range(
+            position.lineNumber,
+            w.startColumn,
+            position.lineNumber,
+            w.endColumn,
+          ),
+        })),
+      };
+    },
+  });
+}
+type Props = {
+  path: string;
+  value: string;
+  eol: string;
+  theme: string;
+  fontSize: number;
+  lineNumbers: boolean;
+  wrap: boolean;
+  onChange: (value: string) => void;
+  onReady: (engine: EditorEngine) => void;
+  onFocus: () => void;
+};
+export function MarkdownEditor(p: Props) {
+  const options = useMemo<monaco.editor.IStandaloneEditorConstructionOptions>(
+    () => ({
+      editContext: false,
+      // Monaco 0.55's word highlighter leaves a rejected Delayer promise on
+      // model switches. Prose uses explicit search and link diagnostics instead.
+      occurrencesHighlight: "off",
+      fontSize: p.fontSize,
+      fontFamily:
+        '"Noto Serif CJK JP", "Yu Mincho", "Hiragino Mincho ProN", serif',
+      lineHeight: Math.round(p.fontSize * 2),
+      lineNumbers: p.lineNumbers ? "on" : "off",
+      wordWrap: p.wrap ? "on" : "off",
+      minimap: { enabled: false },
+      padding: { top: 28, bottom: 40 },
+      scrollBeyondLastLine: false,
+      automaticLayout: true,
+      renderWhitespace: "selection",
+      quickSuggestions: false,
+      tabCompletion: "on",
+      unicodeHighlight: {
+        ambiguousCharacters: false,
+        invisibleCharacters: false,
+      },
+      smoothScrolling: true,
+    }),
+    [p.fontSize, p.lineNumbers, p.wrap],
+  );
+  return (
+    <Editor
+      path={p.path}
+      language="markdown"
+      theme={p.theme === "dark" ? "novel-dark" : "vs"}
+      value={p.value}
+      keepCurrentModel
+      onChange={(v) => p.onChange(v || "")}
+      beforeMount={(m) =>
+        m.editor.defineTheme("novel-dark", {
+          base: "vs-dark",
+          inherit: true,
+          rules: [
+            { token: "", foreground: "DBDEE8" },
+            { token: "markup.heading", foreground: "BDA9FF" },
+            { token: "string.link", foreground: "82BBB7" },
+          ],
+          colors: {
+            "editor.background": "#171b24",
+            "editorLineNumber.foreground": "#596170",
+            "editor.lineHighlightBackground": "#1d2230",
+            "editor.selectionBackground": "#473d68",
+            "editorGutter.background": "#171b24",
+          },
+        })
+      }
+      onMount={(ed) => {
+        if (p.eol === "CRLF")
+          ed.getModel()?.setEOL(monaco.editor.EndOfLineSequence.CRLF);
+        ed.onDidFocusEditorText(p.onFocus);
+        p.onReady(adapter(ed));
+      }}
+      options={options}
+    />
+  );
+}
+export function DiffEditor(p: DiffEditorProps) {
+  const container = useRef<HTMLDivElement>(null);
+  const editor = useRef<monaco.editor.IStandaloneDiffEditor | null>(null);
+  const models = useRef<monaco.editor.IDiffEditorModel | null>(null);
+  useEffect(() => {
+    const ed = monaco.editor.createDiffEditor(container.current!, {
+      automaticLayout: true,
+      readOnly: true,
+      originalEditable: false,
+      renderSideBySide: true,
+      ...p.options,
+      occurrencesHighlight: "off",
+      theme: p.theme || "vs-dark",
+    });
+    const original = monaco.editor.createModel(
+      p.original || "",
+      p.language || "markdown",
+    );
+    const modified = monaco.editor.createModel(
+      p.modified || "",
+      p.language || "markdown",
+    );
+    models.current = { original, modified };
+    editor.current = ed;
+    ed.setModel(models.current);
+    p.onMount?.(ed, monaco);
+    return () => {
+      ed.setModel(null);
+      ed.dispose();
+      original.dispose();
+      modified.dispose();
+      editor.current = null;
+      models.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    const m = models.current;
+    if (m && m.original.getValue() !== p.original)
+      m.original.setValue(p.original || "");
+    if (m && m.modified.getValue() !== p.modified)
+      m.modified.setValue(p.modified || "");
+  }, [p.original, p.modified]);
+  return <div ref={container} style={{ width: "100%", height: "100%" }} />;
+}
+
+export function registerDocumentLinks(
+  projectId: string,
+  nodes: { id: string; title: string }[],
+) {
+  const provider = monaco.languages.registerCompletionItemProvider("markdown", {
+    triggerCharacters: [":", "["],
+    provideCompletionItems: (model, position) => {
+      if (!(model.uri.authority === projectId)) return { suggestions: [] };
+      const prefix = model
+        .getLineContent(position.lineNumber)
+        .slice(0, position.column - 1);
+      const link = prefix.match(/novel:([a-zA-Z0-9-]*)$/);
+      if (!link) return { suggestions: [] };
+      return {
+        suggestions: nodes.map((n) => ({
+          label: n.title,
+          detail: n.id,
+          kind: monaco.languages.CompletionItemKind.Reference,
+          insertText: n.id,
+          filterText: n.title + " " + n.id,
+          range: new monaco.Range(
+            position.lineNumber,
+            position.column - link[1].length,
+            position.lineNumber,
+            position.column,
+          ),
+        })),
+      };
+    },
+  });
+  const timers = new Map<
+    monaco.editor.ITextModel,
+    ReturnType<typeof setTimeout>
+  >();
+  const lint = (model: monaco.editor.ITextModel) => {
+    if (!(model.uri.authority === projectId) || model.isDisposed()) return;
+    const markers: monaco.editor.IMarkerData[] = [];
+    const text = model.getValue(),
+      ids = new Set(nodes.map((n) => n.id));
+    for (const match of text.matchAll(/\]\(novel:([^\s)]+)\)/g)) {
+      if (ids.has(match[1])) continue;
+      const pos = model.getPositionAt(match.index! + 2);
+      markers.push({
+        severity: monaco.MarkerSeverity.Warning,
+        message: "内部リンクの文書が見つかりません",
+        startLineNumber: pos.lineNumber,
+        startColumn: pos.column,
+        endLineNumber: pos.lineNumber,
+        endColumn: pos.column + match[1].length + 6,
+      });
+    }
+    const fences = [...text.matchAll(/^\s*```/gm)];
+    if (fences.length % 2) {
+      const pos = model.getPositionAt(fences.at(-1)!.index!);
+      markers.push({
+        severity: monaco.MarkerSeverity.Warning,
+        message: "コードブロックを閉じてください",
+        startLineNumber: pos.lineNumber,
+        startColumn: 1,
+        endLineNumber: pos.lineNumber,
+        endColumn: 4,
+      });
+    }
+    monaco.editor.setModelMarkers(model, "novel-markdown", markers);
+  };
+  const watches = new Map<monaco.editor.ITextModel, monaco.IDisposable>();
+  const watch = (model: monaco.editor.ITextModel) => {
+    if (!(model.uri.authority === projectId)) return;
+    lint(model);
+    watches.set(
+      model,
+      model.onDidChangeContent(() => {
+        clearTimeout(timers.get(model));
+        timers.set(
+          model,
+          setTimeout(() => {
+            timers.delete(model);
+            lint(model);
+          }, 600),
+        );
+      }),
+    );
+  };
+  monaco.editor.getModels().forEach(watch);
+  const created = monaco.editor.onDidCreateModel(watch);
+  return {
+    dispose() {
+      for (const timer of timers.values()) clearTimeout(timer);
+      provider.dispose();
+      created.dispose();
+      for (const [model, listener] of watches) {
+        listener.dispose();
+        if (!model.isDisposed())
+          monaco.editor.setModelMarkers(model, "novel-markdown", []);
+      }
+    },
+  };
+}

@@ -1,0 +1,94 @@
+{
+  "name": "novel-ide",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "electron .",
+    "test": "node scripts/test.mjs",
+    "test:e2e": "playwright test",
+    "package": "npm run build && electron-builder --linux dir",
+    "check": "tsc --noEmit",
+    "demo": "node scripts/demo.mjs",
+    "benchmark": "node scripts/benchmark-ui.mjs"
+  },
+  "dependencies": {
+    "@mariozechner/pi-ai": "0.73.1",
+    "@mariozechner/pi-coding-agent": "0.73.1",
+    "@monaco-editor/react": "4.7.0",
+    "@sinclair/typebox": "0.34.41",
+    "dompurify": "3.2.7",
+    "lucide-react": "0.468.0",
+    "marked": "15.0.12",
+    "monaco-editor": "0.55.1",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "@types/node": "24.7.2",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.2",
+    "electron": "38.2.0",
+    "electron-builder": "26.0.12",
+    "esbuild": "0.25.10",
+    "prettier": "^3.9.9",
+    "typescript": "5.9.3",
+    "vite": "7.1.9",
+    "wabt": "^1.0.37"
+  },
+  "build": {
+    "appId": "jp.novel.ide",
+    "productName": "Novel IDE",
+    "files": [
+      "dist/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "target/release/novel-core",
+        "to": "bin/novel-core"
+      },
+      {
+        "from": "resources",
+        "to": "tools"
+      },
+      {
+        "from": "templates",
+        "to": "templates"
+      },
+      {
+        "from": "plugins",
+        "to": "plugins"
+      }
+    ],
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "category": "Office"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "hardenedRuntime": true
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "electronDist": "node_modules/electron/dist",
+    "npmRebuild": false,
+    "directories": {
+      "output": "release"
+    }
+  },
+  "description": "Local-first Japanese novel writing workspace",
+  "author": "Novel IDE"
+}

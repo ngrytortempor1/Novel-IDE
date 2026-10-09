@@ -1,0 +1,914 @@
+use crate::{model::Workspace, storage::*};
+use serde_json::{json, Value};
+use std::{
+    collections::HashMap,
+    fs,
+    io::Read,
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+    },
+    thread,
+    time::{Duration, Instant},
+};
+struct TargetLease {
+    targets: Arc<Mutex<std::collections::HashSet<PathBuf>>>,
+    path: PathBuf,
+}
+impl Drop for TargetLease {
+    fn drop(&mut self) {
+        self.targets.lock().unwrap().remove(&self.path);
+    }
+}
+#[derive(Clone)]
+pub struct Jobs {
+    jobs: Arc<Mutex<HashMap<String, Value>>>,
+    cancels: Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>,
+    tools: PathBuf,
+    records: Arc<Mutex<HashMap<String, PathBuf>>>,
+    targets: Arc<Mutex<std::collections::HashSet<PathBuf>>>,
+}
+impl Jobs {
+    pub fn new(tools: PathBuf) -> Self {
+        Self {
+            jobs: Default::default(),
+            cancels: Default::default(),
+            tools,
+            records: Default::default(),
+            targets: Default::default(),
+        }
+    }
+    pub fn list(&self, ws: &Workspace, pid: &str) -> Result<Value> {
+        let root = ws.project(pid)?;
+        let dir = safe(&root, ".novel/export-records")?;
+        let mut list = vec![];
+        if dir.is_dir() {
+            for entry in fs::read_dir(&dir).map_err(|e| e.to_string())? {
+                let entry = entry.map_err(|e| e.to_string())?;
+                let rel = format!(
+                    ".novel/export-records/{}",
+                    entry.file_name().to_string_lossy()
+                );
+                let file = safe(&root, &rel)?;
+                let mut record = read_json(&file)?;
+                let jid = text(&record, "id")?;
+                let current = { self.jobs.lock().unwrap().get(&jid).cloned() };
+                if let Some(current) = current {
+                    record = current;
+                } else {
+                    if ["queued", "running"].contains(&record["state"].as_str().unwrap_or("")) {
+                        record["state"] = json!("failed");
+                        record["percent"] = json!(0);
+                        record["diagnostics"] = json!(["INTERRUPTED: 前回の出力が中断されました"]);
+                    }
+                    let mut artifacts = vec![];
+                    for artifact in record["artifacts"].as_array().ok_or("SCHEMA: artifacts")? {
+                        let old = Path::new(artifact.as_str().ok_or("SCHEMA: artifact")?);
+                        if let Some(name) = old.file_name() {
+                            let rebased =
+                                safe(&root, &format!("exports/{}", name.to_string_lossy()))?;
+                            if rebased.is_file() {
+                                artifacts.push(rebased.to_string_lossy().to_string());
+                            }
+                        }
+                    }
+                    record["artifacts"] = json!(artifacts);
+                    self.jobs
+                        .lock()
+                        .unwrap()
+                        .insert(jid.clone(), record.clone());
+                    write_json(&file, &record)?;
+                }
+                self.records.lock().unwrap().insert(jid, file);
+                list.push(record);
+            }
+        }
+        list.sort_by(|a, b| {
+            b["updated_at"]
+                .as_u64()
+                .unwrap_or(0)
+                .cmp(&a["updated_at"].as_u64().unwrap_or(0))
+        });
+        Ok(json!(list))
+    }
+    pub fn import_docx(&self, ws: &Workspace, p: &Value) -> Result<Value> {
+        let pid = text(p, "project_id")?;
+        let bytes = p["bytes"]
+            .as_array()
+            .ok_or("SCHEMA: bytes")?
+            .iter()
+            .map(|v| {
+                v.as_u64()
+                    .filter(|n| *n <= 255)
+                    .map(|n| n as u8)
+                    .ok_or("SCHEMA: byte")
+            })
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        self.import_docx_bytes(ws, &pid, &bytes)
+    }
+    pub fn import_docx_file(&self, ws: &Workspace, p: &Value) -> Result<Value> {
+        self.import_docx_bytes(ws, &text(p, "project_id")?, &selected_file(p, 10_000_000)?)
+    }
+    fn import_docx_bytes(&self, ws: &Workspace, pid: &str, bytes: &[u8]) -> Result<Value> {
+        let root = ws.project(pid)?;
+        if bytes.len() > 10_000_000 {
+            return Err(error("LIMIT", "DOCX取込は10MBまでです"));
+        }
+        let import_id = id();
+        let work = safe(&root, &format!(".novel/import-jobs/{import_id}"))?;
+        fs::create_dir_all(&work).map_err(|e| e.to_string())?;
+        let result = (|| {
+            let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes))
+                .map_err(|_| error("SCHEMA", "DOCXが無効です"))?;
+            if archive.len() > 5000 {
+                return Err(error("LIMIT", "DOCX内ファイル数"));
+            }
+            let mut media = vec![];
+            let mut expanded = 0u64;
+            for i in 0..archive.len() {
+                let mut file = archive.by_index(i).map_err(|e| e.to_string())?;
+                expanded += file.size();
+                if expanded > 100_000_000 {
+                    return Err(error("LIMIT", "DOCX展開サイズ"));
+                }
+                let name = file.name().to_string();
+                if let Some(base) = name.strip_prefix("word/media/") {
+                    if base.contains('/')
+                        || base.contains('\\')
+                        || base.contains("..")
+                        || base.is_empty()
+                    {
+                        return Err(error("PATH", "DOCX画像名"));
+                    }
+                    let mut data = vec![];
+                    file.read_to_end(&mut data).map_err(|e| e.to_string())?;
+                    let dest = format!("assets/docx-{import_id}-{base}");
+                    media.push((base.to_string(), dest, data));
+                }
+            }
+            let source = work.join("source.docx");
+            atomic(&source, bytes)?;
+            let raw = run(
+                Command::new(self.tools.join("bin/pandoc"))
+                    .arg(&source)
+                    .args(["-f", "docx", "-t", "markdown", "--wrap=none"]),
+                &AtomicBool::new(false),
+            )?;
+            let mut text = String::from_utf8(raw)
+                .map_err(|_| error("SCHEMA", "変換したMarkdownがUTF-8ではありません"))?;
+            for (base, dest, data) in media {
+                atomic(&safe(&root, &dest)?, &data)?;
+                text = text.replace(&format!("media/{base}"), &format!("../{dest}"));
+            }
+            Ok(
+                json!({"content":text,"diagnostics":["DOCXの書式はMarkdownで表現できる範囲へ変換されます。承認前に本文は変更しません。"]}),
+            )
+        })();
+        let _ = fs::remove_dir_all(work);
+        result
+    }
+    pub fn status(&self, id: &str) -> Result<Value> {
+        self.jobs
+            .lock()
+            .unwrap()
+            .get(id)
+            .cloned()
+            .ok_or("NOT_FOUND: job".into())
+    }
+    pub fn cancel(&self, id: &str) -> Result<Value> {
+        self.cancels
+            .lock()
+            .unwrap()
+            .get(id)
+            .ok_or("NOT_FOUND: job")?
+            .store(true, Ordering::SeqCst);
+        Ok(json!({"requested":true}))
+    }
+    pub fn submit(&self, ws: &Workspace, p: &Value) -> Result<Value> {
+        let pid = text(p, "project_id")?;
+        let root = ws.project(&pid)?;
+        let fmt = text(p, "format")?;
+        if !["docx", "pdf", "md", "html", "epub"].contains(&fmt.as_str()) {
+            return Err(error("SCHEMA", "未対応の出力形式"));
+        }
+        let preset = p["preset"].clone();
+        validate_preset(&preset)?;
+        let selected = p["node_ids"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let all = ws.ordered(&pid)?;
+        let range = p["range"].as_object();
+        if range.is_some() && p["range"]["node_id"].as_str().is_none() {
+            return Err(error("SCHEMA", "範囲の文書IDが必要です"));
+        }
+        for selected_id in &selected {
+            if !all.iter().any(|n| n["id"] == *selected_id) {
+                return Err(error("NOT_FOUND", "出力範囲が無効です"));
+            }
+        }
+        let mut docs = vec![];
+        let mut seen = std::collections::HashSet::new();
+        fn include(n: &Value, all: &[Value], ids: &[String]) -> bool {
+            if ids.is_empty() {
+                return ["part", "chapter", "scene"].contains(&n["kind"].as_str().unwrap_or(""));
+            }
+            let mut current = n;
+            loop {
+                if ids.contains(&current["id"].as_str().unwrap_or("").to_string()) {
+                    return true;
+                }
+                let parent = current["parent"].as_str().unwrap_or("");
+                if parent.is_empty() {
+                    return false;
+                }
+                if let Some(p) = all.iter().find(|v| v["id"] == parent) {
+                    current = p;
+                } else {
+                    return false;
+                }
+            }
+        }
+        let order = if p["selection_order"].as_bool().unwrap_or(false) && !selected.is_empty() {
+            let mut ordered = vec![];
+            for sid in &selected {
+                for n in &all {
+                    if include(n, &all, std::slice::from_ref(sid))
+                        && seen.insert(n["id"].as_str().unwrap_or("").to_string())
+                    {
+                        ordered.push(n.clone());
+                    }
+                }
+            }
+            ordered
+        } else {
+            all.iter()
+                .filter(|n| include(n, &all, &selected))
+                .cloned()
+                .collect()
+        };
+        for n in order {
+            let mut c = fs::read_to_string(safe(&root, n["path"].as_str().unwrap())?)
+                .map_err(|e| e.to_string())?;
+            if range.is_some() {
+                if n["id"] != p["range"]["node_id"] {
+                    continue;
+                }
+                if p["range"]["revision"] != hash(c.as_bytes()) {
+                    return Err(error("CONFLICT", "出力範囲の元原稿が変更されています"));
+                }
+                let start = p["range"]["start"].as_u64().ok_or("SCHEMA: range start")? as usize;
+                let end = p["range"]["end"].as_u64().ok_or("SCHEMA: range end")? as usize;
+                if start >= end || end > c.chars().count() {
+                    return Err(error("SCHEMA", "範囲が不正です"));
+                }
+                c = c.chars().skip(start).take(end - start).collect();
+            }
+            docs.push((n, c));
+        }
+        if docs.is_empty() {
+            return Err(error("SCHEMA", "出力対象がありません"));
+        }
+        let jid = id();
+        let outdir = safe(&root, "exports")?;
+        fs::create_dir_all(&outdir).map_err(|e| e.to_string())?;
+        let output = if let Some(name) = preset["output_name"].as_str().filter(|s| !s.is_empty()) {
+            if name.contains('/') || name.contains('\\') || name == "." || name == ".." {
+                return Err(error("PATH", "成果物名が不正です"));
+            }
+            safe(&root, &format!("exports/{name}.{fmt}"))?
+        } else {
+            outdir.join(format!("{jid}.{fmt}"))
+        };
+        if !self.targets.lock().unwrap().insert(output.clone()) {
+            return Err(error("BUSY", "同じ成果物への出力が実行中です"));
+        }
+        let lease = TargetLease {
+            targets: self.targets.clone(),
+            path: output.clone(),
+        };
+        let work = safe(&root, &format!(".novel/export-jobs/{jid}"))?;
+        fs::create_dir_all(&work).map_err(|e| e.to_string())?;
+        self.jobs.lock().unwrap().insert(
+            jid.clone(),
+            json!({"id":jid,"state":"queued","percent":0,"diagnostics":[],"artifacts":[]}),
+        );
+        let record = safe(&root, &format!(".novel/export-records/{jid}.json"))?;
+        let queued = self.status(&jid)?;
+        write_json(&record, &queued)?;
+        self.records.lock().unwrap().insert(jid.clone(), record);
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.cancels
+            .lock()
+            .unwrap()
+            .insert(jid.clone(), cancel.clone());
+        let jobs = self.clone();
+        let jobid = jid.clone();
+        let title = p["title"].as_str().unwrap_or("原稿").to_string();
+        thread::spawn(move || {
+            let _lease = lease;
+            jobs.set(&jobid, "running", 10, None, None);
+            let result = convert(
+                &root,
+                &work,
+                &output,
+                &jobs.tools,
+                &docs,
+                &fmt,
+                &preset,
+                &title,
+                &cancel,
+                &|percent| jobs.set(&jobid, "running", percent, None, None),
+            );
+            match result {
+                Ok(warnings) => jobs.set(
+                    &jobid,
+                    "succeeded",
+                    100,
+                    if warnings.is_empty() {
+                        None
+                    } else {
+                        Some(warnings.join("\n"))
+                    },
+                    Some(output.to_string_lossy().to_string()),
+                ),
+                Err(e) => jobs.set(
+                    &jobid,
+                    if cancel.load(Ordering::SeqCst) {
+                        "cancelled"
+                    } else {
+                        "failed"
+                    },
+                    0,
+                    Some(e),
+                    None,
+                ),
+            }
+            jobs.targets.lock().unwrap().remove(&output);
+            jobs.cancels.lock().unwrap().remove(&jobid);
+            let _ = fs::remove_dir_all(work);
+        });
+        Ok(json!({"job_id":jid}))
+    }
+    fn set(
+        &self,
+        id: &str,
+        state: &str,
+        percent: u32,
+        err: Option<String>,
+        artifact: Option<String>,
+    ) {
+        let record = json!({"id":id,"state":state,"percent":percent,"updated_at":timestamp(),"diagnostics":err.map(|e|vec![e]).unwrap_or_default(),"artifacts":artifact.map(|a|vec![a]).unwrap_or_default()});
+        self.jobs.lock().unwrap().insert(id.into(), record.clone());
+        if let Some(path) = self.records.lock().unwrap().get(id) {
+            let _ = write_json(path, &record);
+        }
+    }
+}
+fn validate_preset(p: &Value) -> Result<()> {
+    if let Some(engine) = p["pdf_engine"].as_str() {
+        if !["typst", "libreoffice"].contains(&engine) {
+            return Err(error("SCHEMA", "PDFエンジン"));
+        }
+    }
+    for (k, min, max) in [("margin_mm", 5., 70.), ("font_size", 6., 36.)] {
+        let v = p[k]
+            .as_f64()
+            .unwrap_or(if k == "font_size" { 11. } else { 25. });
+        if !(min..=max).contains(&v) {
+            return Err(error("SCHEMA", "用紙設定が範囲外です"));
+        }
+    }
+    if let Some(paper) = p["paper"].as_str() {
+        if !["a4", "a5", "b5", "us-letter"].contains(&paper) {
+            return Err(error("SCHEMA", "未対応の用紙です"));
+        }
+    }
+    Ok(())
+}
+fn run(cmd: &mut Command, cancel: &AtomicBool) -> Result<Vec<u8>> {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::unix::process::CommandExt;
+        cmd.process_group(0);
+        let parent = std::process::id() as libc::pid_t;
+        unsafe {
+            cmd.pre_exec(move || {
+                if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) != 0 {
+                    return Err(std::io::Error::last_os_error());
+                }
+                if libc::getppid() != parent {
+                    libc::raise(libc::SIGKILL);
+                }
+                Ok(())
+            });
+        }
+    }
+    cmd.env_remove("NOVEL_RPC_TOKEN")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = cmd.spawn().map_err(|e| error("ENGINE", &e.to_string()))?;
+    let mut out = child.stdout.take().unwrap();
+    let mut err = child.stderr.take().unwrap();
+    let ot = thread::spawn(move || {
+        let mut b = vec![];
+        let _ = out.read_to_end(&mut b);
+        b
+    });
+    let et = thread::spawn(move || {
+        let mut b = vec![];
+        let _ = err.read_to_end(&mut b);
+        b
+    });
+    let start = Instant::now();
+    loop {
+        if cancel.load(Ordering::SeqCst) || start.elapsed() > Duration::from_secs(120) {
+            #[cfg(target_os = "linux")]
+            unsafe {
+                libc::kill(-(child.id() as libc::pid_t), libc::SIGKILL);
+            }
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = ot.join();
+            let _ = et.join();
+            return Err(error("CANCELLED", "出力を中止しました（キャンセル／期限）"));
+        }
+        match child.try_wait() {
+            Ok(Some(s)) => {
+                let b = ot.join().unwrap_or_default();
+                let e = et.join().unwrap_or_default();
+                if !s.success() {
+                    let detail = String::from_utf8_lossy(&e)
+                        .lines()
+                        .filter(|line| {
+                            line.starts_with("error:")
+                                || line.starts_with("warning:")
+                                || line.starts_with("pandoc:")
+                                || line.starts_with("Could not")
+                                || line.starts_with("File ")
+                        })
+                        .take(8)
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    return Err(error(
+                        "CONVERT",
+                        &if detail.is_empty() {
+                            format!(
+                                "変換エンジンが異常終了しました ({s})。依存関係を確認してください"
+                            )
+                        } else {
+                            detail
+                        },
+                    ));
+                }
+                return Ok(b);
+            }
+            Ok(None) => thread::sleep(Duration::from_millis(25)),
+            Err(e) => return Err(error("CONVERT", &e.to_string())),
+        }
+    }
+}
+fn walk_blocks(
+    v: &mut Value,
+    root: &Path,
+    base: &Path,
+    work: &Path,
+    all: &[(Value, String)],
+    fmt: &str,
+    warnings: &mut Vec<String>,
+) -> Result<()> {
+    if let Some(obj) = v.as_object_mut() {
+        if obj.get("t").and_then(Value::as_str) == Some("Image")
+            || obj.get("t").and_then(Value::as_str) == Some("Link")
+        {
+            let image = obj["t"] == "Image";
+            if let Some(c) = obj.get_mut("c").and_then(Value::as_array_mut) {
+                if let Some(target) = c.last_mut().and_then(Value::as_array_mut) {
+                    if let Some(url) = target[0].as_str() {
+                        let url = url.to_string();
+                        if let Some(nid) = url.strip_prefix("novel:") {
+                            if let Some((n, _)) = all.iter().find(|(n, _)| n["id"] == nid) {
+                                target[0] = json!(format!("#scene-{}", n["id"].as_str().unwrap()));
+                            } else {
+                                let structure = read_json(&safe(root, ".novel/structure.json")?)?;
+                                let reference = structure["nodes"]
+                                    .as_array()
+                                    .ok_or("SCHEMA: nodes")?
+                                    .iter()
+                                    .find(|n| n["id"] == nid)
+                                    .ok_or_else(|| {
+                                        error(
+                                            "LINK",
+                                            &format!("内部リンクの対象がありません: {nid}"),
+                                        )
+                                    })?;
+                                let rel = text(reference, "path")?;
+                                if !safe(root, &rel)?.is_file() {
+                                    return Err(error("LINK", "関連資料ファイルがありません"));
+                                }
+                                target[0] = json!(format!("../{rel}"));
+                                warnings.push(format!(
+                                    "WARNING: 関連資料は出力範囲外です（相対リンクとして保持）: {}",
+                                    text(reference, "title")?
+                                ));
+                            }
+                        } else if url.starts_with("http:") || url.starts_with("https:") {
+                            if image {
+                                return Err(error(
+                                    "IMAGE",
+                                    "オフライン出力にはローカル画像が必要です",
+                                ));
+                            }
+                        } else if url.starts_with('#') {
+                        } else {
+                            let rel = base.join(url.split('#').next().unwrap_or(""));
+                            let mut parts = Vec::new();
+                            for part in rel.components() {
+                                match part {
+                                    std::path::Component::Normal(v) => {
+                                        parts.push(v.to_string_lossy().to_string())
+                                    }
+                                    std::path::Component::ParentDir => {
+                                        if parts.pop().is_none() {
+                                            return Err(error("PATH", "参照が作品の外です"));
+                                        }
+                                    }
+                                    std::path::Component::CurDir => {}
+                                    _ => return Err(error("PATH", "絶対参照は禁止です")),
+                                }
+                            }
+                            let normalized = parts.join("/");
+                            let path = safe(root, &normalized)?;
+                            if !path.is_file() {
+                                return Err(error(
+                                    "LINK",
+                                    &format!("参照がありません: {normalized}"),
+                                ));
+                            }
+                            if image {
+                                let filename = path.file_name().unwrap().to_string_lossy();
+                                let assetdir = work.join("assets");
+                                fs::create_dir_all(&assetdir).map_err(|e| e.to_string())?;
+                                let dest = assetdir.join(format!("{}-{}", id(), filename));
+                                fs::copy(path, &dest).map_err(|e| e.to_string())?;
+                                target[0] = json!(if fmt == "pdf" {
+                                    format!(
+                                        "assets/{}",
+                                        dest.file_name().unwrap().to_string_lossy()
+                                    )
+                                } else {
+                                    dest.to_string_lossy().to_string()
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for child in obj.values_mut() {
+            walk_blocks(child, root, base, work, all, fmt, warnings)?;
+        }
+    } else if let Some(a) = v.as_array_mut() {
+        for child in a {
+            walk_blocks(child, root, base, work, all, fmt, warnings)?;
+        }
+    }
+    Ok(())
+}
+#[allow(clippy::too_many_arguments)] // A private adapter entrypoint; the public API is engine-independent.
+fn convert(
+    root: &Path,
+    work: &Path,
+    out: &Path,
+    tools: &Path,
+    docs: &[(Value, String)],
+    fmt: &str,
+    p: &Value,
+    title: &str,
+    cancel: &AtomicBool,
+    progress: &dyn Fn(u32),
+) -> Result<Vec<String>> {
+    let mut warnings = vec![];
+    if fmt == "pdf" && p["pdf_engine"] == "libreoffice" {
+        let docx = work.join("lo-input.docx");
+        warnings.extend(convert(
+            root, work, &docx, tools, docs, "docx", p, title, cancel, progress,
+        )?);
+        let outputdir = work.join("libreoffice-output");
+        fs::create_dir_all(&outputdir).map_err(|e| e.to_string())?;
+        let bundled = tools.join(if cfg!(windows) {
+            "bin/soffice.exe"
+        } else {
+            "bin/soffice"
+        });
+        let engine = std::env::var_os("NOVEL_LIBREOFFICE")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| {
+                if bundled.is_file() {
+                    bundled
+                } else {
+                    PathBuf::from("libreoffice")
+                }
+            });
+        let profile = work
+            .join("libreoffice-profile")
+            .to_string_lossy()
+            .replace('\\', "/");
+        let encoded = profile
+            .bytes()
+            .map(|b| {
+                if b.is_ascii_alphanumeric() || b"/:-._".contains(&b) {
+                    (b as char).to_string()
+                } else {
+                    format!("%{b:02X}")
+                }
+            })
+            .collect::<String>();
+        let url = if encoded.starts_with('/') {
+            format!("file://{encoded}")
+        } else {
+            format!("file:///{encoded}")
+        };
+        run(
+            Command::new(engine)
+                .arg(format!("-env:UserInstallation={url}"))
+                .args([
+                    "--headless",
+                    "--convert-to",
+                    "pdf:writer_pdf_Export",
+                    "--outdir",
+                ])
+                .arg(&outputdir)
+                .arg(&docx),
+            cancel,
+        )?;
+        let pdf = outputdir.join("lo-input.pdf");
+        if !pdf.is_file() {
+            return Err(error("ENGINE", "LibreOfficeからPDFが生成されませんでした"));
+        }
+        if cancel.load(Ordering::SeqCst) {
+            return Err(error("CANCELLED", "キャンセル"));
+        }
+        atomic(out, &fs::read(pdf).map_err(|e| e.to_string())?)?;
+        return Ok(warnings);
+    }
+    let pandoc = tools.join("bin/pandoc");
+    let typst = tools.join("bin/typst");
+    if fmt == "md" {
+        let content = docs
+            .iter()
+            .map(|(n, c)| format!("# {}\n\n{}", n["title"].as_str().unwrap(), c))
+            .collect::<Vec<_>>()
+            .join("\n\n---\n\n");
+        return atomic(out, content.as_bytes()).map(|_| vec![]);
+    }
+    let mut blocks = vec![];
+    let mut api = json!([1, 23, 1]);
+    let mut first = true;
+    if p["cover"].as_bool().unwrap_or(false) {
+        blocks.push(json!({"t":"Header","c":[1,["",[],[]],[{"t":"Str","c":title}]]}));
+        blocks.push(pagebreak(fmt));
+    }
+    for (n, c) in docs {
+        if cancel.load(Ordering::SeqCst) {
+            return Err(error("CANCELLED", "キャンセル"));
+        }
+        if n["kind"] == "chapter" || n["kind"] == "part" {
+            if !first && p["chapter_break"].as_bool().unwrap_or(true) {
+                blocks.push(pagebreak(fmt));
+            }
+            blocks.push(json!({"t":"Header","c":[1,[format!("scene-{}",n["id"].as_str().unwrap()),[],[]],[{"t":"Str","c":n["title"]}]]}));
+            first = false;
+        } else {
+            blocks.push(
+                json!({"t":"Div","c":[[format!("scene-{}",n["id"].as_str().unwrap()),[],[]],[]]}),
+            );
+            if !first {
+                blocks.push(json!({"t":"HorizontalRule"}));
+            }
+            first = false;
+        }
+        if !c.is_empty() {
+            let input = work.join("input.md");
+            atomic(&input, c.as_bytes())?;
+            let raw = run(
+                Command::new(&pandoc)
+                    .args(["-f", "markdown+hard_line_breaks", "-t", "json"])
+                    .arg(&input),
+                cancel,
+            )?;
+            let mut ast: Value = serde_json::from_slice(&raw).map_err(|e| e.to_string())?;
+            api = ast["pandoc-api-version"].clone();
+            let base = Path::new(n["path"].as_str().unwrap())
+                .parent()
+                .unwrap_or(Path::new(""));
+            walk_blocks(
+                &mut ast["blocks"],
+                root,
+                base,
+                work,
+                docs,
+                fmt,
+                &mut warnings,
+            )?;
+            blocks.extend(ast["blocks"].as_array().unwrap().iter().cloned());
+        }
+    }
+    progress(45);
+    let ast = work.join("document.json");
+    write_json(
+        &ast,
+        &json!({"pandoc-api-version":api,"meta":{},"blocks":blocks}),
+    )?;
+    let temp = work.join(format!("output.{fmt}"));
+    if fmt == "pdf" {
+        let body = run(
+            Command::new(&pandoc)
+                .arg(&ast)
+                .args(["-f", "json", "-t", "typst"]),
+            cancel,
+        )?;
+        let paper = p["paper"].as_str().unwrap_or("a4");
+        let margin = p["margin_mm"].as_f64().unwrap_or(25.);
+        let size = p["font_size"].as_f64().unwrap_or(11.);
+        let font = p["font"].as_str().unwrap_or("Noto Serif CJK JP");
+        let num = if p["page_numbers"].as_bool().unwrap_or(true) {
+            "\"1\""
+        } else {
+            "none"
+        };
+        let header = if let Some(template) = p["pdf_template"].as_str().filter(|s| !s.is_empty()) {
+            fs::read_to_string(safe(root, template)?).map_err(|e| e.to_string())?
+        } else {
+            format!("#set text(font: {}, lang: \"ja\", size: {size}pt)\n#set page(paper: \"{paper}\", margin: {margin}mm, numbering: {num})\n#set par(justify: false)\n",serde_json::to_string(font).unwrap())
+        };
+        let source = work.join("document.typ");
+        let mut content = header.into_bytes();
+        content.extend(b"\n#let horizontalrule = line(length: 70%, stroke: 0.5pt)\n#let endnote(num, contents) = [#super[#num] #contents]\n");
+        content.extend(body);
+        atomic(&source, &content)?;
+        let fonts = tools.join("fonts");
+        let available = run(
+            Command::new(&typst)
+                .arg("fonts")
+                .arg("--font-path")
+                .arg(&fonts),
+            cancel,
+        )?;
+        if !String::from_utf8_lossy(&available).contains(font) {
+            return Err(error("FONT", &format!("フォントが見つかりません: {font}")));
+        }
+        progress(65);
+        run(
+            Command::new(&typst)
+                .args(["compile", "--root"])
+                .arg(work)
+                .arg("--font-path")
+                .arg(&fonts)
+                .arg(&source)
+                .arg(&temp),
+            cancel,
+        )?;
+    } else {
+        let mut cmd = Command::new(&pandoc);
+        cmd.arg(&ast)
+            .args(["-f", "json", "-t", fmt, "--standalone"])
+            .arg("-o")
+            .arg(&temp);
+        if fmt == "html" {
+            cmd.arg("--embed-resources");
+        }
+        if fmt == "docx" {
+            if let Some(reference) = p["reference_doc"].as_str().filter(|s| !s.is_empty()) {
+                let r = safe(root, reference)?;
+                if !r.is_file() {
+                    return Err(error("TEMPLATE", "reference.docxがありません"));
+                }
+                cmd.arg("--reference-doc").arg(r);
+            }
+        }
+        run(&mut cmd, cancel)?;
+        if fmt == "docx" {
+            patch_docx(&temp, p)?;
+        }
+    }
+    progress(90);
+    if cancel.load(Ordering::SeqCst) {
+        return Err(error("CANCELLED", "キャンセル"));
+    }
+    atomic(out, &fs::read(temp).map_err(|e| e.to_string())?)?;
+    Ok(warnings)
+}
+fn pagebreak(fmt: &str) -> Value {
+    if fmt == "pdf" {
+        json!({"t":"RawBlock","c":["typst","#pagebreak()"]})
+    } else if fmt == "docx" {
+        json!({"t":"RawBlock","c":["openxml","<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>"]})
+    } else {
+        json!({"t":"HorizontalRule"})
+    }
+}
+fn patch_docx(path: &Path, p: &Value) -> Result<()> {
+    use std::io::{Cursor, Write};
+    let bytes = fs::read(path).map_err(|e| e.to_string())?;
+    let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).map_err(|e| e.to_string())?;
+    let mut writer = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    let opt =
+        zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+    let page_numbers = p["page_numbers"].as_bool().unwrap_or(true);
+    for i in 0..zip.len() {
+        let mut f = zip.by_index(i).map_err(|e| e.to_string())?;
+        let name = f.name().to_string();
+        let mut b = vec![];
+        f.read_to_end(&mut b).map_err(|e| e.to_string())?;
+        if name == "word/document.xml" {
+            let mut s = String::from_utf8(b).map_err(|e| e.to_string())?;
+            let (w, h) = match p["paper"].as_str().unwrap_or("a4") {
+                "a5" => (8391, 11906),
+                "b5" => (9978, 14173),
+                "us-letter" => (12240, 15840),
+                _ => (11906, 16838),
+            };
+            let m = (p["margin_mm"].as_f64().unwrap_or(25.) * 1440. / 25.4).round() as i32;
+            s = replace_xml_tag(s, "w:pgSz", &format!("<w:pgSz w:w=\"{w}\" w:h=\"{h}\"/>"));
+            s=replace_xml_tag(s,"w:pgMar",&format!("<w:pgMar w:top=\"{m}\" w:right=\"{m}\" w:bottom=\"{m}\" w:left=\"{m}\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>"));
+            if page_numbers {
+                s = replace_xml_tag(
+                    s,
+                    "w:footerReference",
+                    r#"<w:footerReference w:type="default" r:id="rIdNovelPageNumbers"/>"#,
+                );
+            } else {
+                while let Some(start) = s.find("<w:footerReference ") {
+                    if let Some(end) = s[start..].find("/>") {
+                        s.replace_range(start..start + end + 2, "");
+                    } else {
+                        break;
+                    }
+                }
+            }
+            b = s.into_bytes();
+        } else if name == "word/_rels/document.xml.rels" && page_numbers {
+            let s = String::from_utf8(b).map_err(|e| e.to_string())?;
+            b=s.replace("</Relationships>",r#"<Relationship Id="rIdNovelPageNumbers" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="novel-footer.xml"/></Relationships>"#).into_bytes();
+        } else if name == "[Content_Types].xml" && page_numbers {
+            let s = String::from_utf8(b).map_err(|e| e.to_string())?;
+            b=s.replace("</Types>",r#"<Override PartName="/word/novel-footer.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>"#).into_bytes();
+        } else if name == "word/styles.xml" && p["reference_doc"].as_str().unwrap_or("").is_empty()
+        {
+            let mut s = String::from_utf8(b).map_err(|e| e.to_string())?;
+            let font = p["font"]
+                .as_str()
+                .unwrap_or("Noto Serif CJK JP")
+                .replace('&', "&amp;")
+                .replace('"', "&quot;")
+                .replace('<', "&lt;");
+            let size = (p["font_size"].as_f64().unwrap_or(11.) * 2.).round() as i32;
+            if let Some(start) = s.find("<w:rPrDefault>") {
+                if let Some(end) = s[start..].find("</w:rPrDefault>") {
+                    s.replace_range(start..start+end+15,&format!(r#"<w:rPrDefault><w:rPr><w:rFonts w:ascii="{font}" w:eastAsia="{font}" w:hAnsi="{font}" w:cs="{font}"/><w:sz w:val="{size}"/><w:szCs w:val="{size}"/><w:lang w:val="ja-JP" w:eastAsia="ja-JP"/></w:rPr></w:rPrDefault>"#));
+                }
+            }
+            b = s.into_bytes();
+        }
+        writer.start_file(name, opt).map_err(|e| e.to_string())?;
+        writer.write_all(&b).map_err(|e| e.to_string())?;
+    }
+    if page_numbers {
+        writer
+            .start_file("word/novel-footer.xml", opt)
+            .map_err(|e| e.to_string())?;
+        writer.write_all(br#"<?xml version="1.0" encoding="UTF-8"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:fldSimple w:instr="PAGE"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>"#).map_err(|e|e.to_string())?;
+    }
+    atomic(
+        path,
+        &writer.finish().map_err(|e| e.to_string())?.into_inner(),
+    )
+}
+fn replace_xml_tag(mut s: String, tag: &str, replacement: &str) -> String {
+    if let Some(start) = s.find(&format!("<{tag} ")) {
+        if let Some(end) = s[start..].find("/>") {
+            s.replace_range(start..start + end + 2, replacement);
+        }
+    } else if s.contains("<w:sectPr />") {
+        s = s.replace(
+            "<w:sectPr />",
+            &format!("<w:sectPr>{replacement}</w:sectPr>"),
+        );
+    } else if s.contains("<w:sectPr/>") {
+        s = s.replace(
+            "<w:sectPr/>",
+            &format!("<w:sectPr>{replacement}</w:sectPr>"),
+        );
+    } else {
+        s = s.replace("</w:sectPr>", &format!("{replacement}</w:sectPr>"));
+    }
+    s
+}

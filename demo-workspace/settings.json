@@ -1,0 +1,41 @@
+{
+  "active": "cb4965d6-8801-4f55-a9de-441dc9defdfc",
+  "active_project": "413e5917-a514-42ca-a406-b6270aa81945",
+  "aiVisible": true,
+  "bottom": true,
+  "fontSize": 16,
+  "keybindings": {
+    "ai": "Ctrl+Alt+a",
+    "bottom": "Ctrl+j",
+    "export": "Ctrl+Alt+e",
+    "palette": "Ctrl+Shift+p",
+    "quick": "Ctrl+p",
+    "save": "Ctrl+s",
+    "sidebar": "Ctrl+b",
+    "split": "Ctrl+\\"
+  },
+  "lineNumbers": true,
+  "markdownTools": true,
+  "panel": "explorer",
+  "plugin_settings": {},
+  "reference": "b970a0f9-f6b8-4527-be43-0e6832f38086",
+  "secondary": "d5887a69-dae1-4652-b372-1c9a340ae243",
+  "sidebar": true,
+  "split": true,
+  "tabs": [
+    {
+      "id": "cb4965d6-8801-4f55-a9de-441dc9defdfc",
+      "project_id": "413e5917-a514-42ca-a406-b6270aa81945"
+    },
+    {
+      "id": "d5887a69-dae1-4652-b372-1c9a340ae243",
+      "project_id": "413e5917-a514-42ca-a406-b6270aa81945"
+    },
+    {
+      "id": "b970a0f9-f6b8-4527-be43-0e6832f38086",
+      "project_id": "413e5917-a514-42ca-a406-b6270aa81945"
+    }
+  ],
+  "theme": "dark",
+  "wrap": true
+}

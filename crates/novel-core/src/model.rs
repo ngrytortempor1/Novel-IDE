@@ -1,0 +1,450 @@
+use crate::storage::*;
+use serde_json::{json, Value};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
+pub struct Workspace {
+    pub root: PathBuf,
+}
+impl Workspace {
+    pub fn new(root: &Path) -> Result<Self> {
+        fs::create_dir_all(root).map_err(|e| e.to_string())?;
+        let root = fs::canonicalize(root).map_err(|e| e.to_string())?;
+        let this = Self { root };
+        let dir = safe(&this.root, "projects")?;
+        fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        Ok(this)
+    }
+    pub fn project(&self, pid: &str) -> Result<PathBuf> {
+        UuidCheck::check(pid)?;
+        let root = safe(&self.root, &format!("projects/{pid}"))?;
+        let p = fs::read_to_string(safe(&root, "project.toml")?).map_err(|e| e.to_string())?;
+        let meta: toml::Value = toml::from_str(&p).map_err(|e| e.to_string())?;
+        if meta.get("schema_version").and_then(toml::Value::as_integer) != Some(1) {
+            return Err(error("VERSION", "未対応のプロジェクトバージョン"));
+        }
+        Ok(root)
+    }
+    pub fn list(&self) -> Result<Value> {
+        let mut projects = vec![];
+        for entry in fs::read_dir(safe(&self.root, "projects")?).map_err(|e| e.to_string())? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let pid = entry.file_name().to_string_lossy().to_string();
+            if UuidCheck::check(&pid).is_err() {
+                continue;
+            }
+            let r = self.project(&pid)?;
+            let m: toml::Value = toml::from_str(
+                &fs::read_to_string(safe(&r, "project.toml")?).map_err(|e| e.to_string())?,
+            )
+            .map_err(|e| e.to_string())?;
+            projects.push(json!({"id":pid,"name":m.get("name").and_then(toml::Value::as_str).unwrap_or("Untitled")}));
+        }
+        Ok(json!(projects))
+    }
+    pub fn create(&self, name: &str) -> Result<Value> {
+        if name.trim().is_empty() || name.len() > 500 {
+            return Err(error("SCHEMA", "作品名を入力してください"));
+        }
+        let pid = id();
+        let root = safe(&self.root, &format!("projects/{pid}"))?;
+        fs::create_dir_all(&root).map_err(|e| e.to_string())?;
+        for p in [
+            "manuscript",
+            "characters",
+            "worldbuilding",
+            "references",
+            "assets",
+            "snippets",
+            "export-presets",
+            ".novel/history",
+            ".novel/sessions",
+        ] {
+            fs::create_dir_all(safe(&root, p)?).map_err(|e| e.to_string())?;
+        }
+        let mut m = toml::map::Map::new();
+        m.insert("schema_version".into(), 1.into());
+        m.insert("project_id".into(), pid.clone().into());
+        m.insert("name".into(), name.into());
+        atomic(
+            &root.join("project.toml"),
+            toml::to_string(&m).map_err(|e| e.to_string())?.as_bytes(),
+        )?;
+        write_json(
+            &root.join(".novel/structure.json"),
+            &json!({"schema_version":1,"nodes":[]}),
+        )?;
+        write_json(
+            &root.join("snippets/user.json"),
+            &json!({"会話":{"prefix":"kaiwa","body":"「${1:台詞}」\n${0}"},"シーン":{"prefix":"scene","body":"## ${1:場面名}\n\n　${0}"}}),
+        )?;
+        write_json(
+            &root.join("export-presets/default.json"),
+            &json!({"id":"default","name":"標準原稿","paper":"a4","margin_mm":25,"font_size":11,"font":"Noto Serif CJK JP","chapter_break":true,"cover":false,"page_numbers":true,"reference_doc":"","pdf_template":""}),
+        )?;
+        Ok(json!({"id":pid,"name":name}))
+    }
+    pub fn recover(&self, pid: &str) -> Result<Value> {
+        let root = self.project(pid)?;
+        let metadata = safe(&root, ".novel/structure.json")?;
+        if metadata.is_file() {
+            return Err(error(
+                "CONFLICT",
+                "構造ファイルが存在します。履歴からの復元を使ってください",
+            ));
+        }
+        let mut nodes = vec![];
+        let mut ids = std::collections::HashSet::new();
+        for (folder, kind) in [
+            ("manuscript", "scene"),
+            ("characters", "character"),
+            ("worldbuilding", "world"),
+            ("references", "reference"),
+            ("timeline", "timeline"),
+        ] {
+            let directory = safe(&root, folder)?;
+            if !directory.exists() {
+                continue;
+            }
+            for entry in walkdir::WalkDir::new(&directory).follow_links(false) {
+                let entry = entry.map_err(|e| e.to_string())?;
+                if !entry.file_type().is_file()
+                    || entry.path().extension().and_then(|e| e.to_str()) != Some("md")
+                {
+                    continue;
+                }
+                let relative = entry
+                    .path()
+                    .strip_prefix(&root)
+                    .map_err(|e| e.to_string())?
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                let file = safe(&root, &relative)?;
+                let content = fs::read_to_string(&file).map_err(|e| e.to_string())?;
+                let stem = file.file_stem().unwrap().to_string_lossy().to_string();
+                let nid = if uuid::Uuid::parse_str(&stem).is_ok() && ids.insert(stem.clone()) {
+                    stem.clone()
+                } else {
+                    id()
+                };
+                let title = content
+                    .lines()
+                    .find(|l| l.starts_with("# "))
+                    .map(|l| l.trim_start_matches("# ").to_string())
+                    .unwrap_or_else(|| stem.clone());
+                nodes.push(json!({"id":nid,"parent":"","kind":kind,"title":title,"path":relative,"status":"draft","memo":"復旧文書: 階層と元の順序は再確認してください","order":nodes.len()*1000}));
+            }
+        }
+        let structure = json!({"schema_version":1,"nodes":nodes});
+        validate_structure(&structure)?;
+        for folder in [".novel/history", ".novel/sessions"] {
+            fs::create_dir_all(safe(&root, folder)?).map_err(|e| e.to_string())?;
+        }
+        write_json(&metadata, &structure)?;
+        Ok(
+            json!({"recovered":nodes.len(),"warning":"Markdownから文書を復旧しました。章の階層・順序・状態は再確認してください"}),
+        )
+    }
+    pub fn structure(&self, pid: &str) -> Result<Value> {
+        let r = self.project(pid)?;
+        let path = safe(&r, ".novel/structure.json")?;
+        let raw = fs::read(&path).map_err(|e| e.to_string())?;
+        let mut s: Value =
+            serde_json::from_slice(&raw).map_err(|e| error("SCHEMA", &e.to_string()))?;
+        s["_revision"] = json!(hash(&raw));
+        validate_structure(&s)?;
+        Ok(s)
+    }
+    pub fn node(&self, pid: &str, nid: &str) -> Result<Value> {
+        self.structure(pid)?["nodes"]
+            .as_array()
+            .ok_or("SCHEMA: nodes")?
+            .iter()
+            .find(|n| n["id"] == nid)
+            .cloned()
+            .ok_or_else(|| error("NOT_FOUND", "文書がありません"))
+    }
+    pub fn persist_structure(&self, pid: &str, s: &Value) -> Result<()> {
+        validate_structure(s)?;
+        let r = self.project(pid)?;
+        let path = safe(&r, ".novel/structure.json")?;
+        let previous = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        if let Some(expected) = s["_revision"].as_str() {
+            if hash(previous.as_bytes()) != expected {
+                return Err(error("CONFLICT", "作品構造が外部で変更されています"));
+            }
+        }
+        snapshot(
+            &r,
+            "structure",
+            &fs::read_to_string(&path).map_err(|e| e.to_string())?,
+        )?;
+        let mut next = s.clone();
+        next.as_object_mut().unwrap().remove("_revision");
+        write_json(&path, &next)
+    }
+    pub fn add_node(&self, p: &Value) -> Result<Value> {
+        let pid = text(p, "project_id")?;
+        let kind = text(p, "kind")?;
+        if ![
+            "part",
+            "chapter",
+            "scene",
+            "character",
+            "world",
+            "note",
+            "reference",
+            "term",
+            "timeline",
+        ]
+        .contains(&kind.as_str())
+        {
+            return Err(error("SCHEMA", "無効な種類"));
+        }
+        let title = text(p, "title")?;
+        if title.trim().is_empty() {
+            return Err(error("SCHEMA", "タイトルが必要です"));
+        }
+        let parent = p["parent"].as_str().unwrap_or("");
+        if !parent.is_empty() {
+            let n = self.node(&pid, parent)?;
+            if !["part", "chapter"].contains(&n["kind"].as_str().unwrap_or("")) {
+                return Err(error("SCHEMA", "親は部か章です"));
+            }
+        }
+        let nid = id();
+        let folder = match kind.as_str() {
+            "character" => "characters",
+            "world" | "term" => "worldbuilding",
+            "note" | "reference" => "references",
+            "timeline" => "timeline",
+            _ => "manuscript",
+        };
+        let path = format!("{folder}/{nid}.md");
+        let node = json!({"id":nid,"parent":parent,"kind":kind,"title":title,"path":path,"status":"draft","memo":"","order":self.structure(&pid)?["nodes"].as_array().unwrap().iter().filter(|n|n["parent"]==parent).filter_map(|n|n["order"].as_f64()).fold(0.0,f64::max)+1000.0});
+        let r = self.project(&pid)?;
+        atomic(
+            &safe(&r, &path)?,
+            p["content"].as_str().unwrap_or("").as_bytes(),
+        )?;
+        let mut s = self.structure(&pid)?;
+        s["nodes"].as_array_mut().unwrap().push(node.clone());
+        self.persist_structure(&pid, &s)?;
+        Ok(node)
+    }
+    pub fn update_node(&self, p: &Value) -> Result<Value> {
+        let pid = text(p, "project_id")?;
+        let nid = text(p, "node_id")?;
+        let mut s = self.structure(&pid)?;
+        let before = self.node(&pid, &nid)?;
+        if let Some(parent) = p["parent"].as_str() {
+            if parent == nid {
+                return Err(error("SCHEMA", "循環する階層です"));
+            }
+            let mut ancestor = parent.to_string();
+            while !ancestor.is_empty() {
+                let n = self.node(&pid, &ancestor)?;
+                if n["id"] == nid {
+                    return Err(error("SCHEMA", "循環する階層です"));
+                }
+                if !["chapter", "part"].contains(&n["kind"].as_str().unwrap_or("")) {
+                    return Err(error("SCHEMA", "親は部か章です"));
+                }
+                ancestor = n["parent"].as_str().unwrap_or("").to_string();
+            }
+        }
+        let node = s["nodes"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|n| n["id"] == nid)
+            .unwrap();
+        for key in ["title", "parent", "status", "memo", "order"] {
+            if !p[key].is_null() {
+                if key == "order" {
+                    if !p[key].is_number() {
+                        return Err(error("SCHEMA", "orderは数値です"));
+                    }
+                } else if !p[key].is_string() {
+                    return Err(error("SCHEMA", "metadataは文字列です"));
+                }
+                node[key] = p[key].clone();
+            }
+        }
+        let new = node.clone();
+        self.persist_structure(&pid, &s)?;
+        Ok(json!({"before":before,"node":new}))
+    }
+    pub fn delete_node(&self, p: &Value) -> Result<Value> {
+        let pid = text(p, "project_id")?;
+        let nid = text(p, "node_id")?;
+        self.node(&pid, &nid)?;
+        let mut s = self.structure(&pid)?;
+        let mut ids = vec![nid];
+        loop {
+            let more = s["nodes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|n| {
+                    ids.contains(&n["parent"].as_str().unwrap_or("").to_string())
+                        && !ids.contains(&n["id"].as_str().unwrap_or("").to_string())
+                })
+                .map(|n| n["id"].as_str().unwrap().to_string())
+                .collect::<Vec<_>>();
+            if more.is_empty() {
+                break;
+            }
+            ids.extend(more);
+        }
+        s["nodes"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|n| !ids.contains(&n["id"].as_str().unwrap_or("").to_string()));
+        self.persist_structure(&pid, &s)?;
+        Ok(json!({"removed":ids,"files_retained":true}))
+    }
+    pub fn read(&self, p: &Value) -> Result<Value> {
+        let pid = text(p, "project_id")?;
+        let n = self.node(&pid, &text(p, "node_id")?)?;
+        let mut doc = read_document(&self.project(&pid)?, n["path"].as_str().unwrap())?;
+        doc["node"] = n;
+        Ok(doc)
+    }
+    pub fn write(&self, p: &Value) -> Result<Value> {
+        let pid = text(p, "project_id")?;
+        let nid = text(p, "node_id")?;
+        let content = text(p, "content")?;
+        if content.len() > 20_000_000 {
+            return Err(error("LIMIT", "文書が大きすぎます"));
+        }
+        let r = self.project(&pid)?;
+        let n = self.node(&pid, &nid)?;
+        let path = safe(&r, n["path"].as_str().ok_or("SCHEMA: path")?)?;
+        let old = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        if hash(old.as_bytes()) != text(p, "revision")? {
+            return Err(error(
+                "CONFLICT",
+                "外部で変更されています。再読込または別文書へ保存してください",
+            ));
+        }
+        snapshot(&r, &nid, &old)?;
+        atomic(&path, content.as_bytes())?;
+        snapshot(&r, &nid, &content)?;
+        Ok(json!({"revision":hash(content.as_bytes()),"saved_at":timestamp()}))
+    }
+    pub fn search(&self, p: &Value) -> Result<Value> {
+        let q = text(p, "query")?;
+        if q.is_empty() {
+            return Ok(json!([]));
+        }
+        let case = p["case_sensitive"].as_bool().unwrap_or(false);
+        let needle = if case { q.clone() } else { q.to_lowercase() };
+        let ids = if let Some(pid) = p["project_id"].as_str() {
+            vec![pid.to_string()]
+        } else {
+            self.list()?
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v["id"].as_str().unwrap().to_string())
+                .collect()
+        };
+        let mut hits = vec![];
+        for pid in ids {
+            let r = self.project(&pid)?;
+            for n in self.structure(&pid)?["nodes"].as_array().unwrap() {
+                let c = fs::read_to_string(safe(&r, n["path"].as_str().unwrap())?)
+                    .map_err(|e| e.to_string())?;
+                for (i, line) in c.lines().enumerate() {
+                    let hay = if case {
+                        line.to_string()
+                    } else {
+                        line.to_lowercase()
+                    };
+                    if let Some(col) = hay.find(&needle) {
+                        hits.push(json!({"project_id":pid,"node_id":n["id"],"title":n["title"],"line":i+1,"column":hay[..col].chars().count()+1,"preview":line.chars().take(250).collect::<String>()}));
+                        if hits.len() >= 1000 {
+                            return Ok(json!(hits));
+                        }
+                    }
+                }
+            }
+        }
+        Ok(json!(hits))
+    }
+    pub fn ordered(&self, pid: &str) -> Result<Vec<Value>> {
+        let s = self.structure(pid)?;
+        let all = s["nodes"].as_array().unwrap();
+        let mut out = vec![];
+        fn visit(all: &[Value], parent: &str, out: &mut Vec<Value>) {
+            let mut children = all
+                .iter()
+                .filter(|n| n["parent"] == parent)
+                .collect::<Vec<_>>();
+            children.sort_by(|a, b| {
+                a["order"]
+                    .as_f64()
+                    .unwrap_or(0.)
+                    .total_cmp(&b["order"].as_f64().unwrap_or(0.))
+            });
+            for n in children {
+                out.push(n.clone());
+                visit(all, n["id"].as_str().unwrap(), out);
+            }
+        }
+        visit(all, "", &mut out);
+        Ok(out)
+    }
+}
+struct UuidCheck;
+impl UuidCheck {
+    fn check(s: &str) -> Result<()> {
+        uuid::Uuid::parse_str(s).map_err(|_| error("SCHEMA", "無効なID"))?;
+        Ok(())
+    }
+}
+
+pub fn validate_structure(s: &Value) -> Result<()> {
+    if s["schema_version"] != 1 {
+        return Err(error("VERSION", "未対応の構造バージョン"));
+    }
+    let nodes = s["nodes"]
+        .as_array()
+        .ok_or_else(|| error("SCHEMA", "nodesは配列です"))?;
+    let mut ids = std::collections::HashSet::new();
+    let mut paths = std::collections::HashSet::new();
+    for n in nodes {
+        let nid = text(n, "id")?;
+        UuidCheck::check(&nid)?;
+        if !ids.insert(nid) {
+            return Err(error("SCHEMA", "重複するID"));
+        }
+        for key in ["title", "parent", "path", "kind", "status", "memo"] {
+            text(n, key)?;
+        }
+        if !paths.insert(text(n, "path")?) {
+            return Err(error("SCHEMA", "文書パスの重複"));
+        }
+        if n["order"].as_f64().is_none() {
+            return Err(error("SCHEMA", "orderは有限の数値です"));
+        }
+    }
+    for n in nodes {
+        let mut parent = n["parent"].as_str().unwrap();
+        let mut seen = std::collections::HashSet::new();
+        seen.insert(n["id"].as_str().unwrap());
+        while !parent.is_empty() {
+            if !seen.insert(parent) {
+                return Err(error("SCHEMA", "循環する階層"));
+            }
+            let ancestor = nodes
+                .iter()
+                .find(|a| a["id"] == parent)
+                .ok_or_else(|| error("SCHEMA", "親が存在しません"))?;
+            parent = ancestor["parent"].as_str().unwrap();
+        }
+    }
+    Ok(())
+}

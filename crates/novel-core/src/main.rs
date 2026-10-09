@@ -1,0 +1,554 @@
+mod backup;
+mod export;
+mod git;
+mod model;
+mod research;
+mod storage;
+use export::Jobs;
+use model::Workspace;
+use serde_json::{json, Value};
+use std::{
+    collections::HashMap,
+    fs,
+    io::{self, BufRead, Write},
+    path::PathBuf,
+};
+use storage::*;
+struct Core {
+    ws: Workspace,
+    jobs: Jobs,
+    proposals: HashMap<String, Value>,
+    grants: HashMap<String, Vec<String>>,
+    plugins: HashMap<String, Value>,
+}
+impl Core {
+    fn dispatch(&mut self, method: &str, p: &Value, actor: &str) -> Result<Value> {
+        if actor != "ui" {
+            if actor == "pi" {
+                return self.pi(method, p);
+            } else {
+                return Err(error("PERMISSION", "未登録の呼出元"));
+            }
+        }
+        match method {
+            "ping" => Ok(json!({"api_version":"1.0.0","schema_version":1})),
+            "workspace.list" => self.ws.list(),
+            "project.create" => self.ws.create(&text(p, "name")?),
+            "project.structure" => self.ws.structure(&text(p, "project_id")?),
+            "project.recover" => self.ws.recover(&text(p, "project_id")?),
+            "node.create" => self.ws.add_node(p),
+            "node.update" => self.ws.update_node(p),
+            "node.delete" => self.ws.delete_node(p),
+            "document.read" => self.ws.read(p),
+            "research.get" => research::get(&self.ws, &text(p, "project_id")?),
+            "research.set" => research::set(&self.ws, p),
+            "git.init" | "git.status" | "git.commit" => git::call(&self.ws, method, p),
+            "document.write" => self.ws.write(p),
+            "search" => self.ws.search(p),
+            "settings.get" => {
+                let path = safe(&self.ws.root, "settings.json")?;
+                if path.exists() {
+                    read_json(&path)
+                } else {
+                    Ok(json!({}))
+                }
+            }
+            "settings.set" => {
+                if !p.is_object() {
+                    return Err(error("SCHEMA", "設定はオブジェクトです"));
+                }
+                write_json(&safe(&self.ws.root, "settings.json")?, p)?;
+                Ok(p.clone())
+            }
+            "snippets.get" | "presets.get" => {
+                let r = self.ws.project(&text(p, "project_id")?)?;
+                if method == "snippets.get" {
+                    read_json(&safe(&r, "snippets/user.json")?)
+                } else {
+                    let mut out = vec![];
+                    for e in fs::read_dir(safe(&r, "export-presets")?).map_err(|e| e.to_string())? {
+                        let e = e.map_err(|e| e.to_string())?;
+                        let rel = format!("export-presets/{}", e.file_name().to_string_lossy());
+                        if rel.ends_with(".json") {
+                            out.push(read_json(&safe(&r, &rel)?)?);
+                        }
+                    }
+                    Ok(json!(out))
+                }
+            }
+            "snippets.set" | "presets.set" => {
+                let r = self.ws.project(&text(p, "project_id")?)?;
+                let data = &p["data"];
+                if !data.is_object() {
+                    return Err(error("SCHEMA", "設定形式が不正です"));
+                }
+                let rel = if method == "snippets.set" {
+                    "snippets/user.json".to_string()
+                } else {
+                    let name = text(data, "id")?;
+                    if name
+                        .chars()
+                        .any(|c| !c.is_ascii_alphanumeric() && c != '-' && c != '_')
+                    {
+                        return Err(error("SCHEMA", "プリセットIDが不正です"));
+                    }
+                    format!("export-presets/{name}.json")
+                };
+                write_json(&safe(&r, &rel)?, data)?;
+                Ok(data.clone())
+            }
+            "history.list" => {
+                let pid = text(p, "project_id")?;
+                let nid = text(p, "node_id")?;
+                if nid != "structure" {
+                    self.ws.node(&pid, &nid)?;
+                }
+                let dir = safe(&self.ws.project(&pid)?, &format!(".novel/history/{nid}"))?;
+                let mut files = vec![];
+                if dir.is_dir() {
+                    for e in fs::read_dir(dir).map_err(|e| e.to_string())? {
+                        let e = e.map_err(|e| e.to_string())?;
+                        files.push(e.file_name().to_string_lossy().to_string());
+                    }
+                }
+                files.sort();
+                files.reverse();
+                Ok(json!(files))
+            }
+            "history.read" => {
+                let r = self.ws.project(&text(p, "project_id")?)?;
+                let rel = format!(
+                    ".novel/history/{}/{}",
+                    text(p, "node_id")?,
+                    text(p, "snapshot")?
+                );
+                Ok(json!({"content":fs::read_to_string(safe(&r,&rel)?).map_err(|e|e.to_string())?}))
+            }
+            "history.restore" => {
+                let r = self.ws.project(&text(p, "project_id")?)?;
+                let nid = text(p, "node_id")?;
+                let c = fs::read_to_string(safe(
+                    &r,
+                    &format!(".novel/history/{nid}/{}", text(p, "snapshot")?),
+                )?)
+                .map_err(|e| e.to_string())?;
+                if nid == "structure" {
+                    let s: Value = serde_json::from_str(&c).map_err(|e| e.to_string())?;
+                    self.ws.persist_structure(&text(p, "project_id")?, &s)?;
+                    Ok(s)
+                } else {
+                    let mut args = p.clone();
+                    args["content"] = json!(c);
+                    self.ws.write(&args)
+                }
+            }
+            "export.submit" => self.jobs.submit(&self.ws, p),
+            "export.list" => self.jobs.list(&self.ws, &text(p, "project_id")?),
+            "plugin.failure" => {
+                let pluginid = text(p, "plugin_id")?;
+                if !self.plugins.contains_key(&pluginid) {
+                    return Err(error("SCHEMA", "未登録のPlugin障害"));
+                }
+                let code = text(p, "code")?;
+                if !["PLUGIN_CRASH", "PLUGIN_TIMEOUT"].contains(&code.as_str()) {
+                    return Err(error("SCHEMA", "Plugin障害コード"));
+                }
+                Err(error(&code, "Pluginの異常を隔離しました"))
+            }
+            "diagnostics.list" => {
+                let file = safe(&self.ws.root, "diagnostics.json")?;
+                if file.is_file() {
+                    read_json(&file)
+                } else {
+                    Ok(json!([]))
+                }
+            }
+            "export.status" => self.jobs.status(&text(p, "job_id")?),
+            "export.cancel" => self.jobs.cancel(&text(p, "job_id")?),
+            "backup.create" => backup::backup(&self.ws.root),
+            "backup.restore_file" => {
+                backup::restore(&self.ws.root, &selected_file(p, 512_000_000)?)
+            }
+            "backup.restore" => {
+                let data = p["bytes"]
+                    .as_array()
+                    .ok_or("SCHEMA: bytes")?
+                    .iter()
+                    .map(|v| {
+                        v.as_u64()
+                            .filter(|n| *n <= 255)
+                            .map(|n| n as u8)
+                            .ok_or("SCHEMA: byte")
+                    })
+                    .collect::<std::result::Result<Vec<_>, _>>()?;
+                backup::restore(&self.ws.root, &data)
+            }
+            "asset.import" | "asset.import_file" => {
+                let r = self.ws.project(&text(p, "project_id")?)?;
+                let name = text(p, "name")?;
+                let rel = format!("assets/{name}");
+                let dest = safe(&r, &rel)?;
+                let bytes = if method == "asset.import_file" {
+                    selected_file(p, 50_000_000)?
+                } else {
+                    p["bytes"]
+                        .as_array()
+                        .ok_or("SCHEMA: bytes")?
+                        .iter()
+                        .map(|v| {
+                            v.as_u64()
+                                .filter(|n| *n <= 255)
+                                .map(|n| n as u8)
+                                .ok_or("SCHEMA: byte")
+                        })
+                        .collect::<std::result::Result<Vec<_>, _>>()?
+                };
+                if bytes.len() > 50_000_000 {
+                    return Err(error("LIMIT", "添付が大きすぎます"));
+                }
+                if dest.exists() {
+                    return Err(error("CONFLICT", "同名の資料が存在します"));
+                }
+                atomic(&dest, &bytes)?;
+                Ok(json!({"path":rel,"markdown_path":format!("../{rel}")}))
+            }
+            "ai.grant" => {
+                let pid = text(p, "project_id")?;
+                let ids = p["node_ids"]
+                    .as_array()
+                    .ok_or("SCHEMA: node_ids")?
+                    .iter()
+                    .map(|v| v.as_str().map(str::to_string).ok_or("SCHEMA: id"))
+                    .collect::<std::result::Result<Vec<_>, _>>()?;
+                for nid in &ids {
+                    self.ws.node(&pid, nid)?;
+                }
+                self.grants.insert(pid, ids);
+                Ok(json!({"granted":true}))
+            }
+            "ai.revoke" => {
+                self.grants.clear();
+                Ok(json!({"revoked":true}))
+            }
+            "document.import_docx_file" => self.jobs.import_docx_file(&self.ws, p),
+            "document.import_docx" => self.jobs.import_docx(&self.ws, p),
+            "document.propose" => {
+                let doc = self.ws.read(p)?;
+                if p["revision"] != doc["revision"] {
+                    return Err(error("CONFLICT", "比較元の本文が更新されています"));
+                }
+                let propid = id();
+                let proposal = json!({"id":propid,"project_id":p["project_id"],"node_id":p["node_id"],"revision":doc["revision"],"before":doc["content"],"after":text(p,"after")?,"reason":"DOCX取込差分。明示承認するまで正本を変更しません。","title":doc["node"]["title"],"source":"docx"});
+                self.proposals.insert(propid, proposal.clone());
+                Ok(proposal)
+            }
+            "ai.proposals" => Ok(json!(self.proposals.values().cloned().collect::<Vec<_>>())),
+            "ai.reject" => {
+                self.proposals.remove(&text(p, "proposal_id")?);
+                Ok(json!({"rejected":true}))
+            }
+            "ai.apply" => {
+                if p["approved"] != true {
+                    return Err(error("APPROVAL", "明示承認が必要です"));
+                }
+                let propid = text(p, "proposal_id")?;
+                let prop = self
+                    .proposals
+                    .get(&propid)
+                    .ok_or("NOT_FOUND: proposal")?
+                    .clone();
+                let mut args = prop.clone();
+                args["content"] = prop["after"].clone();
+                let result = self.ws.write(&args)?;
+                self.proposals.remove(&propid);
+                Ok(result)
+            }
+            "session.save" => {
+                let r = self.ws.project(&text(p, "project_id")?)?;
+                let sid = text(p, "session_id")?;
+                uuid::Uuid::parse_str(&sid).map_err(|_| "SCHEMA: session id")?;
+                write_json(
+                    &safe(&r, &format!(".novel/sessions/{sid}.json"))?,
+                    &p["data"],
+                )?;
+                Ok(json!({"saved":true}))
+            }
+            "session.list" => {
+                let r = self.ws.project(&text(p, "project_id")?)?;
+                let mut sessions = vec![];
+                for e in fs::read_dir(safe(&r, ".novel/sessions")?).map_err(|e| e.to_string())? {
+                    let e = e.map_err(|e| e.to_string())?;
+                    sessions.push(read_json(&safe(
+                        &r,
+                        &format!(".novel/sessions/{}", e.file_name().to_string_lossy()),
+                    )?)?);
+                }
+                Ok(json!(sessions))
+            }
+            "plugin.install" => {
+                let mut m = p["manifest"].clone();
+                validate_plugin(&m)?;
+                let pid = text(&m, "plugin_id")?;
+                for dep in m["dependencies"].as_array().ok_or("SCHEMA: dependencies")? {
+                    let id = text(dep, "plugin_id")?;
+                    let required = semver::VersionReq::parse(&text(dep, "version")?)
+                        .map_err(|_| error("VERSION", "依存バージョンが不正です"))?;
+                    let installed = self
+                        .plugins
+                        .get(&id)
+                        .ok_or_else(|| error("DEPENDENCY", "依存Pluginを先に有効化してください"))?;
+                    let version = semver::Version::parse(&text(installed, "version")?)
+                        .map_err(|_| error("VERSION", "Pluginバージョンが不正です"))?;
+                    if !required.matches(&version) {
+                        return Err(error("DEPENDENCY", "依存Pluginのバージョンが一致しません"));
+                    }
+                }
+                m["_grant"] = p["grant"].clone();
+                if let Some(project) = p["grant"]["project_id"].as_str() {
+                    for nid in p["grant"]["node_ids"]
+                        .as_array()
+                        .ok_or("SCHEMA: plugin grant")?
+                    {
+                        self.ws
+                            .node(project, nid.as_str().ok_or("SCHEMA: grant node")?)?;
+                    }
+                }
+                self.plugins.insert(pid, m);
+                Ok(json!({"installed":true}))
+            }
+            "plugin.deactivate" | "plugin.uninstall" => {
+                self.plugins.remove(&text(p, "plugin_id")?);
+                Ok(json!({"disabled":true}))
+            }
+            "plugin.call" => self.plugin_call(p),
+            _ => Err(error("METHOD", "未知の操作")),
+        }
+    }
+    fn pi(&mut self, method: &str, p: &Value) -> Result<Value> {
+        let pid = text(p, "project_id")?;
+        let ids = self
+            .grants
+            .get(&pid)
+            .cloned()
+            .ok_or_else(|| error("PERMISSION", "AIへの読取範囲が未承認です"))?;
+        match method {
+            "research.context" => research::context(&self.ws, &pid, &ids),
+            "document.read" => {
+                if !ids.contains(&text(p, "node_id")?) {
+                    return Err(error("PERMISSION", "対象文書は承認範囲外です"));
+                }
+                self.ws.read(p)
+            }
+            "search" => {
+                let query = text(p, "query")?;
+                let mut hits = vec![];
+                for nid in ids {
+                    let d = self.ws.read(&json!({"project_id":pid,"node_id":nid}))?;
+                    for (i, line) in d["content"].as_str().unwrap().lines().enumerate() {
+                        if line.contains(&query) {
+                            hits.push(json!({"project_id":pid,"node_id":nid,"title":d["node"]["title"],"line":i+1,"preview":line}));
+                        }
+                    }
+                }
+                Ok(json!(hits))
+            }
+            "ai.propose" => {
+                let nid = text(p, "node_id")?;
+                if !ids.contains(&nid) {
+                    return Err(error("PERMISSION", "編集提案の範囲外です"));
+                }
+                let d = self.ws.read(p)?;
+                let propid = id();
+                let prop = json!({"id":propid,"project_id":pid,"node_id":nid,"revision":d["revision"],"before":d["content"],"after":text(p,"after")?,"reason":p["reason"],"title":d["node"]["title"]});
+                self.proposals.insert(propid, prop.clone());
+                Ok(prop)
+            }
+            _ => Err(error(
+                "PERMISSION",
+                "AIには読取・検索・提案のみ許可されています",
+            )),
+        }
+    }
+    fn plugin_call(&mut self, p: &Value) -> Result<Value> {
+        let pluginid = text(p, "plugin_id")?;
+        let m = self
+            .plugins
+            .get(&pluginid)
+            .ok_or("PERMISSION: disabled plugin")?
+            .clone();
+        let method = text(p, "method")?;
+        let cap = match method.as_str() {
+            "document.read" | "search" => "workspace.read",
+            "export.submit" => "export",
+            "ai.propose" => "workspace.write",
+            _ => return Err(error("PERMISSION", "プラグイン操作は許可されていません")),
+        };
+        if !m["capabilities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v == cap)
+        {
+            return Err(error("PERMISSION", "宣言外の権限です"));
+        }
+        let args = &p["args"];
+        let allowed = m["_grant"]["node_ids"]
+            .as_array()
+            .ok_or("PERMISSION: scope missing")?;
+        if args["project_id"] != m["_grant"]["project_id"] {
+            return Err(error("PERMISSION", "作品はPlugin承認範囲外です"));
+        }
+        if method == "export.submit" {
+            if ["pdf_template", "reference_doc"]
+                .iter()
+                .any(|key| args["preset"][key].as_str().is_some_and(|v| !v.is_empty()))
+            {
+                return Err(error("PERMISSION","Pluginから任意の作品ファイルをテンプレートとして読むことはできません。UI出力で指定してください"));
+            }
+            let mut scoped = args.clone();
+            scoped["node_ids"] = json!(allowed);
+            return self.jobs.submit(&self.ws, &scoped);
+        }
+        if method == "ai.propose" {
+            if !allowed.contains(&args["node_id"]) {
+                return Err(error("PERMISSION", "提案範囲外です"));
+            }
+            let d = self.ws.read(args)?;
+            let propid = id();
+            let proposal = json!({"id":propid,"project_id":args["project_id"],"node_id":args["node_id"],"revision":d["revision"],"before":d["content"],"after":text(args,"after")?,"reason":args["reason"],"title":d["node"]["title"],"plugin_id":pluginid});
+            self.proposals.insert(propid, proposal.clone());
+            return Ok(proposal);
+        }
+        if method == "document.read" {
+            if !allowed.iter().any(|id| *id == args["node_id"]) {
+                return Err(error("PERMISSION", "宣言された文書範囲外です"));
+            }
+            self.ws.read(args)
+        } else {
+            let query = text(args, "query")?;
+            let mut hits = vec![];
+            for node in allowed {
+                let d = self
+                    .ws
+                    .read(&json!({"project_id":args["project_id"],"node_id":node}))?;
+                for (i, line) in d["content"].as_str().unwrap().lines().enumerate() {
+                    if line.contains(&query) {
+                        hits.push(json!({"project_id":args["project_id"],"node_id":node,"title":d["node"]["title"],"line":i+1,"preview":line}));
+                    }
+                }
+            }
+            Ok(json!(hits))
+        }
+    }
+}
+fn validate_plugin(m: &Value) -> Result<()> {
+    for key in ["plugin_id", "version", "api_version", "publisher", "entry"] {
+        text(m, key)?;
+    }
+    let pluginid = text(m, "plugin_id")?;
+    if pluginid.is_empty()
+        || pluginid.len() > 100
+        || pluginid
+            .chars()
+            .any(|c| !c.is_ascii_lowercase() && !c.is_ascii_digit() && c != '.' && c != '-')
+    {
+        return Err(error("SCHEMA", "Plugin IDが不正です"));
+    }
+    semver::Version::parse(&text(m, "version")?)
+        .map_err(|_| error("VERSION", "Plugin versionが不正です"))?;
+    let version = text(m, "api_version")?;
+    let parts = version.split('.').collect::<Vec<_>>();
+    if parts.len() != 3
+        || parts.iter().any(|p| p.parse::<u32>().is_err())
+        || parts[0] != "1"
+        || parts[1] != "0"
+    {
+        return Err(error("VERSION", "非互換のPlugin APIです"));
+    }
+    let caps = m["capabilities"].as_array().ok_or("SCHEMA: capabilities")?;
+    for cap in caps {
+        if ![
+            "workspace.read",
+            "workspace.write",
+            "export",
+            "ai.tool",
+            "network",
+        ]
+        .contains(&cap.as_str().unwrap_or(""))
+        {
+            return Err(error("PERMISSION", "未知の権限です"));
+        }
+    }
+    if m["runtime"] != "wasm" {
+        return Err(error("SCHEMA", "第三者実行方式はWASMです"));
+    }
+    Ok(())
+}
+fn main() {
+    let args = std::env::args().collect::<Vec<_>>();
+    let root = args.get(1).map(PathBuf::from).expect("workspace required");
+    let tools = args.get(2).map(PathBuf::from).expect("tools required");
+    let token = std::env::var("NOVEL_RPC_TOKEN").expect("token required");
+    let mut core = Core {
+        ws: Workspace::new(&root).expect("workspace"),
+        jobs: Jobs::new(tools),
+        proposals: HashMap::new(),
+        grants: HashMap::new(),
+        plugins: HashMap::new(),
+    };
+    let stdin = io::stdin();
+    let mut stdout = io::stdout().lock();
+    for line in stdin.lock().lines() {
+        let Ok(line) = line else { break };
+        let req = serde_json::from_str::<Value>(&line);
+        let response = match req {
+            Ok(req) => {
+                let rid = req["id"].clone();
+                let result = if line.len() > 100_000_000 {
+                    Err(error("LIMIT", "RPCサイズ上限"))
+                } else if req["token"] != token {
+                    Err(error("AUTH", "認証されていません"))
+                } else if req["api_version"] != "1.0" {
+                    Err(error("VERSION", "非互換APIです"))
+                } else if !req["params"].is_object() {
+                    Err(error("SCHEMA", "paramsはオブジェクトです"))
+                } else {
+                    core.dispatch(
+                        req["method"].as_str().unwrap_or(""),
+                        &req["params"],
+                        req["actor"].as_str().unwrap_or(""),
+                    )
+                };
+                match result {
+                    Ok(v) => json!({"id":rid,"result":v}),
+                    Err(e) => {
+                        let code = e.split(':').next().unwrap_or("INTERNAL");
+                        let file = safe(&core.ws.root, "diagnostics.json");
+                        if let Ok(file) = file {
+                            let mut logs = read_json(&file).unwrap_or(json!([]));
+                            if let Some(logs) = logs.as_array_mut() {
+                                logs.push(json!({"timestamp":timestamp(),"operation":req["method"].as_str().unwrap_or("invalid").chars().filter(|c|c.is_ascii_alphanumeric()||*c=='.'||*c=='_').take(80).collect::<String>(),"code":code.chars().take(80).collect::<String>()}));
+                                let drop = logs.len().saturating_sub(200);
+                                logs.drain(0..drop);
+                                let _ = write_json(&file, &json!(logs));
+                            }
+                        }
+                        eprintln!(
+                            "core operation={} error={}",
+                            req["method"].as_str().unwrap_or("invalid"),
+                            code
+                        );
+                        json!({"id":rid,"error":{"code":code,"message":e}})
+                    }
+                }
+            }
+            Err(_) => json!({"id":null,"error":{"code":"SCHEMA","message":"JSON形式が不正です"}}),
+        };
+        if writeln!(stdout, "{}", response)
+            .and_then(|_| stdout.flush())
+            .is_err()
+        {
+            break;
+        }
+    }
+}

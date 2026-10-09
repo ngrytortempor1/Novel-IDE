@@ -1,0 +1,3402 @@
+import React, { useEffect, useRef, useState, useMemo } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  MarkdownEditor,
+  DiffEditor,
+  registerSnippets,
+  registerDocumentLinks,
+  type EditorEngine,
+} from "./editor-adapter";
+import { marked } from "marked";
+import DOMPurify from "dompurify";
+import {
+  BookOpen,
+  Search,
+  Blocks,
+  FileOutput,
+  Sparkles,
+  Settings,
+  PanelLeft,
+  PanelBottom,
+  Columns2,
+  Plus,
+  ChevronRight,
+  ChevronDown,
+  FileText,
+  Users,
+  Globe,
+  FolderOpen,
+  Command,
+  Save,
+  Clock,
+  Check,
+  X,
+  ArrowUp,
+  ArrowDown,
+  Play,
+  Square,
+  Download,
+  RefreshCw,
+  Link,
+  Paperclip,
+} from "lucide-react";
+import "./style.css";
+import { ResearchPanel } from "./research-panel";
+declare global {
+  interface Window {
+    novel: {
+      call: (method: string, p?: object) => Promise<any>;
+      system: (action: string, p?: object) => Promise<any>;
+      onEvent: (cb: (m: any) => void) => () => void;
+    };
+  }
+}
+const api = window.novel;
+type Node = {
+  id: string;
+  parent: string;
+  kind: string;
+  title: string;
+  path: string;
+  status: string;
+  memo: string;
+  order: number;
+};
+type Doc = {
+  id: string;
+  pid: string;
+  node: Node;
+  content: string;
+  revision: string;
+  eol: string;
+  dirty: boolean;
+  saving: boolean;
+  conflict?: string;
+};
+type Panel =
+  | "explorer"
+  | "search"
+  | "snippets"
+  | "export"
+  | "plugins"
+  | "settings"
+  | "research";
+const defaultPreset = {
+  id: "default",
+  name: "標準原稿",
+  paper: "a4",
+  margin_mm: 25,
+  font_size: 11,
+  font: "Noto Serif CJK JP",
+  chapter_break: true,
+  cover: false,
+  page_numbers: true,
+  reference_doc: "",
+  pdf_template: "",
+  pdf_engine: "typst",
+};
+const modeNames: Record<string, string> = {
+  proofread: "校正",
+  critique: "批評",
+  consistency: "整合性",
+  structure: "構成",
+  generate: "生成",
+};
+const keyDefaults = {
+  save: "Ctrl+s",
+  palette: "Ctrl+Shift+p",
+  quick: "Ctrl+p",
+  sidebar: "Ctrl+b",
+  bottom: "Ctrl+j",
+  split: "Ctrl+\\",
+  export: "Ctrl+Alt+e",
+  ai: "Ctrl+Alt+a",
+};
+function App() {
+  const [projects, setProjects] = useState<any[]>([]),
+    [pid, setPid] = useState(""),
+    [nodes, setNodes] = useState<Node[]>([]),
+    [workspace, setWorkspace] = useState("");
+  const [docs, setDocs] = useState<Record<string, Doc>>({}),
+    docsRef = useRef(docs),
+    [tabs, setTabs] = useState<string[]>([]),
+    [active, setActive] = useState(""),
+    [secondary, setSecondary] = useState(""),
+    [split, setSplit] = useState(false),
+    [reference, setReference] = useState(""),
+    [focusPane, setFocusPane] = useState("main");
+  const [panel, setPanel] = useState<Panel>("explorer"),
+    [sidebar, setSidebar] = useState(true),
+    [bottom, setBottom] = useState(true),
+    [aiVisible, setAiVisible] = useState(true),
+    [preview, setPreview] = useState(false),
+    [theme, setTheme] = useState("dark"),
+    [fontSize, setFontSize] = useState(16),
+    [wrap, setWrap] = useState(true),
+    [lineNumbers, setLineNumbers] = useState(true),
+    [markdownTools, setMarkdownTools] = useState(true),
+    [keybindings, setKeybindings] = useState(keyDefaults);
+  const [ready, setReady] = useState(false),
+    [compositionEpoch, setCompositionEpoch] = useState(0),
+    [coreDown, setCoreDown] = useState(false),
+    [message, setMessage] = useState(""),
+    [logs, setLogs] = useState<string[]>([]),
+    [query, setQuery] = useState(""),
+    [hits, setHits] = useState<any[]>([]),
+    [searching, setSearching] = useState(false),
+    [searchAll, setSearchAll] = useState(false);
+  const [palette, setPalette] = useState(""),
+    [paletteQuery, setPaletteQuery] = useState(""),
+    [modal, setModal] = useState<any>(null),
+    [form, setForm] = useState<any>({}),
+    [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [snippets, setSnippets] = useState<any>({}),
+    [snippetJSON, setSnippetJSON] = useState("{}"),
+    [presets, setPresets] = useState<any[]>([]),
+    [preset, setPreset] = useState<any>(defaultPreset),
+    [format, setFormat] = useState("pdf"),
+    [selected, setSelected] = useState<string[]>([]),
+    [selectionOrder, setSelectionOrder] = useState(false),
+    [exportRange, setExportRange] = useState(false),
+    [jobs, setJobs] = useState<any[]>([]),
+    [pdfUrl, setPdfUrl] = useState("");
+  const [pluginSettings, setPluginSettings] = useState<Record<string, any>>({}),
+    [pluginEvents, setPluginEvents] = useState<any[]>([]);
+  const [plugins, setPlugins] = useState<any[]>([]),
+    [enabled, setEnabled] = useState<string[]>([]),
+    [pluginResults, setPluginResults] = useState<Record<string, any>>({});
+  const [aiPrompt, setAiPrompt] = useState(""),
+    [aiMode, setAiMode] = useState("proofread"),
+    [provider, setProvider] = useState("mock"),
+    [model, setModel] = useState("gpt-4.1-mini"),
+    [endpoint, setEndpoint] = useState("http://127.0.0.1:11434/v1"),
+    [aiBusy, setAiBusy] = useState(false),
+    [chat, setChat] = useState<any[]>([]),
+    [aiScope, setAiScope] = useState<string[]>([]),
+    [proposals, setProposals] = useState<any[]>([]),
+    [sessionId, setSessionId] = useState(crypto.randomUUID()),
+    [sessions, setSessions] = useState<any[]>([]);
+  const editorRefs = useRef<Record<string, EditorEngine>>({}),
+    composing = useRef(false),
+    locks = useRef(new Set<string>()),
+    saves = useRef(new Map<string, Promise<void>>()),
+    jump = useRef<Record<string, number>>({});
+  const settings = () => ({
+    panel,
+    sidebar,
+    bottom,
+    aiVisible,
+    theme,
+    fontSize,
+    wrap,
+    lineNumbers,
+    markdownTools,
+    keybindings,
+    split,
+    active_project: pid,
+    tabs: tabs
+      .filter((id) => docsRef.current[id])
+      .map((id) => ({ id, project_id: docsRef.current[id].pid })),
+    active,
+    secondary,
+    reference,
+    plugin_settings: pluginSettings,
+  });
+  function updateDocs(fn: (d: Record<string, Doc>) => Record<string, Doc>) {
+    const next = fn(docsRef.current);
+    docsRef.current = next;
+    setDocs(next);
+  }
+  function report(e: any) {
+    const m = String(e?.message || e);
+    setMessage(m);
+    setLogs((l) =>
+      [new Date().toLocaleTimeString() + " " + m, ...l].slice(0, 100),
+    );
+  }
+  async function safe(fn: () => Promise<any>) {
+    try {
+      return await fn();
+    } catch (e) {
+      report(e);
+    }
+  }
+  async function refresh(project = pid) {
+    if (project) {
+      const s = await api.call("project.structure", { project_id: project });
+      setNodes(s.nodes);
+    }
+  }
+  async function switchProject(id: string) {
+    await api.system("ai.stop");
+    setAiBusy(false);
+    setChat([]);
+    setProposals([]);
+    setSessionId(crypto.randomUUID());
+    setPid(id);
+    setSelected([]);
+    setAiScope([]);
+    setPdfUrl("");
+    await refresh(id);
+    const [sn, pr, se] = await Promise.all([
+      api.call("snippets.get", { project_id: id }),
+      api.call("presets.get", { project_id: id }),
+      api.call("session.list", { project_id: id }),
+    ]);
+    setSnippets(sn);
+    setSnippetJSON(JSON.stringify(sn, null, 2));
+    setPresets(pr);
+    setPreset(pr[0] || defaultPreset);
+    setSessions(se);
+    setJobs(await api.call("export.list", { project_id: id }));
+  }
+  async function initialize() {
+    const [ps, s, info, pls] = await Promise.all([
+      api.call("workspace.list"),
+      api.call("settings.get"),
+      api.system("workspace.info"),
+      api.system("plugins.list"),
+    ]);
+    setProjects(ps);
+    setWorkspace(info.root);
+    setPlugins(pls);
+    setPluginSettings(s.plugin_settings || {});
+    const diagnostics = await api.call("diagnostics.list");
+    setLogs(
+      diagnostics
+        .map(
+          (l: any) =>
+            `${new Date(l.timestamp).toLocaleTimeString()} ${l.operation}: ${l.code}`,
+        )
+        .reverse(),
+    );
+    for (const [k, setter] of Object.entries({
+      panel: setPanel,
+      sidebar: setSidebar,
+      bottom: setBottom,
+      aiVisible: setAiVisible,
+      theme: setTheme,
+      fontSize: setFontSize,
+      wrap: setWrap,
+      lineNumbers: setLineNumbers,
+      markdownTools: setMarkdownTools,
+      keybindings: setKeybindings,
+      split: setSplit,
+    }) as [string, any][]) {
+      if (s[k] !== undefined) setter(s[k]);
+    }
+    const id = ps.some((p: any) => p.id === s.active_project)
+      ? s.active_project
+      : ps[0]?.id;
+    if (id) {
+      await switchProject(id);
+      if (Array.isArray(s.tabs)) {
+        const restored: string[] = [];
+        for (const entry of s.tabs) {
+          const tab = typeof entry === "string" ? entry : entry.id;
+          const project = typeof entry === "string" ? id : entry.project_id;
+          if (!ps.some((p: any) => p.id === project)) continue;
+          try {
+            const d = await api.call("document.read", {
+              project_id: project,
+              node_id: tab,
+            });
+            updateDocs((prev) => ({
+              ...prev,
+              [tab]: {
+                ...d,
+                id: tab,
+                pid: project,
+                dirty: false,
+                saving: false,
+              },
+            }));
+            restored.push(tab);
+          } catch {
+            report("以前のタブの一部は削除されているため開けませんでした");
+          }
+        }
+        setTabs(restored);
+        setActive(restored.includes(s.active) ? s.active : restored[0] || "");
+        setSecondary(restored.includes(s.secondary) ? s.secondary : "");
+        setReference(restored.includes(s.reference) ? s.reference : "");
+      }
+    }
+    setReady(true);
+  }
+  useEffect(() => {
+    safe(initialize);
+    return () => {};
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+  useEffect(() => {
+    if (!ready) return;
+    const timer = setTimeout(
+      () => safe(() => api.call("settings.set", settings())),
+      350,
+    );
+    return () => clearTimeout(timer);
+  }, [
+    ready,
+    panel,
+    sidebar,
+    bottom,
+    aiVisible,
+    theme,
+    fontSize,
+    wrap,
+    lineNumbers,
+    markdownTools,
+    keybindings,
+    split,
+    pid,
+    tabs,
+    active,
+    secondary,
+    reference,
+    pluginSettings,
+  ]);
+  function saveDoc(id: string): Promise<void> {
+    const inFlight = saves.current.get(id);
+    if (inFlight) return inFlight;
+    const d = docsRef.current[id];
+    if (!d || !d.dirty || d.conflict || coreDown || locks.current.has(id))
+      return Promise.resolve();
+    const work = (async () => {
+      locks.current.add(id);
+      const content = d.content;
+      updateDocs((prev) => ({ ...prev, [id]: { ...prev[id], saving: true } }));
+      try {
+        const res = await api.call("document.write", {
+          project_id: d.pid,
+          node_id: id,
+          revision: d.revision,
+          content,
+        });
+        updateDocs((prev) => ({
+          ...prev,
+          [id]: {
+            ...prev[id],
+            revision: res.revision,
+            dirty: prev[id].content !== content,
+            saving: false,
+          },
+        }));
+      } catch (e) {
+        const m = String(e);
+        updateDocs((prev) => ({
+          ...prev,
+          [id]: {
+            ...prev[id],
+            saving: false,
+            conflict: m.includes("CONFLICT") ? m : prev[id].conflict,
+          },
+        }));
+        report(e);
+      } finally {
+        locks.current.delete(id);
+        saves.current.delete(id);
+      }
+    })();
+    saves.current.set(id, work);
+    return work;
+  }
+  async function saveAll() {
+    await Promise.all(Object.keys(docsRef.current).map(saveDoc));
+    return !Object.values(docsRef.current).some((d) => d.dirty || d.saving);
+  }
+  useEffect(() => {
+    if (!ready || composing.current) return;
+    const timer = setTimeout(() => {
+      if (composing.current) return;
+      for (const d of Object.values(docsRef.current)) {
+        if (d.dirty && !d.saving && !d.conflict) safe(() => saveDoc(d.id));
+      }
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [docs, ready, compositionEpoch]);
+  useEffect(() => {
+    if (!ready || coreDown) return;
+    const timer = setInterval(() => {
+      for (const d of Object.values(docsRef.current)) {
+        if (locks.current.has(d.id)) continue;
+        safe(async () => {
+          const disk = await api.call("document.read", {
+            project_id: d.pid,
+            node_id: d.id,
+          });
+          const current = docsRef.current[d.id];
+          if (!current || locks.current.has(d.id)) return;
+          if (disk.revision !== current.revision) {
+            if (current.dirty) {
+              updateDocs((prev) => ({
+                ...prev,
+                [d.id]: { ...prev[d.id], conflict: "外部で変更されています" },
+              }));
+            } else {
+              updateDocs((prev) => ({
+                ...prev,
+                [d.id]: {
+                  ...prev[d.id],
+                  content: disk.content,
+                  revision: disk.revision,
+                  eol: disk.eol,
+                },
+              }));
+              setMessage("外部変更を再読込しました");
+            }
+          }
+        });
+      }
+    }, 2500);
+    return () => clearInterval(timer);
+  }, [ready, coreDown]);
+  useEffect(
+    () =>
+      api.onEvent((msg) => {
+        if (
+          ["document.saved", "project.changed", "plugin.crashed"].includes(
+            msg.event,
+          )
+        )
+          setPluginEvents((prev) =>
+            [{ type: msg.event, ...msg.data }, ...prev].slice(0, 50),
+          );
+        if (msg.event === "core-stopped") {
+          setCoreDown(true);
+          report(
+            "Coreが停止しました。編集内容を保持しています。再接続してください。",
+          );
+        }
+        if (msg.event === "before-close")
+          safe(async () => {
+            await saveAll();
+            const unsaved = Object.values(docsRef.current).filter(
+              (d) => d.dirty || d.saving,
+            );
+            if (unsaved.length) setModal({ type: "exit", docs: unsaved });
+            else await api.system("close");
+          });
+        if (msg.event === "ai") {
+          const m = msg.data;
+          if (m.type === "text") {
+            setChat((prev) => {
+              const next = [...prev];
+              if (next.at(-1)?.role === "assistant")
+                next[next.length - 1] = {
+                  ...next.at(-1),
+                  text: next.at(-1).text + m.text,
+                };
+              else next.push({ role: "assistant", text: m.text });
+              return next;
+            });
+          }
+          if (m.type === "proposal") {
+            setProposals((prev) => [
+              ...prev.filter((p) => p.id !== m.proposal.id),
+              m.proposal,
+            ]);
+          }
+          if (m.type === "done" || m.type === "error" || m.type === "stopped") {
+            setAiBusy(false);
+            if (m.type === "error") report(m.message);
+            if (m.type === "done")
+              safe(async () => setProposals(await api.call("ai.proposals")));
+          }
+          if (m.type === "tool-log")
+            setLogs((prev) => [`Pi: ${m.name} ${m.state}`, ...prev]);
+        }
+      }),
+    [coreDown],
+  );
+  useEffect(() => {
+    if (chat.length && pid) {
+      const timer = setTimeout(
+        () =>
+          safe(() =>
+            api.call("session.save", {
+              project_id: pid,
+              session_id: sessionId,
+              data: { id: sessionId, mode: aiMode, provider, messages: chat },
+            }),
+          ),
+        700,
+      );
+      return () => clearTimeout(timer);
+    }
+  }, [chat, pid, sessionId]);
+  async function openNode(
+    id: string,
+    pane = "main",
+    project = pid,
+    line?: number,
+  ) {
+    let d = docsRef.current[id];
+    if (!d) {
+      const res = await api.call("document.read", {
+        project_id: project,
+        node_id: id,
+      });
+      d = { ...res, id, pid: project, dirty: false, saving: false };
+      updateDocs((prev) => ({ ...prev, [id]: d }));
+    }
+    setTabs((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    if (pane === "secondary") {
+      setSecondary(id);
+      setSplit(true);
+    } else if (pane === "reference") {
+      setReference(id);
+    } else setActive(id);
+    if (line) {
+      jump.current[pane] = line;
+      setTimeout(() => {
+        const ed = editorRefs.current[pane];
+        if (ed) {
+          ed.jump(line);
+          ed.focus();
+        }
+      }, 100);
+    }
+    setFocusPane(pane);
+  }
+  function newNode(kind = "scene", parent = "") {
+    setForm({ title: "", kind, parent, status: "draft", memo: "" });
+    setModal({ type: "node" });
+  }
+  function editNode(n: Node) {
+    setForm({ ...n });
+    setModal({ type: "node", node: n });
+  }
+  async function submitNode() {
+    if (modal.node)
+      await api.call("node.update", {
+        project_id: pid,
+        node_id: modal.node.id,
+        title: form.title,
+        parent: form.parent,
+        status: form.status,
+        memo: form.memo,
+      });
+    else {
+      const n = await api.call("node.create", {
+        project_id: pid,
+        title: form.title,
+        kind: form.kind,
+        parent: form.parent,
+      });
+      await openNode(n.id);
+    }
+    await refresh();
+    if (modal.node) {
+      const n = (
+        await api.call("project.structure", { project_id: pid })
+      ).nodes.find((n: Node) => n.id === modal.node.id);
+      updateDocs((prev) =>
+        prev[n.id] ? { ...prev, [n.id]: { ...prev[n.id], node: n } } : prev,
+      );
+    }
+    setModal(null);
+  }
+  async function createProject() {
+    const p = await api.call("project.create", { name: form.name });
+    setProjects(await api.call("workspace.list"));
+    await switchProject(p.id);
+    setModal(null);
+  }
+  async function reorder(n: Node, delta: number) {
+    const siblings = nodes
+      .filter((x) => x.parent === n.parent)
+      .sort((a, b) => a.order - b.order);
+    const index = siblings.findIndex((x) => x.id === n.id);
+    const other = siblings[index + delta];
+    if (!other) return;
+    const a = n.order,
+      b = other.order;
+    await api.call("node.update", { project_id: pid, node_id: n.id, order: b });
+    await api.call("node.update", {
+      project_id: pid,
+      node_id: other.id,
+      order: a,
+    });
+    await refresh();
+  }
+  async function dropNode(source: string, target: Node) {
+    if (source === target.id) return;
+    const siblings = nodes
+      .filter((n) => n.parent === target.parent)
+      .sort((a, b) => a.order - b.order);
+    const i = siblings.findIndex((n) => n.id === target.id);
+    const before = siblings[i - 1]?.order ?? target.order - 1000;
+    await api.call("node.update", {
+      project_id: pid,
+      node_id: source,
+      parent: target.parent,
+      order: (before + target.order) / 2,
+    });
+    await refresh();
+  }
+  const current =
+    docs[
+      focusPane === "secondary"
+        ? secondary
+        : focusPane === "reference"
+          ? reference
+          : active
+    ];
+  const commands = [
+    {
+      id: "recover",
+      name: "原稿から作品構造を復旧",
+      key: "",
+      run: () =>
+        safe(async () => {
+          const recovered = await api.call("project.recover", {
+            project_id: pid,
+          });
+          await switchProject(pid);
+          setReady(true);
+          setMessage(recovered.warning);
+        }),
+    },
+    ...plugins
+      .filter((pl) => enabled.includes(pl.plugin_id))
+      .flatMap((pl) =>
+        (pl.commands || []).map((c: any) => ({
+          id: c.id,
+          name: c.title,
+          key: c.key || "",
+          run: () => {
+            setPanel("plugins");
+            setSidebar(true);
+            safe(async () => {
+              const result = await api.system("plugins.run", {
+                plugin_id: pl.plugin_id,
+              });
+              setPluginResults((prev) => ({ ...prev, [pl.plugin_id]: result }));
+            });
+          },
+        })),
+      ),
+    {
+      id: "save",
+      name: "原稿を保存",
+      key: keybindings.save,
+      run: () => safe(saveAll),
+    },
+    {
+      id: "importDocx",
+      name: "DOCXの編集差分を取り込む",
+      key: "",
+      run: () => safe(importDocx),
+    },
+    {
+      id: "newProject",
+      name: "新しい作品",
+      key: "",
+      run: () => {
+        setForm({ name: "" });
+        setModal({ type: "project" });
+      },
+    },
+    {
+      id: "newChapter",
+      name: "章を追加",
+      key: "",
+      run: () => newNode("chapter"),
+    },
+    {
+      id: "newScene",
+      name: "シーンを追加",
+      key: "",
+      run: () =>
+        newNode("scene", current?.node.kind === "chapter" ? current.id : ""),
+    },
+    {
+      id: "split",
+      name: "エディタを分割",
+      key: keybindings.split,
+      run: () => setSplit((v) => !v),
+    },
+    {
+      id: "preview",
+      name: "Markdownプレビュー",
+      key: "",
+      run: () => setPreview((v) => !v),
+    },
+    {
+      id: "sidebar",
+      name: "サイドバーを表示／非表示",
+      key: keybindings.sidebar,
+      run: () => setSidebar((v) => !v),
+    },
+    {
+      id: "bottom",
+      name: "ログパネルを表示／非表示",
+      key: keybindings.bottom,
+      run: () => setBottom((v) => !v),
+    },
+    {
+      id: "export",
+      name: "DOCX / PDFを書き出す",
+      key: keybindings.export,
+      run: () => {
+        setPanel("export");
+        setSidebar(true);
+      },
+    },
+    {
+      id: "ai",
+      name: "AIパネルを表示／非表示",
+      key: keybindings.ai,
+      run: () => setAiVisible((v) => !v),
+    },
+    {
+      id: "backup",
+      name: "ワークスペースをバックアップ",
+      key: "",
+      run: () => safe(() => api.system("backup.save")),
+    },
+    {
+      id: "restore",
+      name: "バックアップを復元",
+      key: "",
+      run: () =>
+        safe(async () => {
+          await api.system("backup.restore");
+          setProjects(await api.call("workspace.list"));
+        }),
+    },
+    {
+      id: "openWorkspace",
+      name: "ワークスペースを開く",
+      key: "",
+      run: () => safe(changeWorkspace),
+    },
+    {
+      id: "import",
+      name: "Markdown / TXTを取り込む",
+      key: "",
+      run: () => safe(importText),
+    },
+    {
+      id: "reference",
+      name: "現在の文書を資料ペインに開く",
+      key: "",
+      run: () =>
+        current && safe(() => openNode(current.id, "reference", current.pid)),
+    },
+    {
+      id: "headings",
+      name: "見出しへ移動",
+      key: "",
+      run: () => {
+        setPalette("heading");
+        setPaletteQuery("");
+      },
+    },
+    {
+      id: "history",
+      name: "履歴を表示",
+      key: "",
+      run: () => current && safe(() => showHistory(current)),
+    },
+    {
+      id: "structureHistory",
+      name: "構造の履歴から復元",
+      key: "",
+      run: () =>
+        safe(async () =>
+          setModal({
+            type: "history",
+            node_id: "structure",
+            pid,
+            files: await api.call("history.list", {
+              project_id: pid,
+              node_id: "structure",
+            }),
+          }),
+        ),
+    },
+    {
+      id: "attach",
+      name: "画像・資料を取り込む",
+      key: "",
+      run: () => safe(importAsset),
+    },
+  ];
+  useEffect(() => {
+    function handler(e: KeyboardEvent) {
+      if (e.isComposing || composing.current) return;
+      const normalized = [
+        e.ctrlKey || e.metaKey ? "Ctrl" : "",
+        e.altKey ? "Alt" : "",
+        e.shiftKey ? "Shift" : "",
+        e.key.toLowerCase(),
+      ]
+        .filter(Boolean)
+        .join("+");
+      const same = (key: string) =>
+        key.toLowerCase() === normalized.toLowerCase();
+      if (same(keybindings.palette)) {
+        e.preventDefault();
+        setPalette("command");
+        setPaletteQuery("");
+      } else if (same(keybindings.quick)) {
+        e.preventDefault();
+        setPalette("file");
+        setPaletteQuery("");
+      } else {
+        const command = commands.find((c) => c.key && same(c.key));
+        if (command) {
+          e.preventDefault();
+          command.run();
+        }
+      }
+    }
+    document.addEventListener("keydown", handler, true);
+    return () => document.removeEventListener("keydown", handler, true);
+  }, [keybindings, commands]);
+  useEffect(() => {
+    const start = () => {
+        composing.current = true;
+      },
+      end = () => {
+        composing.current = false;
+        setCompositionEpoch((v) => v + 1);
+      };
+    document.addEventListener("compositionstart", start);
+    document.addEventListener("compositionend", end);
+    return () => {
+      document.removeEventListener("compositionstart", start);
+      document.removeEventListener("compositionend", end);
+    };
+  }, []);
+  useEffect(() => {
+    const completion = registerSnippets({
+      ...snippets,
+      ...Object.assign(
+        {},
+        ...plugins
+          .filter((pl) => enabled.includes(pl.plugin_id))
+          .map((pl) => pl.snippets || {}),
+      ),
+    });
+    return () => completion.dispose();
+  }, [snippets, plugins, enabled]);
+  useEffect(() => {
+    if (!pid || !markdownTools) return;
+    const links = registerDocumentLinks(pid, nodes);
+    return () => links.dispose();
+  }, [pid, nodes, markdownTools]);
+  async function changeWorkspace() {
+    if (!(await saveAll())) {
+      report("未保存の文書を解決してから切り替えてください");
+      return;
+    }
+    const result = await api.system("workspace.choose");
+    if (result) {
+      setReady(false);
+      updateDocs(() => ({}));
+      setTabs([]);
+      setActive("");
+      setSecondary("");
+      setReference("");
+      setPid("");
+      setNodes([]);
+      setJobs([]);
+      setEnabled([]);
+      await initialize();
+    }
+  }
+  async function importDocx() {
+    if (!current) throw new Error("比較する原稿を開いてください");
+    if (!(await saveAll())) throw new Error("先に保存競合を解決してください");
+    const source = await api.system("import.docx", { project_id: current.pid });
+    if (!source) return;
+    const proposal = await api.call("document.propose", {
+      project_id: current.pid,
+      node_id: current.id,
+      revision: docsRef.current[current.id].revision,
+      after: source.content,
+    });
+    setProposals((prev) => [proposal, ...prev]);
+    setAiVisible(true);
+    setMessage("DOCX取込差分を確認してください。承認前の本文は変わりません。");
+  }
+  async function importText() {
+    if (!pid) return;
+    for (const f of await api.system("import.text")) {
+      await api.call("node.create", {
+        project_id: pid,
+        title: f.name,
+        kind: "scene",
+        parent: "",
+        content: f.content,
+      });
+    }
+    await refresh();
+  }
+  async function importAsset() {
+    if (!pid) return;
+    const asset = await api.system("import.asset", { project_id: pid });
+    if (asset) {
+      setMessage(`取込済み: ${asset.path}`);
+      if (current)
+        editorRefs.current[focusPane]?.insertSnippet(
+          `![\${1:説明}](${asset.markdown_path})`,
+        );
+    }
+  }
+  async function search() {
+    setSearching(true);
+    try {
+      setHits(
+        await api.call("search", {
+          query,
+          ...(!searchAll && pid ? { project_id: pid } : {}),
+        }),
+      );
+    } finally {
+      setSearching(false);
+    }
+  }
+  useEffect(() => {
+    if (panel === "search") {
+      const timer = setTimeout(() => safe(search), 250);
+      return () => clearTimeout(timer);
+    }
+  }, [query, searchAll, panel, pid]);
+  async function showHistory(d: Doc) {
+    const files = await api.call("history.list", {
+      project_id: d.pid,
+      node_id: d.id,
+    });
+    setModal({ type: "history", files, pid: d.pid, node_id: d.id });
+  }
+  function loadPreset(id: string) {
+    const p = presets.find((p) => p.id === id) || defaultPreset;
+    setPreset(p);
+    setSelected(p.node_ids || []);
+    if (p.format) setFormat(p.format);
+    setSelectionOrder(p.selection_order || false);
+  }
+  async function exportDoc(batchFormats?: string[]) {
+    if (!(await saveAll())) {
+      report("未保存の原稿を解決してから出力してください");
+      return;
+    }
+    const range = exportRange
+      ? editorRefs.current[focusPane]?.selection()
+      : null;
+    if (exportRange && !range)
+      throw new Error("エディタで出力したい範囲を選択してください");
+    for (const outputFormat of batchFormats || [format]) {
+      const result = await api.call("export.submit", {
+        project_id: pid,
+        format: outputFormat,
+        node_ids: selected,
+        preset,
+        selection_order: selectionOrder,
+        ...(range && current
+          ? {
+              range: {
+                node_id: current.id,
+                revision: docsRef.current[current.id].revision,
+                start: range.start,
+                end: range.end,
+              },
+            }
+          : {}),
+        title: projects.find((p) => p.id === pid)?.name,
+      });
+      setJobs((prev) => [
+        {
+          id: result.job_id,
+          state: "queued",
+          percent: 0,
+          diagnostics: [],
+          artifacts: [],
+        },
+        ...prev,
+      ]);
+    }
+    setBottom(true);
+  }
+  useEffect(() => {
+    const running = jobs.filter(
+      (j) => j.state === "queued" || j.state === "running",
+    );
+    if (!running.length) return;
+    const timer = setTimeout(
+      () =>
+        safe(async () => {
+          for (const j of running) {
+            const status = await api.call("export.status", { job_id: j.id });
+            setJobs((prev) => prev.map((x) => (x.id === j.id ? status : x)));
+            if (
+              status.state === "succeeded" &&
+              status.artifacts[0]?.endsWith(".pdf")
+            ) {
+              setPdfUrl(status.preview_url);
+              setPreview(false);
+            }
+          }
+        }),
+      350,
+    );
+    return () => clearTimeout(timer);
+  }, [jobs]);
+  async function sendAi() {
+    if (!current) return;
+    if (current.pid !== pid)
+      throw new Error("AIの対象作品を、原稿と同じ作品へ切り替えてください");
+    const ids = aiScope.length ? aiScope : [current.id];
+    if (!(await saveAll())) {
+      report("送信前に未保存の文書を解決してください");
+      return;
+    }
+    setModal({ type: "consent", ids });
+  }
+  async function confirmAi() {
+    const ids = modal.ids;
+    setModal(null);
+    setChat((prev) => [...prev, { role: "user", text: aiPrompt }]);
+    setAiBusy(true);
+    try {
+      await api.system("ai.send", {
+        project_id: pid,
+        node_ids: ids,
+        prompt: aiPrompt,
+        mode: aiMode,
+        provider,
+        model,
+        endpoint,
+        consented: true,
+      });
+      setAiPrompt("");
+    } catch (e) {
+      setAiBusy(false);
+      throw e;
+    }
+  }
+  async function applyProposal(prop: any) {
+    if (!docsRef.current[prop.node_id])
+      await openNode(prop.node_id, "main", prop.project_id);
+    const d = docsRef.current[prop.node_id];
+    if (d?.dirty) {
+      report("適用前に文書を保存してください");
+      return;
+    }
+    const result = await api.call("ai.apply", {
+      proposal_id: prop.id,
+      approved: true,
+    });
+    const editor = Object.values(editorRefs.current).find((e) =>
+      e.path.includes(prop.node_id),
+    );
+    editor?.replaceAllUndoable(prop.after);
+    updateDocs((prev) => ({
+      ...prev,
+      [prop.node_id]: {
+        ...prev[prop.node_id],
+        content: prop.after,
+        revision: result.revision,
+        dirty: false,
+        saving: false,
+      },
+    }));
+    setProposals((prev) => prev.filter((p) => p.id !== prop.id));
+    setModal(null);
+  }
+  function closeTab(id: string) {
+    const d = docsRef.current[id];
+    if (d?.dirty || d?.saving) {
+      setModal({ type: "close-tab", id });
+      return;
+    }
+    removeTab(id);
+  }
+  function removeTab(id: string) {
+    setTabs((prev) => prev.filter((t) => t !== id));
+    if (active === id) setActive(tabs.find((t) => t !== id) || "");
+    if (secondary === id) setSecondary("");
+  }
+  function renderEditor(id: string, pane: string) {
+    const d = docs[id];
+    if (!d)
+      return (
+        <div className="empty-editor">
+          <FileText size={30} />
+          <p>文書を選択してください</p>
+        </div>
+      );
+    return (
+      <div
+        className="editor-pane"
+        onFocus={() => setFocusPane(pane)}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          const id = e.dataTransfer.getData("novel-tab");
+          if (id) safe(() => openNode(id, pane, docs[id]?.pid || pid));
+        }}
+      >
+        <div className="breadcrumbs">
+          <span>{projects.find((p) => p.id === d.pid)?.name}</span>
+          <ChevronRight size={12} />
+          <span>{d.node.title}</span>
+          <span className="spacer" />
+          <button title="履歴" onClick={() => safe(() => showHistory(d))}>
+            <Clock size={14} />
+          </button>
+          <button
+            title="右側で開く"
+            onClick={() => safe(() => openNode(d.id, "secondary", d.pid))}
+          >
+            <Columns2 size={14} />
+          </button>
+        </div>
+        {d.conflict && (
+          <div className="conflict">
+            外部変更と競合しています。
+            <button onClick={() => setModal({ type: "conflict", id: d.id })}>
+              変更を確認
+            </button>
+          </div>
+        )}
+        <MarkdownEditor
+          path={`novel://${d.pid}/${d.id}.md`}
+          eol={d.eol}
+          theme={theme}
+          fontSize={fontSize}
+          lineNumbers={lineNumbers}
+          wrap={wrap}
+          value={d.content}
+          onChange={(v) => {
+            const value = (v || "").replace(
+              /\r?\n/g,
+              d.eol === "CRLF" ? "\r\n" : "\n",
+            );
+            updateDocs((prev) => ({
+              ...prev,
+              [id]: { ...prev[id], content: value, dirty: true },
+            }));
+          }}
+          onReady={(ed) => {
+            editorRefs.current[pane] = ed;
+            if (jump.current[pane]) ed.jump(jump.current[pane]);
+          }}
+          onFocus={() => setFocusPane(pane)}
+        />
+      </div>
+    );
+  }
+  function tree(parent = "", depth = 0): React.ReactNode {
+    const siblings = nodes
+      .filter((n) => n.parent === parent)
+      .sort((a, b) => a.order - b.order);
+    return siblings.map((n) => {
+      const has = nodes.some((x) => x.parent === n.id);
+      return (
+        <React.Fragment key={n.id}>
+          <div
+            className={`tree-row ${active === n.id ? "selected" : ""}`}
+            style={{ paddingLeft: 12 + depth * 17 }}
+            draggable
+            onDragStart={(e) => e.dataTransfer.setData("novel-node", n.id)}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) =>
+              safe(() => dropNode(e.dataTransfer.getData("novel-node"), n))
+            }
+          >
+            <button
+              className="disclosure"
+              onClick={() =>
+                setExpanded((prev) => ({
+                  ...prev,
+                  [n.id]: !(prev[n.id] ?? true),
+                }))
+              }
+            >
+              {has ? (
+                (expanded[n.id] ?? true) ? (
+                  <ChevronDown size={12} />
+                ) : (
+                  <ChevronRight size={12} />
+                )
+              ) : (
+                <span />
+              )}
+            </button>
+            {n.kind === "character" ? (
+              <Users size={14} />
+            ) : n.kind === "world" ? (
+              <Globe size={14} />
+            ) : ["part", "chapter"].includes(n.kind) ? (
+              <BookOpen size={14} />
+            ) : (
+              <FileText size={14} />
+            )}
+            <button
+              className="tree-title"
+              title={`${n.status} · ${n.memo}`}
+              onClick={(e) =>
+                safe(() => openNode(n.id, e.shiftKey ? "reference" : "main"))
+              }
+              onDoubleClick={() => editNode(n)}
+            >
+              {n.title}
+            </button>
+            <span className={`status-dot ${n.status}`} />
+            <div className="tree-tools">
+              <button title="上へ" onClick={() => safe(() => reorder(n, -1))}>
+                <ArrowUp size={11} />
+              </button>
+              <button title="下へ" onClick={() => safe(() => reorder(n, 1))}>
+                <ArrowDown size={11} />
+              </button>
+              <button title="詳細" onClick={() => editNode(n)}>
+                ⋯
+              </button>
+            </div>
+          </div>
+          {has && (expanded[n.id] ?? true) && tree(n.id, depth + 1)}
+        </React.Fragment>
+      );
+    });
+  }
+  const explorerTree = useMemo(() => tree(), [nodes, expanded, active, pid]);
+  const markdownHTML = useMemo(() => {
+    const html = marked.parse(current?.content || "", {
+      breaks: true,
+    }) as string;
+    const clean = DOMPurify.sanitize(html, {
+      FORBID_TAGS: ["iframe", "object", "embed", "script", "style", "form"],
+      FORBID_ATTR: ["style"],
+      ALLOWED_URI_REGEXP:
+        /^(?:(?:https?|novel):|[^a-z]|[a-z+.-]+(?:[^a-z+.-:]|$))/i,
+    });
+    const doc = new DOMParser().parseFromString(clean, "text/html");
+    doc.querySelectorAll("img").forEach((img) => {
+      const src = img.getAttribute("src") || "";
+      if (src.startsWith("http") || src.startsWith("data:")) {
+        img.remove();
+        return;
+      }
+      try {
+        const base = new URL(
+          `novel-asset://${current?.pid}/${current?.node.path}`,
+        );
+        img.src = new URL(src, base).href;
+      } catch {
+        img.remove();
+      }
+    });
+    return doc.body.innerHTML;
+  }, [current?.content, current?.pid]);
+  const paletteItems =
+    palette === "heading"
+      ? current?.content
+          .split(/\r?\n/)
+          .map((line, i) => ({ line, i }))
+          .filter(({ line }) => /^#{1,6} /.test(line))
+          .map(({ line, i }) => ({
+            id: String(i),
+            name: line,
+            key: "行 " + (i + 1),
+            run: () => {
+              editorRefs.current[focusPane]?.jump(i + 1);
+              editorRefs.current[focusPane]?.focus();
+            },
+          }))
+          .filter((c) => c.name.includes(paletteQuery)) || []
+      : palette === "command"
+        ? commands.filter((c) =>
+            c.name.toLowerCase().includes(paletteQuery.toLowerCase()),
+          )
+        : palette === "snippet"
+          ? Object.entries(snippets)
+              .map(([name, s]: [string, any]) => ({
+                id: name,
+                name,
+                key: s.prefix,
+                run: () => {
+                  editorRefs.current[focusPane]?.insertSnippet(
+                    Array.isArray(s.body) ? s.body.join("\n") : s.body,
+                  );
+                  editorRefs.current[focusPane]?.focus();
+                },
+              }))
+              .filter(
+                (c) =>
+                  c.name.includes(paletteQuery) || c.key.includes(paletteQuery),
+              )
+          : nodes
+              .filter((n) =>
+                n.title.toLowerCase().includes(paletteQuery.toLowerCase()),
+              )
+              .map((n) => ({
+                id: n.id,
+                name: n.title,
+                key: n.kind,
+                run: () => safe(() => openNode(n.id)),
+              }));
+  return (
+    <div className="app">
+      <header className="titlebar">
+        <div className="brand">
+          <BookOpen size={19} />
+          <strong>
+            NOVEL<span>IDE</span>
+          </strong>
+          <span className="version">LOCAL WORKSPACE</span>
+        </div>
+        <button
+          className="command-trigger"
+          onClick={() => {
+            setPalette("command");
+            setPaletteQuery("");
+          }}
+        >
+          <Search size={14} />
+          <span>コマンドを検索、文書を開く</span>
+          <kbd>⌘ / Ctrl ⇧ P</kbd>
+        </button>
+        <div className="title-actions">
+          <button title="サイドバー" onClick={() => setSidebar((v) => !v)}>
+            <PanelLeft size={17} />
+          </button>
+          <button title="分割" onClick={() => setSplit((v) => !v)}>
+            <Columns2 size={17} />
+          </button>
+          <button title="ログ" onClick={() => setBottom((v) => !v)}>
+            <PanelBottom size={17} />
+          </button>
+          <button title="AI" onClick={() => setAiVisible((v) => !v)}>
+            <Sparkles size={17} />
+          </button>
+        </div>
+      </header>
+      <div className="workbench">
+        <nav className="activity">
+          {[
+            { id: "explorer", icon: BookOpen, label: "作品" },
+            { id: "search", icon: Search, label: "検索" },
+            { id: "snippets", icon: Blocks, label: "スニペット" },
+            { id: "export", icon: FileOutput, label: "出力" },
+            { id: "plugins", icon: Plus, label: "拡張" },
+            { id: "research", icon: Globe, label: "資料・構成" },
+          ].map(({ id, icon: Icon, label }) => (
+            <button
+              key={id}
+              title={label}
+              aria-label={label}
+              className={panel === id && sidebar ? "active" : ""}
+              onClick={() => {
+                if (panel === id) setSidebar((v) => !v);
+                else {
+                  setPanel(id as Panel);
+                  setSidebar(true);
+                }
+              }}
+            >
+              <Icon size={21} />
+            </button>
+          ))}
+          <span className="spacer" />
+          <button
+            title="設定"
+            aria-label="設定"
+            onClick={() => {
+              setPanel("settings");
+              setSidebar(true);
+            }}
+          >
+            <Settings size={21} />
+          </button>
+        </nav>
+        {sidebar && (
+          <aside className="sidebar">
+            <div className="panel-heading">
+              <span>
+                {
+                  {
+                    explorer: "エクスプローラー",
+                    search: "ワークスペース検索",
+                    snippets: "スニペット",
+                    export: "原稿の書き出し",
+                    plugins: "拡張機能",
+                    settings: "ワークスペース設定",
+                    research: "資料・構成",
+                  }[panel]
+                }
+              </span>
+              <button title="閉じる" onClick={() => setSidebar(false)}>
+                <X size={13} />
+              </button>
+            </div>
+            {panel === "explorer" && (
+              <>
+                <div className="project-switch">
+                  <select
+                    aria-label="作品を切替"
+                    value={pid}
+                    onChange={(e) => safe(() => switchProject(e.target.value))}
+                  >
+                    {!projects.length && <option>作品がありません</option>}
+                    {projects.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    title="新しい作品"
+                    aria-label="新しい作品"
+                    onClick={() => {
+                      setForm({ name: "" });
+                      setModal({ type: "project" });
+                    }}
+                  >
+                    <Plus size={17} />
+                  </button>
+                </div>
+                <div className="section-label">
+                  作品と資料
+                  <div>
+                    <button
+                      title="章を追加"
+                      aria-label="章を追加"
+                      disabled={!pid}
+                      onClick={() => newNode("chapter")}
+                    >
+                      <BookOpen size={13} />
+                    </button>
+                    <button
+                      title="シーンを追加"
+                      aria-label="シーンを追加"
+                      disabled={!pid}
+                      onClick={() => newNode()}
+                    >
+                      <Plus size={15} />
+                    </button>
+                  </div>
+                </div>
+                <div className="tree">
+                  {explorerTree}
+                  {!nodes.length && (
+                    <div className="sidebar-empty">
+                      <p>物語を、ここから。</p>
+                      <small>作品を作成して章とシーンを追加します。</small>
+                    </div>
+                  )}
+                </div>
+                <div className="sidebar-footer">
+                  <button disabled={!pid} onClick={() => newNode("character")}>
+                    <Users size={14} />
+                    人物
+                  </button>
+                  <button disabled={!pid} onClick={() => newNode("world")}>
+                    <Globe size={14} />
+                    世界観
+                  </button>
+                  <button disabled={!pid} onClick={() => newNode("note")}>
+                    <FileText size={14} />
+                    メモ
+                  </button>
+                </div>
+                <button
+                  className="workspace-path"
+                  title={workspace}
+                  onClick={() => safe(changeWorkspace)}
+                >
+                  <FolderOpen size={13} />
+                  {workspace.split("/").at(-1)}
+                </button>
+              </>
+            )}
+            {panel === "search" && (
+              <div className="panel-content">
+                <input
+                  aria-label="全文検索"
+                  autoFocus
+                  placeholder="本文・人物・用語を検索"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+                <label className="checkbox">
+                  <input
+                    type="checkbox"
+                    checked={searchAll}
+                    onChange={(e) => setSearchAll(e.target.checked)}
+                  />
+                  全作品を検索
+                </label>
+                <p className="muted">
+                  {searching ? "検索中…" : `${hits.length}件の一致`}
+                </p>
+                {plugins
+                  .filter((pl) => enabled.includes(pl.plugin_id))
+                  .flatMap((pl) =>
+                    (pl.search_providers || []).map((provider: any) => (
+                      <button
+                        key={provider.id}
+                        onClick={() =>
+                          safe(async () => {
+                            const result = await api.system("plugins.search", {
+                              plugin_id: pl.plugin_id,
+                              query,
+                            });
+                            setHits(result.data);
+                          })
+                        }
+                      >
+                        {provider.title}で検索
+                      </button>
+                    )),
+                  )}
+                {hits.map((h, i) => (
+                  <button
+                    className="search-hit"
+                    key={i}
+                    onClick={() =>
+                      safe(() =>
+                        openNode(h.node_id, "main", h.project_id, h.line),
+                      )
+                    }
+                  >
+                    <strong>
+                      {h.title} : {h.line}
+                    </strong>
+                    <span>{h.preview}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {panel === "snippets" && (
+              <div className="panel-content">
+                <p className="muted">
+                  Tabで展開・次の入力欄へ移動。{"$" + "{1:初期値}"} と{" "}
+                  {"$" + "{0}"} が使えます。
+                </p>
+                {Object.entries(snippets).map(([name, s]: [string, any]) => (
+                  <button
+                    key={name}
+                    className="snippet-card"
+                    onClick={() => {
+                      setPalette("snippet");
+                      setPaletteQuery(name);
+                    }}
+                  >
+                    <strong>{name}</strong>
+                    <kbd>{s.prefix}</kbd>
+                    <pre>
+                      {Array.isArray(s.body) ? s.body.join("\n") : s.body}
+                    </pre>
+                  </button>
+                ))}
+                <label>ユーザー定義（JSON）</label>
+                <textarea
+                  className="json-editor"
+                  value={snippetJSON}
+                  onChange={(e) => setSnippetJSON(e.target.value)}
+                />
+                <button
+                  className="primary"
+                  disabled={!pid}
+                  onClick={() =>
+                    safe(async () => {
+                      const data = JSON.parse(snippetJSON);
+                      for (const s of Object.values(data) as any[]) {
+                        if (
+                          typeof s.prefix !== "string" ||
+                          !(typeof s.body === "string" || Array.isArray(s.body))
+                        )
+                          throw new Error("prefixとbodyが必要です");
+                      }
+                      await api.call("snippets.set", { project_id: pid, data });
+                      setSnippets(data);
+                      setMessage("スニペットを保存しました");
+                    })
+                  }
+                >
+                  定義を保存
+                </button>
+              </div>
+            )}
+            {panel === "export" && (
+              <div className="panel-content export-form">
+                <p className="muted">
+                  Markdownを正本として、提出用の原稿を生成します。
+                </p>
+                <label>
+                  形式
+                  <select
+                    value={format}
+                    onChange={(e) => setFormat(e.target.value)}
+                  >
+                    <option value="pdf">PDF · 日本語フォント同梱</option>
+                    <option value="docx">DOCX · 編集可能なスタイル</option>
+                    <option value="md">Markdown</option>
+                    <option value="html">HTML</option>
+                    <option value="epub">EPUB</option>
+                  </select>
+                </label>
+                <label>
+                  プリセット
+                  <select
+                    value={preset.id}
+                    onChange={(e) => loadPreset(e.target.value)}
+                  >
+                    {presets.length ? (
+                      presets.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))
+                    ) : (
+                      <option value="default">標準原稿</option>
+                    )}
+                  </select>
+                </label>
+                <label>
+                  プリセット名
+                  <input
+                    value={preset.name}
+                    onChange={(e) =>
+                      setPreset({ ...preset, name: e.target.value })
+                    }
+                  />
+                </label>
+                {format === "pdf" && (
+                  <label>
+                    PDF変換方式
+                    <select
+                      aria-label="PDF変換方式"
+                      value={preset.pdf_engine || "typst"}
+                      onChange={(e) =>
+                        setPreset({ ...preset, pdf_engine: e.target.value })
+                      }
+                    >
+                      <option value="typst">Typst（同梱）</option>
+                      <option value="libreoffice">
+                        DOCX → LibreOffice（任意導入）
+                      </option>
+                    </select>
+                  </label>
+                )}
+                <div className="two-fields">
+                  <label>
+                    用紙
+                    <select
+                      value={preset.paper}
+                      onChange={(e) =>
+                        setPreset({ ...preset, paper: e.target.value })
+                      }
+                    >
+                      <option value="a4">A4</option>
+                      <option value="a5">A5</option>
+                      <option value="b5">B5</option>
+                      <option value="us-letter">Letter</option>
+                    </select>
+                  </label>
+                  <label>
+                    余白 mm
+                    <input
+                      type="number"
+                      min="5"
+                      max="70"
+                      value={preset.margin_mm}
+                      onChange={(e) =>
+                        setPreset({ ...preset, margin_mm: +e.target.value })
+                      }
+                    />
+                  </label>
+                </div>
+                <div className="two-fields">
+                  <label>
+                    文字 pt
+                    <input
+                      type="number"
+                      min="6"
+                      max="36"
+                      value={preset.font_size}
+                      onChange={(e) =>
+                        setPreset({ ...preset, font_size: +e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    フォント
+                    <input
+                      value={preset.font}
+                      onChange={(e) =>
+                        setPreset({ ...preset, font: e.target.value })
+                      }
+                    />
+                  </label>
+                </div>
+                {[
+                  ["chapter_break", "章で改ページ"],
+                  ["cover", "表紙"],
+                  ["page_numbers", "ページ番号"],
+                ].map(([key, label]) => (
+                  <label className="checkbox" key={key}>
+                    <input
+                      type="checkbox"
+                      checked={preset[key]}
+                      onChange={(e) =>
+                        setPreset({ ...preset, [key]: e.target.checked })
+                      }
+                    />
+                    {label}
+                  </label>
+                ))}
+                <label>
+                  成果物名（空欄なら一意の名前）
+                  <input
+                    value={preset.output_name || ""}
+                    onChange={(e) =>
+                      setPreset({ ...preset, output_name: e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  reference.docx（作品内相対パス）
+                  <input
+                    placeholder="assets/reference.docx"
+                    value={preset.reference_doc}
+                    onChange={(e) =>
+                      setPreset({ ...preset, reference_doc: e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  PDFテンプレート（作品内相対パス）
+                  <input
+                    placeholder="assets/template.typ"
+                    value={preset.pdf_template}
+                    onChange={(e) =>
+                      setPreset({ ...preset, pdf_template: e.target.value })
+                    }
+                  />
+                </label>
+                <button
+                  disabled={!pid}
+                  onClick={() =>
+                    safe(async () => {
+                      await api.call("presets.set", {
+                        project_id: pid,
+                        data: {
+                          ...preset,
+                          node_ids: selected,
+                          format,
+                          selection_order: selectionOrder,
+                        },
+                      });
+                      setPresets(
+                        await api.call("presets.get", { project_id: pid }),
+                      );
+                      setMessage("プリセットを保存しました");
+                    })
+                  }
+                >
+                  <Save size={14} />
+                  プリセット保存
+                </button>
+                <label>
+                  対象 <small>未選択なら作品全体</small>
+                </label>
+                <div className="export-scope">
+                  {nodes
+                    .filter((n) =>
+                      ["part", "chapter", "scene"].includes(n.kind),
+                    )
+                    .sort((a, b) => a.order - b.order)
+                    .map((n) => (
+                      <label className="checkbox" key={n.id}>
+                        <input
+                          type="checkbox"
+                          checked={selected.includes(n.id)}
+                          onChange={(e) =>
+                            setSelected((prev) =>
+                              e.target.checked
+                                ? [...prev, n.id]
+                                : prev.filter((id) => id !== n.id),
+                            )
+                          }
+                        />
+                        {n.title}
+                      </label>
+                    ))}
+                </div>
+                <label className="checkbox">
+                  <input
+                    type="checkbox"
+                    checked={exportRange}
+                    onChange={(e) => setExportRange(e.target.checked)}
+                  />
+                  現在の選択範囲のみ
+                </label>
+                <label className="checkbox">
+                  <input
+                    type="checkbox"
+                    checked={selectionOrder}
+                    onChange={(e) => setSelectionOrder(e.target.checked)}
+                  />
+                  選択した順序で結合
+                </label>
+                <button
+                  className="primary"
+                  disabled={!pid || coreDown}
+                  onClick={() => safe(() => exportDoc())}
+                >
+                  <FileOutput size={16} />
+                  原稿を書き出す
+                </button>
+                <button
+                  disabled={!pid || coreDown}
+                  onClick={() =>
+                    safe(() => exportDoc(["pdf", "docx", "epub", "html"]))
+                  }
+                >
+                  PDF・DOCX・EPUB・HTMLを一括出力
+                </button>
+                <button
+                  onClick={() =>
+                    safe(() => api.system("preset.share", { preset }))
+                  }
+                >
+                  プリセットを共有用JSONに保存
+                </button>
+                <button
+                  onClick={() =>
+                    safe(async () => {
+                      const imported = await api.system("preset.import");
+                      if (imported) {
+                        await api.call("presets.set", {
+                          project_id: pid,
+                          data: imported,
+                        });
+                        setPresets(
+                          await api.call("presets.get", { project_id: pid }),
+                        );
+                        setPreset({ ...defaultPreset, ...imported });
+                      }
+                    })
+                  }
+                >
+                  プリセットJSONを取り込む
+                </button>
+              </div>
+            )}
+            {panel === "plugins" && (
+              <div className="panel-content">
+                <button
+                  onClick={() =>
+                    safe(async () => {
+                      await api.system("plugins.install");
+                      setPlugins(await api.system("plugins.list"));
+                    })
+                  }
+                >
+                  <Plus size={14} />
+                  フォルダから導入
+                </button>
+                <p className="muted">
+                  WASMで隔離して実行。ファイル・ネットワーク・シェルへの直接アクセスは禁止します。
+                </p>
+                {plugins.map((pl) => (
+                  <div className="plugin-card" key={pl.plugin_id}>
+                    <strong>{pl.name || pl.plugin_id}</strong>
+                    <small>
+                      {pl.publisher} · {pl.version} · API {pl.api_version}
+                    </small>
+                    <p>{pl.description}</p>
+                    <small>
+                      要求権限: {pl.capabilities.join(", ") || "なし"} /
+                      署名未検証
+                    </small>
+                    <small>
+                      読取・出力・提案の承認範囲:{" "}
+                      {current?.node.title || "文書を開いてください"}
+                    </small>
+                    <button
+                      onClick={() =>
+                        safe(async () => {
+                          if (enabled.includes(pl.plugin_id)) {
+                            await api.system("plugins.deactivate", {
+                              plugin_id: pl.plugin_id,
+                            });
+                            setEnabled((prev) =>
+                              prev.filter((id) => id !== pl.plugin_id),
+                            );
+                          } else {
+                            await api.system("plugins.activate", {
+                              plugin_id: pl.plugin_id,
+                              project_id: pid || undefined,
+                              node_ids:
+                                pl.capabilities.length && current
+                                  ? [current.id]
+                                  : [],
+                            });
+                            setEnabled((prev) => [...prev, pl.plugin_id]);
+                          }
+                        })
+                      }
+                    >
+                      {enabled.includes(pl.plugin_id)
+                        ? "無効化"
+                        : "権限を確認して有効化"}
+                    </button>
+                    {enabled.includes(pl.plugin_id) && (
+                      <button
+                        onClick={() =>
+                          safe(async () => {
+                            const result = await api.system("plugins.run", {
+                              plugin_id: pl.plugin_id,
+                            });
+                            setPluginResults((prev) => ({
+                              ...prev,
+                              [pl.plugin_id]: result,
+                            }));
+                          })
+                        }
+                      >
+                        <Play size={13} />
+                        実行
+                      </button>
+                    )}
+                    <button
+                      onClick={() =>
+                        safe(async () => {
+                          await api.system("plugins.uninstall", {
+                            plugin_id: pl.plugin_id,
+                          });
+                          setEnabled((prev) =>
+                            prev.filter((id) => id !== pl.plugin_id),
+                          );
+                          setPlugins(await api.system("plugins.list"));
+                        })
+                      }
+                    >
+                      アンインストール
+                    </button>
+                    {enabled.includes(pl.plugin_id) && (
+                      <>
+                        {Object.entries(pl.settings?.properties || {}).map(
+                          ([key, spec]: [string, any]) => (
+                            <label key={key}>
+                              {spec.title || key}
+                              <input
+                                aria-label={`${pl.plugin_id}.${key}`}
+                                type={
+                                  spec.type === "boolean"
+                                    ? "checkbox"
+                                    : spec.type === "number"
+                                      ? "number"
+                                      : "text"
+                                }
+                                checked={
+                                  spec.type === "boolean"
+                                    ? !!(
+                                        pluginSettings[pl.plugin_id]?.[key] ??
+                                        spec.default
+                                      )
+                                    : undefined
+                                }
+                                value={
+                                  spec.type === "boolean"
+                                    ? undefined
+                                    : (pluginSettings[pl.plugin_id]?.[key] ??
+                                      spec.default ??
+                                      "")
+                                }
+                                onChange={(e) =>
+                                  setPluginSettings((prev) => ({
+                                    ...prev,
+                                    [pl.plugin_id]: {
+                                      ...prev[pl.plugin_id],
+                                      [key]:
+                                        spec.type === "boolean"
+                                          ? e.target.checked
+                                          : spec.type === "number"
+                                            ? +e.target.value
+                                            : e.target.value,
+                                    },
+                                  }))
+                                }
+                              />
+                            </label>
+                          ),
+                        )}
+                        {pl.export_providers?.map((provider: any) => (
+                          <button
+                            key={provider.id}
+                            onClick={() =>
+                              safe(async () => {
+                                if (!(await saveAll()))
+                                  throw new Error("先に原稿を保存してください");
+                                const r = await api.system("plugins.export", {
+                                  plugin_id: pl.plugin_id,
+                                  provider_id: provider.id,
+                                });
+                                setJobs((prev) => [
+                                  {
+                                    id: r.data.job_id,
+                                    state: "queued",
+                                    percent: 0,
+                                    artifacts: [],
+                                    diagnostics: [],
+                                  },
+                                  ...prev,
+                                ]);
+                                setBottom(true);
+                              })
+                            }
+                          >
+                            {provider.title}で出力
+                          </button>
+                        ))}
+                        {pl.document_providers?.map((provider: any) => (
+                          <section key={provider.id}>
+                            <h3>{provider.title}</h3>
+                            {provider.presentation === "markdown" ? (
+                              <div
+                                className="extension-document"
+                                dangerouslySetInnerHTML={{
+                                  __html: DOMPurify.sanitize(
+                                    marked.parse(
+                                      typeof pluginResults[pl.plugin_id]
+                                        ?.value === "string"
+                                        ? pluginResults[pl.plugin_id].value
+                                        : pluginResults[pl.plugin_id]?.data
+                                            ?.content || "",
+                                    ) as string,
+                                  ),
+                                }}
+                              />
+                            ) : (
+                              <pre>
+                                {provider.presentation === "text"
+                                  ? String(
+                                      pluginResults[pl.plugin_id]?.data
+                                        ?.content ||
+                                        pluginResults[pl.plugin_id]?.value ||
+                                        "",
+                                    )
+                                  : JSON.stringify(
+                                      pluginResults[pl.plugin_id]?.value ??
+                                        pluginResults[pl.plugin_id]?.data,
+                                      null,
+                                      2,
+                                    )}
+                              </pre>
+                            )}
+                          </section>
+                        ))}
+                        {pl.events?.length > 0 && (
+                          <details>
+                            <summary>購読イベント</summary>
+                            {pluginEvents
+                              .filter((e) => pl.events.includes(e.type))
+                              .slice(0, 10)
+                              .map((e, i) => (
+                                <pre key={i}>{JSON.stringify(e)}</pre>
+                              ))}
+                          </details>
+                        )}
+                      </>
+                    )}
+                    {pluginResults[pl.plugin_id] && (
+                      <pre>{JSON.stringify(pluginResults[pl.plugin_id])}</pre>
+                    )}
+                    {enabled.includes(pl.plugin_id) &&
+                      pl.views?.map((view: any) => (
+                        <div key={view.id} className="plugin-view">
+                          <h3>{view.title}</h3>
+                          <p>{view.content}</p>
+                          {view.type === "timeline" &&
+                            nodes
+                              .filter((n) => n.kind === "timeline")
+                              .map((n) => (
+                                <button
+                                  key={n.id}
+                                  onClick={() => safe(() => openNode(n.id))}
+                                >
+                                  {n.title}
+                                </button>
+                              ))}
+                        </div>
+                      ))}
+                  </div>
+                ))}
+                <button
+                  onClick={() =>
+                    safe(async () =>
+                      setPlugins(await api.system("plugins.list")),
+                    )
+                  }
+                >
+                  <RefreshCw size={14} />
+                  再読込
+                </button>
+              </div>
+            )}
+            {panel === "research" && pid && (
+              <ResearchPanel
+                pid={pid}
+                nodes={nodes}
+                open={openNode}
+                safe={safe}
+                pdf={setPdfUrl}
+              />
+            )}
+            {panel === "settings" && (
+              <div className="panel-content">
+                <details>
+                  <summary>Git連携（任意・ローカルのみ）</summary>
+                  <p className="muted">
+                    Gitがある環境で、本文・構成・設定をコミットします。添付・会話・出力・ローカル履歴は全体バックアップをご利用ください。
+                  </p>
+                  <button
+                    onClick={() =>
+                      safe(async () => {
+                        await saveAll();
+                        await api.call("git.init", { project_id: pid });
+                        setMessage("Gitを初期化しました");
+                      })
+                    }
+                  >
+                    作品でGitを初期化
+                  </button>
+                  <button
+                    onClick={() =>
+                      safe(async () => {
+                        const status = await api.call("git.status", {
+                          project_id: pid,
+                        });
+                        setLogs((l) => [JSON.stringify(status), ...l]);
+                        setBottom(true);
+                      })
+                    }
+                  >
+                    Git変更を確認
+                  </button>
+                  <input
+                    aria-label="Gitコミットメッセージ"
+                    placeholder="コミットメッセージ"
+                    value={form.git_message || ""}
+                    onChange={(e) =>
+                      setForm({ ...form, git_message: e.target.value })
+                    }
+                  />
+                  <button
+                    onClick={() =>
+                      safe(async () => {
+                        if (!(await saveAll()))
+                          throw new Error("先に保存競合を解決してください");
+                        const result = await api.call("git.commit", {
+                          project_id: pid,
+                          message: form.git_message || "執筆の保存",
+                        });
+                        setMessage(`コミット済み ${result.commit.slice(0, 8)}`);
+                      })
+                    }
+                  >
+                    保存してコミット
+                  </button>
+                </details>
+                <label>
+                  テーマ
+                  <select
+                    value={theme}
+                    onChange={(e) => setTheme(e.target.value)}
+                  >
+                    <option value="dark">夜 · Dark</option>
+                    <option value="light">昼 · Light</option>
+                  </select>
+                </label>
+                <label>
+                  本文の文字サイズ
+                  <input
+                    type="number"
+                    min="10"
+                    max="40"
+                    value={fontSize}
+                    onChange={(e) => setFontSize(+e.target.value)}
+                  />
+                </label>
+                <label className="checkbox">
+                  <input
+                    type="checkbox"
+                    checked={wrap}
+                    onChange={(e) => setWrap(e.target.checked)}
+                  />
+                  折り返し
+                </label>
+                <label className="checkbox">
+                  <input
+                    type="checkbox"
+                    checked={lineNumbers}
+                    onChange={(e) => setLineNumbers(e.target.checked)}
+                  />
+                  行番号
+                </label>
+                <label className="checkbox">
+                  <input
+                    type="checkbox"
+                    checked={markdownTools}
+                    onChange={(e) => setMarkdownTools(e.target.checked)}
+                  />
+                  内部リンク補完・簡易診断
+                </label>
+                <label>ショートカット</label>
+                {Object.entries(keybindings).map(([name, key]) => (
+                  <label key={name}>
+                    {name}
+                    <input
+                      value={key}
+                      onChange={(e) =>
+                        setKeybindings((prev) => ({
+                          ...prev,
+                          [name]: e.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                ))}
+                <p className="muted">
+                  自動保存:
+                  入力停止後2秒。成功した保存のみ「保存済み」。履歴は文書ごとに直近100版を保持。
+                </p>
+                <button onClick={() => safe(() => api.system("backup.save"))}>
+                  <Download size={14} />
+                  全体バックアップ
+                </button>
+                <button
+                  onClick={() =>
+                    safe(async () => {
+                      await api.system("backup.restore");
+                      setProjects(await api.call("workspace.list"));
+                    })
+                  }
+                >
+                  バックアップから復元
+                </button>
+                <button onClick={() => safe(changeWorkspace)}>
+                  <FolderOpen size={14} />
+                  ワークスペースを開く
+                </button>
+                <button onClick={() => safe(importDocx)}>
+                  DOCXの編集差分を取り込む
+                </button>
+                <button onClick={() => safe(importText)}>
+                  Markdown / TXT取込
+                </button>
+                <button onClick={() => safe(importAsset)}>
+                  <Paperclip size={14} />
+                  資料取込
+                </button>
+                <p className="muted">
+                  正式なChatGPT認証は後回しです。認証情報の流用は行いません。
+                </p>
+              </div>
+            )}
+          </aside>
+        )}
+        <main className="center">
+          <div className="tabs" role="tablist">
+            {tabs
+              .filter((id) => docs[id])
+              .map((id) => (
+                <div
+                  key={id}
+                  className={`tab ${active === id ? "active" : ""}`}
+                  draggable
+                  onDragStart={(e) => e.dataTransfer.setData("novel-tab", id)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    const from = e.dataTransfer.getData("novel-tab");
+                    setTabs((prev) => {
+                      const next = prev.filter((t) => t !== from);
+                      next.splice(next.indexOf(id), 0, from);
+                      return next;
+                    });
+                  }}
+                >
+                  <button
+                    role="tab"
+                    aria-selected={active === id}
+                    onClick={() => {
+                      setActive(id);
+                      setFocusPane("main");
+                    }}
+                  >
+                    <FileText size={13} />
+                    {docs[id]?.node.title}
+                    {docs[id]?.dirty && <span className="dirty" />}
+                  </button>
+                  <button
+                    aria-label={`閉じる ${docs[id]?.node.title}`}
+                    onClick={() => closeTab(id)}
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              ))}
+            <span className="spacer" />
+            <button
+              title="プレビュー"
+              aria-label="プレビュー"
+              onClick={() => setPreview((v) => !v)}
+            >
+              <BookOpen size={15} />
+            </button>
+            <button
+              title="保存"
+              aria-label="保存"
+              onClick={() => safe(saveAll)}
+            >
+              <Save size={15} />
+            </button>
+          </div>
+          {coreDown && (
+            <div className="core-alert">
+              Coreとの接続が停止しています。入力内容は画面に保持しています。
+              <button
+                onClick={() =>
+                  safe(async () => {
+                    await api.system("core.restart");
+                    setCoreDown(false);
+                    await refresh();
+                  })
+                }
+              >
+                <RefreshCw size={13} />
+                再接続
+              </button>
+            </div>
+          )}
+          <div className="editors">
+            {active ? (
+              renderEditor(active, "main")
+            ) : (
+              <div className="welcome">
+                <div className="welcome-icon">
+                  <BookOpen size={42} />
+                </div>
+                <div className="eyebrow">A PLACE FOR YOUR NEXT STORY</div>
+                <h1>
+                  物語に、
+                  <br />
+                  ひとつのワークスペースを。
+                </h1>
+                <p>
+                  原稿も、登場人物も、思いつきの断片も。
+                  <br />
+                  あなたの手元に残る、執筆のための場所。
+                </p>
+                <button
+                  className="primary"
+                  onClick={() => {
+                    setForm({ name: "" });
+                    setModal({ type: "project" });
+                  }}
+                >
+                  <Plus size={16} />
+                  新しい作品をはじめる
+                </button>
+                <button
+                  className="text-button"
+                  onClick={() => safe(changeWorkspace)}
+                >
+                  <FolderOpen size={15} />
+                  ワークスペースを開く
+                </button>
+                <div className="welcome-shortcuts">
+                  <span>
+                    <kbd>Ctrl P</kbd>文書を開く
+                  </span>
+                  <span>
+                    <kbd>Ctrl ⇧ P</kbd>コマンド
+                  </span>
+                  <span>
+                    <kbd>Ctrl S</kbd>保存
+                  </span>
+                </div>
+                <div className="local-note">
+                  <Check size={13} />
+                  オフラインで執筆・保存・出力できます
+                </div>
+              </div>
+            )}
+            {split && renderEditor(secondary, "secondary")}
+            {reference && (
+              <div className="reference-pane">
+                <div className="panel-heading">
+                  資料
+                  <button onClick={() => setReference("")}>
+                    <X size={13} />
+                  </button>
+                </div>
+                {renderEditor(reference, "reference")}
+              </div>
+            )}
+            {preview && current && (
+              <article
+                className="markdown-preview"
+                onClick={(e) => {
+                  const a = (e.target as HTMLElement).closest("a");
+                  if (a) {
+                    e.preventDefault();
+                    const href = a.getAttribute("href") || "";
+                    if (href.startsWith("novel:"))
+                      safe(() => openNode(href.slice(6), "secondary"));
+                    else setMessage("外部リンク: " + href);
+                  }
+                }}
+              >
+                <div className="panel-heading">
+                  Markdown Preview
+                  <button onClick={() => setPreview(false)}>
+                    <X size={13} />
+                  </button>
+                </div>
+                <div
+                  className="prose"
+                  dangerouslySetInnerHTML={{ __html: markdownHTML }}
+                />
+              </article>
+            )}
+            {pdfUrl && (
+              <div className="pdf-preview">
+                <div className="panel-heading">
+                  PDF Preview
+                  <button title="閉じる" onClick={() => setPdfUrl("")}>
+                    <X size={13} />
+                  </button>
+                </div>
+                <iframe title="PDFプレビュー" src={pdfUrl} />
+              </div>
+            )}
+          </div>
+          {bottom && (
+            <section className="bottom-panel">
+              <div className="panel-heading">
+                <span>出力ジョブ・診断</span>
+                <button onClick={() => setBottom(false)}>
+                  <X size={13} />
+                </button>
+              </div>
+              <div className="job-list">
+                {jobs.map((j) => (
+                  <div key={j.id} className="job">
+                    <FileOutput size={15} />
+                    <span className="job-state">
+                      {
+                        {
+                          queued: "待機",
+                          running: "変換中",
+                          succeeded: "生成完了",
+                          failed: "失敗",
+                          cancelled: "中止",
+                        }[j.state as string]
+                      }
+                    </span>
+                    <progress max={100} value={j.percent} />
+                    <small>{j.percent}%</small>
+                    <span className="spacer" />
+                    {["queued", "running"].includes(j.state) && (
+                      <button
+                        onClick={() =>
+                          safe(() =>
+                            api.call("export.cancel", { job_id: j.id }),
+                          )
+                        }
+                      >
+                        <Square size={12} />
+                        中止
+                      </button>
+                    )}
+                    {j.state === "succeeded" && (
+                      <>
+                        <button
+                          onClick={() =>
+                            safe(() =>
+                              api.system("artifact.open", { job_id: j.id }),
+                            )
+                          }
+                        >
+                          開く
+                        </button>
+                        <button
+                          onClick={() =>
+                            safe(() =>
+                              api.system("artifact.save", { job_id: j.id }),
+                            )
+                          }
+                        >
+                          <Download size={12} />
+                          別名保存
+                        </button>
+                        {j.artifacts[0]?.endsWith(".pdf") && (
+                          <button onClick={() => setPdfUrl(j.preview_url)}>
+                            プレビュー
+                          </button>
+                        )}
+                      </>
+                    )}
+                    {j.state === "failed" && (
+                      <button onClick={() => safe(() => exportDoc())}>
+                        再実行
+                      </button>
+                    )}
+                    {j.diagnostics?.length > 0 && (
+                      <pre>{j.diagnostics.join("\n")}</pre>
+                    )}
+                  </div>
+                ))}
+                {logs.slice(0, 12).map((l, i) => (
+                  <div className="log" key={i}>
+                    {l}
+                  </div>
+                ))}
+                {!jobs.length && !logs.length && (
+                  <p className="muted">
+                    書き出しの進捗と、保存・拡張機能の診断がここに表示されます。
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
+        </main>
+        {aiVisible && (
+          <aside className="ai-sidebar">
+            <div className="panel-heading">
+              <span>
+                <Sparkles size={14} />
+                執筆アシスタント
+              </span>
+              <button onClick={() => setAiVisible(false)}>
+                <X size={13} />
+              </button>
+            </div>
+            <div className="ai-config">
+              <span className="ai-badge">PI AGENT HOST</span>
+              <select
+                aria-label="AIモード"
+                value={aiMode}
+                onChange={(e) => setAiMode(e.target.value)}
+              >
+                {Object.entries(modeNames).map(([k, v]) => (
+                  <option value={k} key={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="AI接続"
+                value={provider}
+                onChange={(e) => setProvider(e.target.value)}
+              >
+                <option value="mock">模擬プロバイダー · 外部送信なし</option>
+                <option value="local">ローカルモデル</option>
+                <option value="openai">OpenAI API · 認証は後で設定</option>
+              </select>
+              {provider !== "mock" && (
+                <input
+                  aria-label="モデル名"
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                />
+              )}{" "}
+              {provider === "local" && (
+                <input
+                  aria-label="ローカル接続先"
+                  value={endpoint}
+                  onChange={(e) => setEndpoint(e.target.value)}
+                />
+              )}
+              <details>
+                <summary>
+                  読取対象を選択{" "}
+                  <small>{aiScope.length || Number(!!current)}文書</small>
+                </summary>
+                <div className="ai-scope">
+                  {nodes.map((n) => (
+                    <label className="checkbox" key={n.id}>
+                      <input
+                        type="checkbox"
+                        checked={aiScope.includes(n.id)}
+                        onChange={(e) =>
+                          setAiScope((prev) =>
+                            e.target.checked
+                              ? [...prev, n.id]
+                              : prev.filter((id) => id !== n.id),
+                          )
+                        }
+                      />
+                      {n.title}
+                    </label>
+                  ))}
+                </div>
+              </details>
+              <div className="scope-label">
+                <FileText size={12} />
+                {aiScope.length
+                  ? `${aiScope.length}文書を選択`
+                  : current?.node.title || "本文を開いてください"}
+              </div>
+            </div>
+            <div className="chat">
+              {!chat.length && (
+                <div className="ai-welcome">
+                  <div className="sparkle-box">
+                    <Sparkles size={25} />
+                  </div>
+                  <h3>もうひとつの視点を。</h3>
+                  <p>
+                    矛盾の確認、言葉の推敲、構成の相談。
+                    <br />
+                    原稿を変える前に、必ず差分で確認します。
+                  </p>
+                  {[
+                    "この場面の表現を校正して",
+                    "人物の行動に矛盾がないか確認して",
+                    "伏線と時系列を整理して",
+                  ].map((t) => (
+                    <button key={t} onClick={() => setAiPrompt(t)}>
+                      {t}
+                      <ChevronRight size={13} />
+                    </button>
+                  ))}
+                  <small>
+                    現在は検証用の模擬応答です。
+                    <br />
+                    品質評価はモデル接続後に行います。
+                  </small>
+                </div>
+              )}
+              {chat.map((m, i) => (
+                <div className={`chat-message ${m.role}`} key={i}>
+                  <span>{m.role === "user" ? "あなた" : "Pi"}</span>
+                  <p>{m.text}</p>
+                </div>
+              ))}
+              {aiBusy && (
+                <div className="working">
+                  <span />
+                  処理中…
+                </div>
+              )}
+              {proposals.map((prop) => (
+                <div className="proposal-card" key={prop.id}>
+                  <span className="ai-badge">修正提案 · 未適用</span>
+                  <strong>{prop.title}</strong>
+                  <p>{prop.reason}</p>
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      setModal({ type: "proposal", proposal: prop })
+                    }
+                  >
+                    差分をレビュー
+                  </button>
+                  <button
+                    onClick={() =>
+                      safe(async () => {
+                        await api.call("ai.reject", { proposal_id: prop.id });
+                        setProposals((prev) =>
+                          prev.filter((p) => p.id !== prop.id),
+                        );
+                      })
+                    }
+                  >
+                    却下
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="ai-compose">
+              <textarea
+                aria-label="AIへの依頼"
+                placeholder="この場面について相談する…"
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === "Enter" &&
+                    (e.ctrlKey || e.metaKey) &&
+                    !e.nativeEvent.isComposing
+                  ) {
+                    e.preventDefault();
+                    safe(sendAi);
+                  }
+                }}
+              />
+              <div>
+                <small>読取・検索・提案のみ</small>
+                {aiBusy ? (
+                  <button onClick={() => safe(() => api.system("ai.cancel"))}>
+                    <Square size={13} />
+                    中止
+                  </button>
+                ) : (
+                  <button
+                    className="primary"
+                    disabled={!current || !aiPrompt.trim()}
+                    onClick={() => safe(sendAi)}
+                  >
+                    送信
+                    <ChevronRight size={14} />
+                  </button>
+                )}
+              </div>
+              <div className="ai-session-controls">
+                <button
+                  onClick={() => {
+                    setChat([]);
+                    setSessionId(crypto.randomUUID());
+                  }}
+                >
+                  新しい会話
+                </button>
+                <button
+                  onClick={() =>
+                    safe(async () => {
+                      setSessions(
+                        await api.call("session.list", { project_id: pid }),
+                      );
+                      setModal({ type: "sessions" });
+                    })
+                  }
+                >
+                  履歴
+                </button>
+                <button onClick={() => safe(() => api.system("ai.stop"))}>
+                  Host停止
+                </button>
+              </div>
+            </div>
+          </aside>
+        )}
+      </div>
+      <footer className="statusbar">
+        <span className="status-brand">
+          <BookOpen size={12} />
+          LOCAL
+        </span>
+        <span className="saved-state">
+          {coreDown
+            ? "Core停止"
+            : current?.saving
+              ? "保存中…"
+              : current?.conflict
+                ? "競合"
+                : current?.dirty
+                  ? "未保存"
+                  : current
+                    ? "✓ 保存済み"
+                    : "準備完了"}
+        </span>
+        <span className="status-message" onClick={() => setMessage("")}>
+          {message}
+        </span>
+        <span className="spacer" />
+        {current && (
+          <>
+            <span>
+              {Array.from(
+                current.content.replace(/\s/g, ""),
+              ).length.toLocaleString()}{" "}
+              文字
+            </span>
+            <span>{current.eol}</span>
+            <span>UTF-8</span>
+            <span>Markdown</span>
+          </>
+        )}
+        <button onClick={() => safe(saveAll)}>
+          <Save size={12} />
+        </button>
+      </footer>
+      {palette && (
+        <div
+          className="overlay palette-overlay"
+          onMouseDown={() => setPalette("")}
+        >
+          <div className="palette" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="palette-input">
+              <Command size={18} />
+              <input
+                autoFocus
+                aria-label="コマンドパレット"
+                placeholder={
+                  palette === "command"
+                    ? "> コマンドを入力"
+                    : palette === "file"
+                      ? "文書名から開く"
+                      : "スニペットを挿入"
+                }
+                value={paletteQuery}
+                onChange={(e) => setPaletteQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setPalette("");
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    paletteItems[0]?.run();
+                    setPalette("");
+                  }
+                }}
+              />
+              <kbd>ESC</kbd>
+            </div>
+            <div className="palette-results">
+              {paletteItems.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => {
+                    setPalette("");
+                    c.run();
+                  }}
+                >
+                  <span>{c.name}</span>
+                  <kbd>{c.key}</kbd>
+                </button>
+              ))}
+              {!paletteItems.length && palette === "file" && (
+                <button
+                  onClick={() => {
+                    setQuery(paletteQuery);
+                    setPanel("search");
+                    setSidebar(true);
+                    setPalette("");
+                  }}
+                >
+                  本文から「{paletteQuery}」を検索
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+      {modal && (
+        <div className="overlay" onMouseDown={() => setModal(null)}>
+          <div
+            className={`modal ${["proposal", "history-diff", "conflict-diff"].includes(modal.type) ? "wide" : ""}`}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <div className="modal-title">
+              <h2>
+                {
+                  {
+                    project: "新しい作品",
+                    node: modal.node
+                      ? "章・シーンの詳細"
+                      : "章・シーン・資料を追加",
+                    proposal: "修正差分のレビュー",
+                    consent: "AIへの送信内容を確認",
+                    history: "ローカル履歴",
+                    "history-diff": "履歴の比較",
+                    conflict: "外部変更との競合",
+                    "conflict-diff": "外部変更との差分",
+                    exit: "未保存の文書があります",
+                    "close-tab": "未保存の文書があります",
+                    sessions: "会話履歴",
+                  }[modal.type as string]
+                }
+              </h2>
+              <button
+                aria-label="ダイアログを閉じる"
+                onClick={() => setModal(null)}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {modal.type === "project" && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  safe(createProject);
+                }}
+              >
+                <label>
+                  作品名
+                  <input
+                    aria-label="作品名"
+                    autoFocus
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  />
+                </label>
+                <p className="muted">
+                  原稿・設定・出力プリセットをローカルに保存します。
+                </p>
+                <button className="primary" type="submit">
+                  作品を作成
+                </button>
+              </form>
+            )}
+            {modal.type === "node" && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  safe(submitNode);
+                }}
+              >
+                <label>
+                  タイトル
+                  <input
+                    aria-label="タイトル"
+                    required
+                    autoFocus
+                    value={form.title}
+                    onChange={(e) =>
+                      setForm({ ...form, title: e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  種類
+                  <select
+                    disabled={!!modal.node}
+                    value={form.kind}
+                    onChange={(e) => setForm({ ...form, kind: e.target.value })}
+                  >
+                    {[
+                      ["part", "部"],
+                      ["chapter", "章"],
+                      ["scene", "シーン"],
+                      ["character", "人物"],
+                      ["world", "世界観"],
+                      ["term", "用語"],
+                      ["note", "メモ"],
+                      ["reference", "資料"],
+                      ["timeline", "時系列"],
+                    ].map(([k, v]) => (
+                      <option key={k} value={k}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  親
+                  <select
+                    value={form.parent}
+                    onChange={(e) =>
+                      setForm({ ...form, parent: e.target.value })
+                    }
+                  >
+                    <option value="">作品直下</option>
+                    {nodes
+                      .filter(
+                        (n) =>
+                          ["part", "chapter"].includes(n.kind) &&
+                          n.id !== modal.node?.id,
+                      )
+                      .map((n) => (
+                        <option value={n.id} key={n.id}>
+                          {n.title}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+                {modal.node && (
+                  <>
+                    <label>
+                      状態
+                      <select
+                        value={form.status}
+                        onChange={(e) =>
+                          setForm({ ...form, status: e.target.value })
+                        }
+                      >
+                        <option value="draft">草稿</option>
+                        <option value="review">推敲中</option>
+                        <option value="done">完成</option>
+                      </select>
+                    </label>
+                    <label>
+                      メモ
+                      <textarea
+                        value={form.memo}
+                        onChange={(e) =>
+                          setForm({ ...form, memo: e.target.value })
+                        }
+                      />
+                    </label>
+                  </>
+                )}
+                <div className="modal-actions">
+                  {modal.node && (
+                    <button
+                      type="button"
+                      className="danger"
+                      onClick={() =>
+                        setModal({ type: "delete", node: modal.node })
+                      }
+                    >
+                      削除
+                    </button>
+                  )}
+                  <button className="primary">
+                    {modal.node ? "変更を保存" : "追加"}
+                  </button>
+                </div>
+              </form>
+            )}
+            {modal.type === "delete" && (
+              <>
+                <p>
+                  「{modal.node.title}
+                  」と配下の項目を構造から削除します。Markdownファイルは保持し、構造履歴から復元できます。
+                </p>
+                <button
+                  className="danger"
+                  onClick={() =>
+                    safe(async () => {
+                      const result = await api.call("node.delete", {
+                        project_id: pid,
+                        node_id: modal.node.id,
+                      });
+                      for (const id of result.removed) removeTab(id);
+                      await refresh();
+                      setModal(null);
+                    })
+                  }
+                >
+                  削除する
+                </button>
+              </>
+            )}
+            {modal.type === "consent" && (
+              <>
+                <p>
+                  送信先:{" "}
+                  <strong>
+                    {provider === "mock"
+                      ? "模擬プロバイダー（外部送信なし）"
+                      : provider === "local"
+                        ? endpoint
+                        : "OpenAI API"}
+                  </strong>
+                </p>
+                <p>モード: {modeNames[aiMode]}</p>
+                <p>
+                  許可済み拡張ツール:{" "}
+                  {plugins
+                    .filter(
+                      (pl) =>
+                        enabled.includes(pl.plugin_id) &&
+                        pl.capabilities.includes("ai.tool"),
+                    )
+                    .flatMap((pl) => pl.agent_tools || [])
+                    .map((t) => t.name)
+                    .join(", ") || "なし"}
+                </p>
+                <ul>
+                  {modal.ids.map((id: string) => (
+                    <li key={id}>{nodes.find((n) => n.id === id)?.title}</li>
+                  ))}
+                </ul>
+                <p className="muted">
+                  選択した文書と、現在版の要約・関連時系列を読取・検索できます。本文の変更は別途、差分の承認が必要です。
+                </p>
+                <button className="primary" onClick={() => safe(confirmAi)}>
+                  この範囲を承認して送信
+                </button>
+              </>
+            )}
+            {modal.type === "proposal" && (
+              <>
+                <p>{modal.proposal.reason}</p>
+                <div className="diff-labels">
+                  <span>現在の原稿</span>
+                  <span>提案</span>
+                </div>
+                <div className="diff-container">
+                  <DiffEditor
+                    keepCurrentOriginalModel
+                    keepCurrentModifiedModel
+                    original={modal.proposal.before}
+                    modified={modal.proposal.after}
+                    language="markdown"
+                    theme={theme === "dark" ? "vs-dark" : "vs"}
+                    options={{
+                      readOnly: true,
+                      automaticLayout: true,
+                      renderSideBySide: true,
+                      fontSize: 14,
+                    }}
+                  />
+                </div>
+                <div className="modal-actions">
+                  <small>承認時にCoreが版を検査し、履歴を残します。</small>
+                  <button
+                    className="primary"
+                    onClick={() => safe(() => applyProposal(modal.proposal))}
+                  >
+                    承認して適用
+                  </button>
+                </div>
+              </>
+            )}
+            {modal.type === "history" && (
+              <div className="history-list">
+                {modal.files.map((file: string) => (
+                  <button
+                    key={file}
+                    onClick={() =>
+                      safe(async () => {
+                        const old = await api.call("history.read", {
+                          project_id: modal.pid,
+                          node_id: modal.node_id,
+                          snapshot: file,
+                        });
+                        setModal({
+                          ...modal,
+                          type: "history-diff",
+                          snapshot: file,
+                          original: old.content,
+                          modified:
+                            modal.node_id === "structure"
+                              ? JSON.stringify(
+                                  await api.call("project.structure", {
+                                    project_id: modal.pid,
+                                  }),
+                                  null,
+                                  2,
+                                )
+                              : docsRef.current[modal.node_id]?.content || "",
+                        });
+                      })
+                    }
+                  >
+                    {new Date(Number(file.split("-")[0])).toLocaleString()}
+                    <ChevronRight size={13} />
+                  </button>
+                ))}
+                {!modal.files.length && <p>保存すると履歴が作成されます。</p>}
+              </div>
+            )}
+            {modal.type === "history-diff" && (
+              <>
+                <div className="diff-container">
+                  <DiffEditor
+                    keepCurrentOriginalModel
+                    keepCurrentModifiedModel
+                    original={modal.original}
+                    modified={modal.modified}
+                    language={
+                      modal.node_id === "structure" ? "json" : "markdown"
+                    }
+                    theme="vs-dark"
+                    options={{ readOnly: true, automaticLayout: true }}
+                  />
+                </div>
+                <button
+                  className="primary"
+                  onClick={() =>
+                    safe(async () => {
+                      if (
+                        modal.node_id !== "structure" &&
+                        docsRef.current[modal.node_id]?.dirty
+                      )
+                        throw new Error("先に現在の文書を保存してください");
+                      const d = docsRef.current[modal.node_id];
+                      await api.call("history.restore", {
+                        project_id: modal.pid,
+                        node_id: modal.node_id,
+                        snapshot: modal.snapshot,
+                        ...(d ? { revision: d.revision } : {}),
+                      });
+                      if (modal.node_id === "structure") await refresh();
+                      else {
+                        const disk = await api.call("document.read", {
+                          project_id: modal.pid,
+                          node_id: modal.node_id,
+                        });
+                        updateDocs((prev) => ({
+                          ...prev,
+                          [modal.node_id]: {
+                            ...prev[modal.node_id],
+                            ...disk,
+                            dirty: false,
+                          },
+                        }));
+                      }
+                      setModal(null);
+                    })
+                  }
+                >
+                  この版へ復元
+                </button>
+              </>
+            )}
+            {modal.type === "conflict" && (
+              <>
+                <p>
+                  ローカルの未保存内容を保持しています。自動で外部変更を上書きしません。
+                </p>
+                <button
+                  onClick={() =>
+                    safe(async () => {
+                      const d = docsRef.current[modal.id];
+                      const disk = await api.call("document.read", {
+                        project_id: d.pid,
+                        node_id: d.id,
+                      });
+                      setModal({
+                        ...modal,
+                        type: "conflict-diff",
+                        original: disk.content,
+                        modified: d.content,
+                        disk,
+                      });
+                    })
+                  }
+                >
+                  差分を確認
+                </button>
+                <button
+                  onClick={() =>
+                    safe(async () => {
+                      const d = docsRef.current[modal.id];
+                      const disk = await api.call("document.read", {
+                        project_id: d.pid,
+                        node_id: d.id,
+                      });
+                      updateDocs((prev) => ({
+                        ...prev,
+                        [d.id]: {
+                          ...prev[d.id],
+                          ...disk,
+                          dirty: false,
+                          conflict: undefined,
+                        },
+                      }));
+                      setModal(null);
+                    })
+                  }
+                >
+                  外部版を再読込（未保存分を破棄）
+                </button>
+                <button
+                  onClick={() =>
+                    safe(async () => {
+                      const d = docsRef.current[modal.id];
+                      const n = await api.call("node.create", {
+                        project_id: d.pid,
+                        title: d.node.title + "（競合コピー）",
+                        kind: d.node.kind,
+                        parent: d.node.parent,
+                        content: d.content,
+                      });
+                      const disk = await api.call("document.read", {
+                        project_id: d.pid,
+                        node_id: d.id,
+                      });
+                      updateDocs((prev) => ({
+                        ...prev,
+                        [d.id]: {
+                          ...prev[d.id],
+                          ...disk,
+                          dirty: false,
+                          conflict: undefined,
+                        },
+                      }));
+                      await refresh();
+                      await openNode(n.id, "main", d.pid);
+                      setModal(null);
+                    })
+                  }
+                >
+                  未保存分を別文書へ保存
+                </button>
+              </>
+            )}
+            {modal.type === "conflict-diff" && (
+              <>
+                <div className="diff-labels">
+                  <span>外部ファイル</span>
+                  <span>未保存の編集</span>
+                </div>
+                <div className="diff-container">
+                  <DiffEditor
+                    keepCurrentOriginalModel
+                    keepCurrentModifiedModel
+                    original={modal.original}
+                    modified={modal.modified}
+                    language="markdown"
+                    theme="vs-dark"
+                    options={{ readOnly: true, automaticLayout: true }}
+                  />
+                </div>
+                <button
+                  onClick={() => setModal({ type: "conflict", id: modal.id })}
+                >
+                  選択肢に戻る
+                </button>
+              </>
+            )}
+            {modal.type === "exit" && (
+              <>
+                <p>
+                  {modal.docs.length}
+                  文書が未保存です。保存失敗や競合を解決してから終了できます。
+                </p>
+                <button onClick={() => setModal(null)}>編集に戻る</button>
+                <button
+                  className="danger"
+                  onClick={() => safe(() => api.system("close"))}
+                >
+                  未保存分を破棄して終了
+                </button>
+              </>
+            )}
+            {modal.type === "close-tab" && (
+              <>
+                <p>保存してから閉じるか、編集を続けてください。</p>
+                <button
+                  onClick={() =>
+                    safe(async () => {
+                      await saveDoc(modal.id);
+                      if (!docsRef.current[modal.id].dirty) {
+                        removeTab(modal.id);
+                        setModal(null);
+                      }
+                    })
+                  }
+                >
+                  保存して閉じる
+                </button>
+                <button onClick={() => setModal(null)}>戻る</button>
+              </>
+            )}
+            {modal.type === "sessions" && (
+              <div className="history-list">
+                {sessions.map((s) => (
+                  <button
+                    key={s.id}
+                    onClick={() => {
+                      setChat(s.messages || []);
+                      setSessionId(s.id);
+                      setModal(null);
+                    }}
+                  >
+                    {s.messages?.[0]?.text?.slice(0, 45) || s.id}
+                  </button>
+                ))}
+                {!sessions.length && <p>会話履歴はありません。</p>}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
