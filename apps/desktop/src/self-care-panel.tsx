@@ -1,5 +1,6 @@
 import React from "react";
 import type { MemoryState } from "./memory-guard";
+import type { CareAIState } from "./pi-harness";
 import {
   careActionNames,
   careStatusNames,
@@ -12,11 +13,25 @@ export function SelfCarePanel({
   configure,
   run,
   memory,
+  analysis,
+  destination,
+  analyze,
+  approve,
+  reject,
+  cancel,
+  otherBusy,
 }: {
   state: CareState | null;
   configure(config: CareConfig): void;
   run(): void;
   memory: MemoryState | null;
+  analysis: CareAIState | null;
+  destination: string;
+  analyze(): void;
+  approve(id: string): void;
+  reject(id: string): void;
+  cancel(): void;
+  otherBusy: boolean;
 }) {
   if (!state) return <p className="muted">自己改善の状態を読み込み中…</p>;
   const latest = state.history[0];
@@ -161,6 +176,47 @@ export function SelfCarePanel({
             </li>
           ))}
         </ol>
+      </details>
+      <details className="care-ai">
+        <summary>Piで点検数値を分析</summary>
+        <p className="muted">
+          原稿・執筆会話を渡さず、メモリや保存失敗などの件数を分析します。通常の自動点検はモデルを使いません。
+        </p>
+        <p>接続先: {destination}</p>
+        <button
+          disabled={
+            state.running || analysis?.busy || otherBusy || !!memory?.locked
+          }
+          onClick={analyze}
+        >
+          送信内容を確認して分析
+        </button>
+        {analysis?.busy && <button onClick={cancel}>分析を中止</button>}
+        <p role="status">
+          {analysis?.busy ? "点検数値を分析中…" : analysis?.text}
+        </p>
+        {analysis?.error && <p role="alert">{analysis.error}</p>}
+        {analysis?.proposals.map((plan) => (
+          <div className="proposal-card" key={plan.id}>
+            <strong>点検・改善の提案 · 未実行</strong>
+            <p>{plan.reason}</p>
+            <small>
+              現在の入力・保存・Coreの状態を再確認してから、定型の安全な対処を行います。
+            </small>
+            <button
+              disabled={
+                !plan.ready ||
+                analysis.busy ||
+                state.running ||
+                !!memory?.locked
+              }
+              onClick={() => approve(plan.id)}
+            >
+              現在の状態で点検・改善
+            </button>
+            <button onClick={() => reject(plan.id)}>却下</button>
+          </div>
+        ))}
       </details>
       <p className="muted">
         通常の点検は入力・保存中に延期します。未保存本文とUndoは保持します。整理の目安は画面プロセスの値です。4GiB保護はアプリ全体の常駐メモリ合計を1秒間隔で判定するため、瞬間的な超過をOSで強制禁止するものではありません。

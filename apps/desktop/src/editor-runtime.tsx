@@ -60,11 +60,16 @@ function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
     replaceAllUndoable: (text) => {
       const model = ed.getModel();
       if (!model) return;
-      ed.pushUndoStop();
-      ed.executeEdits("approved-edit", [
-        { range: model.getFullModelRange(), text },
-      ]);
-      ed.pushUndoStop();
+      // Approved replacements run while the UI is read-only. executeEdits
+      // refuses that state; React's fallback value update would clear Undo.
+      // Model edits preserve Undo without unlocking keyboard/IME input.
+      model.pushStackElement();
+      model.pushEditOperations(
+        ed.getSelections() || [],
+        [{ range: model.getFullModelRange(), text }],
+        () => null,
+      );
+      model.pushStackElement();
     },
     selection: () => {
       const selection = ed.getSelection(),
@@ -156,6 +161,8 @@ export type MarkdownEditorProps = {
   onDispose?: (engine: EditorEngine) => void;
 };
 export function MarkdownEditor(p: MarkdownEditorProps) {
+  const latest = useRef(p);
+  latest.current = p;
   const engine = useRef<EditorEngine | null>(null);
   const editor = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const disposed = useRef(p.onDispose);
@@ -206,7 +213,15 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
       value={p.value}
       keepCurrentModel
       saveViewState={false}
-      onChange={(v) => p.onChange(v || "")}
+      onChange={(v) => {
+        // Monaco's controlled-value effect can fire before the React wrapper
+        // replaces its old onChange listener during a document switch. Route
+        // by the current model URI and current props, never a captured document.
+        const current = latest.current;
+        if (editor.current?.getModel()?.uri.toString() !== current.path) return;
+        const value = v || "";
+        if (value !== current.value) current.onChange(value);
+      }}
       beforeMount={(m) =>
         m.editor.defineTheme("novel-dark", {
           base: "vs-dark",
@@ -259,6 +274,8 @@ export function DiffEditor(p: DiffEditorProps) {
       readOnly: true,
       originalEditable: false,
       renderSideBySide: true,
+      ignoreTrimWhitespace: false,
+      renderWhitespace: "all",
       ...p.options,
       occurrencesHighlight: "off",
       theme: p.theme || "vs-dark",

@@ -56,6 +56,7 @@ import { describeError } from "./errors";
 import { SelfCarePanel } from "./self-care-panel";
 import { type CareState, type RendererHealth } from "./self-care";
 import { type MemoryState } from "./memory-guard";
+import type { CareAIState } from "./pi-harness";
 import { PanelResizer, clampPanelWidth } from "./panel-resizer";
 import { useDialogFocus } from "./dialog-focus";
 import { normalizeWorkbenchSettings } from "./workbench-settings";
@@ -279,7 +280,18 @@ function App() {
     [aiScope, setAiScope] = useState<string[]>([]),
     [proposals, setProposals] = useState<any[]>([]),
     [sessionId, setSessionId] = useState(crypto.randomUUID()),
-    [sessions, setSessions] = useState<any[]>([]);
+    [sessions, setSessions] = useState<any[]>([]),
+    [sessionsMore, setSessionsMore] = useState(false),
+    [chatVisible, setChatVisible] = useState(80),
+    [careAnalysis, setCareAnalysis] = useState<CareAIState | null>(null);
+  const [applyingProposal, setApplyingProposal] = useState<string | null>(null);
+  const aiRun = useRef<string | null>(null),
+    aiSession = useRef(sessionId);
+  aiSession.current = sessionId;
+  useEffect(() => {
+    aiRun.current = null;
+    setChatVisible(80);
+  }, [sessionId]);
   const editorRefs = useRef<Record<string, EditorEngine>>({}),
     composing = useRef(false),
     locks = useRef(new Set<string>()),
@@ -723,10 +735,12 @@ function App() {
     setPresets(pr);
     setPreset(pr[0] || defaultPreset);
     setSessions(se);
+    setSessionsMore(se.length === 50);
     setJobs(await api.call("export.list", { project_id: id }));
   }
   async function initialize() {
     setCareState(await api.system("self-care.status"));
+    setCareAnalysis(await api.system("self-care.ai-status"));
     applyMemoryState(await api.system("memory.status"));
     const [ps, rawSettings, info, pls] = await Promise.all([
       api.call("workspace.list"),
@@ -1244,6 +1258,7 @@ function App() {
       api.onEvent((msg) => {
         if (msg.event === "memory-state") applyMemoryState(msg.data);
         if (msg.event === "self-care-state") setCareState(msg.data);
+        if (msg.event === "care-ai") setCareAnalysis(msg.data);
         if (msg.event === "self-care-request") {
           const health = collectCare(
             !!msg.data.repair,
@@ -1290,6 +1305,14 @@ function App() {
           });
         if (msg.event === "ai") {
           const m = msg.data;
+          if (m.profile !== "author" || m.session_id !== aiSession.current)
+            return;
+          if (m.type === "started") {
+            aiRun.current = m.run_id;
+            setAiBusy(true);
+          }
+          if (m.run_id !== aiRun.current) return;
+          if (m.type === "context-reset") setMessage(m.message);
           if (m.type === "text") {
             setChat((prev) => {
               const next = [...prev];
@@ -2093,6 +2116,7 @@ function App() {
     try {
       await api.system("ai.send", {
         project_id: pid,
+        session_id: sessionId,
         node_ids: ids,
         prompt: aiPrompt,
         mode: aiMode,
@@ -2108,33 +2132,78 @@ function App() {
     }
   }
   async function applyProposal(prop: any) {
+    if (
+      applyingProposal ||
+      composing.current ||
+      locks.current.has(prop.node_id)
+    )
+      return;
     if (!docsRef.current[prop.node_id])
       await openNode(prop.node_id, "main", prop.project_id);
     const d = docsRef.current[prop.node_id];
-    if (d?.dirty) {
-      report("適用前に文書を保存してください");
+    if (d?.dirty || d?.saving || d?.conflict) {
+      report("適用前に未保存・競合の原稿を解決してください");
       return;
     }
-    const result = await api.call("ai.apply", {
-      proposal_id: prop.id,
-      approved: true,
-    });
-    const editor = Object.values(editorRefs.current).find((e) =>
-      e.path.includes(prop.node_id),
-    );
-    editor?.replaceAllUndoable(prop.after);
-    updateDocs((prev) => ({
-      ...prev,
-      [prop.node_id]: {
-        ...prev[prop.node_id],
-        content: prop.after,
-        revision: result.revision,
-        dirty: false,
-        saving: false,
-      },
-    }));
-    setProposals((prev) => prev.filter((p) => p.id !== prop.id));
-    setModal(null);
+    if (!d || d.revision !== prop.revision || d.content !== prop.before) {
+      report(
+        "CONFLICT: 表示中の原稿が比較元と一致しません。最新版を読み込んで差分を確認してください",
+      );
+      return;
+    }
+    locks.current.add(prop.node_id);
+    setApplyingProposal(prop.node_id);
+    try {
+      const until = Date.now() + 10_000;
+      while (
+        !Object.values(editorRefs.current).some((e) =>
+          e.path.endsWith(`/${prop.node_id}.md`),
+        )
+      ) {
+        if (Date.now() >= until)
+          throw new Error(
+            "TIMEOUT: 適用先のエディタを開けません。提案を保持しています",
+          );
+        await new Promise((resolve) => setTimeout(resolve, 30));
+      }
+      const latest = docsRef.current[prop.node_id];
+      if (
+        !latest ||
+        latest.dirty ||
+        latest.saving ||
+        latest.conflict ||
+        latest.revision !== prop.revision ||
+        latest.content !== prop.before
+      )
+        throw new Error(
+          "CONFLICT: 適用先の原稿が変わりました。最新版を確認してください",
+        );
+      const result = await api.call("ai.apply", {
+        proposal_id: prop.id,
+        approved: true,
+        proposal_digest: prop.digest,
+        base_revision: prop.revision,
+      });
+      const editor = Object.values(editorRefs.current).find((e) =>
+        e.path.includes(prop.node_id),
+      );
+      editor?.replaceAllUndoable(prop.after);
+      updateDocs((prev) => ({
+        ...prev,
+        [prop.node_id]: {
+          ...prev[prop.node_id],
+          content: prop.after,
+          revision: result.revision,
+          dirty: false,
+          saving: false,
+        },
+      }));
+      setProposals((prev) => prev.filter((p) => p.id !== prop.id));
+      setModal(null);
+    } finally {
+      locks.current.delete(prop.node_id);
+      setApplyingProposal(null);
+    }
   }
   function closeTab(id: string) {
     const d = docsRef.current[id];
@@ -2227,7 +2296,10 @@ function App() {
           fontSize={fontSize}
           lineNumbers={lineNumbers}
           wrap={wrap}
-          readOnly={!!memoryState?.locked && !composing.current}
+          readOnly={
+            (!!memoryState?.locked && !composing.current) ||
+            applyingProposal === d.id
+          }
           value={d.content}
           onChange={(v) => {
             lastInputAt.current = Date.now();
@@ -3491,6 +3563,35 @@ function App() {
                 <SelfCarePanel
                   memory={memoryState}
                   state={careState}
+                  analysis={careAnalysis}
+                  otherBusy={aiBusy}
+                  destination={
+                    provider === "mock"
+                      ? "デモ（外部送信なし）"
+                      : provider === "local"
+                        ? `${endpoint} · ${model}`
+                        : `OpenAI API · ${model}`
+                  }
+                  analyze={() => setModal({ type: "care-consent" })}
+                  approve={(id) =>
+                    void safe(async () =>
+                      setCareState(
+                        await api.system("self-care.ai-apply", {
+                          proposal_id: id,
+                        }),
+                      ),
+                    )
+                  }
+                  reject={(id) =>
+                    void safe(async () =>
+                      setCareAnalysis(
+                        await api.system("self-care.ai-reject", {
+                          proposal_id: id,
+                        }),
+                      ),
+                    )
+                  }
+                  cancel={() => void safe(() => api.system("ai.cancel"))}
                   configure={(config) => {
                     setCareState((prev) => (prev ? { ...prev, config } : prev));
                     void safe(async () =>
@@ -3972,6 +4073,7 @@ function App() {
               <span className="ai-badge">WRITING ASSISTANT</span>
               <select
                 aria-label="AIモード"
+                disabled={aiBusy || careAnalysis?.busy}
                 value={aiMode}
                 onChange={(e) => setAiMode(e.target.value)}
               >
@@ -3983,6 +4085,7 @@ function App() {
               </select>
               <select
                 aria-label="AI接続"
+                disabled={aiBusy || careAnalysis?.busy}
                 value={provider}
                 onChange={(e) => setProvider(e.target.value)}
               >
@@ -3993,6 +4096,7 @@ function App() {
               {provider !== "mock" && (
                 <input
                   aria-label="モデル名"
+                  disabled={aiBusy || careAnalysis?.busy}
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
                 />
@@ -4000,6 +4104,7 @@ function App() {
               {provider === "local" && (
                 <input
                   aria-label="ローカル接続先"
+                  disabled={aiBusy || careAnalysis?.busy}
                   value={endpoint}
                   onChange={(e) => setEndpoint(e.target.value)}
                 />
@@ -4014,6 +4119,7 @@ function App() {
                     <label className="checkbox" key={n.id}>
                       <input
                         type="checkbox"
+                        disabled={aiBusy || careAnalysis?.busy}
                         checked={aiScope.includes(n.id)}
                         onChange={(e) =>
                           setAiScope((prev) =>
@@ -4064,8 +4170,16 @@ function App() {
                   </small>
                 </div>
               )}
-              {chat.map((m, i) => (
-                <div className={`chat-message ${m.role}`} key={i}>
+              {chat.length > chatVisible && (
+                <button onClick={() => setChatVisible((n) => n + 50)}>
+                  以前の会話を50件表示
+                </button>
+              )}
+              {chat.slice(-chatVisible).map((m, i) => (
+                <div
+                  className={`chat-message ${m.role}`}
+                  key={Math.max(0, chat.length - chatVisible) + i}
+                >
                   <span>{m.role === "user" ? "あなた" : "Pi"}</span>
                   <p>{m.text}</p>
                 </div>
@@ -4131,7 +4245,9 @@ function App() {
                 ) : (
                   <button
                     className="primary"
-                    disabled={!current || !aiPrompt.trim()}
+                    disabled={
+                      !current || !aiPrompt.trim() || careAnalysis?.busy
+                    }
                     onClick={() => safe(sendAi)}
                   >
                     送信
@@ -4141,19 +4257,26 @@ function App() {
               </div>
               <div className="ai-session-controls">
                 <button
-                  onClick={() => {
-                    setChat([]);
-                    setSessionId(crypto.randomUUID());
-                  }}
+                  disabled={aiBusy || careAnalysis?.busy}
+                  onClick={() =>
+                    safe(async () => {
+                      await api.system("ai.stop");
+                      setChat([]);
+                      setSessionId(crypto.randomUUID());
+                    })
+                  }
                 >
                   新しい会話
                 </button>
                 <button
+                  disabled={aiBusy || careAnalysis?.busy}
                   onClick={() =>
                     safe(async () => {
-                      setSessions(
-                        await api.call("session.list", { project_id: pid }),
-                      );
+                      const rows = await api.call("session.list", {
+                        project_id: pid,
+                      });
+                      setSessions(rows);
+                      setSessionsMore(rows.length === 50);
                       setModal({ type: "sessions" });
                     })
                   }
@@ -4363,6 +4486,7 @@ function App() {
                       : "章・シーン・資料を追加",
                     proposal: "修正差分のレビュー",
                     consent: "AIへの送信内容を確認",
+                    "care-consent": "点検数値の送信を確認",
                     history: "ローカル履歴",
                     "history-diff": "履歴の比較",
                     conflict: "外部変更との競合",
@@ -4718,6 +4842,43 @@ function App() {
                 </button>
               </>
             )}
+            {modal.type === "care-consent" && (
+              <>
+                <p>
+                  送信先:{" "}
+                  <strong>
+                    {provider === "mock"
+                      ? "デモ（外部送信なし）"
+                      : provider === "local"
+                        ? `${endpoint} · ${model}`
+                        : `OpenAI API · ${model}`}
+                  </strong>
+                </p>
+                <p>
+                  送る内容はCoreの応答、メモリ、開いている原稿・未保存・保存失敗・競合の件数です。原稿本文、原稿名、執筆会話、パス、認証情報は渡しません。
+                </p>
+                <p className="muted">
+                  Piは診断と定型対処の提案だけを行います。実行前に現在の状態を再確認します。デモの分析は実モデルによる原因評価ではありません。
+                </p>
+                <button
+                  className="primary"
+                  disabled={aiBusy || careAnalysis?.busy}
+                  onClick={() =>
+                    safe(async () => {
+                      setModal(null);
+                      await api.system("self-care.ai-analyze", {
+                        provider,
+                        model,
+                        endpoint,
+                        consented: true,
+                      });
+                    })
+                  }
+                >
+                  点検数値だけを送信して分析
+                </button>
+              </>
+            )}
             {modal.type === "consent" && (
               <>
                 <p>
@@ -4783,6 +4944,7 @@ function App() {
                   <small>承認時にCoreが版を検査し、履歴を残します。</small>
                   <button
                     className="primary"
+                    disabled={!!applyingProposal}
                     onClick={() => safe(() => applyProposal(modal.proposal))}
                   >
                     承認して適用
@@ -5031,16 +5193,42 @@ function App() {
                 {sessions.map((s) => (
                   <button
                     key={s.id}
-                    onClick={() => {
-                      setChat(s.messages || []);
-                      setSessionId(s.id);
-                      setModal(null);
-                    }}
+                    onClick={() =>
+                      safe(async () => {
+                        await api.system("ai.stop");
+                        const data = await api.call("session.read", {
+                          project_id: pid,
+                          session_id: s.id,
+                        });
+                        setChat(data.messages || []);
+                        setSessionId(s.id);
+                        setModal(null);
+                        if (modeNames[data.mode]) setAiMode(data.mode);
+                        if (["mock", "local", "openai"].includes(data.provider))
+                          setProvider(data.provider);
+                      })
+                    }
                   >
-                    {s.messages?.[0]?.text?.slice(0, 45) || s.id}
+                    {s.title || s.id}
                   </button>
                 ))}
                 {!sessions.length && <p>会話履歴はありません。</p>}
+                {sessionsMore && (
+                  <button
+                    onClick={() =>
+                      safe(async () => {
+                        const rows = await api.call("session.list", {
+                          project_id: pid,
+                          cursor: sessions.length,
+                        });
+                        setSessions((prev) => [...prev, ...rows]);
+                        setSessionsMore(rows.length === 50);
+                      })
+                    }
+                  >
+                    次の会話履歴を50件表示
+                  </button>
+                )}
               </div>
             )}
           </div>

@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-10-10T21:19:40.589Z",
-  "cargo_target": "x86_64-pc-windows-gnu",
-  "package_lock_sha256": "9d810d3783d7fe4b1ff558b688062b204dcaaa839ca7573d7a7280f3de6077fd",
+  "checked_at": "2026-10-10T23:47:45.328Z",
+  "cargo_target": "x86_64-unknown-linux-gnu",
+  "package_lock_sha256": "2e5b64fa29d0fde0127af94ed0527212711ed54ff67dcfaa0bc375c05cdf28c4",
   "cargo_lock_sha256": "9a0ed2d8c55e46325df06ed58d103a317594501d3d0b8f94937d40a01110d2f3",
   "components": [
     {
@@ -2809,51 +2809,6 @@
         {
           "file": "LICENSE-MIT",
           "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
-        }
-      ]
-    },
-    {
-      "name": "cargo:winapi-util",
-      "version": "0.1.11",
-      "license": "Unlicense OR MIT",
-      "texts": [
-        {
-          "file": "COPYING",
-          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
-        },
-        {
-          "file": "LICENSE-MIT",
-          "sha256": "cb3c929a05e6cbc9de9ab06a4c57eeb60ca8c724bef6c138c87d3a577e27aa14"
-        }
-      ]
-    },
-    {
-      "name": "cargo:windows-link",
-      "version": "0.2.1",
-      "license": "MIT OR Apache-2.0",
-      "texts": [
-        {
-          "file": "license-apache-2.0",
-          "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
-        },
-        {
-          "file": "license-mit",
-          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
-        }
-      ]
-    },
-    {
-      "name": "cargo:windows-sys",
-      "version": "0.61.2",
-      "license": "MIT OR Apache-2.0",
-      "texts": [
-        {
-          "file": "license-apache-2.0",
-          "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
-        },
-        {
-          "file": "license-mit",
-          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
         }
       ]
     },

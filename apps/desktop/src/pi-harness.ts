@@ -1,0 +1,252 @@
+import { randomUUID } from "node:crypto";
+import type { Readable } from "node:stream";
+
+export type PiProfile = "author" | "maintenance";
+export type CareAIState = {
+  busy: boolean;
+  text: string;
+  error: string;
+  proposals: {
+    id: string;
+    recipe_id: string;
+    reason: string;
+    expires_at: number;
+    ready: boolean;
+  }[];
+};
+export const piBudgets = Object.freeze({
+  author: { durationMs: 120_000, turns: 10, tools: 32, textBytes: 256 * 1024 },
+  maintenance: { durationMs: 30_000, turns: 3, tools: 6, textBytes: 64 * 1024 },
+});
+export type PiRun = {
+  id: string;
+  generation: number;
+  sessionId: string;
+  profile: PiProfile;
+  projectId?: string;
+  nodeIds: readonly string[];
+  mode: string;
+  contextKey: string;
+  expiresAt: number;
+  seq: number;
+  tools: number;
+  textBytes: number;
+  resultBytes: number;
+  terminal: boolean;
+  reads: Map<
+    string,
+    { revision: string; start: number; end: number; complete: boolean }
+  >;
+};
+
+// Main owns this registry. Neither the model nor the Host can choose grants.
+export class PiHarness {
+  private generation = 0;
+  private active?: PiRun;
+  constructor(private now = Date.now) {}
+  start(input: {
+    sessionId: string;
+    profile: PiProfile;
+    projectId?: string;
+    nodeIds?: string[];
+    mode: string;
+    contextKey: string;
+  }): PiRun {
+    if (this.active) throw new Error("BUSY: Piは処理中です");
+    const run: PiRun = {
+      id: randomUUID(),
+      generation: ++this.generation,
+      ...input,
+      nodeIds: Object.freeze([...(input.nodeIds || [])]),
+      expiresAt: this.now() + piBudgets[input.profile].durationMs,
+      seq: 0,
+      tools: 0,
+      textBytes: 0,
+      resultBytes: 0,
+      terminal: false,
+      reads: new Map(),
+    };
+    this.active = run;
+    return run;
+  }
+  current() {
+    return this.active;
+  }
+  ensure(run: PiRun) {
+    if (
+      this.active !== run ||
+      run.terminal ||
+      run.generation !== this.generation
+    )
+      throw new Error("STALE_RUN: この実行は終了または失効しました");
+    if (this.now() >= run.expiresAt)
+      throw new Error("TIMEOUT: Piの実行期限を超えました");
+  }
+  event(message: any): PiRun {
+    const run = this.active;
+    if (
+      !run ||
+      message.run_id !== run.id ||
+      message.generation !== run.generation ||
+      message.session_id !== run.sessionId ||
+      message.profile !== run.profile
+    )
+      throw new Error("STALE_RUN: 別の実行の応答です");
+    this.ensure(run);
+    if (!Number.isSafeInteger(message.seq) || message.seq !== run.seq + 1)
+      throw new Error("PROTOCOL: Piイベントの順序が不正です");
+    run.seq = message.seq;
+    if (message.type === "text") {
+      if (typeof message.text !== "string")
+        throw new Error("SCHEMA: Piの応答形式");
+      run.textBytes += Buffer.byteLength(message.text);
+      if (run.textBytes > piBudgets[run.profile].textBytes)
+        throw new Error("BUDGET: 生成テキストの上限を超えました");
+    }
+    return run;
+  }
+  tool(run: PiRun, method: string, params: any) {
+    this.ensure(run);
+    if (++run.tools > piBudgets[run.profile].tools)
+      throw new Error("BUDGET: ツール実行回数の上限を超えました");
+    if (run.profile === "maintenance") {
+      if (!["care.health", "care.actions", "care.propose"].includes(method))
+        throw new Error("PERMISSION: 保守Piは原稿へアクセスできません");
+      return;
+    }
+    if (
+      ![
+        "document.read",
+        "search",
+        "research.context",
+        "ai.propose",
+        "plugin.tool",
+      ].includes(method)
+    )
+      throw new Error("PERMISSION: 未承認のPiツールです");
+    if (method !== "plugin.tool" && params.project_id !== run.projectId)
+      throw new Error("PERMISSION: 別の作品へのアクセスです");
+    if (
+      ["document.read", "ai.propose"].includes(method) &&
+      !run.nodeIds.includes(params.node_id)
+    )
+      throw new Error("PERMISSION: 対象原稿は承認範囲外です");
+    if (method === "ai.propose") this.proposal(run, params);
+  }
+  proposal(run: PiRun, params: any) {
+    this.ensure(run);
+    if (run.profile !== "author" || run.mode === "critique")
+      throw new Error(
+        "PERMISSION: この実行では原稿の変更提案を許可していません",
+      );
+    const read = run.reads.get(params.node_id);
+    if (!read || read.revision !== params.base_revision)
+      throw new Error(
+        "CONFLICT: この実行で読んだ版を指定して読み直してください",
+      );
+    if (params.after !== undefined && !read.complete)
+      throw new Error(
+        "PERMISSION: 抜粋だけを読んだ原稿の全文置換はできません。範囲パッチを使ってください",
+      );
+    for (const patch of params.patches || []) {
+      if (patch.start < read.start || patch.end > read.end)
+        throw new Error("PERMISSION: 読んだ抜粋の範囲外は変更提案できません");
+    }
+  }
+  result(run: PiRun, result: any) {
+    this.ensure(run);
+    const bytes = Buffer.byteLength(JSON.stringify(result));
+    if (bytes > 256 * 1024 || (run.resultBytes += bytes) > 1024 * 1024)
+      throw new Error("BUDGET: ツール結果の容量上限を超えました");
+  }
+  finish(run: PiRun) {
+    this.ensure(run);
+    run.terminal = true;
+    this.active = undefined;
+    run.reads.clear();
+  }
+  invalidate() {
+    const run = this.active;
+    if (run) {
+      run.terminal = true;
+      run.reads.clear();
+    }
+    this.active = undefined;
+    this.generation++;
+    return run;
+  }
+}
+
+// Byte-bounded framing avoids readline retaining unlimited malicious output.
+export function readPiFrames(
+  stream: Readable,
+  receive: (message: any) => void,
+  fail: (error: Error) => void,
+) {
+  let pending = Buffer.alloc(0),
+    failed = false;
+  stream.on("data", (chunk: Buffer) => {
+    if (failed) return;
+    pending = Buffer.concat([pending, chunk]);
+    while (true) {
+      const end = pending.indexOf(10);
+      if (end < 0) break;
+      if (end > 2 * 1024 * 1024) {
+        failed = true;
+        fail(new Error("BUDGET: PiのJSON行が大きすぎます"));
+        pending = Buffer.alloc(0);
+        return;
+      }
+      const frame = pending.subarray(0, end);
+      pending = pending.subarray(end + 1);
+      try {
+        receive(JSON.parse(frame.toString("utf8")));
+      } catch {
+        failed = true;
+        fail(new Error("PROTOCOL: Piの応答形式が不正です"));
+        pending = Buffer.alloc(0);
+        return;
+      }
+    }
+    if (pending.length > 2 * 1024 * 1024) {
+      failed = true;
+      pending = Buffer.alloc(0);
+      fail(new Error("BUDGET: PiのJSON行が大きすぎます"));
+    }
+  });
+  stream.on("end", () => {
+    if (!failed && pending.length)
+      fail(new Error("PROTOCOL: Piの応答が途中で終了しました"));
+    pending = Buffer.alloc(0);
+  });
+}
+
+export function sceneExcerpt(content: string, start = 0, byteLimit = 8192) {
+  if (!Number.isSafeInteger(start) || start < 0)
+    throw new Error("SCHEMA: 抜粋位置");
+  let position = 0,
+    end = start,
+    bytes = 0,
+    excerpt = "",
+    closed = false;
+  for (const point of content) {
+    if (position >= start && !closed) {
+      const size = Buffer.byteLength(point);
+      if (bytes + size > byteLimit) closed = true;
+      else {
+        excerpt += point;
+        bytes += size;
+        end++;
+      }
+    }
+    position++;
+  }
+  if (start > position)
+    throw new Error("SCHEMA: 抜粋位置が原稿の末尾を超えています");
+  return {
+    content: excerpt,
+    range: { start, end },
+    total_codepoints: position,
+    complete: start === 0 && end === position,
+  };
+}

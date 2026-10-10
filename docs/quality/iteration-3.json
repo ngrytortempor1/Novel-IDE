@@ -1,0 +1,88 @@
+{
+  "iteration": 3,
+  "version": "0.3.0",
+  "state": "implementation validated; distribution verification in progress; commercial 1.0 incomplete",
+  "source_base_commit": "a57efcb83ac699085a24975a0cda1d05f451f9b1",
+  "source_state": "working tree; source hashes identify implementation committed with this record",
+  "source_hashes": {
+    "apps/desktop/src/main.ts": "f2e69bf4a67153689c23ea79fd2f39ed0a549a333cc81fcf0180ece3687e43fa",
+    "apps/desktop/src/renderer.tsx": "284d6cd4125d18d60091856ff7d50d66e6bc7654ccb174c0c8e4175f2e144fd6",
+    "apps/desktop/src/editor-runtime.tsx": "4afd710c8af384a8d10a5b1695bcd44b12179fc2d649ec94fb7d4510726544ea",
+    "apps/desktop/src/pi-harness.ts": "e94870f5cfdef2a7ba33f43a18b1048ec82023c0c18bf2313179d30fbd13df01",
+    "services/pi-host/host.ts": "6e4e6b889d53bd74d8875cea25e0f41126a3fa7aa7184edfc346195b643681ab",
+    "services/pi-host/checkpoint.ts": "e0f5d0f4cf6afcbc9a9c92332c4febf74f164a9dfe8d9136a3aaf6f48c5eefe7",
+    "crates/novel-core/src/main.rs": "f2e28509976e3f516a2a83f18121f09bac809b1eb7532167b8dbe8246a1c8b26",
+    "crates/novel-core/src/ai.rs": "9b076a1a0908af00dc292d1410fe9209192d31e5c41eddae3782ce0be77d5331",
+    "crates/novel-core/src/sessions.rs": "6aad06a1f7b0e9e517b8b115a5b1b52bc0ec670234ee38d09cdd2936b47aa4a9",
+    "package-lock.json": "2e5b64fa29d0fde0127af94ed0527212711ed54ff67dcfaa0bc375c05cdf28c4"
+  },
+  "changes": [
+    "shared Pi run registry, generation, budgets, bounded JSONL and event queue",
+    "author/maintenance permissions and conversation separation",
+    "read-version pinning, Unicode patches and review digest",
+    "bounded CAS checkpoints and SDK inMemory conversation restoration",
+    "metadata-only paginated display history",
+    "numeric maintenance analysis and reviewed deterministic self-care recipes",
+    "idle Host release and batched text deltas",
+    "fix read-only approved-edit Undo and cross-document stale Monaco callback",
+    "disable model and provider-client automatic retry"
+  ],
+  "checks": {
+    "typecheck": "passed",
+    "clippy_linux_all_targets": "passed -D warnings",
+    "clippy_windows_gnu_all_targets": "passed -D warnings",
+    "rust": {
+      "passed": 17,
+      "failed": 0
+    },
+    "python_linux": {
+      "defined": 77,
+      "passed": 76,
+      "skipped": 1,
+      "failed": 0,
+      "limit": "optional LibreOffice case skipped"
+    },
+    "node_linux": {
+      "defined": 54,
+      "passed": 46,
+      "skipped": 8,
+      "failed": 0
+    },
+    "node_windows_wine_electron_44_7": {
+      "defined": 54,
+      "passed": 53,
+      "skipped": 1,
+      "failed": 0,
+      "limit": "native Windows junction required"
+    },
+    "sessions_windows_core_wine": {
+      "defined": 5,
+      "passed": 4,
+      "skipped": 1,
+      "failed": 0,
+      "limit": "native reparse points required"
+    },
+    "focused_pi_ui_final": {
+      "startTime": "2026-10-10T23:49:27.042Z",
+      "duration": 57892.784999999996,
+      "expected": 10,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    }
+  },
+  "detected_and_fixed": [
+    "Large-document approval input lock bypassed editor.executeEdits; replaced with undoable model edits",
+    "503 provider requests retried outside AgentSession retry; explicitly set provider retries=0",
+    "Unopened target model switch delivered value to previous document callback; validate current URI and route to latest props"
+  ],
+  "design_refinement": "Public appendMessage into inMemory SDK replaces planned SDK disk journal; branches/compaction/import/export remain unimplemented",
+  "limits": [
+    "Windows 11 native GUI/IME/DPAPI/junction/installer lifecycle unverified",
+    "Word, native screen reader, reference-machine performance unverified",
+    "runtime budget/source progress UI and further acceptance work remain",
+    "upstream dependency findings and license/source obligations remain",
+    "authentication deferred by user",
+    "no Git remote; no external upload"
+  ]
+}

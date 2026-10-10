@@ -20,6 +20,8 @@
 
 現行 `services/pi-host/host.ts` は `AuthStorage.inMemory()`、固定したResourceLoader、`SessionManager.inMemory()` を使い、Piの拡張インストール・ディスクauth.json・HTMLセッション出力をアプリのIPCから公開しない。Mainは許可したツールだけを解決する。この到達経路の制限を、依存自体の修正として扱わない。将来のハーネス永続化や拡張で経路を増やす際に再評価する。
 
+0.3.0の会話復元もこの制限を維持する。Core管理の制限付きJSONをMain/Hostで検証し、SDKのinMemoryへ公開APIのappendMessageで復元する。SDKのディスクjournal・拡張自動探索・HTML出力は有効にしない。[運転仕様](pi-harness.md)。
+
 ビルド用ZIP展開では公式配布元のバージョンとSHA-256を照合してから利用している。任意の利用者ZIPを `extract-zip` へ渡すAPIは用意しない。一般の作品バックアップはCoreの別経路でパス・symlink・容量を検査する。パッケージ依存としての指摘は残るため、公開前に修正版への移行または監査できる展開実装への置換が必要。
 
 ## 著作権表示

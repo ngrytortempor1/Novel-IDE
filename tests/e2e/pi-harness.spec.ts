@@ -1,0 +1,700 @@
+import {
+  test,
+  expect,
+  _electron as electron,
+  type ElectronApplication,
+  type Page,
+} from "@playwright/test";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import http from "node:http";
+import { randomUUID } from "node:crypto";
+
+let app: ElectronApplication, page: Page, root: string, project: string;
+const errors: string[] = [];
+const call = (method: string, params = {}) =>
+  page.evaluate(
+    ({ method, params }) => (window as any).novel.call(method, params),
+    { method, params },
+  );
+const system = (action: string, params = {}) =>
+  page.evaluate(
+    ({ action, params }) => (window as any).novel.system(action, params),
+    { action, params },
+  );
+const editor = () => page.locator(".editor-pane textarea.inputarea").first();
+async function events() {
+  await page.evaluate(() => {
+    (window as any).__piEvents = [];
+    (window as any).novel.onEvent((event: any) => {
+      if (event.event === "ai") (window as any).__piEvents.push(event.data);
+    });
+  });
+}
+const recorded = () => page.evaluate(() => (window as any).__piEvents as any[]);
+async function endpoint(
+  handle: (body: any, response: http.ServerResponse) => void,
+) {
+  const server = http.createServer((request, response) => {
+    let body = "";
+    request.setEncoding("utf8");
+    request.on("data", (chunk) => {
+      body += chunk;
+    });
+    request.on("end", () => handle(JSON.parse(body), response));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return {
+    url: `http://127.0.0.1:${(server.address() as any).port}/v1`,
+    close: async () => {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    },
+  };
+}
+function reply(response: http.ServerResponse, delta: any, finish = "stop") {
+  response.writeHead(200, { "Content-Type": "text/event-stream" });
+  response.write(
+    `data: ${JSON.stringify({ id: "local-test", object: "chat.completion.chunk", created: 1, model: "test-model", choices: [{ index: 0, delta: { role: "assistant", ...delta }, finish_reason: null }] })}\n\n`,
+  );
+  response.end(
+    `data: ${JSON.stringify({ id: "local-test", object: "chat.completion.chunk", created: 1, model: "test-model", choices: [{ index: 0, delta: {}, finish_reason: finish }] })}\n\ndata: [DONE]\n\n`,
+  );
+}
+async function launch() {
+  app = await electron.launch({
+    args: process.env.NOVEL_TEST_EXECUTABLE
+      ? ["--disable-gpu"]
+      : [".", "--disable-gpu"],
+    executablePath: process.env.NOVEL_TEST_EXECUTABLE,
+    env: {
+      ...process.env,
+      NOVEL_WORKSPACE: path.join(root, "workspace"),
+      NOVEL_USER_DATA: path.join(root, "user"),
+    },
+  });
+  page = await app.firstWindow();
+  page.on("pageerror", (e) => errors.push(e.message));
+}
+async function scene(content: string) {
+  await page.getByRole("button", { name: "シーンを追加", exact: true }).click();
+  await page.getByLabel("タイトル", { exact: true }).fill("送信範囲の原稿");
+  await page.getByRole("button", { name: "追加", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "送信範囲の原稿" })).toBeVisible();
+  await editor().focus();
+  await page.keyboard.insertText(content);
+  await page.keyboard.press("Control+s");
+  await expect(page.locator(".saved-state")).toHaveText("✓ 保存済み");
+  return (await call("project.structure", { project_id: project })).nodes.find(
+    (n: any) => n.title === "送信範囲の原稿",
+  );
+}
+async function send(prompt: string, turn: number) {
+  await page.getByLabel("AIへの依頼").fill(prompt);
+  await page.getByRole("button", { name: "送信", exact: true }).click();
+  await page.getByRole("button", { name: "この範囲を承認して送信" }).click();
+  await expect(page.locator(".chat")).toContainText(`会話${turn}回目`, {
+    timeout: 30_000,
+  });
+  await expect(
+    page.getByRole("button", { name: "新しい会話", exact: true }),
+  ).toBeEnabled();
+}
+test.beforeEach(async () => {
+  errors.length = 0;
+  root = fs.mkdtempSync(path.join(os.tmpdir(), "novel-pi-harness-"));
+  await launch();
+  await page.getByRole("button", { name: "新しい作品をはじめる" }).click();
+  await page.getByLabel("作品名").fill("Piハーネス検証");
+  await page.getByRole("button", { name: "作品を作成", exact: true }).click();
+  await expect(page.getByLabel("作品を切替")).toHaveValue(/.+/);
+  project = (await call("workspace.list"))[0].id;
+  const care = await system("self-care.status");
+  await system("self-care.configure", { ...care.config, enabled: false });
+});
+test.afterEach(async () => {
+  await app?.close();
+  fs.rmSync(root, { recursive: true, force: true });
+  expect(errors).toEqual([]);
+});
+
+test("会話のチェックポイントを再起動後に復元し、旧ツールを再実行しない", async () => {
+  const node = await scene("機密の原稿・復元検証。");
+  await send("継続相談の一回目", 1);
+  await page.getByRole("button", { name: "却下", exact: true }).click();
+  await send("継続相談の二回目", 2);
+  await page.getByRole("button", { name: "却下", exact: true }).click();
+  await expect
+    .poll(
+      async () => (await call("session.list", { project_id: project })).length,
+    )
+    .toBe(1);
+  await expect
+    .poll(
+      async () =>
+        (
+          await call("session.read", {
+            project_id: project,
+            session_id: (await call("session.list", { project_id: project }))[0]
+              .id,
+          })
+        ).messages.length,
+    )
+    .toBe(4);
+  const checkpoints = path.join(
+    root,
+    "workspace",
+    "projects",
+    project,
+    ".novel",
+    "sessions",
+    "checkpoints",
+  );
+  expect(
+    fs.readdirSync(checkpoints).filter((f) => f.endsWith(".json")),
+  ).toHaveLength(1);
+  await app.close();
+  await launch();
+  await expect(page.getByRole("tab", { name: "送信範囲の原稿" })).toBeVisible();
+  await page
+    .locator(".ai-session-controls")
+    .getByRole("button", { name: "履歴", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "継続相談の一回目", exact: true })
+    .click();
+  await expect(page.locator(".chat")).toContainText("会話2回目");
+  expect(await call("ai.proposals")).toEqual([]);
+  await send("継続相談の三回目", 3);
+  expect(await call("ai.proposals")).toHaveLength(1);
+  expect(
+    (await call("document.read", { project_id: project, node_id: node.id }))
+      .content,
+  ).toBe("機密の原稿・復元検証。");
+});
+
+test("大きな原稿は読んだ抜粋にだけ提案し、未読部分とUndoを保持する", async () => {
+  const original =
+    "　𠮷とé・場面の本文。\n".repeat(900) + "未読の最後の文章。😀";
+  const node = await scene(original);
+  const before = await call("document.read", {
+    project_id: project,
+    node_id: node.id,
+  });
+  await send("抜粋だけを校正", 1);
+  const proposals = await call("ai.proposals");
+  expect(proposals).toHaveLength(1);
+  const proposal = proposals[0];
+  expect(proposal.before).toBe(before.content);
+  expect(proposal.after.endsWith("未読の最後の文章。😀")).toBe(true);
+  expect(proposal.after.replace("\n<!-- 模擬修正提案 -->", "")).toBe(
+    before.content,
+  );
+  expect(
+    (await call("document.read", { project_id: project, node_id: node.id }))
+      .content,
+  ).toBe(before.content);
+  await page.getByRole("button", { name: "差分をレビュー" }).click();
+  await page.getByRole("button", { name: "承認して適用" }).click();
+  await expect
+    .poll(
+      async () =>
+        (await call("document.read", { project_id: project, node_id: node.id }))
+          .content,
+    )
+    .toBe(proposal.after);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await editor().focus();
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+s");
+  await expect
+    .poll(
+      async () =>
+        (await call("document.read", { project_id: project, node_id: node.id }))
+          .content,
+    )
+    .toBe(before.content);
+});
+
+test("保守の分析は原稿・執筆会話と分離し、承認後だけ既存の点検を実行する", async () => {
+  const secret = "原稿秘密・保守に渡さない本文";
+  const node = await scene(secret);
+  await send("相談秘密・保守に渡さない依頼", 1);
+  await page.getByRole("button", { name: "却下", exact: true }).click();
+  const history = (await system("self-care.status")).history.length;
+  await page.getByTitle("設定", { exact: true }).click();
+  const panel = page.getByRole("region", { name: "自己改善ループ" });
+  await panel.getByText("Piで点検数値を分析", { exact: true }).click();
+  await panel.getByRole("button", { name: "送信内容を確認して分析" }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "原稿本文、原稿名、執筆会話、パス、認証情報は渡しません",
+  );
+  await page
+    .getByRole("button", { name: "点検数値だけを送信して分析" })
+    .click();
+  await expect(panel).toContainText("対処案はまだ実行していません", {
+    timeout: 30_000,
+  });
+  await expect(
+    panel.getByRole("button", { name: "現在の状態で点検・改善" }),
+  ).toBeEnabled();
+  expect((await system("self-care.status")).history.length).toBe(history);
+  const checkpoint = fs.readFileSync(
+    path.join(root, "user", "maintenance-checkpoint.json"),
+    "utf8",
+  );
+  expect(checkpoint).not.toContain(secret);
+  expect(checkpoint).not.toContain("相談秘密");
+  expect(checkpoint).not.toContain(root);
+  expect(checkpoint).not.toContain(node.id);
+  await panel.getByRole("button", { name: "現在の状態で点検・改善" }).click();
+  await expect
+    .poll(async () => (await system("self-care.status")).history.length)
+    .toBe(history + 1);
+  expect((await system("self-care.status")).config.enabled).toBe(false);
+  expect(
+    (await call("document.read", { project_id: project, node_id: node.id }))
+      .content,
+  ).toBe(secret);
+});
+
+test("接続失敗・大量出力は一度だけ失敗にし、次の相談と保存を継続する", async () => {
+  const node = await scene("障害後も保存できる原稿。");
+  await events();
+  let requests = 0;
+  const local = await endpoint((_body, response) => {
+    if (++requests === 1) {
+      response.writeHead(503, { "Content-Type": "application/json" });
+      response.end(
+        JSON.stringify({ error: { message: "temporary local test failure" } }),
+      );
+    } else reply(response, { content: "大".repeat(100_000) });
+  });
+  try {
+    for (const expected of ["MODEL", "BUDGET"]) {
+      const session = randomUUID();
+      await system("ai.send", {
+        project_id: project,
+        session_id: session,
+        node_ids: [node.id],
+        prompt: "障害を検証",
+        mode: "critique",
+        provider: "local",
+        model: "test-model",
+        endpoint: local.url,
+        consented: true,
+      });
+      await expect
+        .poll(
+          async () =>
+            (await recorded()).filter(
+              (e) =>
+                e.session_id === session && ["done", "error"].includes(e.type),
+            ).length,
+          { timeout: 20_000 },
+        )
+        .toBe(1);
+      const terminal = (await recorded()).find(
+        (e) => e.session_id === session && ["done", "error"].includes(e.type),
+      );
+      expect(terminal.type).toBe("error");
+      expect(terminal.message).toContain(expected);
+      const next = randomUUID();
+      await system("ai.send", {
+        project_id: project,
+        session_id: next,
+        node_ids: [node.id],
+        prompt: "次の相談",
+        mode: "critique",
+        provider: "mock",
+        model: "mock",
+        consented: true,
+      });
+      await expect
+        .poll(
+          async () =>
+            (await recorded()).filter(
+              (e) => e.session_id === next && e.type === "done",
+            ).length,
+        )
+        .toBe(1);
+    }
+    expect(requests).toBe(2);
+    await editor().focus();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.insertText("障害後に編集。");
+    await page.keyboard.press("Control+s");
+    await expect
+      .poll(
+        async () =>
+          (
+            await call("document.read", {
+              project_id: project,
+              node_id: node.id,
+            })
+          ).content,
+      )
+      .toContain("障害後に編集。");
+  } finally {
+    await local.close();
+  }
+});
+
+test("実SDKへの保守モデルが執筆ツールを要求しても本文を取得できない", async () => {
+  const secret = "原稿秘密・悪意のある保守モデルに渡さない";
+  const node = await scene(secret);
+  const requests: any[] = [];
+  const history = (await system("self-care.status")).history.length;
+  const local = await endpoint((body, response) => {
+    requests.push(body);
+    if (requests.length === 1)
+      reply(
+        response,
+        {
+          tool_calls: [
+            {
+              index: 0,
+              id: "forbidden-read",
+              type: "function",
+              function: {
+                name: "read_scene",
+                arguments: JSON.stringify({ node_id: node.id }),
+              },
+            },
+          ],
+        },
+        "tool_calls",
+      );
+    else reply(response, { content: "取得できませんでした。" });
+  });
+  try {
+    await system("self-care.ai-analyze", {
+      provider: "local",
+      model: "test-model",
+      endpoint: local.url,
+      consented: true,
+    });
+    await expect
+      .poll(async () => (await system("self-care.ai-status")).busy, {
+        timeout: 20_000,
+      })
+      .toBe(false);
+    expect(requests).toHaveLength(2);
+    expect(requests[0].tools.map((t: any) => t.function.name).sort()).toEqual([
+      "get_runtime_health",
+      "list_maintenance_actions",
+      "propose_maintenance_action",
+    ]);
+    expect(JSON.stringify(requests)).not.toContain(secret);
+    expect(JSON.stringify(requests)).not.toContain(root);
+    expect(
+      JSON.stringify(
+        requests[1].messages.filter((m: any) => m.role === "tool"),
+      ),
+    ).toMatch(/not found|not available|Unknown tool/i);
+    expect((await system("self-care.ai-status")).error).toContain("SCHEMA");
+    expect((await system("self-care.status")).history.length).toBe(history);
+    expect(
+      (await call("document.read", { project_id: project, node_id: node.id }))
+        .content,
+    ).toBe(secret);
+  } finally {
+    await local.close();
+  }
+});
+
+test("許可範囲・接続先を変更すると旧原稿を再送せず会話の文脈を作り直す", async () => {
+  const secret = "旧範囲の機密本文・接続先切替後に再送禁止";
+  const first = await scene(secret);
+  const second = await call("node.create", {
+    project_id: project,
+    kind: "scene",
+    title: "新しい範囲",
+    content: "新しい原稿",
+  });
+  const session = randomUUID();
+  await events();
+  await system("ai.send", {
+    project_id: project,
+    session_id: session,
+    node_ids: [first.id],
+    prompt: "旧範囲の相談",
+    mode: "critique",
+    provider: "mock",
+    model: "mock",
+    consented: true,
+  });
+  await expect
+    .poll(
+      async () => (await recorded()).filter((e) => e.type === "done").length,
+    )
+    .toBe(1);
+  const requests: any[] = [];
+  const local = await endpoint((body, response) => {
+    requests.push(body);
+    reply(response, { content: "新しい範囲だけの相談です。" });
+  });
+  try {
+    await system("ai.send", {
+      project_id: project,
+      session_id: session,
+      node_ids: [second.id],
+      prompt: "新範囲の相談",
+      mode: "critique",
+      provider: "local",
+      model: "test-model",
+      endpoint: local.url,
+      consented: true,
+    });
+    await expect
+      .poll(
+        async () => (await recorded()).filter((e) => e.type === "done").length,
+      )
+      .toBe(2);
+    expect(requests).toHaveLength(1);
+    expect(JSON.stringify(requests)).not.toContain(secret);
+    expect(JSON.stringify(requests)).not.toContain("旧範囲の相談");
+    expect(JSON.stringify(requests)).not.toContain(first.id);
+    expect(
+      (await recorded()).filter((e) => e.type === "context-reset"),
+    ).toHaveLength(1);
+  } finally {
+    await local.close();
+  }
+});
+
+test("応答待ちを中止した後の旧テキスト・完了を次のrunへ混ぜない", async () => {
+  const node = await scene("中止後も保持する本文。");
+  await events();
+  let pending: http.ServerResponse | undefined;
+  const local = await endpoint((_body, response) => {
+    pending = response;
+  });
+  try {
+    const old = randomUUID(),
+      next = randomUUID();
+    await system("ai.send", {
+      project_id: project,
+      session_id: old,
+      node_ids: [node.id],
+      prompt: "応答を待つ",
+      mode: "critique",
+      provider: "local",
+      model: "test-model",
+      endpoint: local.url,
+      consented: true,
+    });
+    await expect.poll(() => !!pending).toBe(true);
+    await expect(
+      system("ai.send", {
+        project_id: project,
+        session_id: next,
+        node_ids: [node.id],
+        prompt: "重複開始",
+        mode: "critique",
+        provider: "mock",
+        model: "mock",
+        consented: true,
+      }),
+    ).rejects.toThrow("BUSY");
+    await system("ai.cancel");
+    await system("ai.send", {
+      project_id: project,
+      session_id: next,
+      node_ids: [node.id],
+      prompt: "次の相談",
+      mode: "critique",
+      provider: "mock",
+      model: "mock",
+      consented: true,
+    });
+    reply(pending!, { content: "中止した旧応答" });
+    await expect
+      .poll(
+        async () =>
+          (await recorded()).filter(
+            (e) => e.session_id === next && e.type === "done",
+          ).length,
+      )
+      .toBe(1);
+    await page.waitForTimeout(250);
+    const records = await recorded();
+    expect(
+      records.filter(
+        (e) => e.session_id === old && ["done", "error"].includes(e.type),
+      ),
+    ).toHaveLength(1);
+    expect(
+      records.find((e) => e.session_id === old && e.type === "done").cancelled,
+    ).toBe(true);
+    expect(JSON.stringify(records)).not.toContain("中止した旧応答");
+    expect(
+      (await call("document.read", { project_id: project, node_id: node.id }))
+        .content,
+    ).toBe("中止後も保持する本文。");
+  } finally {
+    await local.close();
+  }
+});
+
+test("未表示の選択文書への提案を適用し、正しいエディタにUndoを残す", async () => {
+  const current = await scene("現在表示中の原稿は変えない。");
+  const target = await call("node.create", {
+    project_id: project,
+    kind: "scene",
+    title: "まだ開いていない対象",
+    content: "別文書の本文。𠮷😀",
+  });
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "送信範囲の原稿" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: target.title })).toHaveCount(0);
+  await page.getByText("読取対象を選択", { exact: false }).click();
+  await page
+    .locator(".ai-scope")
+    .getByLabel(target.title, { exact: true })
+    .check();
+  await send("別文書の提案", 1);
+  await page.getByRole("button", { name: "差分をレビュー" }).click();
+  await page.getByRole("button", { name: "承認して適用" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: target.title })).toBeVisible();
+  await expect
+    .poll(
+      async () =>
+        (
+          await call("document.read", {
+            project_id: project,
+            node_id: target.id,
+          })
+        ).content,
+    )
+    .toContain("模擬修正提案");
+  await editor().focus();
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+s");
+  await expect
+    .poll(
+      async () =>
+        (
+          await call("document.read", {
+            project_id: project,
+            node_id: target.id,
+          })
+        ).content,
+    )
+    .toBe("別文書の本文。𠮷😀");
+  expect(
+    (await call("document.read", { project_id: project, node_id: current.id }))
+      .content,
+  ).toBe("現在表示中の原稿は変えない。");
+});
+
+test("壊れた保守チェックポイントを上書きせず、通常点検を継続する", async () => {
+  await scene("記録が壊れても保持する原稿。");
+  const file = path.join(root, "user", "maintenance-checkpoint.json");
+  for (const original of ["{incomplete", "x".repeat(1024 * 1024 + 1)]) {
+    fs.writeFileSync(file, original);
+    await expect(
+      system("self-care.ai-analyze", {
+        provider: "mock",
+        model: "mock",
+        consented: true,
+      }),
+    ).rejects.toThrow(/SCHEMA|JSON|Unexpected|Expected/);
+    expect(fs.readFileSync(file, "utf8")).toBe(original);
+    expect((await system("self-care.ai-status")).busy).toBe(false);
+  }
+  const before = (await system("self-care.status")).history.length;
+  await system("self-care.run");
+  expect((await system("self-care.status")).history.length).toBe(before + 1);
+});
+
+test("会話を100回切り替えて実行枠を解放し、待機Hostも終了する", async () => {
+  test.setTimeout(90_000);
+  const node = await scene("100回切替でも書き換えない本文。");
+  const outcome = await page.evaluate(
+    async ({ project, node }) => {
+      const api = (window as any).novel;
+      let done = 0;
+      const failures: string[] = [];
+      for (let i = 0; i < 100; i++) {
+        const session = crypto.randomUUID();
+        let off: (() => void) | undefined;
+        const finished = new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(() => {
+            off?.();
+            reject(new Error("Pi turn timeout"));
+          }, 10_000);
+          off = api.onEvent((event: any) => {
+            const e = event.data;
+            if (
+              event.event !== "ai" ||
+              e.session_id !== session ||
+              !["done", "error"].includes(e.type)
+            )
+              return;
+            clearTimeout(timer);
+            off?.();
+            if (e.type === "done") done++;
+            else failures.push(e.message);
+            resolve();
+          });
+        });
+        await api.system("ai.send", {
+          project_id: project,
+          session_id: session,
+          node_ids: [node],
+          prompt: "小さい相談",
+          mode: "critique",
+          provider: "mock",
+          model: "mock",
+          consented: true,
+        });
+        await finished;
+      }
+      return { done, failures };
+    },
+    { project, node: node.id },
+  );
+  expect(outcome).toEqual({ done: 100, failures: [] });
+  const hostCount = () =>
+    app.evaluate(({ app }) => {
+      const process = (globalThis as any).process;
+      const harness = process
+        .getBuiltinModule("module")
+        .createRequire(app.getAppPath() + "/package.json")(
+        app.getAppPath() + "/dist/main.cjs",
+      ).piHarness;
+      if (harness.current()) throw new Error("Pi run retained");
+      return process
+        ._getActiveHandles()
+        .filter(
+          (h: any) =>
+            (h.spawnargs || []).some((a: string) =>
+              a.endsWith("pi-host.mjs"),
+            ) && h.exitCode == null,
+        ).length;
+    });
+  expect(await hostCount()).toBe(1);
+  await expect.poll(hostCount, { timeout: 20_000 }).toBe(0);
+  expect(
+    (await call("document.read", { project_id: project, node_id: node.id }))
+      .content,
+  ).toBe("100回切替でも書き換えない本文。");
+  expect(
+    fs
+      .readdirSync(
+        path.join(
+          root,
+          "workspace",
+          "projects",
+          project,
+          ".novel",
+          "sessions",
+          "checkpoints",
+        ),
+      )
+      .filter((f) => f.endsWith(".json")),
+  ).toHaveLength(100);
+});

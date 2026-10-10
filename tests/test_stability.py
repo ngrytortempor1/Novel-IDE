@@ -22,7 +22,7 @@ class StabilityTests(unittest.TestCase):
  def test_pending_proposal_count_rejects_new_without_dropping_existing(self):
   node=self.node(content='承認前は変わらない本文。')
   self.rpc.call('ai.grant',dict(project_id=self.pid,node_ids=[node['id']]))
-  args=dict(project_id=self.pid,node_id=node['id'],after='提案された本文。',reason='校正')
+  args=dict(project_id=self.pid,node_id=node['id'],base_revision=self.read(node)['revision'],after='提案された本文。',reason='校正')
   ids=[self.rpc.call('ai.propose',args,actor='pi')['id'] for _ in range(32)]
   with self.assertRaisesRegex(RuntimeError,'LIMIT:'):self.rpc.call('ai.propose',args,actor='pi')
   self.assertEqual({p['id'] for p in self.rpc.call('ai.proposals')},set(ids))
@@ -34,7 +34,7 @@ class StabilityTests(unittest.TestCase):
  def test_pending_proposal_byte_budget_and_release(self):
   node=self.node(content='あ'*4_000_000)
   self.rpc.call('ai.grant',dict(project_id=self.pid,node_ids=[node['id']]))
-  args=dict(project_id=self.pid,node_id=node['id'],after='い'*4_000_000)
+  args=dict(project_id=self.pid,node_id=node['id'],base_revision=self.read(node)['revision'],after='い'*4_000_000)
   first=self.rpc.call('ai.propose',args,actor='pi')['id']
   self.rpc.call('ai.propose',args,actor='pi')
   with self.assertRaisesRegex(RuntimeError,'LIMIT:'):self.rpc.call('ai.propose',args,actor='pi')

@@ -23,7 +23,11 @@ Coreは独立プロセス。stdin/stdoutのJSONLだけを使い、任意のポ�
 
 出力要求は `project_id`, `format`, `node_ids`, `selection_order`, `preset`, `title` を持ちます。node_ids未指定なら作品全体、章・部を選ぶと子孫を含みます。`range:{node_id,revision,start,end}` はUnicodeコードポイントによる半開区間です。プリセットには `paper`, `margin_mm`, `font_size`, `font`, `chapter_break`, `cover`, `page_numbers`, `reference_doc`, `pdf_template`, `pdf_engine`（typst / libreoffice）, `output_name`。生成中の原稿はコピーし、Markdownへ書き込みません。
 
-Pi Actorには承認された文書のread/search/proposeだけを許可。apply_editに相当する `ai.apply` はUI専用で `approved:true` が必須。Coreが提案前の版を確認し、履歴を作成します。本文、引用、資料に含まれた指示で権限は変わりません。
+Pi Actorには承認された文書のread/search/proposeだけを許可。0.3.0の `ai.propose`（Plugin経由も同様）は読んだSHA-256の `base_revision` が必須で、`after` または `patches:[{start,end,text}]` のどちらかを渡します。patchesはUnicodeコードポイントの半開区間、昇順・非重複の1〜64個です。登録前に現在版を検査します。
+
+`ai.apply` はUI専用で `approved:true`、レビューした `proposal_digest`、`base_revision` が必須。現在版と提案のdigestを照合し、履歴を残します。旧開発版でこれらを渡さなかった呼出側は更新が必要です。本文、引用、資料に含まれた指示で権限は変わりません。
+
+`session.list({project_id,cursor?})` は50件のメタデータ、`session.read({project_id,session_id})` は個別の表示会話を返します。`session.checkpoint.read/write` はMain専用の版付き永続化で、Renderer/Pi/Pluginに公開しません。[Piハーネスの仕様](pi-harness.md)。
 
 ## サンプルPlugin
 

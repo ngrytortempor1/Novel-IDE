@@ -22,6 +22,8 @@
 - Windows Main異常終了: CoreはMainのプロセスハンドルをSYNCHRONIZE権限だけで監視し、親の終了時にExitProcessでJobを閉じる。Mainが強制終了してもCore/Converterの子孫を残さない。監視用PIDとRPCトークンは外部Converter/Gitへ渡さない。
 
 - ADR-006（実装）: 自己改善はMain常駐の決定的な点検→定型対処→再確認。IME・入力直後・保存・AI/Plugin中は延期。本文とUndoを保持し、失敗3回で停止して停止状態を永続化。定期点検はモデル・認証から独立する。
-- ADR-007（設計案、統合は未実装）: Piの共通ライフサイクルにauthor/maintenance profileを持たせ、別セッション・Grant・ツールを用いる。run世代、予算、単一終端イベント、SDK会話復元、読取版固定のパッチ提案を導入する。保守Piは定型対処を提案し、モデル終了後にSelfCareLoopが条件を再検査する。詳細はpi-harness-design.md。
+- ADR-007（0.3.0で実装）: Piの共通ライフサイクルにauthor/maintenance profileを持たせ、別会話・Grant・ツールを用いる。run世代、予算、単一終端イベント、完了メッセージのSDK会話復元、読取版固定のパッチ提案とレビューdigestを導入。保守Piは定型対処を提案し、モデル終了と明示承認後にSelfCareLoopが条件を再検査する。SDKディスクjournalは使わず、Core管理の制限付きチェックポイントからinMemoryへ復元する。SDK分岐/圧縮は未実装。詳細は [運転仕様](pi-harness.md)。
+
+- 文書切替と承認Undo（0.3.0）: controlled valueの反映時にMonaco/Reactの旧onChangeが発火しても、現在のモデルURIと最新propsを照合して以前の文書へ書き戻さない。承認適用は入力ロック中でもmodel.pushEditOperationsで独立したUndoを残す。比較は前後の空白を省略せず、全角空白を含む変更を確認できるようにする。
 
 - ADR-008: アプリ全体の4GiB保護は通常の自己改善設定と分離し常時有効にする。Rust子プロセスがOSの子孫プロセスを計測し、Mainで入力・新規処理を停止→数値診断をfsync→定型整理→3.5GiB以下の2計測で再開する。共有を含むRSS/Working Set合算による監視上限とOS割当上限は区別する。原稿・Undoを保持し、計測不能やログ失敗を成功と扱わない。[仕様](memory-safety.md)。

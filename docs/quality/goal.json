@@ -5,7 +5,7 @@
   "repository": "/workspace/novel-ide",
   "authentication": "deferred",
   "git_publish": "waiting_for_repository_url",
-  "phase": "Iteration 2 completed and packaged as 0.2.0; commercial ver1.0 is not complete.",
+  "phase": "Iteration 3 implementation validated; 0.3.0 package verification in progress; 1.0 incomplete.",
   "iterations": [
     {
       "iteration": 1,
@@ -39,9 +39,8 @@
     }
   ],
   "next_candidates": [
-    "Pi共通ハーネスのrun世代・予算・読取版固定、執筆/保守の権限分離",
-    "Pi会話継続とチェックポイント復元",
-    "原稿の見出し・作品構成のナビゲーションと執筆目標",
+    "Pi予算・出典の進行表示と会話管理",
+    "原稿見出し・作品構成のナビゲーションと執筆目標",
     "アプリアイコンと公開配布の整備"
   ],
   "overnight_report": "docs/quality/overnight-iteration-1.json",
@@ -50,7 +49,7 @@
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
     "state": "in_progress",
-    "current_work": "Iteration 2 committed after verification; next implementation is the Pi common harness.",
+    "current_work": "Pi common harness, conversation checkpoint restoration, numeric maintenance review and editor safety fixes; final packages and acceptance checks in progress.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   }
 }

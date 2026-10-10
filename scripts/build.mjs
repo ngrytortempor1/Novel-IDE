@@ -36,6 +36,14 @@ await build({
 });
 fs.copyFileSync("dist/pi-host.mjs", "services/pi-host/host.mjs");
 await build({
+  entryPoints: ["services/pi-host/checkpoint.ts"],
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  outfile: "dist/pi-checkpoint.mjs",
+  target: "node22",
+});
+await build({
   entryPoints: ["packages/plugin-sdk/src/index.ts"],
   bundle: true,
   platform: "node",
@@ -56,6 +64,7 @@ for (const name of [
   "memory-guard",
   "memory-diagnostics",
   "workbench-settings",
+  "pi-harness",
 ])
   await build({
     entryPoints: [`apps/desktop/src/${name}.ts`],

@@ -1,3 +1,4 @@
+mod ai;
 mod backup;
 mod export;
 mod git;
@@ -7,6 +8,7 @@ mod model;
 mod processes;
 mod recovery;
 mod research;
+mod sessions;
 mod settings;
 mod snippets;
 mod storage;
@@ -28,7 +30,11 @@ struct Core {
     plugins: HashMap<String, Value>,
 }
 impl Core {
-    fn insert_proposal(&mut self, proposal: Value) -> Result<Value> {
+    fn insert_proposal(&mut self, mut proposal: Value) -> Result<Value> {
+        // Bind approval to the exact comparison the author reviewed.
+        proposal["digest"] = json!(hash(
+            &serde_json::to_vec(&proposal).map_err(|_| error("SCHEMA", "提案形式"))?
+        ));
         let used: usize = self.proposals.values().map(limits::value_bytes).sum();
         if self.proposals.len() >= 32
             || limits::value_bytes(&proposal) > (64 * 1024 * 1024usize).saturating_sub(used)
@@ -288,34 +294,24 @@ impl Core {
                     .get(&propid)
                     .ok_or("NOT_FOUND: proposal")?
                     .clone();
+                if p["proposal_digest"] != prop["digest"] || p["base_revision"] != prop["revision"]
+                {
+                    return Err(error(
+                        "CONFLICT",
+                        "レビューした提案と承認対象が一致しません。差分を開き直してください",
+                    ));
+                }
                 let mut args = prop.clone();
                 args["content"] = prop["after"].clone();
                 let result = self.ws.write(&args)?;
                 self.proposals.remove(&propid);
                 Ok(result)
             }
-            "session.save" => {
-                let r = self.ws.project(&text(p, "project_id")?)?;
-                let sid = text(p, "session_id")?;
-                uuid::Uuid::parse_str(&sid).map_err(|_| "SCHEMA: session id")?;
-                write_json(
-                    &safe(&r, &format!(".novel/sessions/{sid}.json"))?,
-                    &p["data"],
-                )?;
-                Ok(json!({"saved":true}))
-            }
-            "session.list" => {
-                let r = self.ws.project(&text(p, "project_id")?)?;
-                let mut sessions = vec![];
-                for e in fs::read_dir(safe(&r, ".novel/sessions")?).map_err(|e| e.to_string())? {
-                    let e = e.map_err(|e| e.to_string())?;
-                    sessions.push(read_json(&safe(
-                        &r,
-                        &format!(".novel/sessions/{}", e.file_name().to_string_lossy()),
-                    )?)?);
-                }
-                Ok(json!(sessions))
-            }
+            "session.save" => sessions::write(&self.ws, p, false),
+            "session.read" => sessions::read(&self.ws, p, false),
+            "session.list" => sessions::list(&self.ws, p),
+            "session.checkpoint.read" => sessions::read(&self.ws, p, true),
+            "session.checkpoint.write" => sessions::write(&self.ws, p, true),
             "plugin.install" => {
                 let mut m = p["manifest"].clone();
                 validate_plugin(&m)?;
@@ -377,7 +373,10 @@ impl Core {
                     let d = self.ws.read(&json!({"project_id":pid,"node_id":nid}))?;
                     for (i, line) in d["content"].as_str().unwrap().lines().enumerate() {
                         if line.contains(&query) {
-                            hits.push(json!({"project_id":pid,"node_id":nid,"title":d["node"]["title"],"line":i+1,"preview":line}));
+                            hits.push(json!({"project_id":pid,"node_id":nid,"title":d["node"]["title"],"line":i+1,"preview":line.chars().take(500).collect::<String>()}));
+                            if hits.len() >= 50 {
+                                return Ok(json!(hits));
+                            }
                         }
                     }
                 }
@@ -389,8 +388,15 @@ impl Core {
                     return Err(error("PERMISSION", "編集提案の範囲外です"));
                 }
                 let d = self.ws.read(p)?;
+                if text(p, "base_revision")? != d["revision"].as_str().ok_or("SCHEMA: revision")? {
+                    return Err(error(
+                        "CONFLICT",
+                        "AIの読取後に原稿が変更されました。最新版を読み直してください",
+                    ));
+                }
                 let propid = id();
-                let prop = json!({"id":propid,"project_id":pid,"node_id":nid,"revision":d["revision"],"before":d["content"],"after":text(p,"after")?,"reason":p["reason"],"title":d["node"]["title"]});
+                let after = ai::proposed_text(d["content"].as_str().ok_or("SCHEMA: content")?, p)?;
+                let prop = json!({"id":propid,"project_id":pid,"node_id":nid,"revision":d["revision"],"before":d["content"],"after":after,"reason":p["reason"],"title":d["node"]["title"]});
                 self.insert_proposal(prop)
             }
             _ => Err(error(
@@ -444,10 +450,13 @@ impl Core {
                 return Err(error("PERMISSION", "提案範囲外です"));
             }
             let d = self.ws.read(args)?;
+            if text(args, "base_revision")? != d["revision"].as_str().ok_or("SCHEMA: revision")? {
+                return Err(error("CONFLICT", "Pluginの読取後に原稿が変更されました"));
+            }
             let propid = id();
-            let proposal = json!({"id":propid,"project_id":args["project_id"],"node_id":args["node_id"],"revision":d["revision"],"before":d["content"],"after":text(args,"after")?,"reason":args["reason"],"title":d["node"]["title"],"plugin_id":pluginid});
-            self.proposals.insert(propid, proposal.clone());
-            return Ok(proposal);
+            let after = ai::proposed_text(d["content"].as_str().ok_or("SCHEMA: content")?, args)?;
+            let proposal = json!({"id":propid,"project_id":args["project_id"],"node_id":args["node_id"],"revision":d["revision"],"before":d["content"],"after":after,"reason":args["reason"],"title":d["node"]["title"],"plugin_id":pluginid});
+            return self.insert_proposal(proposal);
         }
         if method == "document.read" {
             if !allowed.iter().any(|id| *id == args["node_id"]) {
@@ -463,7 +472,10 @@ impl Core {
                     .read(&json!({"project_id":args["project_id"],"node_id":node}))?;
                 for (i, line) in d["content"].as_str().unwrap().lines().enumerate() {
                     if line.contains(&query) {
-                        hits.push(json!({"project_id":args["project_id"],"node_id":node,"title":d["node"]["title"],"line":i+1,"preview":line}));
+                        hits.push(json!({"project_id":args["project_id"],"node_id":node,"title":d["node"]["title"],"line":i+1,"preview":line.chars().take(500).collect::<String>()}));
+                        if hits.len() >= 50 {
+                            return Ok(json!(hits));
+                        }
                     }
                 }
             }

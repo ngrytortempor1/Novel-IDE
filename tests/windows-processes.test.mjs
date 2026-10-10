@@ -394,6 +394,8 @@ test(
       await client.rpc("ai.apply", {
         proposal_id: proposal.id,
         approved: true,
+        proposal_digest: proposal.digest,
+        base_revision: proposal.revision,
       });
       assert.match(
         (

@@ -14,6 +14,17 @@ import path from "node:path";
 import fs from "node:fs";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { z } from "zod";
+import {
+  PiHarness,
+  piBudgets,
+  readPiFrames,
+  sceneExcerpt,
+  type PiRun,
+} from "./pi-harness";
+import {
+  validateCheckpoint,
+  type PiCheckpoint,
+} from "../../../services/pi-host/checkpoint";
 import { manifestSchema as pluginSchema } from "../../../packages/plugin-sdk/src/index";
 import { relativeWithin } from "./path-security";
 import { MemoryGuard, type MemorySample } from "./memory-guard";
@@ -59,6 +70,41 @@ let win: BrowserWindow,
 let token = "";
 let piBusy = false;
 let piGeneration = 0;
+export const piHarness = new PiHarness();
+let piWatchdog: NodeJS.Timeout | undefined;
+let piIdleTimer: NodeJS.Timeout | undefined;
+let piQueue = { frames: 0, bytes: 0 };
+let careAI = { busy: false, text: "", error: "" };
+const carePlans = new Map<
+  string,
+  { plan: any; core: ChildProcess | null; workspace: string }
+>();
+const careAnalyses: { time: number; fingerprint: string }[] = [];
+const revisionSchema = z.string().regex(/^[a-f0-9]{64}$/);
+const patchSchema = z
+  .object({
+    start: z.number().int().nonnegative(),
+    end: z.number().int().nonnegative(),
+    text: z.string().max(64 * 1024),
+  })
+  .strict();
+const piProposalSchema = z
+  .object({
+    project_id: z.string().uuid(),
+    node_id: z.string().uuid(),
+    base_revision: revisionSchema,
+    after: z
+      .string()
+      .max(64 * 1024)
+      .optional(),
+    patches: z.array(patchSchema).min(1).max(64).optional(),
+    reason: z.string().max(4000),
+  })
+  .strict()
+  .refine(
+    (p) => (p.after !== undefined) !== (p.patches !== undefined),
+    "全文または範囲パッチを指定してください",
+  );
 const piToolRegistry = new Map<
   string,
   {
@@ -99,6 +145,7 @@ const memoryAllowedSystem = new Set([
   "memory.retry",
   "memory.open-logs",
   "self-care.status",
+  "self-care.ai-status",
   "self-care.renderer-report",
   "close",
 ]);
@@ -150,6 +197,8 @@ function createMemoryGuard() {
       pendingBytes: [...pending.values()].reduce((sum, p) => sum + p.bytes, 0),
       artifactEntries: artifacts.size,
       piActive: piBusy,
+      piQueuedFrames: piQueue.frames,
+      piQueuedBytes: piQueue.bytes,
       pluginHosts: pluginHosts.size,
       openWindows: BrowserWindow.getAllWindows().length,
     }),
@@ -158,16 +207,8 @@ function createMemoryGuard() {
     repair: async () => {
       const actions: string[] = [];
       // These happen only after a durable pre-repair log exists.
-      piGeneration++;
-      const oldPi = pi;
-      pi = null;
-      piBusy = false;
-      if (oldPi) {
-        oldPi.kill();
+      if (stopPi("MEMORY_LIMIT: メモリ保護のためPiを停止しました"))
         actions.push("AI処理を停止");
-      }
-      piToolRegistry.clear();
-      notify("ai", { type: "stopped" });
       for (const host of pluginHosts) host.kill();
       if (pluginHosts.size) actions.push("プラグイン処理を停止");
       try {
@@ -420,11 +461,7 @@ async function repairCare(
     actions.push("artifact-cache");
   }
   if (!core) {
-    piGeneration++;
-    pi?.kill();
-    pi = null;
-    piBusy = false;
-    piToolRegistry.clear();
+    stopPi("CORE_STOPPED: 停止したCoreを復旧します");
     try {
       startCore(workspace);
       const child = core;
@@ -662,11 +699,20 @@ const schemas: Record<string, z.ZodTypeAny> = {
   "export.status": z.object({ job_id: uuid }),
   "export.cancel": z.object({ job_id: uuid }),
   "backup.create": z.object({}),
-  "ai.apply": z.object({ proposal_id: uuid, approved: z.literal(true) }),
+  "ai.apply": z.object({
+    proposal_id: uuid,
+    approved: z.literal(true),
+    proposal_digest: z.string().regex(/^[a-f0-9]{64}$/),
+    base_revision: z.string().regex(/^[a-f0-9]{64}$/),
+  }),
   "ai.reject": z.object({ proposal_id: uuid }),
   "ai.proposals": z.object({}),
   "ai.revoke": z.object({}),
-  "session.list": z.object({ project_id: uuid }),
+  "session.list": z.object({
+    project_id: uuid,
+    cursor: z.number().int().min(0).max(1024).optional(),
+  }),
+  "session.read": z.object({ project_id: uuid, session_id: uuid }),
   "session.save": z.object({
     project_id: uuid,
     session_id: uuid,
@@ -678,6 +724,9 @@ function notify(event: string, data: any) {
     win.webContents.send("novel:event", { event, data });
 }
 function stopCore() {
+  stopPi("CORE_STOPPED: Coreの接続を切り替えました");
+  carePlans.clear();
+  updateCareAI();
   core?.kill();
   core = null;
   for (const p of pending.values()) {
@@ -729,6 +778,9 @@ function startCore(root: string) {
   child.on("exit", () => {
     if (core !== child) return;
     core = null;
+    stopPi("CORE_STOPPED: Coreが停止したためPiを中止しました");
+    carePlans.clear();
+    updateCareAI();
     for (const p of pending.values()) {
       clearTimeout(p.timer);
       p.reject(new Error("CORE_STOPPED: 未保存の文書を維持しています"));
@@ -833,77 +885,729 @@ function providerSecret() {
     throw new Error("AUTH: 安全なOSストレージを利用できません");
   return safeStorage.decryptString(fs.readFileSync(file));
 }
+const piContexts = new Map<
+  string,
+  {
+    revision: string;
+    snapshot?: any;
+    delta?: string;
+    deltaTimer?: NodeJS.Timeout;
+  }
+>();
+function flushPiText(run: PiRun) {
+  const context = piContexts.get(run.id);
+  if (!context) return;
+  clearTimeout(context.deltaTimer);
+  context.deltaTimer = undefined;
+  if (!context.delta) return;
+  const text = context.delta;
+  context.delta = "";
+  if (run.profile === "maintenance") {
+    careAI.text += text;
+    updateCareAI();
+  } else piNotice(run, { type: "text", text });
+}
+function piNotice(run: PiRun, message: any) {
+  notify("ai", {
+    ...message,
+    run_id: run.id,
+    generation: run.generation,
+    session_id: run.sessionId,
+    profile: run.profile,
+  });
+}
+function careAIState() {
+  for (const [id, entry] of carePlans)
+    if (entry.plan.expires_at <= Date.now()) carePlans.delete(id);
+  return { ...careAI, proposals: [...carePlans.values()].map((v) => v.plan) };
+}
+function updateCareAI() {
+  notify("care-ai", careAIState());
+}
+function stopPi(reason = "CANCELLED: Pi処理を停止しました", graceful = false) {
+  const run = piHarness.invalidate();
+  if (run) flushPiText(run);
+  clearTimeout(piWatchdog);
+  clearTimeout(piIdleTimer);
+  piIdleTimer = undefined;
+  piWatchdog = undefined;
+  piContexts.clear();
+  piToolRegistry.clear();
+  piGeneration++;
+  const child = pi;
+  pi = null;
+  piBusy = false;
+  piQueue = { frames: 0, bytes: 0 };
+  if (child && graceful && run) {
+    child.stdin?.write(
+      JSON.stringify({ type: "cancel", run_id: run.id }) + "\n",
+    );
+    const timer = setTimeout(() => child.kill(), 2000);
+    child.once("exit", () => clearTimeout(timer));
+  } else child?.kill();
+  if (run?.profile === "maintenance") {
+    for (const [id, entry] of carePlans)
+      if (entry.plan.run_id === run.id && !entry.plan.ready)
+        carePlans.delete(id);
+    careAI.busy = false;
+    careAI.error = reason;
+    updateCareAI();
+  }
+  if (run)
+    piNotice(
+      run,
+      reason.startsWith("CANCELLED:")
+        ? { type: "done", cancelled: true }
+        : { type: "error", message: reason },
+    );
+  return !!child;
+}
+function careCheckpointFile() {
+  return path.join(app.getPath("userData"), "maintenance-checkpoint.json");
+}
+function readCareCheckpoint(): PiCheckpoint | undefined {
+  const file = careCheckpointFile();
+  if (!fs.existsSync(file)) return undefined;
+  if (fs.lstatSync(file).isSymbolicLink())
+    throw new Error(
+      "SCHEMA: 保守会話の記録を確認できません。元のファイルを保持しています",
+    );
+  const descriptor = fs.openSync(
+    file,
+    fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0),
+  );
+  try {
+    const stat = fs.fstatSync(descriptor);
+    if (!stat.isFile() || stat.size > 1024 * 1024)
+      throw new Error(
+        "SCHEMA: 保守会話の記録が大きすぎます。元のファイルを保持しています",
+      );
+    const buffer = Buffer.alloc(1024 * 1024 + 1);
+    let bytes = 0,
+      read = 0;
+    while (
+      bytes < buffer.length &&
+      (read = fs.readSync(
+        descriptor,
+        buffer,
+        bytes,
+        buffer.length - bytes,
+        null,
+      )) > 0
+    )
+      bytes += read;
+    if (bytes > 1024 * 1024)
+      throw new Error(
+        "SCHEMA: 保守会話の記録が大きすぎます。元のファイルを保持しています",
+      );
+    return validateCheckpoint(
+      JSON.parse(buffer.subarray(0, bytes).toString("utf8")),
+    );
+  } finally {
+    fs.closeSync(descriptor);
+  }
+}
+function saveCareCheckpoint(data: PiCheckpoint) {
+  const file = careCheckpointFile();
+  if (fs.existsSync(file) && fs.lstatSync(file).isSymbolicLink())
+    throw new Error("PATH: 保守記録のリンクは禁止です");
+  const temporary = `${file}.${randomUUID()}.tmp`;
+  try {
+    const descriptor = fs.openSync(temporary, "wx", 0o600);
+    try {
+      fs.writeFileSync(descriptor, JSON.stringify(data));
+      fs.fsyncSync(descriptor);
+    } finally {
+      fs.closeSync(descriptor);
+    }
+    fs.renameSync(temporary, file);
+    if (process.platform !== "win32") {
+      const directory = fs.openSync(path.dirname(file), "r");
+      try {
+        fs.fsyncSync(directory);
+      } finally {
+        fs.closeSync(directory);
+      }
+    }
+  } finally {
+    fs.rmSync(temporary, { force: true });
+  }
+}
+function proposalMetadata(proposal: any) {
+  return {
+    id: proposal.id,
+    project_id: proposal.project_id,
+    node_id: proposal.node_id,
+    revision: proposal.revision,
+    digest: proposal.digest,
+    title: proposal.title,
+    reason: proposal.reason,
+  };
+}
+function piToolNames(run: PiRun) {
+  return new Set(
+    run.profile === "maintenance"
+      ? [
+          "get_runtime_health",
+          "list_maintenance_actions",
+          "propose_maintenance_action",
+        ]
+      : [
+          "read_scene",
+          "search_manuscript",
+          "get_character",
+          "get_world_setting",
+          "query_context",
+          ...(run.mode === "critique" ? [] : ["propose_edit"]),
+          ...piToolRegistry.keys(),
+        ],
+  );
+}
+async function piTool(run: PiRun, message: any) {
+  if (memoryGuard?.isLocked())
+    throw new Error("MEMORY_LIMIT: 保護中はPiのツールを停止しています");
+  piHarness.tool(run, message.method, message.params);
+  const p = message.params || {};
+  if (run.profile === "maintenance") {
+    const snapshot = piContexts.get(run.id)?.snapshot;
+    if (!snapshot) throw new Error("STALE_RUN: 点検記録は失効しました");
+    if (message.method === "care.health") return snapshot;
+    if (message.method === "care.actions")
+      return [
+        {
+          recipe_id: "inspect-and-repair",
+          description:
+            "現在の状態を再点検し、既存の安全な整理・停止Core復旧だけを行う。入力や保存中は延期する。",
+        },
+      ];
+    const request = z
+      .object({
+        recipe_id: z.literal("inspect-and-repair"),
+        snapshot_id: uuid,
+        reason: z.string().max(2000),
+      })
+      .strict()
+      .parse(p);
+    if (request.snapshot_id !== snapshot.snapshot_id)
+      throw new Error("STALE_RUN: 点検記録が一致しません");
+    careAIState();
+    if (carePlans.size >= 8) throw new Error("BUDGET: 対処案は8件までです");
+    const plan = {
+      id: randomUUID(),
+      recipe_id: request.recipe_id,
+      snapshot_id: request.snapshot_id,
+      reason: request.reason,
+      expires_at: Date.now() + 120_000,
+      run_id: run.id,
+      ready: false,
+    };
+    carePlans.set(plan.id, { plan, core, workspace });
+    updateCareAI();
+    return { id: plan.id, state: "proposed", recipe_id: plan.recipe_id };
+  }
+  let method = message.method;
+  let params: any = p;
+  let result: any;
+  let proposal: any;
+  if (method === "plugin.tool") {
+    const request = z
+      .object({ name: z.string().max(100), args: z.record(z.unknown()) })
+      .strict()
+      .parse(p);
+    const entry = piToolRegistry.get(request.name);
+    if (!entry) throw new Error("PERMISSION: 未承認のAIツールです");
+    method = entry.operation.method;
+    params = {
+      ...entry.operation.args,
+      ...request.args,
+      project_id: run.projectId,
+    };
+    const grant = activePlugins.get(entry.plugin_id);
+    params.node_id ||= grant?.node_ids[0];
+    if (params.node_id && !run.nodeIds.includes(params.node_id))
+      throw new Error("PERMISSION: 対象原稿は承認範囲外です");
+    if (method === "ai.propose") {
+      params = piProposalSchema.parse(params);
+      piHarness.proposal(run, params);
+    }
+    const generation = piGeneration;
+    result = (
+      await runPlugin(entry.plugin_id, { method, args: params }, () => {
+        piHarness.ensure(run);
+        if (generation !== piGeneration || !piToolRegistry.has(request.name))
+          throw new Error("STALE_RUN: Pluginの許可が変更されました");
+      })
+    ).data;
+  } else {
+    if (method === "document.read")
+      params = z
+        .object({
+          project_id: uuid,
+          node_id: uuid,
+          start: z.number().int().nonnegative().optional(),
+        })
+        .strict()
+        .parse(p);
+    else if (method === "search")
+      params = z
+        .object({ project_id: uuid, query: z.string().min(1).max(1000) })
+        .strict()
+        .parse(p);
+    else if (method === "research.context")
+      params = z.object({ project_id: uuid }).strict().parse(p);
+    else if (method === "ai.propose") params = piProposalSchema.parse(p);
+    else throw new Error("PERMISSION: 未登録のPiツールです");
+    piHarness.ensure(run);
+    result = await rpc(method, params, "pi");
+  }
+  if (method === "ai.propose") proposal = result;
+  try {
+    piHarness.ensure(run);
+  } catch (error) {
+    if (proposal?.id)
+      await rpc("ai.reject", { proposal_id: proposal.id }).catch(() => {});
+    throw error;
+  }
+  if (method === "document.read") {
+    const excerpt = sceneExcerpt(result.content, params.start || 0);
+    piHarness.ensure(run);
+    run.reads.set(params.node_id, {
+      revision: result.revision,
+      start: excerpt.range.start,
+      end: excerpt.range.end,
+      complete: excerpt.complete,
+    });
+    result = { ...result, ...excerpt };
+  } else if (method === "ai.propose") {
+    result = proposalMetadata(proposal);
+  }
+  piHarness.result(run, result);
+  if (proposal) piNotice(run, { type: "proposal", proposal });
+  return result;
+}
+async function piMessage(host: ChildProcess, message: any) {
+  if (pi !== host) return;
+  let run: PiRun;
+  try {
+    run = piHarness.event(message);
+  } catch (error) {
+    if (String(error).includes("STALE_RUN")) return;
+    throw error;
+  }
+  if (message.type === "tool") {
+    try {
+      const result = await piTool(run, message);
+      piHarness.ensure(run);
+      host.stdin?.write(
+        JSON.stringify({
+          type: "tool-result",
+          id: message.id,
+          run_id: run.id,
+          generation: run.generation,
+          result,
+        }) + "\n",
+      );
+    } catch (error) {
+      if (pi !== host || piHarness.current() !== run) return;
+      const code =
+        /(?:^|\s)([A-Z_]{2,30}):/.exec(String(error))?.[1] || "SCHEMA";
+      host.stdin?.write(
+        JSON.stringify({
+          type: "tool-result",
+          id: message.id,
+          run_id: run.id,
+          generation: run.generation,
+          error:
+            run.profile === "maintenance"
+              ? `${code}: 保守ツールの要求を拒否しました`
+              : String(error).slice(0, 2000),
+        }) + "\n",
+      );
+    }
+    return;
+  }
+  if (message.type === "checkpoint") {
+    const snapshot = validateCheckpoint(message.checkpoint, piToolNames(run));
+    if (
+      snapshot.id !== run.sessionId ||
+      snapshot.profile !== run.profile ||
+      snapshot.context_key !== run.contextKey
+    )
+      throw new Error("PROTOCOL: 会話の対象が一致しません");
+    if (run.profile === "author") {
+      const result = await rpc("session.checkpoint.write", {
+        project_id: run.projectId,
+        session_id: run.sessionId,
+        revision: piContexts.get(run.id)!.revision,
+        data: snapshot,
+      });
+      piHarness.ensure(run);
+      piContexts.get(run.id)!.revision = result.revision;
+    } else saveCareCheckpoint(snapshot);
+    return;
+  }
+  if (message.type === "text") {
+    const context = piContexts.get(run.id)!;
+    context.delta = (context.delta || "") + message.text;
+    if (!context.deltaTimer)
+      context.deltaTimer = setTimeout(() => {
+        if (piHarness.current() === run) flushPiText(run);
+      }, 50);
+    if (Buffer.byteLength(context.delta) >= 4096) flushPiText(run);
+    return;
+  }
+  if (message.type === "done" || message.type === "error") {
+    flushPiText(run);
+    if (run.profile === "author") await rpc("ai.revoke").catch(() => {});
+    piHarness.ensure(run);
+    piHarness.finish(run);
+    piBusy = false;
+    piContexts.delete(run.id);
+    clearTimeout(piWatchdog);
+    piWatchdog = undefined;
+    clearTimeout(piIdleTimer);
+    piIdleTimer = setTimeout(() => {
+      if (pi === host && !piBusy && !piHarness.current()) {
+        pi = null;
+        host.kill();
+      }
+    }, 15_000);
+    if (run.profile === "maintenance") {
+      careAI.busy = false;
+      careAI.error =
+        message.type === "error" ? String(message.message).slice(0, 2000) : "";
+      for (const [id, entry] of carePlans)
+        if (entry.plan.run_id === run.id) {
+          if (message.type === "done" && !message.cancelled)
+            entry.plan.ready = true;
+          else carePlans.delete(id);
+        }
+      updateCareAI();
+    }
+  }
+  if (run.profile === "author") piNotice(run, message);
+}
 function startPi() {
   if (memoryGuard?.isLocked()) throw new Error("MEMORY_LIMIT");
   if (pi) return pi;
-  const entry = path.join(app.getAppPath(), "dist/pi-host.mjs");
-  const host = spawn(process.execPath, [entry], {
-    windowsHide: true,
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
-    stdio: ["pipe", "pipe", "pipe"],
-  });
+  const allowedEnvironment: NodeJS.ProcessEnv = { ELECTRON_RUN_AS_NODE: "1" };
+  // Host gets runtime necessities, never Core's token or inherited credentials.
+  for (const name of [
+    "PATH",
+    "SystemRoot",
+    "WINDIR",
+    "TEMP",
+    "TMP",
+    "TMPDIR",
+    "LANG",
+    "LC_ALL",
+    "DISPLAY",
+    "LD_LIBRARY_PATH",
+    "NODE_EXTRA_CA_CERTS",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "ALL_PROXY",
+    "NO_PROXY",
+    "http_proxy",
+    "https_proxy",
+    "all_proxy",
+    "no_proxy",
+  ])
+    if (process.env[name]) allowedEnvironment[name] = process.env[name];
+  const host = spawn(
+    process.execPath,
+    [path.join(app.getAppPath(), "dist/pi-host.mjs")],
+    {
+      windowsHide: true,
+      env: allowedEnvironment,
+      stdio: ["pipe", "pipe", "pipe"],
+    },
+  );
   pi = host;
-  createInterface({ input: host.stdout! }).on("line", async (line) => {
-    try {
-      const msg = JSON.parse(line);
-      if (msg.type === "tool") {
-        try {
-          let result;
-          if (msg.method === "plugin.tool") {
-            const entry = piToolRegistry.get(msg.params.name);
-            if (!entry) throw new Error("PERMISSION: 未承認のAIツール");
-            const generation = piGeneration;
-            const args = z
-              .record(z.string().max(20000))
-              .parse(msg.params.args || {});
-            result = (
-              await runPlugin(
-                entry.plugin_id,
-                {
-                  method: entry.operation.method,
-                  args: { ...entry.operation.args, ...args },
-                },
-                () => {
-                  if (
-                    generation !== piGeneration ||
-                    !piToolRegistry.has(msg.params.name)
-                  )
-                    throw new Error(
-                      "PERMISSION: AIツールの許可は取り消されました",
-                    );
-                },
-              )
-            ).data;
-          } else result = await rpc(msg.method, msg.params, "pi");
-          host.stdin!.write(
-            JSON.stringify({ type: "tool-result", id: msg.id, result }) + "\n",
-          );
-        } catch (e) {
-          host.stdin!.write(
-            JSON.stringify({
-              type: "tool-result",
-              id: msg.id,
-              error: String(e),
-            }) + "\n",
-          );
-        }
-      } else {
-        if (msg.type === "done" || msg.type === "error") piBusy = false;
-        notify("ai", msg);
+  let queue = Promise.resolve();
+  const queueStats = { frames: 0, bytes: 0 };
+  piQueue = queueStats;
+  readPiFrames(
+    host.stdout!,
+    (message) => {
+      if (pi !== host) return;
+      const bytes = Buffer.byteLength(JSON.stringify(message));
+      if (
+        queueStats.frames >= 512 ||
+        queueStats.bytes + bytes > 2 * 1024 * 1024
+      ) {
+        stopPi("BUDGET: Piの応答待ち容量の上限です");
+        return;
       }
-    } catch {
-      notify("diagnostic", { message: "Pi応答形式エラー" });
-    }
-  });
+      queueStats.frames++;
+      queueStats.bytes += bytes;
+      queue = queue
+        .then(() => piMessage(host, message))
+        .catch((error) => {
+          if (pi === host) stopPi(String(error).slice(0, 2000));
+        })
+        .finally(() => {
+          queueStats.frames--;
+          queueStats.bytes -= bytes;
+        });
+    },
+    (error) => {
+      if (pi === host) stopPi(String(error));
+    },
+  );
   host.stderr?.on("data", () => {});
+  host.stdin?.on("error", () => {
+    if (pi === host) stopPi("HOST_STOPPED: Piへの接続が停止しました");
+  });
+  host.on("error", () => {
+    if (pi === host) stopPi("HOST_STOPPED: Piを起動できませんでした");
+  });
   host.on("exit", () => {
-    if (pi === host) {
-      pi = null;
-      piBusy = false;
-      notify("ai", { type: "stopped" });
-    }
+    if (pi === host)
+      stopPi("HOST_STOPPED: Piが停止しました。保存済み会話から再開できます");
   });
   return host;
+}
+async function startPiRun(p: any, profile: "author" | "maintenance") {
+  if (piBusy || piHarness.current()) throw new Error("BUSY: Piは処理中です");
+  clearTimeout(piIdleTimer);
+  piIdleTimer = undefined;
+  if (memoryGuard.isLocked()) throw new Error("MEMORY_LIMIT");
+  if (profile === "maintenance" && selfCare.getState().running)
+    throw new Error("BUSY: 点検の完了を待ってください");
+  const input = z
+    .object({
+      project_id: uuid.optional(),
+      node_ids: z.array(uuid).min(1).max(128).optional(),
+      session_id: uuid.optional(),
+      prompt: z.string().min(1).max(20_000),
+      mode: z
+        .enum(["proofread", "critique", "consistency", "structure", "generate"])
+        .default("critique"),
+      provider: z.enum(["mock", "openai", "local"]),
+      model: z.string().min(1).max(200),
+      endpoint: z.string().max(2048).optional(),
+      consented: z.literal(true),
+    })
+    .parse(p);
+  if (profile === "author" && (!input.project_id || !input.node_ids))
+    throw new Error("SCHEMA: 作品と原稿を指定してください");
+  let key = "";
+  if (input.provider === "openai") {
+    key = providerSecret();
+    if (!key)
+      throw new Error("AUTH: 認証作業は後回しです。接続を設定してください");
+  }
+  if (input.provider === "local") {
+    const url = new URL(input.endpoint || "http://127.0.0.1:11434/v1");
+    if (
+      !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+      url.protocol !== "http:" ||
+      url.username ||
+      url.password ||
+      url.hash
+    )
+      throw new Error(
+        "NETWORK: ローカルモデルは認証を含まないループバックURLのみです",
+      );
+    input.endpoint = url.href;
+  }
+  const nodeIds = profile === "author" ? [...new Set(input.node_ids)] : [];
+  const agentTools: any[] = [];
+  piToolRegistry.clear();
+  piGeneration++;
+  if (profile === "author")
+    for (const manifest of listPlugins()) {
+      const grant = activePlugins.get(manifest.plugin_id);
+      if (
+        !grant ||
+        grant.project_id !== input.project_id ||
+        !manifest.capabilities.includes("ai.tool") ||
+        grant.node_ids.some((id: string) => !nodeIds.includes(id))
+      )
+        continue;
+      for (const definition of manifest.agent_tools || []) {
+        if (
+          definition.operation.method === "export.submit" ||
+          (input.mode === "critique" &&
+            definition.operation.method === "ai.propose")
+        )
+          continue;
+        const name = `plugin_${createHash("sha256").update(manifest.plugin_id).digest("hex").slice(0, 8)}_${definition.name.replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 40)}`;
+        piToolRegistry.set(name, {
+          plugin_id: manifest.plugin_id,
+          operation: definition.operation,
+        });
+        agentTools.push({
+          name,
+          description: definition.description,
+          method: definition.operation.method,
+        });
+      }
+    }
+  let previous = profile === "maintenance" ? readCareCheckpoint() : undefined;
+  const sessionId =
+    profile === "maintenance"
+      ? previous?.id || randomUUID()
+      : input.session_id || randomUUID();
+  const contextKey = createHash("sha256")
+    .update(
+      JSON.stringify({
+        workspace,
+        profile,
+        project: profile === "author" ? input.project_id : undefined,
+        nodes: [...nodeIds].sort(),
+        mode: profile === "author" ? input.mode : "maintenance",
+        provider: input.provider,
+        model: input.model,
+        endpoint: input.endpoint,
+        plugins: [...piToolRegistry.entries()],
+      }),
+    )
+    .digest("hex");
+  const run = piHarness.start({
+    sessionId,
+    profile,
+    projectId: profile === "author" ? input.project_id : undefined,
+    nodeIds,
+    mode: profile === "author" ? input.mode : "maintenance",
+    contextKey,
+  });
+  piBusy = true;
+  piContexts.set(run.id, { revision: "" });
+  piWatchdog = setTimeout(
+    () => {
+      if (piHarness.current() === run)
+        stopPi("TIMEOUT: Piの実行期限を超えました");
+    },
+    Math.max(1, run.expiresAt - Date.now()),
+  );
+  if (profile === "author")
+    piNotice(run, { type: "started", phase: "preparing" });
+  else {
+    careAI = { busy: true, text: "", error: "" };
+    updateCareAI();
+  }
+  try {
+    if (profile === "author") {
+      await rpc("ai.grant", {
+        project_id: input.project_id,
+        node_ids: nodeIds,
+      });
+      piHarness.ensure(run);
+      try {
+        const saved = await rpc("session.checkpoint.read", {
+          project_id: input.project_id,
+          session_id: sessionId,
+        });
+        piHarness.ensure(run);
+        previous = validateCheckpoint(saved.data);
+        piContexts.get(run.id)!.revision = saved.revision;
+      } catch (error) {
+        if (!String(error).includes("NOT_FOUND:")) throw error;
+      }
+    } else {
+      const renderer = await rendererHealth();
+      piHarness.ensure(run);
+      let responsive: boolean | null = null;
+      if (core) {
+        try {
+          await rpc("ping", {}, "ui", 2000);
+          responsive = true;
+        } catch {
+          responsive = false;
+        }
+      }
+      piHarness.ensure(run);
+      const sample = memoryGuard.getState().sample;
+      const snapshot = {
+        snapshot_id: randomUUID(),
+        created_at: Date.now(),
+        core_alive: !!core,
+        core_responsive: responsive,
+        sample_complete: sample?.complete || false,
+        app_resident_bytes: sample?.totalBytes ?? null,
+        pending_requests: pending.size,
+        open_documents: renderer.openDocuments,
+        unsaved_documents: renderer.unsavedDocuments,
+        failed_saves: renderer.failedSaves,
+        conflicts: renderer.conflicts,
+        document_models: renderer.documentModels,
+        renderer_busy: renderer.busy,
+        renderer_composing: renderer.composing,
+      };
+      const fingerprint = createHash("sha256")
+        .update(
+          JSON.stringify({
+            core: snapshot.core_alive,
+            responsive,
+            memory_bucket: Math.floor(
+              (snapshot.app_resident_bytes || 0) / (64 * 1024 * 1024),
+            ),
+            unsaved: snapshot.unsaved_documents,
+            failed: snapshot.failed_saves,
+            conflicts: snapshot.conflicts,
+          }),
+        )
+        .digest("hex");
+      const now = Date.now();
+      for (let i = careAnalyses.length - 1; i >= 0; i--)
+        if (careAnalyses[i].time <= now - 3_600_000) careAnalyses.splice(i, 1);
+      if (
+        careAnalyses.length >= 6 ||
+        careAnalyses.some(
+          (a) => a.fingerprint === fingerprint && a.time > now - 300_000,
+        )
+      )
+        throw new Error(
+          "BUDGET: 同じ状態の分析は5分間隔、全体で1時間6回までです。通常の点検は利用できます",
+        );
+      careAnalyses.push({ time: now, fingerprint });
+      piContexts.get(run.id)!.snapshot = snapshot;
+    }
+    piHarness.ensure(run);
+    const checkpoint =
+      previous?.context_key === contextKey && previous.profile === profile
+        ? previous
+        : undefined;
+    if (previous && !checkpoint && profile === "author")
+      piNotice(run, {
+        type: "context-reset",
+        message:
+          "対象・モード・接続先が変わったため、AIの文脈を新しくしました。表示用の会話履歴は保持しています。",
+      });
+    const host = startPi();
+    host.stdin!.write(
+      JSON.stringify({
+        type: "prompt",
+        ...input,
+        profile,
+        node_ids: nodeIds,
+        session_id: sessionId,
+        run_id: run.id,
+        generation: run.generation,
+        context_key: contextKey,
+        key,
+        agent_tools: agentTools,
+        checkpoint,
+        ...(profile === "maintenance"
+          ? {
+              project_id: undefined,
+              prompt:
+                "今回の点検数値を確認して、実装済みの安全な対処案を提案してください。原稿や執筆会話は参照しません。",
+            }
+          : {}),
+      }) + "\n",
+    );
+    return { started: true, run_id: run.id, session_id: sessionId, profile };
+  } catch (error) {
+    const owned = piHarness.current() === run;
+    if (owned) stopPi(String(error).slice(0, 2000));
+    if (owned && profile === "author") await rpc("ai.revoke").catch(() => {});
+    throw error;
+  }
 }
 protocol.registerSchemesAsPrivileged([
   {
@@ -1026,6 +1730,8 @@ app.whenReady().then(async () => {
       sender(event);
       if (!schemas[method]) throw new Error("METHOD: 許可されていません");
       const parsed = schemas[method].parse(params);
+      if (method === "ai.revoke")
+        stopPi("PERMISSION: 原稿の読取許可を取り消しました");
       const result = await rpc(method, parsed);
       if (method === "document.write" || method === "ai.apply")
         notify("document.saved", {
@@ -1070,6 +1776,36 @@ app.whenReady().then(async () => {
       }
       case "self-care.status":
         return selfCare.getState();
+      case "self-care.ai-status":
+        return careAIState();
+      case "self-care.ai-analyze":
+        return startPiRun(
+          { ...p, prompt: "点検数値を分析してください" },
+          "maintenance",
+        );
+      case "self-care.ai-apply": {
+        const id = uuid.parse(p.proposal_id);
+        const entry = carePlans.get(id);
+        if (
+          !entry ||
+          !entry.plan.ready ||
+          entry.plan.expires_at <= Date.now() ||
+          entry.workspace !== workspace ||
+          entry.core !== core
+        )
+          throw new Error(
+            "STALE_RUN: 対処案は失効しました。現在の状態を再点検してください",
+          );
+        if (piBusy || selfCare.getState().running)
+          throw new Error("BUSY: 処理の完了を待ってください");
+        carePlans.delete(id);
+        updateCareAI();
+        return selfCare.run(true);
+      }
+      case "self-care.ai-reject":
+        carePlans.delete(uuid.parse(p.proposal_id));
+        updateCareAI();
+        return careAIState();
       case "self-care.configure":
         return selfCare.configure(careConfigSchema.parse(p));
       case "self-care.run":
@@ -1278,6 +2014,7 @@ app.whenReady().then(async () => {
             safeStorage.getSelectedStorageBackend() === "basic_text")
         )
           throw new Error("AUTH: 安全なOSストレージを利用できません");
+        stopPi("CANCELLED: モデルの接続設定を変更しました");
         fs.writeFileSync(
           path.join(app.getPath("userData"), "provider.enc"),
           safeStorage.encryptString(p.key),
@@ -1285,113 +2022,26 @@ app.whenReady().then(async () => {
         return { configured: true };
       }
       case "auth.signout":
-        piToolRegistry.clear();
-        piGeneration++;
+        stopPi("CANCELLED: サインアウトしました");
         fs.rmSync(path.join(app.getPath("userData"), "provider.enc"), {
           force: true,
         });
-        pi?.kill();
-        pi = null;
-        piBusy = false;
-        await rpc("ai.revoke");
+        if (core) await rpc("ai.revoke");
         return {};
-      case "ai.send": {
-        if (piBusy)
-          throw new Error("BUSY: 処理中のセッションを中止してください");
-        const input = z
-          .object({
-            project_id: uuid,
-            node_ids: z.array(uuid).min(1),
-            prompt: z.string().min(1).max(20_000),
-            mode: z.enum([
-              "proofread",
-              "critique",
-              "consistency",
-              "structure",
-              "generate",
-            ]),
-            provider: z.enum(["mock", "openai", "local"]),
-            model: z.string().max(200),
-            endpoint: z.string().optional(),
-            consented: z.literal(true),
-          })
-          .parse(p);
-        let key = "";
-        if (input.provider === "openai") key = providerSecret();
-        if (input.provider === "openai" && !key)
-          throw new Error("AUTH: 認証作業は後回しです。接続を設定してください");
-        if (input.provider === "local") {
-          const url = new URL(input.endpoint || "http://127.0.0.1:11434/v1");
-          if (
-            !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
-            url.protocol !== "http:"
-          )
-            throw new Error("NETWORK: ローカルモデルはループバックのみです");
-        }
-        await rpc("ai.grant", {
-          project_id: input.project_id,
-          node_ids: input.node_ids,
-        });
-        piToolRegistry.clear();
-        piGeneration++;
-        const agentTools: any[] = [];
-        for (const manifest of listPlugins()) {
-          const grant = activePlugins.get(manifest.plugin_id);
-          if (
-            !grant ||
-            grant.project_id !== input.project_id ||
-            !manifest.capabilities.includes("ai.tool") ||
-            grant.node_ids.some((id: string) => !input.node_ids.includes(id))
-          )
-            continue;
-          for (const definition of manifest.agent_tools || []) {
-            if (
-              definition.operation.method === "export.submit" ||
-              (input.mode === "critique" &&
-                definition.operation.method === "ai.propose")
-            )
-              continue;
-            const name = `plugin_${createHash("sha256").update(manifest.plugin_id).digest("hex").slice(0, 8)}_${definition.name.replace(/[^a-zA-Z0-9_]/g, "_").slice(0, 40)}`;
-            piToolRegistry.set(name, {
-              plugin_id: manifest.plugin_id,
-              operation: definition.operation,
-            });
-            agentTools.push({
-              name,
-              description: definition.description,
-              method: definition.operation.method,
-            });
-          }
-        }
-        const host = startPi();
-        piBusy = true;
-        host.stdin!.write(
-          JSON.stringify({
-            type: "prompt",
-            ...input,
-            key,
-            agent_tools: agentTools,
-          }) + "\n",
-        );
-        return { started: true };
-      }
+      case "ai.send":
+        return startPiRun(p, "author");
       case "ai.cancel":
-        piToolRegistry.clear();
-        piGeneration++;
-        pi?.stdin?.write(JSON.stringify({ type: "cancel" }) + "\n");
-        await rpc("ai.revoke");
+        stopPi("CANCELLED: Pi処理を中止しました", true);
+        if (core) await rpc("ai.revoke");
         return {};
       case "ai.stop":
-        piToolRegistry.clear();
-        piGeneration++;
-        pi?.kill();
-        pi = null;
-        piBusy = false;
-        await rpc("ai.revoke");
+        stopPi("CANCELLED: Piを停止しました");
+        if (core) await rpc("ai.revoke");
         return {};
       case "plugins.list":
         return listPlugins();
       case "plugins.activate": {
+        stopPi("PERMISSION: Pluginの許可を変更しました");
         const info = listPlugins().find((m) => m.plugin_id === p.plugin_id);
         if (!info) throw new Error("NOT_FOUND: plugin");
         await rpc("plugin.install", {
@@ -1408,6 +2058,7 @@ app.whenReady().then(async () => {
         return info;
       }
       case "plugins.deactivate":
+        stopPi("PERMISSION: Pluginの許可を取り消しました");
         activePlugins.delete(p.plugin_id);
         return rpc("plugin.deactivate", {
           plugin_id: z.string().parse(p.plugin_id),

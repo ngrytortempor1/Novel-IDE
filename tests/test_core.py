@@ -89,13 +89,13 @@ class CoreTests(unittest.TestCase):
   self.rpc.call('ai.grant',dict(project_id=self.pid,node_ids=[n['id']]))
   with self.assertRaisesRegex(RuntimeError,'PERMISSION'):self.rpc.call('document.read',dict(project_id=self.pid,node_id=other['id']),actor='pi')
   with self.assertRaisesRegex(RuntimeError,'PERMISSION'):self.rpc.call('document.write',dict(project_id=self.pid,node_id=n['id'],content='攻撃'),actor='pi')
-  prop=self.rpc.call('ai.propose',dict(project_id=self.pid,node_id=n['id'],after='提案',reason='校正'),actor='pi');self.assertEqual(self.read(n)['content'],'元の本文')
+  prop=self.rpc.call('ai.propose',dict(project_id=self.pid,node_id=n['id'],base_revision=self.read(n)['revision'],after='提案',reason='校正'),actor='pi');self.assertEqual(self.read(n)['content'],'元の本文')
   with self.assertRaisesRegex(RuntimeError,'APPROVAL'):self.rpc.call('ai.apply',dict(proposal_id=prop['id'],approved=False))
   self.write(n,'新しい本文')
-  with self.assertRaisesRegex(RuntimeError,'CONFLICT'):self.rpc.call('ai.apply',dict(proposal_id=prop['id'],approved=True))
+  with self.assertRaisesRegex(RuntimeError,'CONFLICT'):self.rpc.call('ai.apply',dict(proposal_id=prop['id'],approved=True,proposal_digest=prop['digest'],base_revision=prop['revision']))
  def test_AI_apply_snapshot_revoke(self):
   n=self.node(content='元の本文');self.rpc.call('ai.grant',dict(project_id=self.pid,node_ids=[n['id']]))
-  prop=self.rpc.call('ai.propose',dict(project_id=self.pid,node_id=n['id'],after='承認された修正',reason='校正'),actor='pi');self.rpc.call('ai.apply',dict(proposal_id=prop['id'],approved=True));self.assertEqual(self.read(n)['content'],'承認された修正');self.rpc.call('ai.revoke')
+  prop=self.rpc.call('ai.propose',dict(project_id=self.pid,node_id=n['id'],base_revision=self.read(n)['revision'],after='承認された修正',reason='校正'),actor='pi');self.rpc.call('ai.apply',dict(proposal_id=prop['id'],approved=True,proposal_digest=prop['digest'],base_revision=prop['revision']));self.assertEqual(self.read(n)['content'],'承認された修正');self.rpc.call('ai.revoke')
   with self.assertRaisesRegex(RuntimeError,'PERMISSION'):self.rpc.call('document.read',dict(project_id=self.pid,node_id=n['id']),actor='pi')
  def test_plugin_api_capabilities_scope(self):
   m=json.loads((ROOT/'plugins/novel.timeline/manifest.json').read_text());m['api_version']='2.0.0'
@@ -256,7 +256,7 @@ class CoreTests(unittest.TestCase):
   n=self.node(content='　最初の本文。');before=self.read(n);docx=self.export('docx');data=list(pathlib.Path(docx['artifacts'][0]).read_bytes());imported=self.rpc.call('document.import_docx',{'project_id':self.pid,'bytes':data});self.assertIn('最初の本文',imported['content']);self.assertEqual(self.read(n)['revision'],before['revision'])
   proposal=self.rpc.call('document.propose',{'project_id':self.pid,'node_id':n['id'],'revision':before['revision'],'after':imported['content']+'\n編集後の追記。'});self.assertEqual(self.read(n)['content'],before['content'])
   with self.assertRaisesRegex(RuntimeError,'APPROVAL'):self.rpc.call('ai.apply',{'proposal_id':proposal['id']})
-  self.rpc.call('ai.apply',{'proposal_id':proposal['id'],'approved':True});self.assertIn('編集後の追記',self.read(n)['content'])
+  self.rpc.call('ai.apply',{'proposal_id':proposal['id'],'approved':True,'proposal_digest':proposal['digest'],'base_revision':proposal['revision']});self.assertIn('編集後の追記',self.read(n)['content'])
  def test_Main_selected_file_import_and_backup_restore(self):
   with tempfile.TemporaryDirectory() as d:
    file=pathlib.Path(d)/'添付.bin';file.write_bytes(os.urandom(500000));result=self.rpc.call('asset.import_file',{'project_id':self.pid,'name':'添付.bin','file_path':str(file)});self.assertEqual((self.project/result['path']).read_bytes(),file.read_bytes())
