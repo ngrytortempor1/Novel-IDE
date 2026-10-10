@@ -1,6 +1,6 @@
 {
   "name": "novel-ide",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "main": "dist/main.cjs",
@@ -23,14 +23,15 @@
     "test:soak": "node scripts/quality-soak.mjs",
     "test:self-care": "node --test tests/self-care.test.mjs",
     "test:memory": "node --test tests/memory-guard.test.mjs",
-    "test:windows": "node --test tests/windows-processes.test.mjs"
+    "test:windows": "node --test tests/windows-processes.test.mjs",
+    "licenses": "node scripts/third-party-notices.mjs"
   },
   "dependencies": {
     "@mariozechner/pi-ai": "0.73.1",
     "@mariozechner/pi-coding-agent": "0.73.1",
     "@monaco-editor/react": "4.7.0",
     "@sinclair/typebox": "0.34.41",
-    "dompurify": "3.2.7",
+    "dompurify": "3.4.16",
     "lucide-react": "0.468.0",
     "marked": "15.0.12",
     "monaco-editor": "0.55.1",
@@ -44,7 +45,7 @@
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
     "axe-core": "4.10.3",
-    "electron": "38.2.0",
+    "electron": "44.7.0",
     "electron-builder": "26.0.12",
     "esbuild": "0.25.10",
     "extract-zip": "2.0.1",
@@ -85,5 +86,9 @@
     }
   },
   "description": "Local-first Japanese novel writing workspace",
-  "author": "Novel IDE"
+  "author": "Novel IDE",
+  "overrides": {
+    "dompurify": "3.4.16",
+    "basic-ftp": "6.2.3"
+  }
 }

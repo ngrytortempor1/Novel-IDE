@@ -597,12 +597,23 @@ const schemas: Record<string, z.ZodTypeAny> = {
     revision: z.string().regex(/^[a-f0-9]{64}$/),
     content: z.string().max(20_000_000),
   }),
+  "recovery.list": z.object({}),
+  "recovery.read": doc,
+  "recovery.write": doc.extend({
+    base_revision: z.string().regex(/^[a-f0-9]{64}$/),
+    revision: z.string().regex(/^(|[a-f0-9]{64})$/),
+    content: z.string().max(20_000_000),
+  }),
+  "recovery.remove": doc.extend({
+    revision: z.string().regex(/^[a-f0-9]{64}$/),
+  }),
   search: z.object({
     project_id: uuid.optional(),
     query: z.string().max(1000),
     case_sensitive: z.boolean().optional(),
   }),
   "settings.get": z.object({}),
+  "settings.recover": z.object({}),
   "settings.set": z.record(z.unknown()),
   "snippets.get": z.object({ project_id: uuid }),
   "snippets.read": z.object({ project_id: uuid }),
@@ -908,6 +919,18 @@ protocol.registerSchemesAsPrivileged([
 app.whenReady().then(async () => {
   if (process.env.NOVEL_USER_DATA)
     app.setPath("userData", process.env.NOVEL_USER_DATA);
+  // One normal application instance per user-data profile. A second launch
+  // focuses the owner instead of opening another Core and memory budget.
+  if (!app.requestSingleInstanceLock()) {
+    app.quit();
+    return;
+  }
+  app.on("second-instance", () => {
+    if (!win || win.isDestroyed()) return;
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  });
   let previous = "";
   try {
     previous = JSON.parse(

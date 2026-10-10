@@ -1,0 +1,19 @@
+{
+  "started_at": "2026-10-10T14:11:25.699Z",
+  "deadline": "2026-10-10T19:23:56.000Z",
+  "state": "completed",
+  "cycles": 62952,
+  "errors": [],
+  "maximum_resident_bytes": 1259089920,
+  "maximum_heap_bytes": 86400000,
+  "finished_at": "2026-10-10T19:23:56.194Z",
+  "versions": [
+    {
+      "commit": "5805eb9d9ec0a5aa479cfd1c77b94f23bc4df13a",
+      "main_sha256": "1eef1925ddf64fb0c9b26865deea897437195dba616e57ef2e352143f775ec98",
+      "ui_sha256": "bd19ad74a68a6eaee22164e626ec960073c7e320b96e7f4c1886d58654e2c924",
+      "started_at": "2026-10-10T14:11:25.734Z"
+    }
+  ],
+  "scope": "Synthetic UI operations and exact Unicode save comparisons on Linux/Xvfb; does not modify source; not a native Windows acceptance test"
+}

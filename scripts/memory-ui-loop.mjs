@@ -11,6 +11,13 @@ import path from "node:path";
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "novel-memory-ui-"));
 const workspace = path.join(root, "workspace");
 const output = process.argv[2] || "docs/memory-ui-after.json";
+const inputSamples = Number(process.env.NOVEL_BENCHMARK_INPUT_SAMPLES || 120);
+if (
+  !Number.isSafeInteger(inputSamples) ||
+  inputSamples < 12 ||
+  inputSamples > 500
+)
+  throw new Error("Input samples must be an integer from 12 to 500");
 const binary = path.resolve(
   "target/release",
   process.platform === "win32" ? "novel-core.exe" : "novel-core",
@@ -192,7 +199,7 @@ try {
   const inputTimes = [];
   await page.locator(".editor-pane textarea.inputarea").focus();
   await page.keyboard.press("Control+End");
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < inputSamples; i++) {
     const start = performance.now();
     await cdp.send("Input.insertText", { text: "字" });
     await page.evaluate(
@@ -236,8 +243,8 @@ try {
   await expect(page.getByRole("tab", { name: "長い原稿" })).toHaveCount(0);
   await sample("all_closed");
   const data = {
-    date: "2026-10-10",
-    environment: `${process.platform} ${process.arch}; Electron 38.2.0; ${process.platform === "linux" ? "Xvfb" : "native display"}; GPU disabled`,
+    date: new Date().toISOString().slice(0, 10),
+    environment: `${process.platform} ${process.arch}; Electron ${await desktop.evaluate(() => process.versions.electron)}; ${process.platform === "linux" ? "Xvfb" : "native display"}; GPU disabled`,
     executable:
       process.env.NOVEL_TEST_EXECUTABLE || "source production bundles",
     source_commit: execFileSync("git", ["rev-parse", "HEAD"], {
@@ -246,8 +253,23 @@ try {
     source_state: execFileSync("git", ["status", "--porcelain"], {
       encoding: "utf8",
     }).trim()
-      ? "working tree; build identified by UI hash"
+      ? "working tree; build identified by recorded hashes"
       : "clean commit",
+    source_main_sha256: createHash("sha256")
+      .update(fs.readFileSync("dist/main.cjs"))
+      .digest("hex"),
+    packaged_app_asar_sha256: process.env.NOVEL_TEST_EXECUTABLE
+      ? createHash("sha256")
+          .update(
+            fs.readFileSync(
+              path.join(
+                path.dirname(process.env.NOVEL_TEST_EXECUTABLE),
+                "resources/app.asar",
+              ),
+            ),
+          )
+          .digest("hex")
+      : undefined,
     ui_html_sha256: createHash("sha256")
       .update(fs.readFileSync("dist/renderer/index.html"))
       .digest("hex"),
@@ -262,6 +284,7 @@ try {
       "GC once per checkpoint, median of three fresh native process-tree RSS samples; shared pages can be double counted",
     samples,
     input_to_next_frame_ms: inputTimes,
+    cold_input_to_next_frame_ms: inputTimes[0],
     input_p95_ms: [...inputTimes].sort((a, b) => a - b)[
       Math.ceil(inputTimes.length * 0.95) - 1
     ],

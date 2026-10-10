@@ -12,6 +12,7 @@
 | NFR-002/004 性能 | このコンテナの測定は合格。決めた基準実機で長文・500シーン・入力と起動を再測定 |
 | NFR-010 アクセシビリティ | キーボードとフォームのラベルは実装。スクリーンリーダー実機で全主要フローを検証 |
 | O-11 公開配布 | OS署名・更新、依存ライセンス／対応ソース、installerを監査。Linux未署名ビルドはローカル検証用 |
+| 0.2.0 依存監査 | DOMPurify 3.4.16、Electron 44.7.0、basic-ftp 6.2.3へ更新。Pi SDK/ZIP展開のnpm監査high 2件、Clipboardのライセンス本文不足、GPL対応ソースを公開前ゲートとして残す。[更新と経路](dependency-review.md) |
 | Converterのdetach子 | cancel/timeoutでLinuxプロセスグループ停止。WindowsはCoreとConverterのJob Objectで子孫を停止し、heartbeatによるテストを追加。Linuxの独自detach子と各OSの実機確認は残る |
 | P2 クラウド／共同編集 | 認証を含むため保留。同期の競合・複数編集者・アカウントの仕様も必要 |
 | P2 高度な縦書き・ルビ等の完全対応 | 原文で初期版の保証対象外。本文保存とDOCX/PDF品質を維持して別フェーズで検証 |

@@ -5,7 +5,9 @@ mod limits;
 mod memory;
 mod model;
 mod processes;
+mod recovery;
 mod research;
+mod settings;
 mod snippets;
 mod storage;
 use export::Jobs;
@@ -73,18 +75,23 @@ impl Core {
             "research.set" => research::set(&self.ws, p),
             "git.init" | "git.status" | "git.commit" => git::call(&self.ws, method, p),
             "document.write" => self.ws.write(p),
+            "recovery.list" => recovery::list(&self.ws),
+            "recovery.read" => recovery::read(&self.ws, p),
+            "recovery.write" => recovery::write(&self.ws, p),
+            "recovery.remove" => recovery::remove(&self.ws, p),
             "search" => self.ws.search(p),
-            "settings.get" => {
-                let path = safe(&self.ws.root, "settings.json")?;
-                if path.exists() {
-                    read_json(&path)
-                } else {
-                    Ok(json!({}))
-                }
-            }
+            "settings.get" => settings::get(&self.ws.root),
+            "settings.recover" => settings::recover(&self.ws.root),
             "settings.set" => {
                 if !p.is_object() {
                     return Err(error("SCHEMA", "設定はオブジェクトです"));
+                }
+                if serde_json::to_vec_pretty(p)
+                    .map_err(|_| error("SCHEMA", "設定形式"))?
+                    .len()
+                    > 1_048_576
+                {
+                    return Err(error("LIMIT", "設定は1MiBまでです"));
                 }
                 write_json(&safe(&self.ws.root, "settings.json")?, p)?;
                 Ok(p.clone())

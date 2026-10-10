@@ -59,3 +59,16 @@ Linux x64の未署名ディレクトリビルドを作成し、同梱Core/Conver
 ## 6時間の自律改善・第1段階
 
 集中モード・パネル幅・ホームからの再開・ヘルプ・フォーカス・設定復元を追加。スニペットのIME変換中にメモリ保護が入ってもフォーカスを奪わない検査を含め、Linuxソース画面44件・Node runtime8件・型検査が合格しました。従来の38件とruntime5件を含む件数です。axe-core自動検査の対象3画面で検出違反0件、要目視項目は結果に残しています。画面例・ビルド識別・長時間操作の試運転は [記録](workbench-quality.md)。この時点でWindows実機や更新後の配布版を検証済みとは扱いません。
+
+## 0.2.0の追加検証
+
+2026-10-10。未保存原稿の記録・復旧、起動エラー、設定の退避、二重起動抑止を追加。Electron 44.7.0、DOMPurify 3.4.16で再検査しました。詳細な結果と対象ハッシュは [第2段階の品質記録](quality/iteration-2.json)。
+
+- Linux Core: Rust 15件、Pythonは69件中68件合格・LibreOffice 1件skip。そのLibreOfficeケースは別途実行して合格。
+- Node: Linux 39件合格・OS固有8件skip。Windows ElectronバイナリのWine実行は46件合格・junction 1件skip。
+- Linux最終配布版: 画面51件合格。保存失敗→強制終了→Unicode原稿復旧とUndo、外部変更→別文書保存、Core手動再接続、連続入力中の定期記録、未確定IME、二重起動を含む。
+- Windows Coreの追加復旧検査: Wine上で7件合格・symlink 1件skip。以前のWindowsバイナリ107件の全体検査を今回の版で再実施したとは扱わない。
+- 型検査、Rust clippyのwarnings拒否は合格。Linux/Windowsの配布内容は `node scripts/verify-package.mjs linux` / `win32` で照合。
+- 最終アーカイブとインストーラー内容は `python3 scripts/verify-distribution.py linux` / `windows` / `installer` で検査する。Setup.exeの内容展開は導入・更新・削除の実機検証ではない。
+
+Windows 11のネイティブGUI/IME/DPAPI/junction、Word、スクリーンリーダー、基準実機の性能は未確認。実モデルと認証は利用者の指定で保留。署名・依存の未解消指摘・ライセンスの不足は [ver1.0の完成条件](release-1.0.md) に残ります。

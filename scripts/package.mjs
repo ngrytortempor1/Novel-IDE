@@ -26,6 +26,12 @@ const built = spawnSync(process.execPath, ["scripts/build.mjs"], {
   env: process.env,
 });
 if (built.status !== 0) process.exit(built.status || 1);
+const notices = spawnSync(
+  process.execPath,
+  ["scripts/third-party-notices.mjs"],
+  { stdio: "inherit" },
+);
+if (notices.status !== 0) process.exit(notices.status || 1);
 const core = path.join(
   "target",
   ...(process.env.NOVEL_CORE_TARGET ? [process.env.NOVEL_CORE_TARGET] : []),
@@ -119,6 +125,10 @@ try {
         include: "build/installer.nsh",
       },
       afterPack: async ({ appOutDir }) => {
+        fs.copyFileSync(
+          "docs/third-party-notices.txt",
+          path.join(appOutDir, "THIRD-PARTY-NOTICES.txt"),
+        );
         fs.cpSync("docs", path.join(appOutDir, "docs"), { recursive: true });
         fs.cpSync("demo-workspace", path.join(appOutDir, "demo-workspace"), {
           recursive: true,

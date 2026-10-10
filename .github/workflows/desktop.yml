@@ -6,6 +6,40 @@ on:
 permissions:
   contents: read
 jobs:
+  linux:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libatk-bridge2.0-0t64
+      - run: npm ci
+      - run: python -m pip install PyMuPDF
+      - run: npm run build
+      - run: npm run check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: npm test
+      - run: node --test tests/*.test.mjs
+      - run: xvfb-run -a npm run test:e2e
+      - run: npm run package:linux
+      - run: node scripts/verify-package.mjs linux
+      - run: xvfb-run -a npm run test:e2e
+        env:
+          NOVEL_TEST_EXECUTABLE: '${{ github.workspace }}/release/linux-unpacked/novel-ide'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: novel-ide-linux-x64
+          path: release/linux-unpacked
   windows:
     runs-on: windows-latest
     env:
@@ -37,6 +71,7 @@ jobs:
       - run: npm run test:windows
       - run: npm run test:e2e
       - run: npm run package:win
+      - run: node scripts/verify-package.mjs win32
       - run: npm run test:e2e
         env:
           NOVEL_TEST_EXECUTABLE: '${{ github.workspace }}\release\win-unpacked\Novel IDE.exe'

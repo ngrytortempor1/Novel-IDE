@@ -44,3 +44,11 @@ axe-core 4.10.3によるChromiumのWCAG 2 A/AA・2.1 A/AA自動検査をホー�
 30秒の試運転は103サイクル、画面例外0件、最大常駐メモリ約809MiBでした。約98万文字・1,000付箋・2,000接続・300出来事の別シナリオは最大約689MiB、画面例外0件。`quality/soak-smoke-iteration-1.json`と`quality/memory-ui-iteration-1.json`に記録しています。長時間運転の完了結果と混同しません。
 
 最終画面44件・Node runtime8件・型検査は合格。結果と対象のビルド識別を`quality/iteration-1.json`へ記録しました。配布物はこの時点では前回の0.1.0版を保持し、続く改善後に更新します。
+
+## 0.2.0の改善と再検査
+
+起動失敗からの再試行・設定退避・ワークスペース切替、未保存原稿の記録と差分復旧、同じ設定での二重起動抑止、集中モードからのパネル操作を追加しました。復旧画面は `quality/draft-recovery.png`、起動時の案内は `quality/startup-recovered.png`。原稿の外部変更、保存失敗、Core停止、強制終了、連続入力と未確定IMEを含めて検査します。
+
+最終Linux配布版の画面検査は `quality/ui-linux-package-0.2.0.json`、配布内容のハッシュ照合は `quality/package-*-0.2.0.json` と `quality/distribution-*-0.2.0.json`。全体の結果と未確認事項は `quality/iteration-2.json` に記録します。古い版の検査結果を、0.2.0の合格証拠として数えません。
+
+期間を指定した点検は `npm run test:soak -- --duration-ms=180000`。不明な引数は拒否し、ソースの変更状態・Electronの版・ロックファイルとビルドのハッシュを記録します。点検スクリプトはアプリのソースを自動改変しません。

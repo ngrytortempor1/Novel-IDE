@@ -5,7 +5,7 @@
   "repository": "/workspace/novel-ide",
   "authentication": "deferred",
   "git_publish": "waiting_for_repository_url",
-  "phase": "Iteration 1 complete; continuing UI / reliability work with timed soak",
+  "phase": "Iteration 2 completed and packaged as 0.2.0; commercial ver1.0 is not complete.",
   "iterations": [
     {
       "iteration": 1,
@@ -21,14 +21,36 @@
       "ui_passed": 44,
       "runtime_passed": 8,
       "report": "docs/quality/iteration-1.json"
+    },
+    {
+      "iteration": 2,
+      "completed_at": "2026-10-10T21:28:48.516904+00:00",
+      "version": "0.2.0",
+      "report": "docs/quality/iteration-2.json",
+      "linux_packaged_ui_passed": 51,
+      "changes": [
+        "startup retry, settings preservation and reconnect",
+        "project-scoped crash drafts, compare, undoable restore and copy on conflict",
+        "single instance per profile",
+        "focus mode panel actions",
+        "Electron 44.7.0, DOMPurify 3.4.16, basic-ftp 6.2.3",
+        "third-party notices and packaged artifact checks"
+      ]
     }
   ],
   "next_candidates": [
+    "Pi共通ハーネスのrun世代・予算・読取版固定、執筆/保守の権限分離",
+    "Pi会話継続とチェックポイント復元",
     "原稿の見出し・作品構成のナビゲーションと執筆目標",
-    "集中モード中のパネル操作の一貫性",
-    "起動失敗の再試行と未保存入力の復旧",
-    "アプリアイコンと配布・ライセンス表示の整備",
-    "認証なしのPiハーネス継続会話・予算・世代管理",
-    "最終Linux / WindowsインストーラーとREADMEの再生成"
-  ]
+    "アプリアイコンと公開配布の整備"
+  ],
+  "overnight_report": "docs/quality/overnight-iteration-1.json",
+  "continuation": {
+    "request": "追加指示なしでver1.0に向けて改善を続ける",
+    "authentication": "deferred",
+    "release_conditions": "docs/release-1.0.md",
+    "state": "in_progress",
+    "current_work": "Iteration 2 committed after verification; next implementation is the Pi common harness.",
+    "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
+  }
 }

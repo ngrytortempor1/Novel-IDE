@@ -9,10 +9,30 @@ import path from "node:path";
 // Operates only on a new synthetic workspace. Never edits the application source.
 // Snapshot dist so an agent can build the next iteration without breaking lazy imports.
 const repo = path.resolve(".");
+if (
+  process.argv
+    .slice(2)
+    .some(
+      (item) =>
+        !item.startsWith("--deadline=") && !item.startsWith("--duration-ms="),
+    )
+)
+  throw new Error("Use --deadline=ISO or --duration-ms=1000..86400000");
 const argument = process.argv.find((item) => item.startsWith("--deadline="));
+const durationArgument = process.argv.find((item) =>
+  item.startsWith("--duration-ms="),
+);
+const duration = durationArgument ? Number(durationArgument.slice(14)) : 30_000;
+if (
+  !Number.isSafeInteger(duration) ||
+  duration < 1000 ||
+  duration > 86_400_000 ||
+  (argument && durationArgument)
+)
+  throw new Error("Specify one valid deadline or duration");
 const deadline = argument
   ? Date.parse(argument.slice(11))
-  : Date.now() + 30_000;
+  : Date.now() + duration;
 if (!Number.isFinite(deadline) || deadline <= Date.now())
   throw new Error("A future --deadline=ISO timestamp is required");
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "novel-quality-soak-"));
@@ -211,6 +231,29 @@ async function launch() {
   currentVersion = revision();
   const version = {
     commit: currentVersion,
+    source_state: execFileSync(
+      "git",
+      [
+        "status",
+        "--porcelain",
+        "--",
+        "apps",
+        "crates",
+        "services",
+        "packages",
+        "scripts",
+        "package.json",
+        "package-lock.json",
+        "Cargo.lock",
+      ],
+      { cwd: repo, encoding: "utf8" },
+    ).trim()
+      ? "working tree; identified by build hashes"
+      : "clean source commit",
+    electron: JSON.parse(
+      fs.readFileSync(path.join(repo, "node_modules/electron/package.json")),
+    ).version,
+    package_lock_sha256: hash(path.join(repo, "package-lock.json")),
     main_sha256: hash(path.join(snapshot, "dist/main.cjs")),
     ui_sha256: hash(path.join(snapshot, "dist/renderer/index.html")),
     started_at: new Date().toISOString(),

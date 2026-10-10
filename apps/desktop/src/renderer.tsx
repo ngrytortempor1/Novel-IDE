@@ -195,6 +195,24 @@ function App() {
     [hits, setHits] = useState<any[]>([]),
     [searching, setSearching] = useState(false),
     [searchAll, setSearchAll] = useState(false);
+  const [startupError, setStartupError] = useState<{
+    code: string;
+    message: string;
+  } | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [recoveryItems, setRecoveryItems] = useState<any[]>([]);
+  const [recoveryIssues, setRecoveryIssues] = useState(0);
+  const [recoveryBusy, setRecoveryBusy] = useState(false);
+  const recoveryPending = useRef(new Set<string>());
+  const recoveryOwned = useRef(
+    new Map<string, { revision: string; content: string }>(),
+  );
+  const recoveryWork = useRef<Promise<void> | null>(null);
+  const recoveryFailures = useRef(new Map<string, string>());
+  const recoveryAvailable = useRef(false);
+  const journalContext = useRef({ ready, coreDown });
+  journalContext.current = { ready, coreDown };
+  const startingRef = useRef(false);
   const [messageIsError, setMessageIsError] = useState(false);
   const [careState, setCareState] = useState<CareState | null>(null);
   const [memoryState, setMemoryState] = useState<MemoryState | null>(null);
@@ -367,6 +385,14 @@ function App() {
       cleaned,
       cacheCleared,
       documentBufferBytes:
+        [...recoveryOwned.current].reduce(
+          (sum, [id, record]) =>
+            sum +
+            (record.content === docsRef.current[id]?.content
+              ? 0
+              : record.content.length * 2),
+          0,
+        ) +
         (planning?.bytes || 0) +
         (snippetChangesPending()
           ? snippetJSONRef.current.length * 2 +
@@ -709,6 +735,7 @@ function App() {
       api.system("plugins.list"),
     ]);
     const s = normalizeWorkbenchSettings(rawSettings);
+    await loadRecoveries().catch(report);
     setProjects(ps);
     setWorkspace(info.root);
     setPlugins(pls);
@@ -780,12 +807,261 @@ function App() {
         setReference(restored.includes(s.reference) ? s.reference : "");
       }
     }
+    setCoreDown(false);
     setReady(true);
   }
   useEffect(() => {
-    safe(initialize);
+    void startWorkbench();
     return () => {};
   }, []);
+  async function startWorkbench(repairSettings = false) {
+    if (startingRef.current) return;
+    startingRef.current = true;
+    setStarting(true);
+    setStartupError(null);
+    try {
+      if (repairSettings) await api.call("settings.recover");
+      await initialize();
+    } catch (error) {
+      setStartupError(describeError(error));
+      report(error);
+    } finally {
+      startingRef.current = false;
+      setStarting(false);
+    }
+  }
+  async function loadRecoveries() {
+    try {
+      const result = await api.call("recovery.list");
+      recoveryAvailable.current = true;
+      const pending = result.entries.filter(
+        (entry: any) => !recoveryOwned.current.has(entry.node_id),
+      );
+      recoveryPending.current = new Set(
+        pending.map((entry: any) => entry.node_id),
+      );
+      setRecoveryItems(pending);
+      setRecoveryIssues(result.issues);
+    } catch (error) {
+      // Editing is still available, but never replace uninspected crash drafts.
+      setRecoveryIssues(1);
+      recoveryAvailable.current = false;
+      throw error;
+    }
+  }
+  function journalDrafts(): Promise<void> {
+    if (recoveryWork.current) return recoveryWork.current;
+    if (
+      !journalContext.current.ready ||
+      !recoveryAvailable.current ||
+      composing.current ||
+      memoryLocked.current ||
+      journalContext.current.coreDown
+    )
+      return Promise.resolve();
+    const work = (async () => {
+      for (const d of Object.values(docsRef.current)) {
+        if (
+          composing.current ||
+          memoryLocked.current ||
+          recoveryPending.current.has(d.id)
+        )
+          continue;
+        if (recoveryFailures.current.has(d.id)) continue;
+        const record = recoveryOwned.current.get(d.id);
+        try {
+          if (d.dirty) {
+            if (record?.content === d.content) continue;
+            const result = await api.call("recovery.write", {
+              project_id: d.pid,
+              node_id: d.id,
+              base_revision: d.revision,
+              revision: record?.revision || "",
+              content: d.content,
+            });
+            recoveryOwned.current.set(d.id, {
+              revision: result.revision,
+              content: d.content,
+            });
+          } else if (record) {
+            await api.call("recovery.remove", {
+              project_id: d.pid,
+              node_id: d.id,
+              revision: record.revision,
+            });
+            recoveryOwned.current.delete(d.id);
+          }
+          recoveryFailures.current.delete(d.id);
+        } catch (error) {
+          const detail = describeError(error);
+          if (detail.code === "CONFLICT") {
+            recoveryOwned.current.delete(d.id);
+            recoveryPending.current.add(d.id);
+            await loadRecoveries().catch(() => {});
+          }
+          if (recoveryFailures.current.get(d.id) !== detail.message) {
+            recoveryFailures.current.set(d.id, detail.message);
+            report(
+              new Error(
+                `復旧用原稿を保存できません。画面の本文は保持しています。${detail.message}`,
+              ),
+            );
+          }
+        }
+      }
+    })().finally(() => {
+      recoveryWork.current = null;
+      // A large fsync can outlast the next debounce. Always capture later edits,
+      // while keeping failures and unreviewed drafts out of automatic retries.
+      if (
+        Object.values(docsRef.current).some(
+          (d) =>
+            !recoveryPending.current.has(d.id) &&
+            !recoveryFailures.current.has(d.id) &&
+            (d.dirty
+              ? recoveryOwned.current.get(d.id)?.content !== d.content
+              : recoveryOwned.current.has(d.id)),
+        )
+      ) {
+        setTimeout(() => {
+          void journalDrafts();
+        }, 600);
+      }
+    });
+    recoveryWork.current = work;
+    return work;
+  }
+  useEffect(() => {
+    if (!ready || composing.current || memoryState?.locked || coreDown) return;
+    const timer = setTimeout(() => {
+      void journalDrafts();
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [docs, ready, compositionEpoch, memoryState?.locked, coreDown]);
+  useEffect(() => {
+    if (!ready) return;
+    // Continuous typing must not postpone crash protection indefinitely.
+    const timer = setInterval(() => {
+      void journalDrafts();
+    }, 1500);
+    return () => clearInterval(timer);
+  }, [ready]);
+  async function reviewRecovery(entry: any) {
+    const record = await api.call("recovery.read", {
+      project_id: entry.project_id,
+      node_id: entry.node_id,
+    });
+    let disk: any = null;
+    try {
+      disk = await api.call("document.read", {
+        project_id: entry.project_id,
+        node_id: entry.node_id,
+      });
+    } catch {
+      /* A deleted original can still be recovered as a new scene. */
+    }
+    setModal({ type: "draft-recovery", record, disk });
+  }
+  async function useRecovery(copy: boolean) {
+    if (recoveryBusy || !modal?.record) return;
+    const record = modal.record;
+    setRecoveryBusy(true);
+    try {
+      // Re-read the exact selected revision. A concurrent replacement is never applied.
+      const latest = await api.call("recovery.read", {
+        project_id: record.project_id,
+        node_id: record.node_id,
+      });
+      if (latest.revision !== record.revision)
+        throw new Error(
+          "CONFLICT: 復旧用原稿が更新されています。開き直してください",
+        );
+      if (copy) {
+        if (pid !== record.project_id) await switchProject(record.project_id);
+        const created = await api.call("node.create", {
+          project_id: record.project_id,
+          kind: "scene",
+          title: `${record.title}（復旧）`.slice(0, 150),
+          content: record.content,
+        });
+        // Keep the journal if cleanup fails, even though the recovered scene exists.
+        await api.call("recovery.remove", {
+          project_id: record.project_id,
+          node_id: record.node_id,
+          revision: record.revision,
+        });
+        await openNode(created.id, "main", record.project_id);
+      } else {
+        const open = docsRef.current[record.node_id];
+        if (open?.dirty || open?.saving)
+          throw new Error("CONFLICT: 開いている原稿を先に保存してください");
+        const disk = await api.call("document.read", {
+          project_id: record.project_id,
+          node_id: record.node_id,
+        });
+        if (disk.revision !== record.base_revision)
+          throw new Error(
+            "CONFLICT: 保存済み原稿が変更されています。別の原稿として保存してください",
+          );
+        await openNode(record.node_id, "main", record.project_id);
+        // Opening a different tab can mount Monaco asynchronously. Never edit the
+        // previously active model while waiting for the recovery target.
+        const until = Date.now() + 10_000;
+        while (
+          !editorRefs.current.main?.path.endsWith(`/${record.node_id}.md`)
+        ) {
+          if (Date.now() >= until)
+            throw new Error(
+              "TIMEOUT: 復旧先のエディタを開けません。復旧用原稿は保持しています",
+            );
+          await new Promise((resolve) => setTimeout(resolve, 30));
+        }
+        recoveryOwned.current.set(record.node_id, {
+          revision: record.revision,
+          content: record.content,
+        });
+        recoveryPending.current.delete(record.node_id);
+        editorRefs.current.main?.replaceAllUndoable(record.content);
+        updateDocs((prev) => ({
+          ...prev,
+          [record.node_id]: {
+            ...prev[record.node_id],
+            content: record.content,
+            revision: disk.revision,
+            dirty: true,
+            saving: false,
+            conflict: undefined,
+            saveError: undefined,
+          },
+        }));
+      }
+      await loadRecoveries();
+      setModal(null);
+      setMessage(
+        copy
+          ? "復旧用原稿を別の原稿として保存しました"
+          : "未保存原稿を編集に戻しました。通常の保存で確定します",
+      );
+    } finally {
+      setRecoveryBusy(false);
+    }
+  }
+  async function discardRecovery() {
+    if (recoveryBusy || !modal?.discardConfirm) return;
+    setRecoveryBusy(true);
+    try {
+      const record = modal.record;
+      await api.call("recovery.remove", {
+        project_id: record.project_id,
+        node_id: record.node_id,
+        revision: record.revision,
+      });
+      await loadRecoveries();
+      setModal(null);
+    } finally {
+      setRecoveryBusy(false);
+    }
+  }
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
@@ -872,6 +1148,9 @@ function App() {
     if (memoryLocked.current) {
       for (const id of ids) await saveDoc(id);
     } else await Promise.all(ids.map(saveDoc));
+    await journalDrafts();
+    // A journal write that was already running may have captured an older buffer.
+    await journalDrafts();
     const planningSaved = (await planningRef.current?.save()) ?? true;
     const snippetsSaved = await saveSnippetChanges();
     return (
@@ -977,6 +1256,7 @@ function App() {
             .catch(() => {});
         }
         if (msg.event === "core-restored") {
+          recoveryFailures.current.clear();
           setCoreDown(false);
           setEnabled([]);
           setAiBusy(false);
@@ -1206,6 +1486,12 @@ function App() {
     setFocusMode((value) => !value);
     requestAnimationFrame(() => editorRefs.current.main?.focus());
   }
+  function toggleSurface(
+    setter: React.Dispatch<React.SetStateAction<boolean>>,
+  ) {
+    setFocusMode(false);
+    setter((value) => (focusMode ? true : !value));
+  }
   useEffect(() => {
     if (ready && !active) setFocusMode(false);
   }, [ready, active]);
@@ -1221,6 +1507,16 @@ function App() {
       name: "使い方・ショートカット",
       key: keybindings.help,
       run: () => setModal({ type: "help" }),
+    },
+    {
+      id: "drafts",
+      name: "復旧用原稿を確認",
+      key: "",
+      run: () =>
+        safe(async () => {
+          await loadRecoveries();
+          setModal({ type: "recovery-list" });
+        }),
     },
     {
       id: "theme",
@@ -1342,31 +1638,32 @@ function App() {
       id: "split",
       name: "エディタを分割",
       key: keybindings.split,
-      run: () => setSplit((v) => !v),
+      run: () => toggleSurface(setSplit),
     },
     {
       id: "preview",
       name: "Markdownプレビュー",
       key: "",
-      run: () => setPreview((v) => !v),
+      run: () => toggleSurface(setPreview),
     },
     {
       id: "sidebar",
       name: "サイドバーを表示／非表示",
       key: keybindings.sidebar,
-      run: () => setSidebar((v) => !v),
+      run: () => toggleSurface(setSidebar),
     },
     {
       id: "bottom",
       name: "ログパネルを表示／非表示",
       key: keybindings.bottom,
-      run: () => setBottom((v) => !v),
+      run: () => toggleSurface(setBottom),
     },
     {
       id: "export",
       name: "DOCX / PDFを書き出す",
       key: keybindings.export,
       run: () => {
+        setFocusMode(false);
         setPanel("export");
         setSidebar(true);
       },
@@ -1375,7 +1672,7 @@ function App() {
       id: "ai",
       name: "AIパネルを表示／非表示",
       key: keybindings.ai,
-      run: () => setAiVisible((v) => !v),
+      run: () => toggleSurface(setAiVisible),
     },
     {
       id: "backup",
@@ -1409,8 +1706,10 @@ function App() {
       id: "reference",
       name: "現在の文書を資料ペインに開く",
       key: "",
-      run: () =>
-        current && safe(() => openNode(current.id, "reference", current.pid)),
+      run: () => {
+        setFocusMode(false);
+        if (current) safe(() => openNode(current.id, "reference", current.pid));
+      },
     },
     {
       id: "headings",
@@ -1450,19 +1749,20 @@ function App() {
       key: "",
       run: () => safe(importAsset),
     },
-  ].filter(
-    (command) =>
-      pid ||
-      ![
-        "newChapter",
-        "newScene",
-        "recover",
-        "structureHistory",
-        "export",
-        "import",
-        "importDocx",
-        "attach",
-      ].includes(command.id),
+  ].filter((command) =>
+    !ready
+      ? ["help", "theme"].includes(command.id)
+      : pid ||
+        ![
+          "newChapter",
+          "newScene",
+          "recover",
+          "structureHistory",
+          "export",
+          "import",
+          "importDocx",
+          "attach",
+        ].includes(command.id),
   );
   useEffect(() => {
     function handler(e: KeyboardEvent) {
@@ -1612,9 +1912,16 @@ function App() {
       report("未保存の文書を解決してから切り替えてください");
       return;
     }
+    await recoveryWork.current;
     const result = await api.system("workspace.choose");
     if (result) {
       setReady(false);
+      recoveryOwned.current.clear();
+      recoveryPending.current.clear();
+      recoveryFailures.current.clear();
+      recoveryAvailable.current = false;
+      setRecoveryItems([]);
+      setRecoveryIssues(0);
       checks.current.clear();
       checkErrors.current.clear();
       updateDocs(() => ({}));
@@ -1626,7 +1933,7 @@ function App() {
       setNodes([]);
       setJobs([]);
       setEnabled([]);
-      await initialize();
+      await startWorkbench();
     }
   }
   async function importDocx() {
@@ -1835,7 +2142,11 @@ function App() {
       setModal({ type: "close-tab", id });
       return;
     }
-    removeTab(id);
+    safe(async () => {
+      await journalDrafts();
+      await journalDrafts();
+      removeTab(id);
+    });
   }
   function removeTab(id: string) {
     removeTabs([id]);
@@ -1929,10 +2240,12 @@ function App() {
               [id]: {
                 ...prev[id],
                 content: value,
+                // A newly edited buffer can retry a previously failed journal write.
                 dirty: true,
                 saveError: undefined,
               },
             }));
+            recoveryFailures.current.delete(id);
           }}
           onReady={(ed) => {
             editorRefs.current[pane] = ed;
@@ -2178,6 +2491,7 @@ function App() {
         </div>
         <button
           className="command-trigger"
+          disabled={!ready}
           onClick={() => {
             setPalette("command");
             setPaletteQuery("");
@@ -2205,24 +2519,40 @@ function App() {
             title="構成ボード"
             aria-label="構成ボードを開く"
             disabled={!pid}
-            onClick={() => setPlanningOpen(true)}
+            onClick={() => {
+              setFocusMode(false);
+              setPlanningOpen(true);
+            }}
           >
             <Blocks size={17} />
           </button>
-          <button title="サイドバー" onClick={() => setSidebar((v) => !v)}>
+          <button
+            title="サイドバー"
+            aria-label="サイドバー"
+            onClick={() => toggleSurface(setSidebar)}
+          >
             <PanelLeft size={17} />
           </button>
           <button
             title="分割"
             disabled={!active}
-            onClick={() => setSplit((v) => !v)}
+            aria-label="分割"
+            onClick={() => toggleSurface(setSplit)}
           >
             <Columns2 size={17} />
           </button>
-          <button title="ログ" onClick={() => setBottom((v) => !v)}>
+          <button
+            title="ログ"
+            aria-label="ログ"
+            onClick={() => toggleSurface(setBottom)}
+          >
             <PanelBottom size={17} />
           </button>
-          <button title="AI" onClick={() => setAiVisible((v) => !v)}>
+          <button
+            title="AI"
+            aria-label="AI"
+            onClick={() => toggleSurface(setAiVisible)}
+          >
             <Sparkles size={17} />
           </button>
           <button
@@ -2257,7 +2587,10 @@ function App() {
               key={id}
               title={label}
               aria-label={label}
-              disabled={!pid && ["snippets", "export", "research"].includes(id)}
+              disabled={
+                !ready ||
+                (!pid && ["snippets", "export", "research"].includes(id))
+              }
               className={panel === id && sidebar ? "active" : ""}
               onClick={() => {
                 if (panel === id) setSidebar((v) => !v);
@@ -2274,6 +2607,7 @@ function App() {
           <button
             title="設定"
             aria-label="設定"
+            disabled={!ready}
             onClick={() => {
               setPanel("settings");
               setSidebar(true);
@@ -3321,6 +3655,7 @@ function App() {
           {coreDown && (
             <div className="core-alert">
               Coreとの接続が停止しています。入力内容は画面に保持しています。
+              復旧用原稿の記録も停止しています。再接続して保存してください。
               <button
                 onClick={() =>
                   safe(async () => {
@@ -3335,12 +3670,74 @@ function App() {
               </button>
             </div>
           )}
+          {ready && (recoveryItems.length > 0 || recoveryIssues > 0) && (
+            <section
+              className="recovery-notice"
+              role="status"
+              aria-label="未保存原稿の復旧"
+            >
+              <span>
+                {recoveryItems.length > 0
+                  ? `${recoveryItems.length}件の復旧用原稿があります。保存済み原稿と比較できます。`
+                  : "読み込めない復旧用原稿があります。元のファイルは保持しています。"}
+              </span>
+              <button onClick={() => setModal({ type: "recovery-list" })}>
+                復旧用原稿を確認
+              </button>
+            </section>
+          )}
           <div className="editors">
             {active ? (
               renderEditor(active, "main")
             ) : (
               <div className="welcome">
-                {!ready && <p role="status">ワークスペースを読み込み中…</p>}
+                {!ready && !startupError && (
+                  <p role="status">ワークスペースを読み込み中…</p>
+                )}
+                {!ready && startupError && (
+                  <section
+                    className="startup-recovery"
+                    role="alert"
+                    aria-label="起動エラー"
+                  >
+                    <h2>ワークスペースを開けませんでした</h2>
+                    <p>{startupError.message}</p>
+                    <p>作品や原稿を削除せず、接続と設定を確認できます。</p>
+                    <div className="recovery-actions">
+                      <button
+                        disabled={starting}
+                        onClick={() => void startWorkbench()}
+                      >
+                        再試行
+                      </button>
+                      {startupError.code === "SETTINGS" && (
+                        <button
+                          disabled={starting}
+                          onClick={() => void startWorkbench(true)}
+                        >
+                          設定を退避して初期化
+                        </button>
+                      )}
+                      <button
+                        disabled={starting}
+                        onClick={() =>
+                          safe(async () => {
+                            await api.system("core.restart");
+                            await startWorkbench();
+                          })
+                        }
+                      >
+                        Coreに再接続
+                      </button>
+                      <button
+                        disabled={starting}
+                        onClick={() => safe(changeWorkspace)}
+                      >
+                        別のワークスペースを開く
+                      </button>
+                    </div>
+                  </section>
+                )}
                 <div className="welcome-icon">
                   <BookOpen size={42} />
                 </div>
@@ -3949,7 +4346,7 @@ function App() {
       {modal && (
         <div className="overlay" onMouseDown={() => setModal(null)}>
           <div
-            className={`modal ${["proposal", "history-diff", "conflict-diff"].includes(modal.type) ? "wide" : ""}`}
+            className={`modal ${["proposal", "history-diff", "conflict-diff", "draft-recovery"].includes(modal.type) ? "wide" : ""}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="novel-dialog-title"
@@ -3974,6 +4371,8 @@ function App() {
                     "close-tab": "未保存の文書があります",
                     sessions: "会話履歴",
                     help: "使い方・ショートカット",
+                    "recovery-list": "復旧用原稿",
+                    "draft-recovery": "未保存原稿を復旧",
                   }[modal.type as string]
                 }
               </h2>
@@ -3984,6 +4383,130 @@ function App() {
                 <X size={18} />
               </button>
             </div>
+            {modal.type === "recovery-list" && (
+              <div className="recovery-list">
+                <p>
+                  保存済み原稿は自動で上書きしません。内容を比較し、編集に戻すか別の原稿として保存できます。
+                </p>
+                {recoveryItems.map((entry) => (
+                  <button
+                    key={`${entry.project_id}-${entry.node_id}`}
+                    onClick={() => safe(() => reviewRecovery(entry))}
+                  >
+                    <FileText size={18} />
+                    <span>
+                      <strong>{entry.title}</strong>
+                      <small>
+                        {projects.find((p) => p.id === entry.project_id)
+                          ?.name || "元の作品が見つかりません"}{" "}
+                        · {new Date(entry.saved_at).toLocaleString()} ·{" "}
+                        {Math.ceil(entry.bytes / 1024)} KiB
+                      </small>
+                    </span>
+                    <ChevronRight size={16} />
+                  </button>
+                ))}
+                {!recoveryItems.length && (
+                  <p>確認待ちの復旧用原稿はありません。</p>
+                )}
+                {recoveryIssues > 0 && (
+                  <p role="alert">
+                    {recoveryIssues}
+                    件の復旧用ファイルを読み込めませんでした。ファイルは削除していません。
+                  </p>
+                )}
+              </div>
+            )}
+            {modal.type === "draft-recovery" && (
+              <>
+                <p>
+                  <strong>{modal.record.title}</strong> ·{" "}
+                  {new Date(modal.record.saved_at).toLocaleString()}
+                </p>
+                {!modal.disk && (
+                  <p role="status">
+                    元の原稿を読み込めません。作品が残っていれば別の原稿として保存できます。
+                  </p>
+                )}
+                {modal.disk &&
+                  modal.disk.revision !== modal.record.base_revision && (
+                    <p role="status">
+                      保存済み原稿が変更されています。両方の内容を残すため、別の原稿として保存してください。
+                    </p>
+                  )}
+                <div className="diff-labels">
+                  <span>保存済み原稿</span>
+                  <span>復旧用の未保存原稿</span>
+                </div>
+                <div className="diff-container">
+                  <DiffEditor
+                    original={modal.disk?.content || ""}
+                    modified={modal.record.content}
+                    language="markdown"
+                    theme={theme === "light" ? "light" : "vs-dark"}
+                    options={{ readOnly: true, automaticLayout: true }}
+                  />
+                </div>
+                <div className="recovery-actions">
+                  <button
+                    className="primary"
+                    disabled={
+                      recoveryBusy ||
+                      !modal.disk ||
+                      modal.disk.revision !== modal.record.base_revision ||
+                      !!docsRef.current[modal.record.node_id]?.dirty
+                    }
+                    onClick={() => safe(() => useRecovery(false))}
+                  >
+                    編集に戻して復旧
+                  </button>
+                  <button
+                    disabled={
+                      recoveryBusy ||
+                      !projects.some((p) => p.id === modal.record.project_id)
+                    }
+                    onClick={() => safe(() => useRecovery(true))}
+                  >
+                    別の原稿として保存
+                  </button>
+                  <button
+                    disabled={recoveryBusy}
+                    onClick={() => setModal({ type: "recovery-list" })}
+                  >
+                    一覧に戻る
+                  </button>
+                  <button
+                    className="danger"
+                    disabled={recoveryBusy}
+                    onClick={() => setModal({ ...modal, discardConfirm: true })}
+                  >
+                    復旧用原稿を削除
+                  </button>
+                </div>
+                {modal.discardConfirm && (
+                  <div className="recovery-discard" role="alert">
+                    <p>
+                      この復旧用原稿を削除します。未保存だった内容を取り戻せなくなります。保存済みの原稿は保持します。
+                    </p>
+                    <button
+                      className="danger"
+                      disabled={recoveryBusy}
+                      onClick={() => safe(discardRecovery)}
+                    >
+                      削除を確定
+                    </button>
+                    <button
+                      disabled={recoveryBusy}
+                      onClick={() =>
+                        setModal({ ...modal, discardConfirm: false })
+                      }
+                    >
+                      削除しない
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
             {modal.type === "help" && (
               <div className="help-content">
                 <p>
@@ -4490,6 +5013,8 @@ function App() {
                     safe(async () => {
                       await saveDoc(modal.id);
                       if (!docsRef.current[modal.id].dirty) {
+                        await journalDrafts();
+                        await journalDrafts();
                         removeTab(modal.id);
                         setModal(null);
                       }

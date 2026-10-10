@@ -18,7 +18,8 @@ else:
                     except FileNotFoundError: continue
                     assert name != 'Novel IDE', 'Use a fresh Windows test account with no installed Novel IDE'
 def argv(*args):return ([WINE] if WINE else [])+list(map(str,args))
-INSTALLER = ROOT / 'release/Novel-IDE-0.1.0-windows-x64-Setup.exe'
+VERSION = json.loads((ROOT / 'package.json').read_text(encoding='utf8'))['version']
+INSTALLER = ROOT / f'release/Novel-IDE-{VERSION}-windows-x64-Setup.exe'
 STAGE = ROOT / 'release/win-unpacked'
 HELPER = ROOT / 'target/windows-installer-ui.exe'
 def wire(p): return 'Z:' + str(pathlib.Path(p).resolve()).replace('/', '\\') if WINE else str(pathlib.Path(p).resolve())
