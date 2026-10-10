@@ -6,6 +6,7 @@ import {
   registerSnippets,
   registerDocumentLinks,
   releaseClosedDocumentModels,
+  documentResourceStats,
   type EditorEngine,
 } from "./editor-adapter";
 import { marked } from "marked";
@@ -45,9 +46,12 @@ import "./style.css";
 import { ResearchPanel } from "./research-panel";
 import { countNonWhitespace } from "./text-metrics";
 import { describeError } from "./errors";
+import { SelfCarePanel } from "./self-care-panel";
+import { type CareState, type RendererHealth } from "./self-care";
 declare global {
   interface Window {
     novel: {
+      clearUnusedCache(): void;
       call: (method: string, p?: object) => Promise<any>;
       system: (action: string, p?: object) => Promise<any>;
       onEvent: (cb: (m: any) => void) => () => void;
@@ -149,6 +153,7 @@ function App() {
     [hits, setHits] = useState<any[]>([]),
     [searching, setSearching] = useState(false),
     [searchAll, setSearchAll] = useState(false);
+  const [careState, setCareState] = useState<CareState | null>(null);
   const [palette, setPalette] = useState(""),
     [paletteQuery, setPaletteQuery] = useState(""),
     [modal, setModal] = useState<any>(null),
@@ -186,7 +191,73 @@ function App() {
     saves = useRef(new Map<string, Promise<void>>()),
     checks = useRef(new Set<string>()),
     checkErrors = useRef(new Map<string, string>()),
+    lastInputAt = useRef(0),
     jump = useRef<Record<string, number>>({});
+  const careContext = useRef({ tabs, pdfUrl, ready, aiBusy });
+  careContext.current = { tabs, pdfUrl, ready, aiBusy };
+  function collectCare(repair: boolean, clearCache: boolean): RendererHealth {
+    const context = careContext.current;
+    const open = new Set(context.tabs);
+    const documents = Object.values(docsRef.current);
+    // Dirty buffers outside the tab list are protected as well.
+    const protectedDocuments = documents.filter(
+      (d) => open.has(d.id) || d.dirty || d.saving || locks.current.has(d.id),
+    );
+    const uris = new Set(
+      protectedDocuments.map((d) => `novel://${d.pid}/${d.id}.md`),
+    );
+    const orphaned = documents.filter(
+      (d) =>
+        !open.has(d.id) && !d.dirty && !d.saving && !locks.current.has(d.id),
+    );
+    const busy =
+      locks.current.size > 0 ||
+      context.aiBusy ||
+      Date.now() - lastInputAt.current < 1500;
+    let cleaned = 0,
+      cacheCleared = false;
+    if (repair && context.ready && !busy && !composing.current) {
+      cleaned = releaseClosedDocumentModels(uris);
+      if (orphaned.length) {
+        updateDocs((prev) => {
+          const next = { ...prev };
+          for (const d of orphaned) {
+            delete next[d.id];
+            checkErrors.current.delete(d.id);
+          }
+          return next;
+        });
+        cleaned += orphaned.length;
+      }
+      if (clearCache) {
+        api.clearUnusedCache();
+        cacheCleared = true;
+      }
+      setLogs((prev) => prev.slice(0, 100));
+      setPluginEvents((prev) => prev.slice(0, 50));
+    }
+    let previewId = "";
+    try {
+      previewId = new URL(context.pdfUrl).hostname;
+    } catch {}
+    return {
+      ready: context.ready,
+      busy,
+      composing: composing.current,
+      openDocuments: protectedDocuments.length,
+      unsavedDocuments: documents.filter((d) => d.dirty || d.saving).length,
+      failedSaves: documents.filter((d) => d.saveError).length,
+      conflicts: documents.filter((d) => d.conflict).length,
+      ...documentResourceStats(uris),
+      orphanedDocuments:
+        repair && !busy && !composing.current && context.ready
+          ? 0
+          : orphaned.length,
+      previewId,
+      cleaned,
+      cacheCleared,
+    };
+  }
   const settings = () => ({
     panel,
     sidebar,
@@ -257,6 +328,7 @@ function App() {
     setJobs(await api.call("export.list", { project_id: id }));
   }
   async function initialize() {
+    setCareState(await api.system("self-care.status"));
     const [ps, s, info, pls] = await Promise.all([
       api.call("workspace.list"),
       api.call("settings.get"),
@@ -497,6 +569,23 @@ function App() {
   useEffect(
     () =>
       api.onEvent((msg) => {
+        if (msg.event === "self-care-state") setCareState(msg.data);
+        if (msg.event === "self-care-request") {
+          const health = collectCare(!!msg.data.repair, !!msg.data.clearCache);
+          // Expired inspection requests must not add another repeating UI error.
+          void api
+            .system("self-care.renderer-report", { id: msg.data.id, health })
+            .catch(() => {});
+        }
+        if (msg.event === "core-restored") {
+          setCoreDown(false);
+          setEnabled([]);
+          setAiBusy(false);
+          setProposals([]);
+          setMessage(
+            "自己改善でCoreを復旧しました。未保存の本文を保持しています。保存に失敗した文書は再試行してください。",
+          );
+        }
         if (
           ["document.saved", "project.changed", "plugin.crashed"].includes(
             msg.event,
@@ -691,6 +780,22 @@ function App() {
     [current?.content],
   );
   const commands = [
+    {
+      id: "self-care",
+      name: "自己改善ループを開く",
+      key: "",
+      run: () => {
+        setPanel("settings");
+        setSidebar(true);
+      },
+    },
+    {
+      id: "self-care-run",
+      name: "今すぐ自己点検・改善",
+      key: "",
+      run: () =>
+        safe(async () => setCareState(await api.system("self-care.run"))),
+    },
     {
       id: "recover",
       name: "原稿から作品構造を復旧",
@@ -1255,6 +1360,7 @@ function App() {
           wrap={wrap}
           value={d.content}
           onChange={(v) => {
+            lastInputAt.current = Date.now();
             const value = (v || "").replace(
               /\r?\n/g,
               d.eol === "CRLF" ? "\r\n" : "\n",
@@ -2392,6 +2498,22 @@ function App() {
                 <p className="muted">
                   正式なChatGPT認証は後回しです。認証情報の流用は行いません。
                 </p>
+                <SelfCarePanel
+                  state={careState}
+                  configure={(config) => {
+                    setCareState((prev) => (prev ? { ...prev, config } : prev));
+                    void safe(async () =>
+                      setCareState(
+                        await api.system("self-care.configure", config),
+                      ),
+                    );
+                  }}
+                  run={() =>
+                    void safe(async () =>
+                      setCareState(await api.system("self-care.run")),
+                    )
+                  }
+                />
               </div>
             )}
           </aside>

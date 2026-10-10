@@ -6,104 +6,127 @@
   "samples": [
     {
       "step": 0,
-      "js_heap_bytes": 14791504,
-      "backing_storage_bytes": 8703192,
+      "js_heap_bytes": 14580688,
+      "backing_storage_bytes": 8713869,
       "processes": [
         {
           "type": "Browser",
-          "working_set_kib": 158180
+          "working_set_kib": 156184
         },
         {
           "type": "GPU",
-          "working_set_kib": 82388
+          "working_set_kib": 82872
         },
         {
           "type": "Utility",
-          "working_set_kib": 68916
+          "working_set_kib": 70020
         },
         {
           "type": "Tab",
-          "working_set_kib": 182668
+          "working_set_kib": 183404
         }
       ]
     },
     {
       "step": 10,
-      "js_heap_bytes": 17858596,
-      "backing_storage_bytes": 8703962,
+      "js_heap_bytes": 17909048,
+      "backing_storage_bytes": 8714993,
       "processes": [
         {
           "type": "Browser",
-          "working_set_kib": 163736
+          "working_set_kib": 160288
         },
         {
           "type": "GPU",
-          "working_set_kib": 89672
+          "working_set_kib": 85836
         },
         {
           "type": "Utility",
-          "working_set_kib": 69112
+          "working_set_kib": 70244
         },
         {
           "type": "Tab",
-          "working_set_kib": 197076
+          "working_set_kib": 194780
         }
       ]
     },
     {
       "step": 20,
-      "js_heap_bytes": 18135576,
-      "backing_storage_bytes": 8703962,
+      "js_heap_bytes": 18177020,
+      "backing_storage_bytes": 8714993,
       "processes": [
         {
           "type": "Browser",
-          "working_set_kib": 160676
+          "working_set_kib": 163888
         },
         {
           "type": "GPU",
-          "working_set_kib": 89904
+          "working_set_kib": 85688
         },
         {
           "type": "Utility",
-          "working_set_kib": 69156
+          "working_set_kib": 70284
         },
         {
           "type": "Tab",
-          "working_set_kib": 200568
+          "working_set_kib": 196792
         }
       ]
     },
     {
       "step": 30,
-      "js_heap_bytes": 18237968,
-      "backing_storage_bytes": 8703962,
+      "js_heap_bytes": 18292316,
+      "backing_storage_bytes": 8714993,
       "processes": [
         {
           "type": "Browser",
-          "working_set_kib": 163108
+          "working_set_kib": 166628
         },
         {
           "type": "GPU",
-          "working_set_kib": 85288
+          "working_set_kib": 86128
         },
         {
           "type": "Utility",
-          "working_set_kib": 69176
+          "working_set_kib": 70280
         },
         {
           "type": "Tab",
-          "working_set_kib": 197512
+          "working_set_kib": 198092
         }
       ]
     },
     {
       "step": 40,
-      "js_heap_bytes": 18427784,
-      "backing_storage_bytes": 8703962,
+      "js_heap_bytes": 18481300,
+      "backing_storage_bytes": 8714993,
       "processes": [
         {
           "type": "Browser",
-          "working_set_kib": 163156
+          "working_set_kib": 162600
+        },
+        {
+          "type": "GPU",
+          "working_set_kib": 85096
+        },
+        {
+          "type": "Utility",
+          "working_set_kib": 70288
+        },
+        {
+          "type": "Tab",
+          "working_set_kib": 198348
+        }
+      ]
+    },
+    {
+      "step": 50,
+      "js_heap_bytes": 18087960,
+      "backing_storage_bytes": 8714754,
+      "processes": [
+        {
+          "type": "Browser",
+          "working_set_kib": 164808
         },
         {
           "type": "GPU",
@@ -111,108 +134,85 @@
         },
         {
           "type": "Utility",
-          "working_set_kib": 69212
+          "working_set_kib": 70288
         },
         {
           "type": "Tab",
-          "working_set_kib": 199548
-        }
-      ]
-    },
-    {
-      "step": 50,
-      "js_heap_bytes": 18058448,
-      "backing_storage_bytes": 8703639,
-      "processes": [
-        {
-          "type": "Browser",
-          "working_set_kib": 163336
-        },
-        {
-          "type": "GPU",
-          "working_set_kib": 85680
-        },
-        {
-          "type": "Utility",
-          "working_set_kib": 69212
-        },
-        {
-          "type": "Tab",
-          "working_set_kib": 199772
+          "working_set_kib": 196340
         }
       ]
     },
     {
       "step": 60,
-      "js_heap_bytes": 18124180,
-      "backing_storage_bytes": 8703639,
+      "js_heap_bytes": 18175648,
+      "backing_storage_bytes": 8714670,
       "processes": [
         {
           "type": "Browser",
-          "working_set_kib": 165800
+          "working_set_kib": 167648
         },
         {
           "type": "GPU",
-          "working_set_kib": 88668
+          "working_set_kib": 85456
         },
         {
           "type": "Utility",
-          "working_set_kib": 69212
+          "working_set_kib": 70288
         },
         {
           "type": "Tab",
-          "working_set_kib": 203028
+          "working_set_kib": 199600
         }
       ]
     },
     {
       "step": 70,
-      "js_heap_bytes": 18180272,
-      "backing_storage_bytes": 8703639,
+      "js_heap_bytes": 18255084,
+      "backing_storage_bytes": 8714670,
       "processes": [
         {
           "type": "Browser",
-          "working_set_kib": 165568
+          "working_set_kib": 163364
         },
         {
           "type": "GPU",
-          "working_set_kib": 85348
+          "working_set_kib": 85908
         },
         {
           "type": "Utility",
-          "working_set_kib": 69196
+          "working_set_kib": 70292
         },
         {
           "type": "Tab",
-          "working_set_kib": 199248
+          "working_set_kib": 200204
         }
       ]
     },
     {
       "step": 80,
-      "js_heap_bytes": 18290708,
-      "backing_storage_bytes": 8703639,
+      "js_heap_bytes": 18344452,
+      "backing_storage_bytes": 8714670,
       "processes": [
         {
           "type": "Browser",
-          "working_set_kib": 165868
+          "working_set_kib": 165556
         },
         {
           "type": "GPU",
-          "working_set_kib": 85196
+          "working_set_kib": 85140
         },
         {
           "type": "Utility",
-          "working_set_kib": 69208
+          "working_set_kib": 70292
         },
         {
           "type": "Tab",
-          "working_set_kib": 199512
+          "working_set_kib": 199824
         }
       ]
     }
   ],
-  "retained_growth_bytes": 3499204,
-  "second_pass_growth_bytes": -137076,
+  "retained_growth_bytes": 3763764,
+  "second_pass_growth_bytes": -136848,
   "renderer_errors": []
 }

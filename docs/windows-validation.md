@@ -16,7 +16,7 @@
 - Windows NodeのJob Objectテスト：変換処理を停止状態で生成してJobへ所属させ、cancel・Core強制終了・Main相当の親プロセス強制終了で孫プロセスのheartbeatが止まることを確認。同名成果物の大小文字の衝突も拒否。stdoutの64MiB超過でJobを停止し、4件を超える並列出力を拒否してキャンセルできることも確認。
 - 配布版のWindows ElectronをNodeとして実行し、同梱ASAR内のPi SDK模擬Hostで提案→承認前不変→明示承認の流れと、WASM HostのWorkerによる日本語JSON ABIの往復を確認。Job Objectと合わせて6件合格、junctionの1件はWine制約でskip。
 - パス境界のNodeテスト4件：長いパス形式、UNC、日本語、空白、別ドライブ、親への移動、大小文字のOS差。
-- Linuxの既存検証を再実行し、共通処理の変更後も保存・出力・画面操作が通ることを確認。最終Linux配布版の画面テスト17件も合格（32.4秒）。
+- Linuxの既存検証を再実行し、共通処理の変更後も保存・出力・画面操作が通ることを確認。新しいLinux配布版の画面テスト20件も合格（49.1秒）。
 
 変換の正しさを検査するテストの待機上限は1ジョブ60秒、アプリ本体のConverter watchdogは120秒。UI・検索の性能は別の計測で評価する。
 
@@ -31,3 +31,5 @@ Wine上のElectron GUIはデバッガー接続が成立せず、Windows画面E2E
 結果の件数・成果物のSHA-256は `checks-windows.json` と配布ZIPに併置する `release-windows.json` に保存する。Windows実機の確認手順は `windows11.md` に記載。
 
 承認待ち提案32件・64MiBの上限、枠の解放、本文不変、版だけの確認、20MB超の外部原稿拒否、IOコードの保存エラーも追加検証。Linuxの80回開閉によるヒープ測定をWindows実機の測定値として扱わない。改善の詳細は [安定性検証](stability.md)。
+
+アプリ内自己改善の常駐制御14件とUnicode・エラー分類5件、パス4件をWindows ElectronのNodeで実行し、23件合格。既存のWindowsバイナリ62件と合わせて85件合格・4件skip。CoreとPi/WASM Host本体はc8e4384から変更していない。新しい設定画面・Main IPC・Core自動復旧の実画面検証はLinuxで行い、Windows 11実機のGUI合格には含めない。

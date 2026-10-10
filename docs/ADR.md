@@ -20,3 +20,6 @@
 - Windows 11 x64: 開発／配布のCoreとConverterは.exeを選択し、公式Windows用ツールをSHA-256固定で同梱。CoreはMSVC静的CRTまたはGNUでビルド。保存にMoveFileExWのREPLACE_EXISTING＋WRITE_THROUGHを使い、共有違反では旧版を保持。CoreをKILL_ON_JOB_CLOSEのJob Objectに所属させ、各Converter/Gitを停止状態で生成→子Jobへ割当→再開し、キャンセルとCore異常終了で子孫を停止。Rendererのsandbox/CSPは維持。TypstのVC++ランタイムは公式インストーラーを同梱し、実行は行わない。
 - Windowsパス: Rustの\\?\形式とNodeの通常形式を同じ名前空間で比較。junction等のreparse pointを拒否。Windows予約名・末尾の空白/ピリオド・ZIPの大文字小文字だけ異なる重複を拒否。同名成果物の同時出力もWindowsの大文字小文字を区別しない扱いで排他する。画像とreference.docxは変換作業ディレクトリへコピーし、Pandocには相対パスで渡す。
 - Windows Main異常終了: CoreはMainのプロセスハンドルをSYNCHRONIZE権限だけで監視し、親の終了時にExitProcessでJobを閉じる。Mainが強制終了してもCore/Converterの子孫を残さない。監視用PIDとRPCトークンは外部Converter/Gitへ渡さない。
+
+- ADR-006（実装）: 自己改善はMain常駐の決定的な点検→定型対処→再確認。IME・入力直後・保存・AI/Plugin中は延期。本文とUndoを保持し、失敗3回で停止して停止状態を永続化。定期点検はモデル・認証から独立する。
+- ADR-007（設計案、統合は未実装）: Piの共通ライフサイクルにauthor/maintenance profileを持たせ、別セッション・Grant・ツールを用いる。run世代、予算、単一終端イベント、SDK会話復元、読取版固定のパッチ提案を導入する。保守Piは定型対処を提案し、モデル終了後にSelfCareLoopが条件を再検査する。詳細はpi-harness-design.md。

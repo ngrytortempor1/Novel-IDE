@@ -1,7 +1,7 @@
 {
   "date": "2026-10-10",
   "platform": "Linux x64 / Xvfb",
-  "unique_test_cases": 94,
+  "unique_test_cases": 111,
   "rust": {
     "passed": 13
   },
@@ -10,12 +10,12 @@
     "optional_libreoffice": "25.2.3.2 headless"
   },
   "electron_source": {
-    "passed": 17,
-    "duration_seconds": 58.4
+    "passed": 20,
+    "duration_seconds": 48.2
   },
   "electron_packaged": {
-    "passed": 17,
-    "duration_seconds": 32.4
+    "passed": 20,
+    "duration_seconds": 49.1
   },
   "typescript": "passed",
   "rust_clippy": "passed",
@@ -36,7 +36,8 @@
     "input_samples": 50,
     "ui_environment": "Electron 38.2.0, Linux x64, Xvfb, GPU disabled",
     "search_dataset": "100 scenes / over 1 million Japanese characters",
-    "ui_measurement_date": "2026-10-10"
+    "ui_measurement_date": "2026-10-10",
+    "measurement_source_commit": "c8e438493d3854c3b744604ef519a90468546592"
   },
   "authentication": "deferred by user; no credentials used",
   "remaining": "docs/backlog.md",
@@ -50,13 +51,33 @@
   "stability": {
     "scenario": "40 manuscripts, 80 open/close operations, forced GC",
     "before_retained_js_heap_growth_bytes": 15258524,
-    "after_retained_js_heap_growth_bytes": 3499204,
-    "reduction_percent": 77.07,
-    "second_pass_growth_bytes": -137076,
+    "after_retained_js_heap_growth_bytes": 3763764,
+    "reduction_percent": 75.33,
+    "second_pass_growth_bytes": -136848,
     "renderer_errors": 0,
     "measurement_environment": "linux x64, Electron 38.2.0, GPU disabled",
     "criteria": "retained growth <= 8MiB; second pass <= 1MiB; no renderer errors",
     "passed": true,
     "details": "docs/stability.md"
+  },
+  "node_self_care": {
+    "passed": 14
+  },
+  "unchanged_core_validation_commit": "c8e438493d3854c3b744604ef519a90468546592",
+  "self_care": {
+    "in_app": true,
+    "ui_cases": 3,
+    "auto_core_recovery": "passed",
+    "ime_deferred_buffer_and_undo_preserved": "passed",
+    "settings_and_history_restart": "passed",
+    "details": "docs/self-care.md"
+  },
+  "pi_common_harness": {
+    "status": "design only",
+    "profiles": [
+      "author",
+      "maintenance"
+    ],
+    "document": "docs/pi-harness-design.md"
   }
 }

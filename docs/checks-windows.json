@@ -31,7 +31,7 @@
       "64MiB converter stdout flood terminated; max four concurrent exports; cancel releases jobs"
     ],
     "cases": 7,
-    "duration_seconds": 19.2755522
+    "duration_seconds": 10.7938903
   },
   "node_paths": {
     "passed": 4
@@ -52,8 +52,20 @@
     "included_in_core_suite": true,
     "bundled": false
   },
-  "windows_binary_passed_cases": 62,
+  "windows_binary_passed_cases": 85,
   "windows_binary_skipped_cases": 4,
   "stability": "docs/stability.md; Windows binaries verified for revision-only checks, proposal count/byte budgets and IO error recovery",
-  "converter_watchdog_seconds": 120
+  "converter_watchdog_seconds": 120,
+  "node_portable_runtime": {
+    "cases": 23,
+    "passed": 23,
+    "actual_environment": "Windows Electron RUN_AS_NODE under Wine",
+    "self_care_controller": 14,
+    "unicode_and_error_classification": 5,
+    "paths": 4,
+    "duration_seconds": 3.1204862,
+    "packaged_electron": true
+  },
+  "unchanged_core_and_hosts_validation_commit": "c8e438493d3854c3b744604ef519a90468546592",
+  "self_care_windows_gui": "unverified; source and packaged Linux GUI tested, controller passed with Windows Node"
 }

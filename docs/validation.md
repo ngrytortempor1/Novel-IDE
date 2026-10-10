@@ -8,7 +8,7 @@
 - `NOVEL_LIBREOFFICE=/workspace/novel-tools/libreoffice python3 -m unittest discover -s tests -p 'test_*.py' -v`: 55テスト。保存/強制終了/競合/履歴/構造/AI承認/権限/バックアップ/画像/テンプレート/出力/100万字検索、WASM無限ループ・メモリ上限・直接ファイルimport拒否、table上限、JSON ABI、SDK検証、資料・要約CASと権限、Git hooks/filter拒否、HTML画像埋込・EPUB、LibreOffice、DOCX承認待ち取込。
 - `npm run check`: TypeScript型検査。
 - `cargo clippy --workspace --all-targets -- -D warnings`: Rust lint。
-- `DISPLAY=:99 npm run test:e2e`: 実Electronの日本語入力、スニペット、検索、2文書、PDF/DOCX、Pi SDK模擬プロバイダー、承認/Undo、WASM異常終了、Core再接続。Chromium `Input.imeSetComposition` → `Input.insertText`によるIME変換中の保存とshortcut抑制。3ペインと設定復元、Renderer例外なしも確認。計17テスト。閉じたタブの解放・再読込、未保存とUndo維持、保存IO失敗時の自動再試行停止・手動復旧も確認。資料の保存・再読込、SDKの複数Provider、Piカスタムツール、Web資料の隔離、リンクlinterも検証。
+- `DISPLAY=:99 npm run test:e2e`: 実Electronの日本語入力、スニペット、検索、2文書、PDF/DOCX、Pi SDK模擬プロバイダー、承認/Undo、WASM異常終了、Core再接続。Chromium `Input.imeSetComposition` → `Input.insertText`によるIME変換中の保存とshortcut抑制。3ペインと設定復元、Renderer例外なしも確認。計20テスト。自己改善の設定復元・IME中延期・キャッシュ整理後の本文とUndo維持・Core自動復旧も確認。閉じたタブの解放・再読込、未保存とUndo維持、保存IO失敗時の自動再試行停止・手動復旧も確認。資料の保存・再読込、SDKの複数Provider、Piカスタムツール、Web資料の隔離、リンクlinterも検証。
 
 ## 検査した出力
 
@@ -28,10 +28,10 @@ Linux x64の未署名ディレクトリビルドを作成し、同梱Core/Conver
 
 認証を要する実プロバイダー接続、公式SIWCの利用資格、ChatGPTプランによる実行はユーザー指示で後回し。認証情報を取得・利用したテストは行っていない。
 
-2026-10-10のLinux側の自動テストはRust 13＋Python 55＋Electron 17＋パス境界Node 4＋文字数・診断Node 5＝94ケース。Electronの17ケースは同梱Linux配布ビルドでも再実行。Windows用バイナリの検証はwindows-validation.mdで区別して記録。認証を使うケースは合計に含めない。
+2026-10-10のLinux側の自動テストはRust 13＋Python 55＋Electron 20＋パス境界Node 4＋文字数・診断Node 5＋自己改善Node 14＝111ケース。Electronの20ケースは同梱Linux配布ビルドでも再実行。Windows用バイナリの検証はwindows-validation.mdで区別して記録。認証を使うケースは合計に含めない。
 
 機械可読の結果は `checks.json`、画面例は `workbench-demo.png`、日本語PDFの目視確認は `export-japanese.png`。終了時の保存競合警告・コピー解決・正常保存終了も画面テストに含む。
 
 ## エラー・メモリ改善
 
-40原稿を2周、計80回開閉したGC後のJavaScriptヒープ増加は改善前15,258,524バイト、改善後3,499,204バイト（77.07%減）。2周目の追加増加は-137,076バイトで、Renderer例外は0件。これは同一Linux環境におけるヒープ増加の比較で、アプリ全体のRAM削減率ではない。容量制限・保存復旧・再現方法は [安定性検証](stability.md)。
+40原稿を2周、計80回開閉したGC後のJavaScriptヒープ増加は改善前15,258,524バイト、改善後3,763,764バイト（75.33%減）。2周目の追加増加は-136,848バイトで、Renderer例外は0件。これは同一Linux環境におけるヒープ増加の比較で、アプリ全体のRAM削減率ではない。容量制限・保存復旧・再現方法は [安定性検証](stability.md)。

@@ -59,14 +59,32 @@ function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
   };
 }
 const viewStates = new Map<string, monaco.editor.ICodeEditorViewState>();
+export function documentResourceStats(openUris: Set<string>) {
+  const models = monaco.editor
+    .getModels()
+    .filter((m) => m.uri.scheme === "novel");
+  return {
+    documentModels: models.length,
+    closedModels: models.filter((m) => !openUris.has(m.uri.toString())).length,
+    closedViewStates: [...viewStates.keys()].filter((uri) => !openUris.has(uri))
+      .length,
+  };
+}
 export function releaseClosedDocumentModels(openUris: Set<string>) {
+  let released = 0;
   for (const uri of viewStates.keys()) {
-    if (!openUris.has(uri)) viewStates.delete(uri);
+    if (!openUris.has(uri)) {
+      viewStates.delete(uri);
+      released++;
+    }
   }
   for (const model of monaco.editor.getModels()) {
-    if (model.uri.scheme === "novel" && !openUris.has(model.uri.toString()))
+    if (model.uri.scheme === "novel" && !openUris.has(model.uri.toString())) {
       model.dispose();
+      released++;
+    }
   }
+  return released;
 }
 export function registerSnippets(snippets: Record<string, any>) {
   return monaco.languages.registerCompletionItemProvider("markdown", {

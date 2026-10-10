@@ -20,6 +20,7 @@
     "test:platform": "node --test tests/platform.test.mjs",
     "test:runtime": "node --test tests/runtime.test.mjs",
     "test:stability": "node scripts/stability-loop.mjs",
+    "test:self-care": "node --test tests/self-care.test.mjs",
     "test:windows": "node --test tests/windows-processes.test.mjs"
   },
   "dependencies": {

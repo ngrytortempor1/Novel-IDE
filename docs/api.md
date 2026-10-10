@@ -65,3 +65,7 @@ OSで選択した10MBまでのDOCXをMainからCoreに渡します。Coreは一�
 ## 容量と負荷の制限
 
 `document.check` は `project_id`, `node_id` を受け取り、本文を返さず `{revision}` を返すUI専用操作。UTF-8原稿は読み書き・版検査とも20,000,000バイトまで。Coreの1 JSONL行は100,000,000バイトまでで、超過行はLIMITで拒否した後、次の行から再開する。Mainは待機128要求・合計64MiB、承認待ち提案は32件・見積もり合計64MiB、同時出力は4件。変換ツールのstdoutは64MiB、stderrは1MiB。stdout超過時は変換プロセス群を停止し、stderrは超過分を読み捨てる。詳細・検証は [安定性検証](stability.md) を参照。
+
+## アプリ内の自己改善（Main IPC）
+
+`self-care.status` は設定・フェーズ・前後の計測・直近32件の対処履歴、`self-care.configure` は自動実行・間隔・メモリ目安の設定、`self-care.run` は重複を抑止した手動点検を提供する。CoreのAPIではなく、送信元を検証するMainのsystem操作。`self-care.renderer-report` は期限5秒の点検nonceに対応する画面の数値報告だけを受け付ける。本文や資格情報を記録しない。[運転仕様](self-care.md)と[Pi共通ハーネス設計](pi-harness-design.md)を参照。

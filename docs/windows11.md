@@ -37,3 +37,7 @@ Windows用Pandoc/Typst/ランタイムインストーラーは公式配布元か
 - NTFS junctionの作品外参照を拒否し、任意のGit操作がhooksを実行しない。
 
 依存ライセンスは `resources/tools/licenses` とElectronの `LICENSE*`。Visual C++ランタイムの利用条件は公式インストーラー内で確認できます。署名、公開配布、更新機構、認証、各OSの実機検証などの残ゲートは `docs/backlog.md` を参照してください。
+
+## アプリ内の自己改善
+
+設定画面の「自己改善ループ」で定期点検・未使用メモリ整理・停止Coreの自動復旧を利用できます。ON/OFF、間隔、目安、対処履歴を確認できます。原稿とUndoを保持し、入力・保存中の対処を延期します。詳細は [運転仕様](self-care.md)。執筆AIと保守AIの [Pi共通ハーネス](pi-harness-design.md) は設計案で、統合はまだ実装していません。

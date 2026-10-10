@@ -1,5 +1,6 @@
-import { contextBridge, ipcRenderer } from "electron";
+import { contextBridge, ipcRenderer, webFrame } from "electron";
 contextBridge.exposeInMainWorld("novel", {
+  clearUnusedCache: () => webFrame.clearCache(),
   call: (method: string, params: object = {}) =>
     ipcRenderer.invoke("novel:call", method, params),
   system: (action: string, params: object = {}) =>

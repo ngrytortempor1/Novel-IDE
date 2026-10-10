@@ -16,6 +16,13 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 import { z } from "zod";
 import { manifestSchema as pluginSchema } from "../../../packages/plugin-sdk/src/index";
 import { relativeWithin } from "./path-security";
+import {
+  SelfCareLoop,
+  defaultCareConfig,
+  type CareHealth,
+  type CareRecord,
+  type RendererHealth,
+} from "./self-care";
 const repo = app.isPackaged
   ? process.resourcesPath
   : path.resolve(__dirname, "..");
@@ -66,6 +73,252 @@ const pending = new Map<
 const artifacts = new Map<string, string>();
 const activePlugins = new Map<string, any>();
 const pluginHosts = new Set<ChildProcess>();
+let selfCare: SelfCareLoop;
+const careConfigSchema = z
+  .object({
+    enabled: z.boolean(),
+    intervalSeconds: z.union([
+      z.literal(10),
+      z.literal(30),
+      z.literal(60),
+      z.literal(300),
+    ]),
+    memoryThresholdMiB: z.union([
+      z.literal(128),
+      z.literal(256),
+      z.literal(512),
+      z.literal(768),
+      z.literal(1024),
+      z.literal(2048),
+      z.literal(4096),
+    ]),
+  })
+  .strict();
+const careCount = z.number().int().nonnegative().max(100_000);
+const rendererHealthSchema = z
+  .object({
+    ready: z.boolean(),
+    busy: z.boolean(),
+    composing: z.boolean(),
+    openDocuments: careCount,
+    unsavedDocuments: careCount,
+    failedSaves: careCount,
+    conflicts: careCount,
+    documentModels: careCount,
+    closedModels: careCount,
+    closedViewStates: careCount,
+    orphanedDocuments: careCount,
+    previewId: z.string().max(36),
+    cleaned: careCount,
+    cacheCleared: z.boolean(),
+  })
+  .strict();
+const careRequests = new Map<
+  string,
+  {
+    resolve: (value: RendererHealth) => void;
+    reject: (error: Error) => void;
+    timer: NodeJS.Timeout;
+  }
+>();
+function rendererHealth(
+  repair = false,
+  clearCache = false,
+): Promise<RendererHealth> {
+  return new Promise((resolve, reject) => {
+    if (!win || win.isDestroyed() || win.webContents.isDestroyed()) {
+      reject(new Error("CORE_STOPPED"));
+      return;
+    }
+    const id = randomUUID();
+    const timer = setTimeout(() => {
+      careRequests.delete(id);
+      reject(new Error("TIMEOUT"));
+    }, 5000);
+    careRequests.set(id, { resolve, reject, timer });
+    notify("self-care-request", { id, repair, clearCache });
+  });
+}
+function careBusy() {
+  return (
+    switching || closing || pending.size > 0 || piBusy || pluginHosts.size > 0
+  );
+}
+async function inspectCare(): Promise<CareHealth> {
+  const renderer = await rendererHealth();
+  const metrics = app
+    .getAppMetrics()
+    .find((p) => p.pid === win.webContents.getOSProcessId());
+  let coreResponsive: boolean | null = null;
+  if (
+    core &&
+    !careBusy() &&
+    renderer.ready &&
+    !renderer.busy &&
+    !renderer.composing
+  ) {
+    try {
+      await rpc("ping", {}, "ui", 2000);
+      coreResponsive = true;
+    } catch {
+      coreResponsive = false;
+    }
+  }
+  return {
+    coreAlive: !!core && core.exitCode === null && core.signalCode === null,
+    coreResponsive,
+    busy: careBusy(),
+    pendingRequests: pending.size,
+    pendingBytes: [...pending.values()].reduce((sum, p) => sum + p.bytes, 0),
+    rendererWorkingSetMiB: metrics
+      ? metrics.memory.workingSetSize / 1024
+      : null,
+    artifactEntries: artifacts.size,
+    renderer,
+  };
+}
+async function repairCare(
+  _before: CareHealth,
+  cleanMemory: boolean,
+): Promise<string[]> {
+  if (careBusy()) return ["deferred"];
+  // Renderer checks current input/save activity again before touching its caches.
+  const renderer = await rendererHealth(true, cleanMemory);
+  if (careBusy() || !renderer.ready || renderer.busy || renderer.composing)
+    return ["deferred"];
+  const actions: string[] = [];
+  if (renderer.cleaned) actions.push("closed-documents");
+  if (renderer.cacheCleared) actions.push("memory-cache");
+  if (cleanMemory && artifacts.size > 256) {
+    for (const id of artifacts.keys()) {
+      if (artifacts.size <= 256) break;
+      if (id !== renderer.previewId) artifacts.delete(id);
+    }
+    actions.push("artifact-cache");
+  }
+  if (!core) {
+    piGeneration++;
+    pi?.kill();
+    pi = null;
+    piBusy = false;
+    piToolRegistry.clear();
+    try {
+      startCore(workspace);
+      const child = core;
+      await rpc("ping", {}, "ui", 2000);
+      if (core !== child) throw new Error("CORE_STOPPED");
+      actions.push("core-restarted");
+      notify("core-restored", {});
+    } catch {
+      stopCore();
+      notify("core-stopped", {});
+      throw new Error("CORE_STOPPED");
+    }
+  }
+  return actions;
+}
+function createSelfCare() {
+  const file = path.join(app.getPath("userData"), "self-care.json");
+  let config = defaultCareConfig;
+  let history: CareRecord[] = [];
+  let failures = 0;
+  try {
+    if (fs.statSync(file).size > 256 * 1024) throw new Error("LIMIT");
+    const saved = JSON.parse(fs.readFileSync(file, "utf8"));
+    config = careConfigSchema.parse(saved.config);
+    failures = z
+      .number()
+      .int()
+      .min(0)
+      .max(3)
+      .parse(saved.consecutiveFailures ?? 0);
+    const health = z
+      .object({
+        coreAlive: z.boolean(),
+        coreResponsive: z.boolean().nullable(),
+        busy: z.boolean(),
+        pendingRequests: careCount,
+        pendingBytes: z
+          .number()
+          .nonnegative()
+          .max(64 * 1024 * 1024),
+        rendererWorkingSetMiB: z
+          .number()
+          .nonnegative()
+          .max(1_000_000)
+          .nullable(),
+        artifactEntries: careCount,
+        renderer: rendererHealthSchema,
+      })
+      .strict();
+    history = z
+      .array(
+        z
+          .object({
+            id: z.string().max(80),
+            time: z.number().nonnegative(),
+            trigger: z.enum(["automatic", "manual"]),
+            status: z.enum([
+              "idle",
+              "running",
+              "healthy",
+              "repaired",
+              "attention",
+              "deferred",
+              "paused",
+              "error",
+            ]),
+            before: health.optional(),
+            after: health.optional(),
+            actions: z
+              .array(
+                z.enum([
+                  "core-restarted",
+                  "memory-cache",
+                  "closed-documents",
+                  "artifact-cache",
+                  "deferred",
+                ]),
+              )
+              .max(5),
+            notes: z.array(z.string().max(160)).max(8),
+          })
+          .strict(),
+      )
+      .max(32)
+      .parse(saved.history);
+  } catch {
+    /* Missing/invalid local health history cannot block writing. */
+  }
+  return new SelfCareLoop(
+    {
+      inspect: inspectCare,
+      repair: repairCare,
+      changed: (state) => notify("self-care-state", state),
+      persist: (state) => {
+        const temporary = file + ".tmp";
+        try {
+          fs.mkdirSync(path.dirname(file), { recursive: true });
+          fs.writeFileSync(
+            temporary,
+            JSON.stringify({
+              config: state.config,
+              history: state.history,
+              consecutiveFailures: state.consecutiveFailures,
+            }),
+            { mode: 0o600 },
+          );
+          fs.renameSync(temporary, file);
+        } finally {
+          fs.rmSync(temporary, { force: true });
+        }
+      },
+    },
+    config,
+    history,
+    failures,
+  );
+}
 const uuid = z.string().uuid();
 const doc = z.object({ project_id: uuid, node_id: uuid });
 const schemas: Record<string, z.ZodTypeAny> = {
@@ -250,7 +503,12 @@ function startCore(root: string) {
     JSON.stringify({ root }),
   );
 }
-function rpc(method: string, params: object = {}, actor = "ui"): Promise<any> {
+function rpc(
+  method: string,
+  params: object = {},
+  actor = "ui",
+  timeoutMs?: number,
+): Promise<any> {
   if (!core?.stdin?.writable)
     return Promise.reject(new Error("CORE_STOPPED: 再接続が必要です"));
   if (pending.size >= 128)
@@ -276,9 +534,11 @@ function rpc(method: string, params: object = {}, actor = "ui"): Promise<any> {
         pending.delete(id);
         reject(new Error("TIMEOUT: Core応答期限"));
       },
-      method.startsWith("backup.") || method.startsWith("document.import_docx")
-        ? 150_000
-        : 30_000,
+      timeoutMs ??
+        (method.startsWith("backup.") ||
+        method.startsWith("document.import_docx")
+          ? 150_000
+          : 30_000),
     );
     pending.set(id, { resolve, reject, timer, bytes });
     core!.stdin!.write(line);
@@ -494,6 +754,7 @@ app.whenReady().then(async () => {
       notify("before-close", {});
     }
   });
+  selfCare = createSelfCare();
   ipcMain.handle(
     "novel:call",
     async (event, method: string, params: unknown) => {
@@ -527,6 +788,24 @@ app.whenReady().then(async () => {
   ipcMain.handle("novel:system", async (event, action: string, p: any = {}) => {
     sender(event);
     switch (action) {
+      case "self-care.status":
+        return selfCare.getState();
+      case "self-care.configure":
+        return selfCare.configure(careConfigSchema.parse(p));
+      case "self-care.run":
+        return selfCare.run(true);
+      case "self-care.renderer-report": {
+        const { id, health } = z
+          .object({ id: z.string().uuid(), health: rendererHealthSchema })
+          .strict()
+          .parse(p);
+        const request = careRequests.get(id);
+        if (!request) throw new Error("NOT_FOUND: 点検要求の期限切れ");
+        careRequests.delete(id);
+        clearTimeout(request.timer);
+        request.resolve(health);
+        return {};
+      }
       case "preset.share": {
         const preset = z.record(z.unknown()).parse(p.preset);
         const result = await dialog.showSaveDialog(win, {
@@ -944,6 +1223,7 @@ app.whenReady().then(async () => {
   });
   if (process.env.NOVEL_DEV_URL) await win.loadURL(process.env.NOVEL_DEV_URL);
   else await win.loadFile(path.join(__dirname, "renderer/index.html"));
+  selfCare.start();
 });
 async function runPlugin(
   plugin_id: string,
@@ -1090,6 +1370,12 @@ app.on("before-quit", (event) => {
     return;
   }
   closing = true;
+  selfCare?.stop();
+  for (const request of careRequests.values()) {
+    clearTimeout(request.timer);
+    request.reject(new Error("CANCELLED"));
+  }
+  careRequests.clear();
   stopCore();
   pi?.kill();
   for (const host of pluginHosts) host.kill();

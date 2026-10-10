@@ -24,7 +24,7 @@
 
 `npm run test:stability` は、一時作品に約13万UTF-16単位の日本語原稿を40個作り、全原稿を開いて閉じる操作を2周（計80回）行う。Monaco初期化後を基準に、10回ごとにChromiumのGCを実行してヒープを測る。Renderer例外なし、ヒープ増加8MiB以下、2周目の追加増加1MiB以下を終了条件にする。元原稿を使わず、一時作品を終了時に削除する。
 
-改善前はcommit `650616b` の実装、改善後は本修正のproduction bundle。Linux x64・Electron 38.2.0・Xvfb・GPU無効の同一条件。改善前の増加は15,258,524バイト、改善後は3,499,204バイト（77.07%減）。2周目の増加は-137,076バイト、Renderer例外0件で終了条件を満たした。詳細は `stability-before.json` と `stability-after.json`。記録する値はGC後のJavaScriptヒープ増加であり、OSの総RAMやWindows実機の値ではない。
+改善前はcommit `650616b` の実装、改善後は本修正のproduction bundle。Linux x64・Electron 38.2.0・Xvfb・GPU無効の同一条件。改善前の増加は15,258,524バイト、改善後は3,763,764バイト（75.33%減）。2周目の増加は-136,848バイト、Renderer例外0件で終了条件を満たした。詳細は `stability-before.json` と `stability-after.json`。記録する値はGC後のJavaScriptヒープ増加であり、OSの総RAMやWindows実機の値ではない。
 
 再実行にはGUIまたはXvfbが必要。測定中に同じdistを再ビルドしないこと。`NOVEL_TEST_EXECUTABLE` で配布版を指定できる。
 
@@ -33,3 +33,5 @@
 Coreでは版のみの確認、外部大容量原稿の拒否、件数・容量両方の提案制限、IO失敗、大量出力・同時ジョブ制限を検証する。画面では閉じたタブの再読込、開いているタブの未保存本文とUndo、保存失敗時の再試行停止・閉じる操作の抑止・手動復旧を検証する。Windows用の変換ツール試験ではJob Objectによる大量出力の停止と並列制限も確認する。
 
 件数と最終測定結果は `checks.json`、Windows用バイナリの範囲は `checks-windows.json`。Windows 11実機のGUI・IME・DPAPIとMicrosoft Wordの確認は引き続き未実施。
+
+アプリ内に取り込んだ定期点検・復旧・メモリ整理の運転仕様は [自己改善ループ](self-care.md)。この組込み後のproduction bundleで上記80回の計測を再実行し、終了条件を満たしている。

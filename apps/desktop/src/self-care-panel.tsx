@@ -1,0 +1,154 @@
+import React from "react";
+import {
+  careActionNames,
+  careStatusNames,
+  type CareState,
+  type CareConfig,
+} from "./self-care";
+
+export function SelfCarePanel({
+  state,
+  configure,
+  run,
+}: {
+  state: CareState | null;
+  configure(config: CareConfig): void;
+  run(): void;
+}) {
+  if (!state) return <p className="muted">自己改善の状態を読み込み中…</p>;
+  const latest = state.history[0];
+  const health = latest?.after || latest?.before;
+  return (
+    <section className="self-care" aria-label="自己改善ループ">
+      <h3>自己改善ループ</h3>
+      <p className="muted">
+        状態を点検し、未使用メモリの整理と停止したCoreの復旧を行って再確認します。
+      </p>
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={state.config.enabled}
+          onChange={(e) =>
+            configure({ ...state.config, enabled: e.target.checked })
+          }
+        />
+        自己改善を自動実行
+      </label>
+      <label>
+        自己点検の間隔
+        <select
+          value={state.config.intervalSeconds}
+          onChange={(e) =>
+            configure({
+              ...state.config,
+              intervalSeconds: Number(e.target.value),
+            })
+          }
+        >
+          <option value="10">10秒</option>
+          <option value="30">30秒</option>
+          <option value="60">1分</option>
+          <option value="300">5分</option>
+        </select>
+      </label>
+      <label>
+        メモリ整理の目安
+        <select
+          value={state.config.memoryThresholdMiB}
+          onChange={(e) =>
+            configure({
+              ...state.config,
+              memoryThresholdMiB: Number(e.target.value),
+            })
+          }
+        >
+          {[128, 256, 512, 768, 1024, 2048, 4096].map((v) => (
+            <option key={v} value={v}>
+              {v} MiB
+            </option>
+          ))}
+        </select>
+      </label>
+      <p role="status" aria-label="自己改善の状態">
+        {careStatusNames[state.status]}
+        {state.running &&
+          ` · ${{ inspect: "点検", repair: "対処", verify: "再確認", idle: "待機" }[state.phase]}`}
+      </p>
+      <button disabled={state.running} onClick={run}>
+        今すぐ点検・改善
+      </button>
+      {state.nextRunAt && (
+        <p className="muted">
+          次回: {new Date(state.nextRunAt).toLocaleTimeString()}
+        </p>
+      )}
+      {state.persistenceError && (
+        <p role="alert">
+          設定・履歴を保存できませんでした。空き容量と権限を確認してください。
+        </p>
+      )}
+      {health && (
+        <dl className="care-metrics">
+          <dt>画面のメモリ</dt>
+          <dd>
+            {health.rendererWorkingSetMiB === null
+              ? "取得できません"
+              : `${health.rendererWorkingSetMiB.toFixed(1)} MiB`}
+          </dd>
+          <dt>Core</dt>
+          <dd>
+            {!health.coreAlive
+              ? "停止"
+              : health.coreResponsive === true
+                ? "応答あり"
+                : "動作中・応答確認を待機"}
+          </dd>
+          <dt>未保存 / 保存失敗 / 競合</dt>
+          <dd>
+            {health.renderer.unsavedDocuments} / {health.renderer.failedSaves} /{" "}
+            {health.renderer.conflicts}
+          </dd>
+          <dt>開いている原稿 / モデル</dt>
+          <dd>
+            {health.renderer.openDocuments} / {health.renderer.documentModels}
+          </dd>
+        </dl>
+      )}
+      <details>
+        <summary>点検・対処履歴（直近32回）</summary>
+        {!state.history.length && (
+          <p className="muted">まだ点検していません。</p>
+        )}
+        <ol className="care-history">
+          {state.history.map((r, i) => (
+            <li key={`${r.id}-${i}`}>
+              <strong>{careStatusNames[r.status]}</strong> ·{" "}
+              {new Date(r.time).toLocaleTimeString()} ·{" "}
+              {r.trigger === "manual" ? "手動" : "自動"}
+              {r.actions.length > 0 && (
+                <p>
+                  {r.actions.map((a) => careActionNames[a] || a).join("、")}
+                </p>
+              )}
+              {r.before?.rendererWorkingSetMiB !== null &&
+                r.before?.rendererWorkingSetMiB !== undefined &&
+                r.after?.rendererWorkingSetMiB !== null &&
+                r.after?.rendererWorkingSetMiB !== undefined && (
+                  <p>
+                    メモリ: {r.before.rendererWorkingSetMiB.toFixed(1)} →{" "}
+                    {r.after.rendererWorkingSetMiB.toFixed(1)} MiB
+                  </p>
+                )}
+              {r.notes.map((note, j) => (
+                <p key={j}>{note}</p>
+              ))}
+            </li>
+          ))}
+        </ol>
+      </details>
+      <p className="muted">
+        入力・保存中は対処を延期。未保存本文とUndoは保持します。保存競合の上書きや、原稿の自動削除は行いません。メモリの目安は上限保証ではありません。
+      </p>
+    </section>
+  );
+}
