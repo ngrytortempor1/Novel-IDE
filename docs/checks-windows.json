@@ -1,0 +1,57 @@
+{
+  "date": "2026-10-10",
+  "target": "Windows 11 x64",
+  "actual_environment": "Windows x64 binaries under Wine 10 on Linux",
+  "windows_core_suite": {
+    "cases": 41,
+    "passed": 39,
+    "skipped": 2,
+    "skipped_reasons": [
+      "optional Windows LibreOffice absent",
+      "Wine cannot expose host symlink as reparse point"
+    ],
+    "packaged_core_and_converters": true,
+    "duration_seconds": 54.131
+  },
+  "rust_windows": {
+    "passed": 6
+  },
+  "windows_node_hosts_and_processes": {
+    "passed": 5,
+    "skipped": 1,
+    "skip_reason": "Wine NTFS junction creation unsupported",
+    "packaged_electron": true,
+    "verified": [
+      "converter cancel",
+      "Core crash",
+      "Main parent crash",
+      "real Pi SDK mock proposal and approval",
+      "WASM Worker Unicode JSON ABI"
+    ],
+    "cases": 6
+  },
+  "node_paths": {
+    "passed": 4
+  },
+  "windows_native_gui": "unverified; Wine CDP session could not connect",
+  "windows_11_native_ime": "unverified",
+  "windows_native_ci": "workflow prepared, not externally executed",
+  "vc_redist": {
+    "version": "14.44.35211.0",
+    "sha256": "cc0ff0eb1dc3f5188ae6300faef32bf5beeba4bdd6e8e445a9184072096b713b",
+    "installer_executed": false
+  },
+  "authentication": "deferred; no credentials used",
+  "remaining": "docs/backlog.md",
+  "rust_clippy_windows": "passed",
+  "optional_git": {
+    "version": "2.51.0",
+    "included_in_core_suite": true,
+    "bundled": false
+  },
+  "export_test_wait": {
+    "seconds": 60,
+    "production_watchdog_seconds": 120,
+    "reason": "15s test wait expired while two builds and Windows host tests ran concurrently; final 41-case suite passed after adjusting the correctness-test budget"
+  }
+}

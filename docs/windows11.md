@@ -1,0 +1,39 @@
+# Windows 11 x64版の起動
+
+`Novel-IDE-0.1.0-windows-x64.zip` を右クリックして「すべて展開」し、展開先の **Novel IDE.exe** を起動します。ZIPの中から直接実行せず、resourcesなど全ファイルを一緒に展開してください。Node.js、Rust、Python、Gitは通常の利用に不要です。
+
+PDF出力に使うTypstは **Microsoft Visual C++ 2015–2022 Redistributable x64** を必要とします。未導入の場合は、同梱の `resources/tools/runtime/vc_redist.x64.exe` を開いてMicrosoftのライセンスとインストール画面に従ってください。14.44.35211.0の公式・未改変インストーラーです。既に同等以上のx64ランタイムがある場合は再導入不要です。今回、このインストーラーの実行や認証は行っていません。
+
+「新しい作品」で作品を作り、部・章・シーンを追加します。入力停止後2秒で自動保存、Ctrl+Sで明示保存。Ctrl+Pで文書、Ctrl+Shift+Pでコマンドを検索できます。出力パネルでPDF/DOCX/HTML/EPUB、対象、用紙、余白、フォント、表紙などを選びます。生成したPDFはアプリ内で表示します。
+
+設定の「ワークスペースを変更」から、展開先の `demo-workspace` を選ぶと、3章・5シーンのデモ作品と出力例を開けます。通常の保存先はDocumentsの `Novel IDE Workspace`。アプリ設定はユーザーのAppDataに保存され、作品本文は通常のUTF-8 Markdownです。LinuxのバックアップZIPを空のWindowsワークスペースへ復元できます。Windowsで使えない名前や、大文字小文字だけ異なる重複ZIP項目は明示的に拒否します。
+
+AIは模擬プロバイダーで差分の提案・承認・Undoを確認できます。実プロバイダー、APIキー、正式なSign in with ChatGPTの認証はユーザー指示で保留。編集・保存・検索・通常の出力は外部サービスへの認証を必要としません。
+
+この配布物は **Windows 11 x64を対象にした未署名検証版** です。Windows用の実行ファイルをWine 10で検査していますが、Windows 11実機のGUI・Microsoft IME・DPAPIの受け入れ検証は未完了です。検証範囲を `docs/windows-validation.md` に記録しました。WineのGUIデバッガー接続が成立しなかったため、画面E2Eの合格はLinuxでの結果のみです。
+
+## Windowsでソースからビルドする場合
+
+Node.js 24、Rust stableのMSVCツールチェーン、Visual Studio Build Toolsの「C++によるデスクトップ開発」が必要です。PowerShellで以下を実行します。
+
+```powershell
+npm ci
+npm run build
+npm start
+npm run package:win
+```
+
+Windows用Pandoc/Typst/ランタイムインストーラーは公式配布元からバージョンとSHA-256を固定して取得。日本語フォントと一緒に同梱します。アプリを利用する段階ではこれらのダウンロードは不要です。CoreのMSVCビルドはCRTを静的リンクします。
+
+検証にはPython 3.12とPyMuPDFも用意し、`npm test`、`npm run test:platform`、`npm run test:e2e` を実行します。Windows用のプロセス停止・junctionテストは、Developer PowerShellで `cl /nologo tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe` を実行してから `npm run test:windows`。`.github/workflows/desktop.yml` に同じネイティブWindowsの検証手順を保存しています。CIのアップロード・実行は今回行っていません。
+
+## Windows 11実機で残る受け入れ項目
+
+- 日本語と空白を含む保存先で新規作品、シーン、分割表示、検索、再起動後の復元。
+- Microsoft IMEの変換中にCtrl+S・補完を発火させず、確定後に保存。Undo/Redoを含む。
+- 画像・脚注・章見出しを持つDOCXをWordで開き、PDFを内部プレビューで表示。
+- 保存済み版からの強制終了復旧、外部編集の競合、別文書への退避、バックアップ移行。
+- 変換中のキャンセルとCore停止で子プロセスが残らず、通常の保存が継続する。
+- NTFS junctionの作品外参照を拒否し、任意のGit操作がhooksを実行しない。
+
+依存ライセンスは `resources/tools/licenses` とElectronの `LICENSE*`。Visual C++ランタイムの利用条件は公式インストーラー内で確認できます。署名、公開配布、更新機構、認証、各OSの実機検証などの残ゲートは `docs/backlog.md` を参照してください。

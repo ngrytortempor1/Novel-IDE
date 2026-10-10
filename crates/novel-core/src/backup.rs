@@ -17,7 +17,7 @@ pub fn backup(root: &Path) -> Result<Value> {
         })
     {
         let entry = entry.map_err(|e| e.to_string())?;
-        if entry.file_type().is_symlink() {
+        if is_link(&fs::symlink_metadata(entry.path()).map_err(|e| e.to_string())?) {
             return Err(error(
                 "PATH",
                 "バックアップにシンボリックリンクを含められません",
@@ -52,6 +52,7 @@ pub fn restore(root: &Path, data: &[u8]) -> Result<Value> {
             return Err(error("LIMIT", "展開ファイル数上限"));
         }
         let mut total = 0u64;
+        let mut names = std::collections::HashSet::new();
         for i in 0..z.len() {
             let mut f = z.by_index(i).map_err(|e| e.to_string())?;
             if f.is_dir() {
@@ -65,6 +66,12 @@ pub fn restore(root: &Path, data: &[u8]) -> Result<Value> {
                 return Err(error("PATH", "ZIP symlinkは禁止です"));
             }
             let dest = safe(&stage, f.name())?;
+            if !names.insert(f.name().to_uppercase()) {
+                return Err(error(
+                    "PATH",
+                    "同名／大文字小文字だけ異なるZIP項目は復元できません",
+                ));
+            }
             let mut b = vec![];
             f.read_to_end(&mut b).map_err(|e| e.to_string())?;
             atomic(&dest, &b)?;

@@ -13,10 +13,13 @@ for (const [cmd, args] of [
     ["test", "--workspace"],
   ],
   [
-    "python3",
+    process.platform === "win32" ? "python" : "python3",
     ["-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"],
   ],
 ]) {
-  const r = spawnSync(cmd, args, { stdio: "inherit" });
+  const r = spawnSync(cmd, args, {
+    stdio: "inherit",
+    env: { ...process.env, PYTHONUTF8: "1" },
+  });
   if (r.status !== 0) process.exit(r.status || 1);
 }

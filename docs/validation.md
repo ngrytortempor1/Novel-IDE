@@ -4,8 +4,8 @@
 
 ## 自動チェック
 
-- `cargo test --workspace`: 原子保存UTF-8、traversal、symlink、ランダム文字列roundtrip。4テスト（property testを含む）。
-- `NOVEL_LIBREOFFICE=/workspace/novel-tools/libreoffice python3 -m unittest discover -s tests -p 'test_*.py' -v`: 49テスト。保存/強制終了/競合/履歴/構造/AI承認/権限/バックアップ/画像/テンプレート/出力/100万字検索、WASM無限ループ・メモリ上限・直接ファイルimport拒否、table上限、JSON ABI、SDK検証、資料・要約CASと権限、Git hooks/filter拒否、HTML画像埋込・EPUB、LibreOffice、DOCX承認待ち取込。
+- `cargo test --workspace`: 原子保存UTF-8、traversal、symlink、ランダム文字列roundtrip。6テスト（property test、既存版の置換、Windows予約名を含む）。
+- `NOVEL_LIBREOFFICE=/workspace/novel-tools/libreoffice python3 -m unittest discover -s tests -p 'test_*.py' -v`: 50テスト。保存/強制終了/競合/履歴/構造/AI承認/権限/バックアップ/画像/テンプレート/出力/100万字検索、WASM無限ループ・メモリ上限・直接ファイルimport拒否、table上限、JSON ABI、SDK検証、資料・要約CASと権限、Git hooks/filter拒否、HTML画像埋込・EPUB、LibreOffice、DOCX承認待ち取込。
 - `npm run check`: TypeScript型検査。
 - `cargo clippy --workspace --all-targets -- -D warnings`: Rust lint。
 - `DISPLAY=:99 npm run test:e2e`: 実Electronの日本語入力、スニペット、検索、2文書、PDF/DOCX、Pi SDK模擬プロバイダー、承認/Undo、WASM異常終了、Core再接続。Chromium `Input.imeSetComposition` → `Input.insertText`によるIME変換中の保存とshortcut抑制。3ペインと設定復元、Renderer例外なしも確認。計14テスト。資料の保存・再読込、SDKの複数Provider、Piカスタムツール、Web資料の隔離、リンクlinterも検証。
@@ -28,6 +28,6 @@ Linux x64の未署名ディレクトリビルドを作成し、同梱Core/Conver
 
 認証を要する実プロバイダー接続、公式SIWCの利用資格、ChatGPTプランによる実行はユーザー指示で後回し。認証情報を取得・利用したテストは行っていない。
 
-最終自動テストの合計はRust 4＋Python 49＋Electron 14＝67ケース。Electronの14ケースは同梱Linux配布ビルドでも再実行。認証を使うケースは合計に含めない。
+2026-10-10のLinux側の自動テストはRust 6＋Python 50＋Electron 14＋パス境界Node 4＝74ケース。Electronの14ケースは同梱Linux配布ビルドでも再実行。Windows用バイナリの検証はwindows-validation.mdで区別して記録。認証を使うケースは合計に含めない。
 
 機械可読の結果は `checks.json`、画面例は `workbench-demo.png`、日本語PDFの目視確認は `export-japanese.png`。終了時の保存競合警告・コピー解決・正常保存終了も画面テストに含む。

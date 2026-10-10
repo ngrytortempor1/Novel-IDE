@@ -4,6 +4,12 @@ import { build as viteBuild } from "vite";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { prepareTools } from "./prepare-tools.mjs";
+if (
+  process.platform === "win32" ||
+  process.env.NOVEL_CORE_TARGET?.includes("windows")
+)
+  await prepareTools("win32-x64");
 fs.mkdirSync("dist", { recursive: true });
 for (const [file, out] of [
   ["main", "main.cjs"],
@@ -29,7 +35,20 @@ await build({
   target: "node22",
 });
 fs.copyFileSync("dist/pi-host.mjs", "services/pi-host/host.mjs");
-await build({entryPoints:["packages/plugin-sdk/src/index.ts"],bundle:true,platform:"node",format:"esm",outfile:"dist/plugin-sdk.mjs"});
+await build({
+  entryPoints: ["packages/plugin-sdk/src/index.ts"],
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  outfile: "dist/plugin-sdk.mjs",
+});
+await build({
+  entryPoints: ["apps/desktop/src/path-security.ts"],
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  outfile: "dist/path-security.mjs",
+});
 await viteBuild();
 const cargo = spawnSync(
   process.env.CARGO ||
@@ -39,7 +58,13 @@ const cargo = spawnSync(
       "bin",
       process.platform === "win32" ? "cargo.exe" : "cargo",
     ),
-  ["build", "--release"],
+  [
+    "build",
+    "--release",
+    ...(process.env.NOVEL_CORE_TARGET
+      ? ["--target", process.env.NOVEL_CORE_TARGET]
+      : []),
+  ],
   { stdio: "inherit" },
 );
 if (cargo.status !== 0) process.exit(1);

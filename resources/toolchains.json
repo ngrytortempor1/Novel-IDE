@@ -1,0 +1,33 @@
+{
+  "win32-x64": [
+    {
+      "name": "pandoc",
+      "version": "3.1.11.1",
+      "url": "https://github.com/jgm/pandoc/releases/download/3.1.11.1/pandoc-3.1.11.1-windows-x86_64.zip",
+      "sha256": "2dbf908b8c9a730f3213896c5a03ac3f91764c2db5cd613da9b4b8cea0b8b9c6",
+      "entry": "pandoc-3.1.11.1/pandoc.exe",
+      "licenses": {
+        "COPYING.rtf": "Pandoc-Windows-COPYING.rtf",
+        "COPYRIGHT.txt": "Pandoc-Windows-COPYRIGHT.txt"
+      }
+    },
+    {
+      "name": "typst",
+      "version": "0.14.0",
+      "url": "https://github.com/typst/typst/releases/download/v0.14.0/typst-x86_64-pc-windows-msvc.zip",
+      "sha256": "06d847b998be837565ef88d679a9da6acc022fdefa221703bc25a877e7511312",
+      "entry": "typst-x86_64-pc-windows-msvc/typst.exe",
+      "licenses": {
+        "NOTICE": "Typst-NOTICE.txt"
+      }
+    },
+    {
+      "name": "vc_redist.x64",
+      "version": "14.44.35211.0",
+      "kind": "file",
+      "url": "https://download.visualstudio.microsoft.com/download/pr/bd1c8d9d-ba95-4eee-bc6e-df1fcc876373/CC0FF0EB1DC3F5188AE6300FAEF32BF5BEEBA4BDD6E8E445A9184072096B713B/VC_redist.x64.exe",
+      "sha256": "cc0ff0eb1dc3f5188ae6300faef32bf5beeba4bdd6e8e445a9184072096b713b",
+      "destination": "runtime/vc_redist.x64.exe"
+    }
+  ]
+}

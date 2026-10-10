@@ -15,19 +15,29 @@ import fs from "node:fs";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { z } from "zod";
 import { manifestSchema as pluginSchema } from "../../../packages/plugin-sdk/src/index";
+import { relativeWithin } from "./path-security";
 const repo = app.isPackaged
   ? process.resourcesPath
   : path.resolve(__dirname, "..");
 const tools = app.isPackaged
   ? path.join(repo, "tools")
-  : path.join(repo, "resources");
+  : path.join(
+      repo,
+      "resources",
+      ...(process.platform === "win32" ? ["platforms", "win32-x64"] : []),
+    );
 const corePath = app.isPackaged
   ? path.join(
       repo,
       "bin",
       process.platform === "win32" ? "novel-core.exe" : "novel-core",
     )
-  : path.join(repo, "target/release/novel-core");
+  : path.join(
+      repo,
+      "target",
+      "release",
+      process.platform === "win32" ? "novel-core.exe" : "novel-core",
+    );
 let win: BrowserWindow,
   core: ChildProcess | null = null,
   pi: ChildProcess | null = null,
@@ -185,8 +195,15 @@ function startCore(root: string) {
   activePlugins.clear();
   token = randomBytes(32).toString("hex");
   const child = spawn(corePath, [root, tools], {
+    windowsHide: true,
     stdio: ["pipe", "pipe", "pipe"],
-    env: { ...process.env, NOVEL_RPC_TOKEN: token },
+    env: {
+      ...process.env,
+      NOVEL_RPC_TOKEN: token,
+      ...(process.platform === "win32"
+        ? { NOVEL_PARENT_PID: String(process.pid) }
+        : {}),
+    },
   });
   core = child;
   createInterface({ input: child.stdout! }).on("line", (line) => {
@@ -262,14 +279,12 @@ function sender(event: Electron.IpcMainInvokeEvent) {
 function trustedPath(file: string) {
   const root = fs.realpathSync(workspace);
   let check = root;
-  for (const part of path.relative(root, path.resolve(file)).split(path.sep)) {
-    if (part === "..") throw new Error("PATH");
+  for (const part of relativeWithin(root, path.resolve(file)).split(path.sep)) {
     check = path.join(check, part);
     if (fs.lstatSync(check).isSymbolicLink()) throw new Error("PATH: symlink");
   }
   const abs = fs.realpathSync(file);
-  if (!abs.startsWith(root + path.sep))
-    throw new Error("PATH: workspace外です");
+  relativeWithin(root, abs);
   return abs;
 }
 function providerSecret() {
@@ -287,6 +302,7 @@ function startPi() {
   if (pi) return pi;
   const entry = path.join(app.getAppPath(), "dist/pi-host.mjs");
   const host = spawn(process.execPath, [entry], {
+    windowsHide: true,
     env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
     stdio: ["pipe", "pipe", "pipe"],
   });
@@ -922,8 +938,7 @@ async function runPlugin(
     const entry = path.join(dir, manifest.plugin_id, manifest.entry);
     if (fs.existsSync(entry)) {
       const abs = fs.realpathSync(entry);
-      if (!abs.startsWith(fs.realpathSync(dir) + path.sep))
-        throw new Error("PATH");
+      relativeWithin(fs.realpathSync(dir), abs);
       file = abs;
       break;
     }
@@ -960,6 +975,7 @@ async function runPlugin(
   if (input.length > 1_000_000) throw new Error("LIMIT: Plugin入力");
   const workerPath = path.join(__dirname, "plugin-host.cjs");
   const host = spawn(process.execPath, [workerPath, file, "--input"], {
+    windowsHide: true,
     env: { ELECTRON_RUN_AS_NODE: "1" },
     stdio: ["pipe", "pipe", "pipe"],
   });

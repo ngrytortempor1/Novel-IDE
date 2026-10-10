@@ -4,6 +4,8 @@
 
 ## 起動
 
+Windows 11 x64向けのZIPは `release/Novel-IDE-0.1.0-windows-x64.zip`。すべて展開し、`Novel IDE.exe` を起動します。[Windowsの起動手順](docs/windows11.md)にPDF用ランタイムと検証範囲を記載しています。認証の必要な作業は保留のままです。
+
 この作業環境では、依存関係と出力エンジンを準備済みです。
 
 ```sh
@@ -22,7 +24,7 @@ npm ci
 npm run build
 npm test
 npm run test:e2e   # GUI / DISPLAYが必要
-npm run package
+npm run package:linux
 ```
 
 ビルド用依存関係の導入にはネットワークを使います。完成したアプリの編集・保存・検索・DOCX/PDF生成はネットワーク不要です。同梱のPandoc 3.1.11.1、Typst 0.14.0、Noto Serif CJK JPを利用します。デフォルトのワークスペースはDocumentsの `Novel IDE Workspace`。起動時に最後のワークスペースを復元します。
@@ -49,6 +51,6 @@ npm run package
 
 [要件原文](docs/requirements.md)、[設計判断](docs/ADR.md)、[要件対応表](docs/coverage.md)、[検証記録](docs/validation.md)、[API](docs/api.md)、[Plugin開発ガイド](docs/plugin-development.md) を参照してください。
 
-認証の必要な作業はユーザー指示により延期しています。正式なSign in with ChatGPT、ChatGPTプランの利用資格・上限・公式client IDは未確認です。非公式なトークン流用は実装しません。モデルアダプターと暗号化ストレージのコードはありますが、実プロバイダーとの接続は未検証です。Windows/macOSの署名付き配布やOS固有IMEは各OSの実機検証が必要です。
+認証の必要な作業はユーザー指示により延期しています。正式なSign in with ChatGPT、ChatGPTプランの利用資格・上限・公式client IDは未確認です。非公式なトークン流用は実装しません。モデルアダプターと暗号化ストレージのコードはありますが、実プロバイダーとの接続は未検証です。Windows x64版のビルドとWindowsバイナリの検査を追加しました。Windows/macOSの署名付き配布やOS固有IMEは各OSの実機検証が必要です。
 
 このリポジトリの `release/` は開発検証用の未署名ビルドです。公開リリースの保証は、要件対応表の残るゲートが通過するまで行いません。

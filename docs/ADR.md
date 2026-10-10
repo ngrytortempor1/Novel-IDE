@@ -16,3 +16,7 @@
 - DOCXの取込はMarkdownへ変換して差分提案し、明示承認まで正本を変更しない。完全な書式往復は保証しない。
 
 - Editorの文書切替: Monaco 0.55の単語強調がDelayerのキャンセル時に未処理のPromise rejectionを残すため、単語強調を無効化。検索・置換と内部リンク診断を用いる。診断・補完は設定で無効化可能。保存完了の状態と進行中Promiseは同期的に参照できるよう保持し、終了時に保存結果を待つ。
+
+- Windows 11 x64: 開発／配布のCoreとConverterは.exeを選択し、公式Windows用ツールをSHA-256固定で同梱。CoreはMSVC静的CRTまたはGNUでビルド。保存にMoveFileExWのREPLACE_EXISTING＋WRITE_THROUGHを使い、共有違反では旧版を保持。CoreをKILL_ON_JOB_CLOSEのJob Objectに所属させ、各Converter/Gitを停止状態で生成→子Jobへ割当→再開し、キャンセルとCore異常終了で子孫を停止。Rendererのsandbox/CSPは維持。TypstのVC++ランタイムは公式インストーラーを同梱し、実行は行わない。
+- Windowsパス: Rustの\\?\形式とNodeの通常形式を同じ名前空間で比較。junction等のreparse pointを拒否。Windows予約名・末尾の空白/ピリオド・ZIPの大文字小文字だけ異なる重複を拒否。同名成果物の同時出力もWindowsの大文字小文字を区別しない扱いで排他する。画像とreference.docxは変換作業ディレクトリへコピーし、Pandocには相対パスで渡す。
+- Windows Main異常終了: CoreはMainのプロセスハンドルをSYNCHRONIZE権限だけで監視し、親の終了時にExitProcessでJobを閉じる。Mainが強制終了してもCore/Converterの子孫を残さない。監視用PIDとRPCトークンは外部Converter/Gitへ渡さない。

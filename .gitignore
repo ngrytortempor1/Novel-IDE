@@ -7,3 +7,5 @@ test-results/
 *.log
 .demo-user-data/
 __pycache__/
+resources/platforms/
+.tool-cache/

@@ -30,6 +30,7 @@ fn run(ws: &Workspace, pid: &str, args: &[&str]) -> Result<String> {
     fs::create_dir_all(&hooks).map_err(|e| e.to_string())?;
     let mut cmd = Command::new("git");
     cmd.env_remove("NOVEL_RPC_TOKEN")
+        .env_remove("NOVEL_PARENT_PID")
         .current_dir(&root)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_ATTR_NOSYSTEM", "1")
@@ -52,8 +53,7 @@ fn run(ws: &Workspace, pid: &str, args: &[&str]) -> Result<String> {
         .args(args)
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
-    let mut child = cmd
-        .spawn()
+    let (mut child, guard) = crate::processes::spawn(&mut cmd)
         .map_err(|_| error("DEPENDENCY", "Gitが見つかりません。編集には不要です"))?;
     let out = child.stdout.take().unwrap();
     let reader = thread::spawn(move || {
@@ -75,6 +75,7 @@ fn run(ws: &Workspace, pid: &str, args: &[&str]) -> Result<String> {
                 .map_err(|_| error("GIT", "Git応答がUTF-8ではありません"));
         }
         if Instant::now() > deadline {
+            guard.terminate();
             let _ = child.kill();
             let _ = child.wait();
             let _ = reader.join();

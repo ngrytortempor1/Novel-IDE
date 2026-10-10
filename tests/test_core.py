@@ -1,15 +1,28 @@
 import unittest, tempfile, subprocess, json, pathlib, os, time, zipfile, io, hashlib, statistics, xml.etree.ElementTree as ET
 ROOT=pathlib.Path(__file__).resolve().parents[1]
+CORE=pathlib.Path(os.environ.get("NOVEL_TEST_CORE",ROOT/"target/release"/("novel-core.exe" if os.name=="nt" else "novel-core")))
+TOOLS=pathlib.Path(os.environ.get("NOVEL_TEST_TOOLS",ROOT/("resources/platforms/win32-x64" if os.name=="nt" else "resources")))
+WINE=os.environ.get("NOVEL_TEST_WINE")
+def wire_path(p):return "Z:"+str(pathlib.Path(p).resolve()).replace("/","\\") if WINE else str(p)
+def host_path(p):return pathlib.Path(str(p).removeprefix("\\\\?\\").removeprefix("Z:").replace("\\","/")) if WINE else pathlib.Path(p)
 class RPC:
  def __init__(self,root):
   self.root=pathlib.Path(root);self.env={**os.environ,'NOVEL_RPC_TOKEN':'test-token'};self.start()
- def start(self):self.p=subprocess.Popen([str(ROOT/'target/release/novel-core'),str(self.root),str(ROOT/'resources')],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,env=self.env)
+ def start(self):self.p=subprocess.Popen(([WINE] if WINE else [])+[str(CORE),wire_path(self.root),wire_path(TOOLS)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,encoding='utf8',env=self.env)
  def call(self,method,params=None,actor='ui',token='test-token',version='1.0'):
+  params=dict(params or {})
+  if 'file_path' in params:params['file_path']=wire_path(params['file_path'])
   self.p.stdin.write(json.dumps(dict(id='test',method=method,params=params or {},actor=actor,token=token,api_version=version),ensure_ascii=False)+'\n');self.p.stdin.flush();line=self.p.stdout.readline()
   if not line:raise RuntimeError('Core exited')
   r=json.loads(line)
   if 'error' in r:raise RuntimeError(r['error']['message'])
-  return r['result']
+  result=r['result']
+  def local(v):
+   if isinstance(v,dict):return {k:local(x) for k,x in v.items()}
+   if isinstance(v,list):return [local(x) for x in v]
+   if WINE and isinstance(v,str) and (v.startswith('Z:') or v.startswith('\\\\?\\Z:')):return str(host_path(v))
+   return v
+  return local(result)
  def close(self):
   if self.p.poll() is None:self.p.terminate();self.p.wait()
   self.p.stdin.close();self.p.stdout.close()
@@ -22,11 +35,14 @@ class CoreTests(unittest.TestCase):
  def read(self,n):return self.rpc.call('document.read',dict(project_id=self.pid,node_id=n['id']))
  def write(self,n,c,revision=None):return self.rpc.call('document.write',dict(project_id=self.pid,node_id=n['id'],content=c,revision=revision or self.read(n)['revision']))
  def wait_job(self,jid):
-  for _ in range(300):
+  # Converter correctness checks have a 60s wall-clock budget. The production
+  # engine watchdog remains 120s; UI/search performance is measured separately.
+  deadline=time.monotonic()+60
+  while time.monotonic()<deadline:
    j=self.rpc.call('export.status',{'job_id':jid})
    if j['state'] not in ['queued','running']:return j
    time.sleep(.05)
-  self.fail('export timeout')
+  self.fail('export timeout: '+json.dumps(j,ensure_ascii=False))
  def export(self,fmt='pdf',ids=None,preset=None):
   p=dict(project_id=self.pid,format=fmt,preset=preset or dict(paper='a4',margin_mm=25,font_size=11,chapter_break=True,page_numbers=True),node_ids=ids or [])
   return self.wait_job(self.rpc.call('export.submit',p)['job_id'])
@@ -51,7 +67,10 @@ class CoreTests(unittest.TestCase):
  def test_paths_traversal_and_symlinks(self):
   n=self.node();s=json.loads((self.project/'.novel/structure.json').read_text());s['nodes'][0]['path']='../../../etc/passwd';(self.project/'.novel/structure.json').write_text(json.dumps(s))
   with self.assertRaisesRegex(RuntimeError,'PATH'):self.read(n)
-  s['nodes'][0]['path']='manuscript/link.md';(self.project/'.novel/structure.json').write_text(json.dumps(s));(self.project/'manuscript/link.md').symlink_to('/etc/passwd')
+  if WINE:self.skipTest('Wine maps host symlinks as files; native junction check is separate')
+  s['nodes'][0]['path']='manuscript/link.md';(self.project/'.novel/structure.json').write_text(json.dumps(s));
+  try:(self.project/'manuscript/link.md').symlink_to(self.project/'project.toml')
+  except OSError:self.skipTest('Symlink privilege unavailable; traversal rejection checked')
   with self.assertRaisesRegex(RuntimeError,'PATH'):self.read(n)
  def test_ipc_auth_version_and_actor(self):
   for kwargs,error in [(dict(token='bad'),'AUTH'),(dict(version='2'),'VERSION'),(dict(actor='unknown'),'PERMISSION')]:
@@ -91,6 +110,12 @@ class CoreTests(unittest.TestCase):
   data=io.BytesIO()
   with zipfile.ZipFile(data,'w') as z:z.writestr('../escaped.md','attack')
   with self.assertRaisesRegex(RuntimeError,'PATH'):self.rpc.call('backup.restore',{'bytes':list(data.getvalue())})
+ def test_backup_rejects_case_collisions_and_windows_device_names(self):
+  for names in [['assets/file.txt','assets/FILE.txt'],['assets/NUL.txt']]:
+   buffer=io.BytesIO()
+   with zipfile.ZipFile(buffer,'w') as archive:
+    for name in names:archive.writestr(name,'移行する本文')
+   with self.assertRaisesRegex(RuntimeError,'PATH'):self.rpc.call('backup.restore',{'bytes':list(buffer.getvalue())})
  def test_unknown_schema_rejected(self):
   f=self.project/'project.toml';f.write_text(f.read_text().replace('schema_version = 1','schema_version = 2'))
   with self.assertRaisesRegex(RuntimeError,'VERSION'):self.rpc.call('project.structure',{'project_id':self.pid})
@@ -183,7 +208,7 @@ class CoreTests(unittest.TestCase):
   timings=[]
   for _ in range(20):
    start=time.perf_counter();hits=self.rpc.call('search',dict(project_id=self.pid,query='検証用の語句'));timings.append(time.perf_counter()-start);self.assertEqual(len(hits),100)
-  result=json.loads((ROOT/'docs/benchmark.json').read_text()) if (ROOT/'docs/benchmark.json').exists() else {};result.update({'search_dataset':'100 scenes / over 1 million Japanese characters','search_p95_ms':round(sorted(timings)[18]*1000,2),'platform':'Linux x64 container'});(ROOT/'docs/benchmark.json').write_text(json.dumps(result,indent=2));self.assertLess(sorted(timings)[18],2)
+  destination=ROOT/'docs'/('benchmark-windows-core.json' if WINE or os.name=='nt' else 'benchmark.json');result=json.loads(destination.read_text()) if destination.exists() else {};result.update({'search_dataset':'100 scenes / over 1 million Japanese characters','search_p95_ms':round(sorted(timings)[18]*1000,2),'platform':'Windows x64 binaries / Wine 10' if WINE else 'Windows x64' if os.name=='nt' else 'Linux x64 container'});destination.write_text(json.dumps(result,indent=2));self.assertLess(sorted(timings)[18],2)
 
 
  def test_research_CAS_annotations_and_AI_scope_stale_summary(self):
@@ -195,7 +220,7 @@ class CoreTests(unittest.TestCase):
   with self.assertRaisesRegex(RuntimeError,'SCHEMA'):self.rpc.call('research.set',{'project_id':self.pid,'revision':saved['_revision'],'data':bad})
  def test_Git_optional_local_commit_hooks_disabled(self):
   import shutil
-  if not shutil.which('git'):self.skipTest('optional Git unavailable')
+  if (WINE and not os.environ.get('NOVEL_TEST_WINDOWS_GIT')) or not shutil.which('git'):self.skipTest('optional Git unavailable')
   n=self.node(content='日本語本文');self.assertFalse(self.rpc.call('git.status',{'project_id':self.pid})['initialized']);self.rpc.call('git.init',{'project_id':self.pid});hook=self.project/'.git/hooks/pre-commit';hook.write_text('#!/bin/sh\ntouch HOOK_EXECUTED\n');hook.chmod(0o755)
   result=self.rpc.call('git.commit',{'project_id':self.pid,'message':'原稿の初版'});self.assertEqual(len(result['commit']),40);self.assertFalse((self.project/'HOOK_EXECUTED').exists());self.assertEqual(self.read(n)['content'],'日本語本文')
  def test_HTML_EPUB_export_and_embedded_image(self):
@@ -205,6 +230,7 @@ class CoreTests(unittest.TestCase):
   epub=self.export('epub');self.assertEqual(epub['state'],'succeeded',epub)
   with zipfile.ZipFile(epub['artifacts'][0]) as z:self.assertEqual(z.read('mimetype'),b'application/epub+zip')
  def test_LibreOffice_DOCX_to_PDF_alternative(self):
+  if WINE:self.skipTest('LibreOffice native Windows install is optional')
   import fitz
   if not os.environ.get('NOVEL_LIBREOFFICE'):self.skipTest('optional LibreOffice unavailable')
   ch=self.node('第一章','chapter');self.node('場面','scene',ch['id'],'　日本語の本文。\n「資料を読む」');ch2=self.node('第二章','chapter');self.node('最後','scene',ch2['id'],'　物語の結末。')
@@ -215,7 +241,7 @@ class CoreTests(unittest.TestCase):
   import shutil
   data=self.rpc.call('research.get',{'project_id':self.pid});data['sources']=[{'id':'bad','title':'資料','annotations':{'unsafe':'object'}}]
   with self.assertRaisesRegex(RuntimeError,'SCHEMA'):self.rpc.call('research.set',{'project_id':self.pid,'revision':data['_revision'],'data':data})
-  if shutil.which('git'):
+  if (not WINE or os.environ.get('NOVEL_TEST_WINDOWS_GIT')) and shutil.which('git'):
    self.rpc.call('git.init',{'project_id':self.pid});config=self.project/'.git/config';config.write_text(config.read_text()+'\n[filter "malicious"]\nclean = echo unsafe\n')
    with self.assertRaisesRegex(RuntimeError,'PERMISSION'):self.rpc.call('git.status',{'project_id':self.pid})
  def test_DOCX_import_proposal_requires_review_and_keeps_original(self):

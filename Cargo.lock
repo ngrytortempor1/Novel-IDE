@@ -276,6 +276,7 @@ dependencies = [
  "toml",
  "uuid",
  "walkdir",
+ "windows-sys",
  "zip",
 ]
 

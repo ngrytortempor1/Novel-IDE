@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
-const child = spawn("node_modules/.bin/electron", ["."], {
+import electron from "electron";
+const child = spawn(electron, ["."], {
   stdio: "inherit",
   env: {
     ...process.env,

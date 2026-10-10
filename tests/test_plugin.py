@@ -3,8 +3,8 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 HEADER='0061736d01000000';TYPE='0105016000017f';FUNC='03020100';EXPORT='0707010372756e0000'
 class SandboxTests(unittest.TestCase):
  def run_module(self,data):
-  with tempfile.NamedTemporaryFile(suffix='.wasm') as f:
-   f.write(bytes.fromhex(data));f.flush();start=time.monotonic();r=subprocess.run(['node',str(ROOT/'dist/plugin-host.cjs'),f.name],capture_output=True,text=True,timeout=4);return r,time.monotonic()-start
+  with tempfile.TemporaryDirectory() as directory:
+   file=pathlib.Path(directory)/'plugin.wasm';file.write_bytes(bytes.fromhex(data));start=time.monotonic();r=subprocess.run(['node',str(ROOT/'dist/plugin-host.cjs'),str(file)],capture_output=True,text=True,timeout=4);return r,time.monotonic()-start
  def test_valid_module(self):
   r,_=self.run_module(HEADER+TYPE+FUNC+EXPORT+'0a06010400412a0b');self.assertEqual(r.returncode,0,r.stderr);self.assertEqual(json.loads(r.stdout)['value'],42)
  def test_infinite_loop_self_watchdog(self):

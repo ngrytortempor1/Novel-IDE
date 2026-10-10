@@ -1,0 +1,43 @@
+name: Desktop build and offline checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - run: python -m pip install PyMuPDF
+      - run: npm run build
+      - run: npm run check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: npm test
+      - run: npm run test:platform
+      - uses: ilammy/msvc-dev-cmd@v1
+      - run: cl /nologo /W4 /DUNICODE tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe
+      - run: npm run test:windows
+      - run: npm run test:e2e
+      - run: npm run package:win
+      - run: npm run test:e2e
+        env:
+          NOVEL_TEST_EXECUTABLE: '${{ github.workspace }}\release\win-unpacked\Novel IDE.exe'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: novel-ide-windows-x64
+          path: release/Novel-IDE-*-windows-x64.zip

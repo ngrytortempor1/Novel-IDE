@@ -2,6 +2,7 @@ mod backup;
 mod export;
 mod git;
 mod model;
+mod processes;
 mod research;
 mod storage;
 use export::Jobs;
@@ -485,6 +486,10 @@ fn validate_plugin(m: &Value) -> Result<()> {
     Ok(())
 }
 fn main() {
+    #[cfg(windows)]
+    let _lifetime_job = processes::windows::Job::current().expect("Core process job");
+    #[cfg(windows)]
+    processes::windows::watch_parent().expect("Core parent process");
     let args = std::env::args().collect::<Vec<_>>();
     let root = args.get(1).map(PathBuf::from).expect("workspace required");
     let tools = args.get(2).map(PathBuf::from).expect("tools required");

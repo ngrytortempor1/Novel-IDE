@@ -151,7 +151,7 @@ impl Jobs {
             let source = work.join("source.docx");
             atomic(&source, bytes)?;
             let raw = run(
-                Command::new(self.tools.join("bin/pandoc"))
+                Command::new(tool_path(&self.tools, "pandoc"))
                     .arg(&source)
                     .args(["-f", "docx", "-t", "markdown", "--wrap=none"]),
                 &AtomicBool::new(false),
@@ -287,12 +287,17 @@ impl Jobs {
         } else {
             outdir.join(format!("{jid}.{fmt}"))
         };
-        if !self.targets.lock().unwrap().insert(output.clone()) {
+        let target_key = if cfg!(windows) {
+            PathBuf::from(output.to_string_lossy().to_lowercase())
+        } else {
+            output.clone()
+        };
+        if !self.targets.lock().unwrap().insert(target_key.clone()) {
             return Err(error("BUSY", "同じ成果物への出力が実行中です"));
         }
         let lease = TargetLease {
             targets: self.targets.clone(),
-            path: output.clone(),
+            path: target_key,
         };
         let work = safe(&root, &format!(".novel/export-jobs/{jid}"))?;
         fs::create_dir_all(&work).map_err(|e| e.to_string())?;
@@ -412,9 +417,11 @@ fn run(cmd: &mut Command, cancel: &AtomicBool) -> Result<Vec<u8>> {
         }
     }
     cmd.env_remove("NOVEL_RPC_TOKEN")
+        .env_remove("NOVEL_PARENT_PID")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let mut child = cmd.spawn().map_err(|e| error("ENGINE", &e.to_string()))?;
+    let (mut child, process_guard) =
+        crate::processes::spawn(cmd).map_err(|e| error("ENGINE", &e.to_string()))?;
     let mut out = child.stdout.take().unwrap();
     let mut err = child.stderr.take().unwrap();
     let ot = thread::spawn(move || {
@@ -430,6 +437,7 @@ fn run(cmd: &mut Command, cancel: &AtomicBool) -> Result<Vec<u8>> {
     let start = Instant::now();
     loop {
         if cancel.load(Ordering::SeqCst) || start.elapsed() > Duration::from_secs(120) {
+            process_guard.terminate();
             #[cfg(target_os = "linux")]
             unsafe {
                 libc::kill(-(child.id() as libc::pid_t), libc::SIGKILL);
@@ -475,13 +483,28 @@ fn run(cmd: &mut Command, cancel: &AtomicBool) -> Result<Vec<u8>> {
         }
     }
 }
+fn libreoffice_path() -> PathBuf {
+    #[cfg(windows)]
+    for base in ["ProgramFiles", "ProgramFiles(x86)"] {
+        if let Some(dir) = std::env::var_os(base) {
+            let exe = PathBuf::from(dir).join("LibreOffice/program/soffice.com");
+            if exe.is_file() {
+                return exe;
+            }
+        }
+    }
+    PathBuf::from(if cfg!(windows) {
+        "soffice.com"
+    } else {
+        "libreoffice"
+    })
+}
 fn walk_blocks(
     v: &mut Value,
     root: &Path,
     base: &Path,
     work: &Path,
     all: &[(Value, String)],
-    fmt: &str,
     warnings: &mut Vec<String>,
 ) -> Result<()> {
     if let Some(obj) = v.as_object_mut() {
@@ -558,14 +581,10 @@ fn walk_blocks(
                                 fs::create_dir_all(&assetdir).map_err(|e| e.to_string())?;
                                 let dest = assetdir.join(format!("{}-{}", id(), filename));
                                 fs::copy(path, &dest).map_err(|e| e.to_string())?;
-                                target[0] = json!(if fmt == "pdf" {
-                                    format!(
-                                        "assets/{}",
-                                        dest.file_name().unwrap().to_string_lossy()
-                                    )
-                                } else {
-                                    dest.to_string_lossy().to_string()
-                                });
+                                target[0] = json!(format!(
+                                    "assets/{}",
+                                    dest.file_name().unwrap().to_string_lossy()
+                                ));
                             }
                         }
                     }
@@ -573,11 +592,11 @@ fn walk_blocks(
             }
         }
         for child in obj.values_mut() {
-            walk_blocks(child, root, base, work, all, fmt, warnings)?;
+            walk_blocks(child, root, base, work, all, warnings)?;
         }
     } else if let Some(a) = v.as_array_mut() {
         for child in a {
-            walk_blocks(child, root, base, work, all, fmt, warnings)?;
+            walk_blocks(child, root, base, work, all, warnings)?;
         }
     }
     Ok(())
@@ -603,18 +622,14 @@ fn convert(
         )?);
         let outputdir = work.join("libreoffice-output");
         fs::create_dir_all(&outputdir).map_err(|e| e.to_string())?;
-        let bundled = tools.join(if cfg!(windows) {
-            "bin/soffice.exe"
-        } else {
-            "bin/soffice"
-        });
+        let bundled = tool_path(tools, "soffice");
         let engine = std::env::var_os("NOVEL_LIBREOFFICE")
             .map(PathBuf::from)
             .unwrap_or_else(|| {
                 if bundled.is_file() {
                     bundled
                 } else {
-                    PathBuf::from("libreoffice")
+                    libreoffice_path()
                 }
             });
         let profile = work
@@ -659,8 +674,8 @@ fn convert(
         atomic(out, &fs::read(pdf).map_err(|e| e.to_string())?)?;
         return Ok(warnings);
     }
-    let pandoc = tools.join("bin/pandoc");
-    let typst = tools.join("bin/typst");
+    let pandoc = tool_path(tools, "pandoc");
+    let typst = tool_path(tools, "typst");
     if fmt == "md" {
         let content = docs
             .iter()
@@ -709,15 +724,7 @@ fn convert(
             let base = Path::new(n["path"].as_str().unwrap())
                 .parent()
                 .unwrap_or(Path::new(""));
-            walk_blocks(
-                &mut ast["blocks"],
-                root,
-                base,
-                work,
-                docs,
-                fmt,
-                &mut warnings,
-            )?;
+            walk_blocks(&mut ast["blocks"], root, base, work, docs, &mut warnings)?;
             blocks.extend(ast["blocks"].as_array().unwrap().iter().cloned());
         }
     }
@@ -778,7 +785,8 @@ fn convert(
         )?;
     } else {
         let mut cmd = Command::new(&pandoc);
-        cmd.arg(&ast)
+        cmd.current_dir(work)
+            .arg(&ast)
             .args(["-f", "json", "-t", fmt, "--standalone"])
             .arg("-o")
             .arg(&temp);
@@ -791,7 +799,9 @@ fn convert(
                 if !r.is_file() {
                     return Err(error("TEMPLATE", "reference.docxがありません"));
                 }
-                cmd.arg("--reference-doc").arg(r);
+                let copied = work.join("reference.docx");
+                fs::copy(r, &copied).map_err(|e| e.to_string())?;
+                cmd.arg("--reference-doc=reference.docx");
             }
         }
         run(&mut cmd, cancel)?;
