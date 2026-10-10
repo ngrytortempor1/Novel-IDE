@@ -65,3 +65,5 @@ npm run package:linux
 アプリ全体の [4GiBメモリ保護](docs/memory-safety.md) を追加。上限到達時は入力を止め、原因ログを保存してから整理し、使用量が下がったことを確認して再開します。通常の自己改善をOFFにしても有効です。
 
 長いプレビューの画面外描画省略、閉じたボードの解放、接続線の表示範囲制御、エディタの遅延ロードを追加。未保存入力とUndoを保持する条件で繰り返し計測しています。[結果と再実行](docs/memory-ui.md)。
+
+Windows用のインストーラー **Novel-IDE-0.1.0-windows-x64-Setup.exe** はアプリ・README・説明・デモ作品を一括で導入します。完了画面とスタートメニューからREADMEをメモ帳で開けます。作成は `npm run package:win`、ZIPのみは `npm run package:win -- --zip-only`。[導入手順](docs/windows11.md)。

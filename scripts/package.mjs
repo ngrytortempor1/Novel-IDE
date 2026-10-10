@@ -3,6 +3,7 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { build, Platform, Arch } from "electron-builder";
 import { prepareTools } from "./prepare-tools.mjs";
+import { createRequire } from "node:module";
 
 const platform = process.argv.includes("--win")
   ? "win32"
@@ -39,50 +40,110 @@ const targets =
     ? Platform.WINDOWS.createTarget(
         process.argv.includes("--dir-only")
           ? ["dir"]
-          : process.argv.includes("--installer") ? ["zip", "nsis"] : ["zip"],
+          : process.argv.includes("--zip-only")
+            ? ["zip"]
+            : process.argv.includes("--installer-only")
+              ? ["nsis"]
+              : ["zip", "nsis"],
         Arch.x64,
       )
     : Platform.LINUX.createTarget(["dir"], Arch.x64);
-await build({
-  targets,
-  config: {
-    electronDist:
-      process.env.NOVEL_ELECTRON_DIST ||
-      (platform === process.platform
-        ? "node_modules/electron/dist"
-        : undefined),
-    extraResources: [
-      {
-        from: core,
-        to: platform === "win32" ? "bin/novel-core.exe" : "bin/novel-core",
-      },
-      {
-        from: tools,
-        to: "tools",
-        filter: ["bin/**", "fonts/**", "licenses/**", "runtime/**"],
-      },
-      { from: "templates", to: "templates" },
-      { from: "plugins", to: "plugins" },
-    ],
-    win: {
-      target: ["zip"],
-      signAndEditExecutable: false,
-      artifactName: "Novel-IDE-${version}-windows-x64.${ext}",
-    },
-    nsis: {
-      oneClick: false,
-      perMachine: false,
-      allowToChangeInstallationDirectory: true,
-    },
-    afterPack: async ({ appOutDir }) => {
-      fs.cpSync("docs", path.join(appOutDir, "docs"), { recursive: true });
-      fs.cpSync("demo-workspace", path.join(appOutDir, "demo-workspace"), {
-        recursive: true,
-      });
-      fs.copyFileSync(
-        platform === "win32" ? "docs/windows11.md" : "README.md",
-        path.join(appOutDir, "README-ja.md"),
+// The pinned builder already provides a static NSIS uninstaller reader for
+// hosts that cannot execute the temporary PE32 generator. Use it on Linux;
+// native Windows retains the normal generator/signing path.
+let restoreWine;
+if (platform === "win32" && process.platform === "linux") {
+  const require = createRequire(import.meta.url);
+  const wine = require("app-builder-lib/out/wine.js");
+  const {
+    UninstallerReader,
+  } = require("app-builder-lib/out/targets/nsis/nsisUtil.js");
+  const original = wine.execWine;
+  wine.execWine = async (file, file64, args = [], options) => {
+    if (
+      path.basename(file).endsWith("-Setup.exe") &&
+      file64 == null &&
+      args.length === 0
+    ) {
+      return UninstallerReader.exec(
+        file,
+        path.join(path.dirname(file), "__uninstaller-nsis-novel-ide.exe"),
       );
+    }
+    return original(file, file64, args, options);
+  };
+  restoreWine = () => {
+    wine.execWine = original;
+  };
+}
+try {
+  await build({
+    targets,
+    publish: "never",
+    config: {
+      publish: [],
+      electronDist:
+        process.env.NOVEL_ELECTRON_DIST ||
+        (platform === process.platform
+          ? "node_modules/electron/dist"
+          : undefined),
+      extraResources: [
+        {
+          from: core,
+          to: platform === "win32" ? "bin/novel-core.exe" : "bin/novel-core",
+        },
+        {
+          from: tools,
+          to: "tools",
+          filter: ["bin/**", "fonts/**", "licenses/**", "runtime/**"],
+        },
+        { from: "templates", to: "templates" },
+        { from: "plugins", to: "plugins" },
+      ],
+      win: {
+        target: ["zip"],
+        signAndEditExecutable: false,
+        artifactName: "Novel-IDE-${version}-windows-x64.${ext}",
+      },
+      nsis: {
+        artifactName: "Novel-IDE-${version}-windows-x64-Setup.${ext}",
+        oneClick: false,
+        perMachine: false,
+        allowElevation: false,
+        allowToChangeInstallationDirectory: true,
+        installerLanguages: ["ja_JP", "en_US"],
+        language: "1041",
+        menuCategory: "Novel IDE",
+        createStartMenuShortcut: true,
+        deleteAppDataOnUninstall: false,
+        include: "build/installer.nsh",
+      },
+      afterPack: async ({ appOutDir }) => {
+        fs.cpSync("docs", path.join(appOutDir, "docs"), { recursive: true });
+        fs.cpSync("demo-workspace", path.join(appOutDir, "demo-workspace"), {
+          recursive: true,
+        });
+        fs.copyFileSync(
+          platform === "win32" ? "docs/windows11.md" : "README.md",
+          path.join(appOutDir, "README-ja.md"),
+        );
+        if (platform === "win32") {
+          const readme = fs
+            .readFileSync("docs/windows11.md", "utf8")
+            .replace(
+              /\]\((?![a-z]+:|#)([^)]+)\)/gi,
+              (_, target) => `](docs/${target.replace(/^docs\//, "")})`,
+            );
+          fs.writeFileSync(path.join(appOutDir, "README-ja.md"), readme);
+          // BOM and CRLF make the Japanese guide readable in Windows Notepad.
+          fs.writeFileSync(
+            path.join(appOutDir, "README-ja.txt"),
+            "\uFEFF" + readme.replace(/\r?\n/g, "\r\n"),
+          );
+        }
+      },
     },
-  },
-});
+  });
+} finally {
+  restoreWine?.();
+}

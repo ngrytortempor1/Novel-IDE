@@ -1,6 +1,12 @@
 # Windows 11 x64版の起動
 
-`Novel-IDE-0.1.0-windows-x64.zip` を右クリックして「すべて展開」し、展開先の **Novel IDE.exe** を起動します。ZIPの中から直接実行せず、resourcesなど全ファイルを一緒に展開してください。Node.js、Rust、Python、Gitは通常の利用に不要です。
+**Novel-IDE-0.1.0-windows-x64-Setup.exe** を実行し、日本語の導入画面でインストール先を選びます。標準では現在のユーザー用にインストールします。アプリ本体・変換ツール・フォント・README・詳しい説明・デモ作品をまとめて導入するため、導入時のネット接続、Node.js、Rust、Python、Gitは不要です。
+
+完了画面の「README（使い方）を開く」で日本語の説明をメモ帳で開けます。アプリの起動は同画面のチェックか、デスクトップ／スタートメニューの **Novel IDE** から行います。スタートメニューの **Novel IDE → README-ja** でも説明を開けます。インストール先に `README-ja.txt` と `README-ja.md`、詳細を `docs` に保存します。
+
+削除はWindowsの「設定 → アプリ → インストールされているアプリ → Novel IDE」から行えます。標準のDocumentsの作品フォルダーとAppDataの設定は保持します。インストール先はアプリ専用フォルダーなので、作品はそこに保存せず、Documentsなど別の場所へ保存してください。
+
+従来のZIP版 `Novel-IDE-0.1.0-windows-x64.zip` も用意します。「すべて展開」後に **Novel IDE.exe** を起動し、resourcesなど全ファイルを一緒に展開してください。
 
 PDF出力に使うTypstは **Microsoft Visual C++ 2015–2022 Redistributable x64** を必要とします。未導入の場合は、同梱の `resources/tools/runtime/vc_redist.x64.exe` を開いてMicrosoftのライセンスとインストール画面に従ってください。14.44.35211.0の公式・未改変インストーラーです。既に同等以上のx64ランタイムがある場合は再導入不要です。今回、このインストーラーの実行や認証は行っていません。
 
@@ -10,7 +16,7 @@ PDF出力に使うTypstは **Microsoft Visual C++ 2015–2022 Redistributable x6
 
 「スニペット」で定型文を作成・検索・お気に入り管理できます。会話・人物・場面・世界設定・伏線・推敲・章構成の7種類を用意しました。Ctrl+Alt+Sで検索して挿入し、Tabで入力位置を移動します。原稿上の執筆補助では太字・斜体・会話括弧・内部リンク、選択文からの登録を利用できます。[使い方](snippets.md)。
 
-設定の「ワークスペースを変更」から、展開先の `demo-workspace` を選ぶと、3章・5シーンのデモ作品と出力例を開けます。通常の保存先はDocumentsの `Novel IDE Workspace`。アプリ設定はユーザーのAppDataに保存され、作品本文は通常のUTF-8 Markdownです。LinuxのバックアップZIPを空のWindowsワークスペースへ復元できます。Windowsで使えない名前や、大文字小文字だけ異なる重複ZIP項目は明示的に拒否します。
+設定の「ワークスペースを変更」から、インストール先（ZIP版は展開先）の `demo-workspace` を選ぶと、3章・5シーンのデモ作品と出力例を開けます。通常の保存先はDocumentsの `Novel IDE Workspace`。アプリ設定はユーザーのAppDataに保存され、作品本文は通常のUTF-8 Markdownです。LinuxのバックアップZIPを空のWindowsワークスペースへ復元できます。Windowsで使えない名前や、大文字小文字だけ異なる重複ZIP項目は明示的に拒否します。
 
 AIは模擬プロバイダーで差分の提案・承認・Undoを確認できます。実プロバイダー、APIキー、正式なSign in with ChatGPTの認証はユーザー指示で保留。編集・保存・検索・通常の出力は外部サービスへの認証を必要としません。
 
@@ -33,6 +39,7 @@ Windows用Pandoc/Typst/ランタイムインストーラーは公式配布元か
 
 ## Windows 11実機で残る受け入れ項目
 
+- Setup.exeで日本語・空白の保存先へ導入し、完了画面とスタートメニューからREADMEを開く。再インストール後も作品が残り、削除後もDocumentsの原稿とAppDataの設定が残ること。
 - 日本語と空白を含む保存先で新規作品、シーン、分割表示、検索、再起動後の復元。
 - Microsoft IMEの変換中にCtrl+S・補完を発火させず、確定後に保存。Undo/Redoを含む。
 - 画像・脚注・章見出しを持つDOCXをWordで開き、PDFを内部プレビューで表示。

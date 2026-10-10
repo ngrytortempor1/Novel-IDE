@@ -106,5 +106,13 @@
         }
       }
     }
+  },
+  "installer": {
+    "in_app_bundle": true,
+    "readme_bundled": true,
+    "artifact": "Novel-IDE-0.1.0-windows-x64-Setup.exe",
+    "validation": "docs/checks-installer.json",
+    "runtime_lifecycle": "unverified",
+    "note": "107 existing Windows binary cases retained; no installer runtime cases added"
   }
 }

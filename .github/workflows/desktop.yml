@@ -43,4 +43,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: novel-ide-windows-x64
-          path: release/Novel-IDE-*-windows-x64.zip
+          path: |
+            release/Novel-IDE-*-windows-x64.zip
+            release/Novel-IDE-*-windows-x64-Setup.exe
