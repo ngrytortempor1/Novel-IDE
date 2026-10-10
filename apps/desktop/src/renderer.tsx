@@ -42,6 +42,11 @@ import {
   RefreshCw,
   Link,
   Paperclip,
+  Maximize2,
+  Minimize2,
+  CircleHelp,
+  Sun,
+  Moon,
 } from "lucide-react";
 import "./style.css";
 import { ResearchPanel } from "./research-panel";
@@ -51,6 +56,9 @@ import { describeError } from "./errors";
 import { SelfCarePanel } from "./self-care-panel";
 import { type CareState, type RendererHealth } from "./self-care";
 import { type MemoryState } from "./memory-guard";
+import { PanelResizer, clampPanelWidth } from "./panel-resizer";
+import { useDialogFocus } from "./dialog-focus";
+import { normalizeWorkbenchSettings } from "./workbench-settings";
 import {
   SnippetPanel,
   SnippetDialog,
@@ -148,6 +156,8 @@ const keyDefaults = {
   export: "Ctrl+Alt+e",
   ai: "Ctrl+Alt+a",
   snippet: "Ctrl+Alt+s",
+  focus: "Ctrl+Alt+Enter",
+  help: "F1",
 };
 function App() {
   const [projects, setProjects] = useState<any[]>([]),
@@ -173,15 +183,19 @@ function App() {
     [lineNumbers, setLineNumbers] = useState(true),
     [markdownTools, setMarkdownTools] = useState(true),
     [keybindings, setKeybindings] = useState(keyDefaults);
+  const [focusMode, setFocusMode] = useState(false),
+    [sidebarWidth, setSidebarWidth] = useState(275),
+    [assistantWidth, setAssistantWidth] = useState(310);
   const [ready, setReady] = useState(false),
     [compositionEpoch, setCompositionEpoch] = useState(0),
     [coreDown, setCoreDown] = useState(false),
-    [message, setMessage] = useState(""),
+    [message, setMessageText] = useState(""),
     [logs, setLogs] = useState<string[]>([]),
     [query, setQuery] = useState(""),
     [hits, setHits] = useState<any[]>([]),
     [searching, setSearching] = useState(false),
     [searchAll, setSearchAll] = useState(false);
+  const [messageIsError, setMessageIsError] = useState(false);
   const [careState, setCareState] = useState<CareState | null>(null);
   const [memoryState, setMemoryState] = useState<MemoryState | null>(null);
   const [planningOpen, setPlanningOpen] = useState(false);
@@ -256,6 +270,18 @@ function App() {
     checkErrors = useRef(new Map<string, string>()),
     lastInputAt = useRef(0),
     jump = useRef<Record<string, number>>({});
+  useDialogFocus(
+    memoryState?.locked && !composing.current
+      ? "memory"
+      : modal
+        ? `modal:${modal.type}`
+        : palette
+          ? `palette:${palette}`
+          : snippetEditorOpen
+            ? "snippet"
+            : "",
+    !!memoryState?.locked && composing.current,
+  );
   const careContext = useRef({ tabs, pdfUrl, ready, aiBusy });
   careContext.current = { tabs, pdfUrl, ready, aiBusy };
   function collectCare(
@@ -361,6 +387,9 @@ function App() {
     wrap,
     lineNumbers,
     markdownTools,
+    focusMode,
+    sidebarWidth,
+    assistantWidth,
     keybindings,
     split,
     active_project: pid,
@@ -379,11 +408,21 @@ function App() {
   }
   function report(e: any) {
     const m = describeError(e).message;
-    setMessage(m);
+    setMessageText(m);
+    setMessageIsError(true);
     setLogs((l) =>
       [new Date().toLocaleTimeString() + " " + m, ...l].slice(0, 100),
     );
   }
+  function setMessage(value: string) {
+    setMessageText(value);
+    setMessageIsError(false);
+  }
+  useEffect(() => {
+    if (!message || messageIsError) return;
+    const timer = setTimeout(() => setMessageText(""), 8000);
+    return () => clearTimeout(timer);
+  }, [message, messageIsError]);
   async function safe(fn: () => Promise<any>) {
     try {
       return await fn();
@@ -663,12 +702,13 @@ function App() {
   async function initialize() {
     setCareState(await api.system("self-care.status"));
     applyMemoryState(await api.system("memory.status"));
-    const [ps, s, info, pls] = await Promise.all([
+    const [ps, rawSettings, info, pls] = await Promise.all([
       api.call("workspace.list"),
       api.call("settings.get"),
       api.system("workspace.info"),
       api.system("plugins.list"),
     ]);
+    const s = normalizeWorkbenchSettings(rawSettings);
     setProjects(ps);
     setWorkspace(info.root);
     setPlugins(pls);
@@ -692,6 +732,11 @@ function App() {
       wrap: setWrap,
       lineNumbers: setLineNumbers,
       markdownTools: setMarkdownTools,
+      focusMode: setFocusMode,
+      sidebarWidth: (value: unknown) =>
+        setSidebarWidth(clampPanelWidth(value, 275)),
+      assistantWidth: (value: unknown) =>
+        setAssistantWidth(clampPanelWidth(value, 310)),
       keybindings: setKeybindings,
       split: setSplit,
     }) as [string, any][]) {
@@ -762,6 +807,9 @@ function App() {
     wrap,
     lineNumbers,
     markdownTools,
+    focusMode,
+    sidebarWidth,
+    assistantWidth,
     keybindings,
     split,
     pid,
@@ -1086,6 +1134,21 @@ function App() {
     await switchProject(p.id);
     setModal(null);
   }
+  async function resumeProject(projectId: string) {
+    if (projectId !== pid) await switchProject(projectId);
+    const structure = await api.call("project.structure", {
+      project_id: projectId,
+    });
+    const first =
+      structure.nodes.find((node: Node) => node.kind === "scene") ||
+      structure.nodes[0];
+    if (first) await openNode(first.id, "main", projectId);
+    else {
+      setPanel("explorer");
+      setSidebar(true);
+      newNode("scene");
+    }
+  }
   async function reorder(n: Node, delta: number) {
     const siblings = nodes
       .filter((x) => x.parent === n.parent)
@@ -1130,7 +1193,41 @@ function App() {
     () => countNonWhitespace(current?.content || ""),
     [current?.content],
   );
+  const windowTitle = current
+    ? `${current.dirty ? "● " : ""}${current.node.title} — ${projects.find((project) => project.id === current.pid)?.name || "作品"} — Novel IDE`
+    : "Novel IDE";
+  useEffect(() => {
+    document.title = windowTitle;
+  }, [windowTitle]);
+  function toggleFocus() {
+    if (!active) return;
+    setFocusPane("main");
+    setPlanningOpen(false);
+    setFocusMode((value) => !value);
+    requestAnimationFrame(() => editorRefs.current.main?.focus());
+  }
+  useEffect(() => {
+    if (ready && !active) setFocusMode(false);
+  }, [ready, active]);
   const commands = [
+    {
+      id: "focus",
+      name: focusMode ? "集中モードを終了" : "集中モードで執筆",
+      key: keybindings.focus,
+      run: toggleFocus,
+    },
+    {
+      id: "help",
+      name: "使い方・ショートカット",
+      key: keybindings.help,
+      run: () => setModal({ type: "help" }),
+    },
+    {
+      id: "theme",
+      name: "明るい／暗いテーマを切り替える",
+      key: "",
+      run: () => setTheme((value) => (value === "dark" ? "light" : "dark")),
+    },
     {
       id: "snippet",
       name: "スニペットを検索して挿入",
@@ -1353,11 +1450,46 @@ function App() {
       key: "",
       run: () => safe(importAsset),
     },
-  ];
+  ].filter(
+    (command) =>
+      pid ||
+      ![
+        "newChapter",
+        "newScene",
+        "recover",
+        "structureHistory",
+        "export",
+        "import",
+        "importDocx",
+        "attach",
+      ].includes(command.id),
+  );
   useEffect(() => {
     function handler(e: KeyboardEvent) {
       if (memoryLocked.current) return;
       if (e.isComposing || composing.current) return;
+      if (e.key === "Escape") {
+        if (modal) {
+          e.preventDefault();
+          setModal(null);
+          return;
+        }
+        if (snippetEditorOpen) {
+          e.preventDefault();
+          setSnippetEditorOpen(false);
+          return;
+        }
+        if (palette) {
+          e.preventDefault();
+          setPalette("");
+          return;
+        }
+        if (focusMode) {
+          e.preventDefault();
+          toggleFocus();
+          return;
+        }
+      }
       const normalized = [
         e.ctrlKey || e.metaKey ? "Ctrl" : "",
         e.altKey ? "Alt" : "",
@@ -1368,6 +1500,7 @@ function App() {
         .join("+");
       const same = (key: string) =>
         key.toLowerCase() === normalized.toLowerCase();
+      if ((modal || snippetEditorOpen) && !same(keybindings.save)) return;
       if (same(keybindings.palette)) {
         e.preventDefault();
         setPalette("command");
@@ -1737,6 +1870,7 @@ function App() {
     return (
       <div
         className="editor-pane"
+        data-pane={pane}
         onFocus={() => setFocusPane(pane)}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
@@ -2023,7 +2157,16 @@ function App() {
       )
     : null;
   return (
-    <div className="app" inert={!!memoryState?.locked && !composing.current}>
+    <div
+      className={`app${focusMode ? " is-focused" : ""}`}
+      style={
+        {
+          "--sidebar-width": `${sidebarWidth}px`,
+          "--assistant-width": `${assistantWidth}px`,
+        } as React.CSSProperties
+      }
+      inert={!!memoryState?.locked && !composing.current}
+    >
       {memoryProtection}
       <header className="titlebar">
         <div className="brand">
@@ -2046,6 +2189,19 @@ function App() {
         </button>
         <div className="title-actions">
           <button
+            title={
+              focusMode
+                ? "集中モードを終了（Esc）"
+                : "集中モード（Ctrl+Alt+Enter）"
+            }
+            aria-label={focusMode ? "集中モードを終了" : "集中モード"}
+            aria-pressed={focusMode}
+            disabled={!active}
+            onClick={toggleFocus}
+          >
+            {focusMode ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+          </button>
+          <button
             title="構成ボード"
             aria-label="構成ボードを開く"
             disabled={!pid}
@@ -2056,7 +2212,11 @@ function App() {
           <button title="サイドバー" onClick={() => setSidebar((v) => !v)}>
             <PanelLeft size={17} />
           </button>
-          <button title="分割" onClick={() => setSplit((v) => !v)}>
+          <button
+            title="分割"
+            disabled={!active}
+            onClick={() => setSplit((v) => !v)}
+          >
             <Columns2 size={17} />
           </button>
           <button title="ログ" onClick={() => setBottom((v) => !v)}>
@@ -2064,6 +2224,22 @@ function App() {
           </button>
           <button title="AI" onClick={() => setAiVisible((v) => !v)}>
             <Sparkles size={17} />
+          </button>
+          <button
+            title="テーマを切替"
+            aria-label="テーマを切替"
+            onClick={() =>
+              setTheme((value) => (value === "dark" ? "light" : "dark"))
+            }
+          >
+            {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+          <button
+            title="使い方（F1）"
+            aria-label="使い方"
+            onClick={() => setModal({ type: "help" })}
+          >
+            <CircleHelp size={17} />
           </button>
         </div>
       </header>
@@ -2081,6 +2257,7 @@ function App() {
               key={id}
               title={label}
               aria-label={label}
+              disabled={!pid && ["snippets", "export", "research"].includes(id)}
               className={panel === id && sidebar ? "active" : ""}
               onClick={() => {
                 if (panel === id) setSidebar((v) => !v);
@@ -2201,7 +2378,7 @@ function App() {
                   onClick={() => safe(changeWorkspace)}
                 >
                   <FolderOpen size={13} />
-                  {workspace.split("/").at(-1)}
+                  {workspace.split(/[\\/]/).filter(Boolean).at(-1)}
                 </button>
               </>
             )}
@@ -2895,12 +3072,13 @@ function App() {
                 <label>
                   本文の文字サイズ
                   <input
-                    type="number"
+                    type="range"
                     min="10"
                     max="40"
                     value={fontSize}
                     onChange={(e) => setFontSize(+e.target.value)}
                   />
+                  <span>{fontSize} px</span>
                 </label>
                 <label className="checkbox">
                   <input
@@ -2974,7 +3152,7 @@ function App() {
                   資料取込
                 </button>
                 <p className="muted">
-                  正式なChatGPT認証は後回しです。認証情報の流用は行いません。
+                  編集・保存・出力にアカウントは不要です。AIの実モデルを使う場合は、接続先の設定が必要です。
                 </p>
                 <SelfCarePanel
                   memory={memoryState}
@@ -2997,6 +3175,14 @@ function App() {
             )}
           </aside>
         )}
+        {sidebar && (
+          <PanelResizer
+            label="サイドバーの幅"
+            width={sidebarWidth}
+            direction={1}
+            change={setSidebarWidth}
+          />
+        )}
         <main className="center">
           {pid && (
             <PlanningPanel
@@ -3012,7 +3198,17 @@ function App() {
               }}
             />
           )}
-          <div className="tabs" role="tablist">
+          <div className="tabs">
+            {tabs.some((id) => docs[id]) && (
+              <div
+                role="tablist"
+                aria-label="開いている文書"
+                aria-owns={tabs
+                  .filter((id) => docs[id])
+                  .map((id) => `document-tab-${id}`)
+                  .join(" ")}
+              />
+            )}
             {tabs
               .filter((id) => docs[id])
               .map((id) => (
@@ -3033,7 +3229,33 @@ function App() {
                 >
                   <button
                     role="tab"
+                    id={`document-tab-${id}`}
                     aria-selected={active === id}
+                    tabIndex={active === id ? 0 : -1}
+                    onKeyDown={(event) => {
+                      if (event.nativeEvent.isComposing) return;
+                      const open = tabs.filter((tab) => docs[tab]);
+                      const index = open.indexOf(id);
+                      const next =
+                        event.key === "ArrowRight"
+                          ? open[(index + 1) % open.length]
+                          : event.key === "ArrowLeft"
+                            ? open[(index + open.length - 1) % open.length]
+                            : event.key === "Home"
+                              ? open[0]
+                              : event.key === "End"
+                                ? open.at(-1)
+                                : undefined;
+                      if (next) {
+                        event.preventDefault();
+                        setActive(next);
+                        setFocusPane("main");
+                        const buttons = event.currentTarget
+                          .closest(".tabs")
+                          ?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+                        buttons?.[open.indexOf(next)]?.focus();
+                      }
+                    }}
                     onClick={() => {
                       setActive(id);
                       setFocusPane("main");
@@ -3055,6 +3277,7 @@ function App() {
             <button
               title="プレビュー"
               aria-label="プレビュー"
+              disabled={!active}
               onClick={() => setPreview((v) => !v)}
             >
               <BookOpen size={15} />
@@ -3117,6 +3340,7 @@ function App() {
               renderEditor(active, "main")
             ) : (
               <div className="welcome">
+                {!ready && <p role="status">ワークスペースを読み込み中…</p>}
                 <div className="welcome-icon">
                   <BookOpen size={42} />
                 </div>
@@ -3133,6 +3357,7 @@ function App() {
                 </p>
                 <button
                   className="primary"
+                  disabled={!ready}
                   onClick={() => {
                     setForm({ name: "" });
                     setModal({ type: "project" });
@@ -3143,11 +3368,30 @@ function App() {
                 </button>
                 <button
                   className="text-button"
+                  disabled={!ready}
                   onClick={() => safe(changeWorkspace)}
                 >
                   <FolderOpen size={15} />
                   ワークスペースを開く
                 </button>
+                {ready && projects.length > 0 && (
+                  <section className="resume-projects" aria-label="作品を再開">
+                    <h2>作品に戻る</h2>
+                    {projects.slice(0, 4).map((project) => (
+                      <button
+                        key={project.id}
+                        onClick={() => safe(() => resumeProject(project.id))}
+                      >
+                        <BookOpen size={17} />
+                        <span>
+                          {project.name}
+                          <small>原稿を開いて執筆を続ける</small>
+                        </span>
+                        <ChevronRight size={16} />
+                      </button>
+                    ))}
+                  </section>
+                )}
                 <div className="welcome-shortcuts">
                   <span>
                     <kbd>Ctrl P</kbd>文書を開く
@@ -3216,7 +3460,10 @@ function App() {
             <section className="bottom-panel">
               <div className="panel-heading">
                 <span>出力ジョブ・診断</span>
-                <button onClick={() => setBottom(false)}>
+                <button
+                  aria-label="診断パネルを閉じる"
+                  onClick={() => setBottom(false)}
+                >
                   <X size={13} />
                 </button>
               </div>
@@ -3303,18 +3550,29 @@ function App() {
           )}
         </main>
         {aiVisible && (
+          <PanelResizer
+            label="アシスタントの幅"
+            width={assistantWidth}
+            direction={-1}
+            change={setAssistantWidth}
+          />
+        )}
+        {aiVisible && (
           <aside className="ai-sidebar">
             <div className="panel-heading">
               <span>
                 <Sparkles size={14} />
                 執筆アシスタント
               </span>
-              <button onClick={() => setAiVisible(false)}>
+              <button
+                aria-label="アシスタントを閉じる"
+                onClick={() => setAiVisible(false)}
+              >
                 <X size={13} />
               </button>
             </div>
             <div className="ai-config">
-              <span className="ai-badge">PI AGENT HOST</span>
+              <span className="ai-badge">WRITING ASSISTANT</span>
               <select
                 aria-label="AIモード"
                 value={aiMode}
@@ -3331,9 +3589,9 @@ function App() {
                 value={provider}
                 onChange={(e) => setProvider(e.target.value)}
               >
-                <option value="mock">模擬プロバイダー · 外部送信なし</option>
+                <option value="mock">デモ · 外部送信なし</option>
                 <option value="local">ローカルモデル</option>
-                <option value="openai">OpenAI API · 認証は後で設定</option>
+                <option value="openai">OpenAI API</option>
               </select>
               {provider !== "mock" && (
                 <input
@@ -3403,9 +3661,9 @@ function App() {
                     </button>
                   ))}
                   <small>
-                    現在は検証用の模擬応答です。
-                    <br />
-                    品質評価はモデル接続後に行います。
+                    {provider === "mock"
+                      ? "デモでは相談・差分・承認の流れを試せます。実際の文章の提案にはモデルへの接続が必要です。"
+                      : "選択した接続先に、承認した文書の範囲を送信します。送信前に内容を確認できます。"}
                   </small>
                 </div>
               )}
@@ -3506,7 +3764,7 @@ function App() {
                   履歴
                 </button>
                 <button onClick={() => safe(() => api.system("ai.stop"))}>
-                  Host停止
+                  AIを停止
                 </button>
               </div>
             </div>
@@ -3518,7 +3776,7 @@ function App() {
           <BookOpen size={12} />
           LOCAL
         </span>
-        <span className="saved-state">
+        <span className="saved-state" role="status" aria-live="polite">
           {coreDown
             ? "Core停止"
             : current?.saving
@@ -3533,22 +3791,53 @@ function App() {
                     ? "✓ 保存済み"
                     : "準備完了"}
         </span>
-        <span className="status-message" onClick={() => setMessage("")}>
-          {message}
-        </span>
+        {message && (
+          <button
+            className="status-message"
+            aria-label="状態メッセージを閉じる"
+            data-error={messageIsError}
+            onClick={() => setMessage("")}
+          >
+            {message}
+          </button>
+        )}
         <span className="spacer" />
         {current && (
           <>
+            {focusMode && (
+              <span className="focus-status">集中モード · Escで戻る</span>
+            )}
             <span>{characterCount.toLocaleString()} 文字</span>
             <span>{current.eol}</span>
             <span>UTF-8</span>
             <span>Markdown</span>
           </>
         )}
-        <button onClick={() => safe(saveAll)}>
+        <button aria-label="すべて保存" onClick={() => safe(saveAll)}>
           <Save size={12} />
         </button>
       </footer>
+      {message && (
+        <div
+          className={`notification${messageIsError ? " error" : ""}`}
+          role={messageIsError ? "alert" : "status"}
+        >
+          <p>{message}</p>
+          {messageIsError && (
+            <button
+              onClick={() => {
+                setBottom(true);
+                setFocusMode(false);
+              }}
+            >
+              診断を表示
+            </button>
+          )}
+          <button aria-label="通知を閉じる" onClick={() => setMessage("")}>
+            <X size={16} />
+          </button>
+        </div>
+      )}
       <SnippetDialog
         draft={snippetDraft}
         visible={snippetEditorOpen}
@@ -3573,7 +3862,14 @@ function App() {
           className="overlay palette-overlay"
           onMouseDown={() => setPalette("")}
         >
-          <div className="palette" onMouseDown={(e) => e.stopPropagation()}>
+          <div
+            className="palette"
+            role="dialog"
+            aria-modal="true"
+            aria-label="コマンド・文書を検索"
+            tabIndex={-1}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
             <div className="palette-input">
               <Command size={18} />
               <input
@@ -3654,10 +3950,14 @@ function App() {
         <div className="overlay" onMouseDown={() => setModal(null)}>
           <div
             className={`modal ${["proposal", "history-diff", "conflict-diff"].includes(modal.type) ? "wide" : ""}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="novel-dialog-title"
+            tabIndex={-1}
             onMouseDown={(e) => e.stopPropagation()}
           >
             <div className="modal-title">
-              <h2>
+              <h2 id="novel-dialog-title">
                 {
                   {
                     project: "新しい作品",
@@ -3673,6 +3973,7 @@ function App() {
                     exit: "未保存の文書があります",
                     "close-tab": "未保存の文書があります",
                     sessions: "会話履歴",
+                    help: "使い方・ショートカット",
                   }[modal.type as string]
                 }
               </h2>
@@ -3683,6 +3984,55 @@ function App() {
                 <X size={18} />
               </button>
             </div>
+            {modal.type === "help" && (
+              <div className="help-content">
+                <p>
+                  原稿・人物・資料をひとつの作品に。編集と保存、通常の書き出しはオフラインで利用できます。
+                </p>
+                <ol>
+                  <li>
+                    <strong>作品をつくる</strong>
+                    <span>
+                      「新しい作品」から名前を決め、作品パネルで章・シーンを追加します。
+                    </span>
+                  </li>
+                  <li>
+                    <strong>書いて、整理する</strong>
+                    <span>
+                      2秒後に自動保存。付箋・ノード・時系列は上部の「構成ボード」へ。
+                    </span>
+                  </li>
+                  <li>
+                    <strong>原稿を届ける</strong>
+                    <span>
+                      「出力」でPDF・DOCX・HTML・EPUBを生成。バックアップは設定から作成できます。
+                    </span>
+                  </li>
+                </ol>
+                <dl className="shortcut-list">
+                  {[
+                    ["文書を開く", keybindings.quick],
+                    ["コマンドを検索", keybindings.palette],
+                    ["保存", keybindings.save],
+                    ["集中モード", keybindings.focus],
+                    ["定型文を挿入", keybindings.snippet],
+                    ["エディタを分割", keybindings.split],
+                    ["原稿を書き出す", keybindings.export],
+                    ["このヘルプ", keybindings.help],
+                  ].map(([label, key]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>
+                        <kbd>{key}</kbd>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="muted">
+                  ダイアログはEscで閉じ、Tabで操作できます。集中モードでもEscで元の画面に戻れます。ショートカットとテーマは設定で変更できます。
+                </p>
+              </div>
+            )}
             {modal.type === "project" && (
               <form
                 onSubmit={(e) => {
@@ -3851,7 +4201,7 @@ function App() {
                   送信先:{" "}
                   <strong>
                     {provider === "mock"
-                      ? "模擬プロバイダー（外部送信なし）"
+                      ? "デモ（外部送信なし）"
                       : provider === "local"
                         ? endpoint
                         : "OpenAI API"}

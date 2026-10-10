@@ -20,6 +20,7 @@
     "test:platform": "node --test tests/platform.test.mjs",
     "test:runtime": "node --test tests/runtime.test.mjs",
     "test:stability": "node scripts/stability-loop.mjs",
+    "test:soak": "node scripts/quality-soak.mjs",
     "test:self-care": "node --test tests/self-care.test.mjs",
     "test:memory": "node --test tests/memory-guard.test.mjs",
     "test:windows": "node --test tests/windows-processes.test.mjs"
@@ -42,15 +43,16 @@
     "@types/node": "24.7.2",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
+    "axe-core": "4.10.3",
     "electron": "38.2.0",
     "electron-builder": "26.0.12",
     "esbuild": "0.25.10",
+    "extract-zip": "2.0.1",
+    "https-proxy-agent": "7.0.6",
     "prettier": "^3.9.9",
     "typescript": "5.9.3",
     "vite": "7.1.9",
-    "wabt": "^1.0.37",
-    "https-proxy-agent": "7.0.6",
-    "extract-zip": "2.0.1"
+    "wabt": "^1.0.37"
   },
   "build": {
     "appId": "jp.novel.ide",

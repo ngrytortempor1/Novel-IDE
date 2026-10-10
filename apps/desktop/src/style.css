@@ -30,13 +30,15 @@
   --raised: #e8ebf1;
   --line: #d8dce5;
   --text: #303747;
-  --muted: #6c7587;
+  --muted: #586477;
   --accent: #6c4cac;
   --accent-bg: #e8e0f8;
   --hover: #e2e6ed;
   --danger: #af3c4a;
-  --green: #367965;
+  --green: #286653;
 }
+:root[data-theme="light"] .primary { color: #fff; }
+:root[data-theme="light"] .primary:hover { background: #5b3d94; }
 * {
   box-sizing: border-box;
 }
@@ -248,10 +250,9 @@ kbd {
   border-radius: 2px;
 }
 .sidebar {
-  width: 275px;
+  width: min(var(--sidebar-width, 275px), calc((100vw - 430px) / 2));
   min-width: 240px;
-  resize: horizontal;
-  max-width: 430px;
+  max-width: 460px;
   overflow: auto;
   display: flex;
   flex-direction: column;
@@ -609,7 +610,8 @@ kbd {
   display: flex;
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 .editor-pane {
   flex: 1;
@@ -766,8 +768,8 @@ kbd {
   padding: 3px 0;
 }
 .ai-sidebar {
-  width: 310px;
-  min-width: 260px;
+  width: min(var(--assistant-width, 310px), calc((100vw - 430px) / 2));
+  min-width: 240px;
   border-left: 1px solid var(--line);
   background: var(--sidebar);
   display: flex;
@@ -994,9 +996,14 @@ kbd {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--danger);
+  color: var(--muted);
   cursor: pointer;
 }
+.status-message[data-error="true"] { color: var(--danger); }
+.notification { position: fixed; right: 20px; bottom: 42px; z-index: 80; display: flex; align-items: center; gap: 10px; max-width: min(520px, calc(100vw - 40px)); padding: 12px 14px; background: var(--raised); border: 1px solid var(--line); border-left: 3px solid var(--green); border-radius: 8px; box-shadow: 0 8px 32px #0004; }
+.notification.error { border-left-color: var(--danger); }
+.notification p { margin: 0; line-height: 1.7; overflow-wrap: anywhere; }
+.notification > button { flex-shrink: 0; }
 .statusbar button {
   padding: 0;
 }
@@ -1012,6 +1019,7 @@ kbd {
 }
 .modal {
   width: 460px;
+  max-width: calc(100vw - 32px);
   max-height: 88vh;
   overflow: auto;
   background: var(--sidebar);
@@ -1292,6 +1300,63 @@ kbd {
 .snippet-entry pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; max-height: 120px; overflow: auto; }
 .snippet-library details { margin-top: 14px; }
 .palette-results button[data-active=true] { background: var(--hover); color: var(--accent); }
+
+/* Workbench furniture stays mounted in focus mode, preserving editor Undo. */
+.panel-resizer {
+  width: 5px;
+  flex: 0 0 5px;
+  cursor: col-resize;
+  touch-action: none;
+  background: var(--bg);
+  position: relative;
+}
+.panel-resizer:hover, .panel-resizer:focus-visible { background: var(--accent); outline: none; }
+.title-actions button[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent); }
+.app.is-focused .activity,
+.app.is-focused .sidebar,
+.app.is-focused .ai-sidebar,
+.app.is-focused .panel-resizer,
+.app.is-focused .bottom-panel,
+.app.is-focused .writing-tools,
+.app.is-focused .reference-pane,
+.app.is-focused .markdown-preview,
+.app.is-focused .pdf-preview,
+.app.is-focused .empty-editor,
+.app.is-focused .editor-pane:not([data-pane="main"]) { display: none; }
+.app.is-focused .editors { padding-inline: max(0px, calc((100% - 900px) / 2)); }
+.app.is-focused .editor-pane { border: none; }
+.app.is-focused .brand { min-width: 0; }
+.focus-status { color: var(--accent); }
+.resume-projects { width: 100%; max-width: 430px; margin-top: 20px; }
+.resume-projects h2 { font-size: 11px; font-weight: 500; color: var(--muted); margin: 0 0 8px; }
+.resume-projects button { width: 100%; padding: 12px; border: 1px solid var(--line); background: var(--sidebar); justify-content: flex-start; margin-bottom: 6px; text-align: left; }
+.resume-projects button:hover { border-color: var(--accent); background: var(--hover); }
+.resume-projects button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.resume-projects small { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
+.welcome { overflow: auto; }
+.welcome:has(.resume-projects) { justify-content: flex-start; padding-top: 30px; padding-bottom: 30px; }
+.welcome:has(.resume-projects) .welcome-icon { margin-bottom: 15px; }
+.welcome:has(.resume-projects) h1 { font-size: 25px; }
+.welcome:has(.resume-projects) .welcome-shortcuts { margin-top: 18px; }
+.help-content > p { line-height: 1.9; }
+.help-content ol { padding-left: 22px; }
+.help-content li { padding: 7px 0; line-height: 1.8; }
+.help-content li span { display: block; color: var(--muted); font-size: 11px; }
+.shortcut-list { margin: 20px 0; border-block: 1px solid var(--line); padding: 8px 0; }
+.shortcut-list > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 5px 0; }
+.shortcut-list dd { margin: 0; }
+@media (max-width: 1150px) {
+  .brand { min-width: 150px; }
+  .brand .version { display: none; }
+  .titlebar { gap: 12px; }
+  .command-trigger { min-width: 100px; width: auto; flex: 1; }
+  .command-trigger > kbd { display: none; }
+  .title-actions { min-width: 0; }
+  .statusbar { gap: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
 .planning-card { position: absolute; width: 200px; height: 160px; border-radius: 7px; border: 1px solid #0004; color: #222635; box-shadow: 0 4px 10px #0003; display: flex; flex-direction: column; }
 .planning-card.selected { outline: 3px solid var(--accent); }
 .planning-card.color-yellow { background: #f5e5a5; }

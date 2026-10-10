@@ -55,6 +55,7 @@ for (const name of [
   "self-care",
   "memory-guard",
   "memory-diagnostics",
+  "workbench-settings",
 ])
   await build({
     entryPoints: [`apps/desktop/src/${name}.ts`],

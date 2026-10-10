@@ -1,0 +1,32 @@
+{
+  "completed_at": "2026-10-10T14:10:38.362021+00:00",
+  "platform": "Linux x64 / Electron 38.2.0 / Xvfb",
+  "source_state": "working tree; UI identified by hash",
+  "ui_html_sha256": "bd19ad74a68a6eaee22164e626ec960073c7e320b96e7f4c1886d58654e2c924",
+  "ui": {
+    "startTime": "2026-10-10T14:03:12.428Z",
+    "duration": 108205.015,
+    "expected": 44,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "runtime_node": {
+    "passed": 8,
+    "failed": 0
+  },
+  "typecheck": "passed",
+  "accessibility": {
+    "engine": "axe-core 4.10.3",
+    "observed_violations": {
+      "welcome-dark": 0,
+      "welcome-light": 0,
+      "workbench-dark": 0
+    },
+    "manual_review": "incomplete checks retained in accessibility files; native screen reader not tested"
+  },
+  "memory_measurement": "memory-ui-iteration-1.json; different earlier UI hash, before final copy/focus fixes",
+  "soak_smoke": "soak-smoke-iteration-1.json; 30 seconds only",
+  "windows_native": "not tested",
+  "distribution": "previous 0.1.0 installers retained; rebuild after further improvements"
+}

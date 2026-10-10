@@ -153,9 +153,7 @@ test("Pi SDK模擬プロバイダー、承認前不変、差分適用とUndo", a
   });
   await page.getByRole("textbox", { name: "AIへの依頼" }).fill("校正して");
   await page.getByRole("button", { name: "送信", exact: true }).click();
-  await expect(
-    page.getByText("模擬プロバイダー（外部送信なし）"),
-  ).toBeVisible();
+  await expect(page.getByText("デモ（外部送信なし）")).toBeVisible();
   await page.getByRole("button", { name: "この範囲を承認して送信" }).click();
   await expect(
     page.getByRole("button", { name: "差分をレビュー" }),
@@ -182,7 +180,7 @@ test("Pi SDK模擬プロバイダー、承認前不変、差分適用とUndo", a
           .content,
     )
     .toBe(before.content);
-  await page.getByRole("button", { name: "Host停止" }).click();
+  await page.getByRole("button", { name: "AIを停止" }).click();
   await (await text()).focus();
   await page.keyboard.press("Control+End");
   await page.keyboard.insertText("\nAI停止後も編集");
