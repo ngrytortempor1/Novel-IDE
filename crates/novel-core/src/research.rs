@@ -1,22 +1,44 @@
 use crate::{model::Workspace, storage::*};
 use serde_json::{json, Value};
+use std::collections::HashSet;
 use std::fs;
+use std::io::Read;
+
+fn planning_defaults(data: &mut Value) {
+    if let Some(obj) = data.as_object_mut() {
+        for key in ["cards", "links"] {
+            obj.entry(key).or_insert_with(|| json!([]));
+        }
+    }
+}
 pub fn get(ws: &Workspace, pid: &str) -> Result<Value> {
     let file = safe(&ws.project(pid)?, ".novel/research.json")?;
-    let mut data = if file.exists() {
-        read_json(&file)?
+    let exists = file.exists();
+    let bytes = if exists {
+        if fs::metadata(&file).map_err(|e| e.to_string())?.len() > 5_000_000 {
+            return Err(error("LIMIT", "資料メタデータサイズ"));
+        }
+        let mut bytes = vec![];
+        fs::File::open(&file)
+            .map_err(|e| e.to_string())?
+            .take(5_000_001)
+            .read_to_end(&mut bytes)
+            .map_err(|e| e.to_string())?;
+        bytes
+    } else {
+        vec![]
+    };
+    if bytes.len() > 5_000_000 {
+        return Err(error("LIMIT", "資料メタデータサイズ"));
+    }
+    let mut data = if exists {
+        serde_json::from_slice(&bytes).map_err(|_| error("SCHEMA", "資料形式"))?
     } else {
         json!({"events":[],"relationships":[],"foreshadows":[],"sources":[],"summaries":[]})
     };
+    planning_defaults(&mut data);
     validate_shape(&data)?;
-    data["_revision"] = json!(hash(
-        if file.exists() {
-            fs::read(&file).map_err(|e| e.to_string())?
-        } else {
-            vec![]
-        }
-        .as_slice()
-    ));
+    data["_revision"] = json!(hash(&bytes));
     Ok(data)
 }
 pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
@@ -27,6 +49,12 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
         return Err(error("CONFLICT", "資料メタデータが更新されています"));
     }
     let mut data = p["data"].clone();
+    // Older clients need not send the new collections; preserve stored boards.
+    if let Some(obj) = data.as_object_mut() {
+        for key in ["cards", "links"] {
+            obj.entry(key).or_insert_with(|| old[key].clone());
+        }
+    }
     validate_shape(&data)?;
     if !data.is_object() {
         return Err(error("SCHEMA", "資料形式"));
@@ -47,6 +75,7 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
         "foreshadows",
         "sources",
         "summaries",
+        "cards",
     ] {
         let items = data[key].as_array().ok_or("SCHEMA: research list")?;
         if items.len() > 5000 {
@@ -61,7 +90,17 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
                     && !value.as_str().unwrap_or("").is_empty()
                     && !valid(value)
                 {
-                    return Err(error("NOT_FOUND", "資料が参照する文書がありません"));
+                    let retained = matches!(key, "cards" | "events")
+                        && old[key].as_array().is_some_and(|items| {
+                            items.iter().any(|prior| {
+                                !item["id"].is_null()
+                                    && prior["id"] == item["id"]
+                                    && prior[field] == *value
+                            })
+                        });
+                    if !retained {
+                        return Err(error("NOT_FOUND", "資料が参照する文書がありません"));
+                    }
                 }
             }
             if key == "sources" {
@@ -90,9 +129,24 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
             {
                 return Err(error("SCHEMA", "要約の出典・版・本文が必要です"));
             }
+            if key == "events" {
+                if let Some(order) = item["order"].as_str().filter(|s| !s.trim().is_empty()) {
+                    if !order
+                        .trim()
+                        .parse::<f64>()
+                        .is_ok_and(|n| n.is_finite() && n.abs() <= 1e9)
+                    {
+                        return Err(error("SCHEMA", "時系列の順序は有限の数値です"));
+                    }
+                }
+            }
         }
     }
-    if serde_json::to_vec(&data).map_err(|e| e.to_string())?.len() > 5_000_000 {
+    if serde_json::to_vec_pretty(&data)
+        .map_err(|e| e.to_string())?
+        .len()
+        > 5_000_000
+    {
         return Err(error("LIMIT", "資料メタデータサイズ"));
     }
     data.as_object_mut().unwrap().remove("_revision");
@@ -169,6 +223,66 @@ fn validate_shape(data: &Value) -> Result<()> {
                     }
                 }
             }
+        }
+    }
+    validate_planning(data)?;
+    Ok(())
+}
+
+fn validate_planning(data: &Value) -> Result<()> {
+    let cards = data["cards"].as_array().ok_or("SCHEMA: cards")?;
+    let links = data["links"].as_array().ok_or("SCHEMA: links")?;
+    if cards.len() > 1000 || links.len() > 2000 {
+        return Err(error("LIMIT", "付箋は1000枚、接続は2000本までです"));
+    }
+    let mut ids = HashSet::new();
+    for card in cards {
+        let obj = card.as_object().ok_or("SCHEMA: card")?;
+        let id = card["id"].as_str().ok_or("SCHEMA: card id")?;
+        if uuid::Uuid::parse_str(id).is_err() || !ids.insert(id) {
+            return Err(error("SCHEMA", "付箋IDの形式・重複"));
+        }
+        if !matches!(card["kind"].as_str(), Some("note" | "node"))
+            || !matches!(
+                card["color"].as_str(),
+                Some("yellow" | "pink" | "blue" | "green")
+            )
+            || !card["title"]
+                .as_str()
+                .is_some_and(|s| !s.trim().is_empty() && s.len() <= 600)
+            || !card["text"].as_str().is_some_and(|s| s.len() <= 16000)
+            || !card["node_id"].is_string()
+        {
+            return Err(error("SCHEMA", "付箋・ノードの形式"));
+        }
+        for (key, value) in obj {
+            if matches!(key.as_str(), "x" | "y") {
+                if !value.as_u64().is_some_and(|v| v <= 3800) {
+                    return Err(error("SCHEMA", "ボード座標"));
+                }
+            } else if !["id", "kind", "title", "text", "node_id", "color"].contains(&key.as_str()) {
+                return Err(error("SCHEMA", "不明な付箋属性"));
+            }
+        }
+        if card["x"].as_u64().is_none() || card["y"].as_u64().is_none() {
+            return Err(error("SCHEMA", "ボード座標が必要です"));
+        }
+    }
+    let mut edge_ids = HashSet::new();
+    for edge in links {
+        let obj = edge.as_object().ok_or("SCHEMA: link")?;
+        let id = edge["id"].as_str().ok_or("SCHEMA: link id")?;
+        if uuid::Uuid::parse_str(id).is_err()
+            || !edge_ids.insert(id)
+            || obj
+                .keys()
+                .any(|k| !["id", "from", "to", "label"].contains(&k.as_str()))
+            || !edge["from"].as_str().is_some_and(|id| ids.contains(id))
+            || !edge["to"].as_str().is_some_and(|id| ids.contains(id))
+            || edge["from"] == edge["to"]
+            || !edge["label"].as_str().is_some_and(|s| s.len() <= 600)
+        {
+            return Err(error("SCHEMA", "ノードの接続先・ラベル"));
         }
     }
     Ok(())

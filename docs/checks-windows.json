@@ -3,8 +3,8 @@
   "target": "Windows 11 x64",
   "actual_environment": "Windows x64 binaries under Wine 10 on Linux",
   "windows_core_suite": {
-    "cases": 47,
-    "passed": 44,
+    "cases": 49,
+    "passed": 46,
     "skipped": 3,
     "skipped_reasons": [
       "optional Windows LibreOffice absent",
@@ -12,17 +12,13 @@
       "Unix-only flood fixture; equivalent Windows converter test passed"
     ],
     "packaged_core_and_converters": true,
-    "duration_seconds": 60.259,
-    "git_followup": {
-      "passed": 2,
-      "duration_seconds": 2.148,
-      "note": "resolved optional Git skip and tested filter branch; duplicate cases not counted twice"
-    },
-    "binary_sha256": "38f26fa21df3622404ad1369e35054c948fac357b0190541e6776d43f3ab1959",
+    "duration_seconds": 65.454,
+    "binary_sha256": "2a262cd94939ca93311370dc3a9323d37585f6170c29a0a51136e499357919a8",
     "binary_source": "target executable byte-identical to packaged Core"
   },
   "rust_windows": {
-    "passed": 15
+    "passed": 15,
+    "duration_seconds": 1.03
   },
   "windows_node_hosts_and_processes": {
     "passed": 7,
@@ -39,7 +35,7 @@
       "memory protection cancels converter and descendants while preserving manuscript"
     ],
     "cases": 8,
-    "duration_seconds": 30.1613165
+    "duration_seconds": 8.987868
   },
   "node_paths": {
     "passed": 4
@@ -60,7 +56,7 @@
     "included_in_core_suite": true,
     "bundled": false
   },
-  "windows_binary_passed_cases": 102,
+  "windows_binary_passed_cases": 104,
   "windows_binary_skipped_cases": 4,
   "stability": "docs/stability.md; Windows binaries verified for revision-only checks, proposal count/byte budgets and IO error recovery",
   "converter_watchdog_seconds": 120,
@@ -71,10 +67,16 @@
     "self_care_controller": 14,
     "unicode_and_error_classification": 5,
     "paths": 4,
-    "duration_seconds": 2.7099878,
+    "duration_seconds": 3.3409997,
     "packaged_electron": true,
     "memory_safety": 13
   },
   "self_care_windows_gui": "unverified; source and packaged Linux GUI tested, controller passed with Windows Node",
-  "memory_safety_windows_gui": "unverified; independent native sampler and guard tested with Windows binaries under Wine"
+  "memory_safety_windows_gui": "unverified; independent native sampler and guard tested with Windows binaries under Wine",
+  "planning": {
+    "core_cases": 2,
+    "core_cases_passed": 2,
+    "gui": "unverified on native Windows 11; common UI tested on Linux",
+    "details": "docs/planning.md"
+  }
 }

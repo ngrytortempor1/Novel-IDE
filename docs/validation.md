@@ -5,10 +5,10 @@
 ## 自動チェック
 
 - `cargo test --workspace`: 原子保存UTF-8、traversal、symlink、ランダム文字列roundtrip。15テスト（RPC行の容量・再同期、変換出力の読み捨て、エラー分類、出力履歴の書込み失敗、property test、既存版の置換、Windows予約名を含む）。
-- `NOVEL_LIBREOFFICE=/workspace/novel-tools/libreoffice python3 -m unittest discover -s tests -p 'test_*.py' -v`: 56テスト。保存/強制終了/競合/履歴/構造/AI承認/権限/バックアップ/画像/テンプレート/出力/100万字検索、WASM無限ループ・メモリ上限・直接ファイルimport拒否、table上限、JSON ABI、SDK検証、資料・要約CASと権限、Git hooks/filter拒否、HTML画像埋込・EPUB、LibreOffice、DOCX承認待ち取込。
+- `NOVEL_LIBREOFFICE=/workspace/novel-tools/libreoffice python3 -m unittest discover -s tests -p 'test_*.py' -v`: 58テスト。保存/強制終了/競合/履歴/構造/AI承認/権限/バックアップ/画像/テンプレート/出力/100万字検索、WASM無限ループ・メモリ上限・直接ファイルimport拒否、table上限、JSON ABI、SDK検証、資料・要約CASと権限、Git hooks/filter拒否、HTML画像埋込・EPUB、LibreOffice、DOCX承認待ち取込。
 - `npm run check`: TypeScript型検査。
 - `cargo clippy --workspace --all-targets -- -D warnings`: Rust lint。
-- `DISPLAY=:100 npm run test:e2e`: 実Electronの日本語入力、スニペット、検索、2文書、PDF/DOCX、Pi SDK模擬プロバイダー、承認/Undo、WASM異常終了、Core再接続。Chromium `Input.imeSetComposition` → `Input.insertText`によるIME変換中の保存とshortcut抑制。3ペインと設定復元、Renderer例外なしも確認。計24テスト。自己改善の設定復元・IME中延期・キャッシュ整理後の本文とUndo維持・Core自動復旧も確認。閉じたタブの解放・再読込、未保存とUndo維持、保存IO失敗時の自動再試行停止・手動復旧も確認。資料の保存・再読込、SDKの複数Provider、Piカスタムツール、Web資料の隔離、リンクlinterも検証。
+- `DISPLAY=:100 npm run test:e2e`: 実Electronの日本語入力、スニペット、検索、2文書、PDF/DOCX、Pi SDK模擬プロバイダー、承認/Undo、WASM異常終了、Core再接続。Chromium `Input.imeSetComposition` → `Input.insertText`によるIME変換中の保存とshortcut抑制。3ペインと設定復元、Renderer例外なしも確認。計29テスト。自己改善の設定復元・IME中延期・キャッシュ整理後の本文とUndo維持・Core自動復旧も確認。閉じたタブの解放・再読込、未保存とUndo維持、保存IO失敗時の自動再試行停止・手動復旧も確認。資料の保存・再読込、SDKの複数Provider、Piカスタムツール、Web資料の隔離、リンクlinterも検証。
 
 ## 検査した出力
 
@@ -28,7 +28,7 @@ Linux x64の未署名ディレクトリビルドを作成し、同梱Core/Conver
 
 認証を要する実プロバイダー接続、公式SIWCの利用資格、ChatGPTプランによる実行はユーザー指示で後回し。認証情報を取得・利用したテストは行っていない。
 
-2026-10-10のLinux側の自動テストはRust 15＋Python 56＋Electron 24＋パス境界Node 4＋文字数・診断Node 5＋自己改善Node 14＋メモリ保護Node 13＝131ケース。Electronの24ケースは同梱Linux配布ビルドでも再実行。Windows用バイナリの検証はwindows-validation.mdで区別して記録。認証を使うケースは合計に含めない。
+2026-10-10のLinux側の自動テストはRust 15＋Python 58＋Electron 29＋パス境界Node 4＋文字数・診断Node 5＋自己改善Node 14＋メモリ保護Node 13＝138ケース。Electronの29ケースは同梱Linux配布ビルドでも再実行。Windows用バイナリの検証はwindows-validation.mdで区別して記録。認証を使うケースは合計に含めない。
 
 機械可読の結果は `checks.json`、画面例は `workbench-demo.png`、日本語PDFの目視確認は `export-japanese.png`。終了時の保存競合警告・コピー解決・正常保存終了も画面テストに含む。
 
@@ -37,3 +37,9 @@ Linux x64の未署名ディレクトリビルドを作成し、同梱Core/Conver
 40原稿を2周、計80回開閉したGC後のJavaScriptヒープ増加は改善前15,258,524バイト、改善後3,654,904バイト（76.05%減）。2周目の追加増加は357,656バイトで、Renderer例外は0件。これは同一Linux環境におけるヒープ増加の比較で、アプリ全体のRAM削減率ではない。容量制限・保存復旧・再現方法は [安定性検証](stability.md)。
 
 アプリ全体の4GiB到達時の入力停止・数値ログ・整理・再開は [メモリ保護](memory-safety.md)。
+
+## 付箋・ノード・時系列
+
+`tests/e2e/planning.spec.ts` の5ケースで、色付き付箋、文書ノード、接続、ドラッグ保存、時系列の自然順／数値順／レーンと編集・削除、資料の保存競合、Ctrl+S、作品切替、152カードの表示範囲と50件ページ、4GiB保護中のChromium IME確定、未保存メモの終了時保存・再起動を確認。`tests/test_planning.py` の2ケースで旧形式の互換、CAS、Core再起動、AIへの付箋の非公開、文書削除後の編集、座標・重複ID・接続先・他作品参照・容量・権限の拒否を確認。Windows Coreでもこの2ケースを実行。使い方は [構成ボード](planning.md)。
+
+最終配布ビルドで29件すべて合格（74.278秒）。同梱Main・preload・HTML/CSS/JavaScriptとCoreのハッシュがビルド出力と一致することも確認。

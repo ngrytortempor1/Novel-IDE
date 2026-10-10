@@ -1,27 +1,28 @@
 {
   "date": "2026-10-10",
   "platform": "Linux x64 / Xvfb",
-  "unique_test_cases": 131,
+  "unique_test_cases": 138,
   "rust": {
     "passed": 15
   },
   "python_core_wasm_export": {
-    "passed": 56,
+    "passed": 58,
     "optional_libreoffice": "25.2.3.2 headless"
   },
   "electron_source": {
-    "passed": 24,
-    "duration_seconds": 61.259428
+    "passed": 29,
+    "duration_seconds": 73.290928,
+    "note": "full suite before SVG label centering; final packaged full suite verifies the centering"
   },
   "electron_packaged": {
-    "passed": 24,
-    "duration_seconds": 62.236032
+    "passed": 29,
+    "duration_seconds": 74.27831700000002
   },
   "typescript": "passed",
   "rust_clippy": "passed",
   "performance": {
     "dataset": "100 scenes / approximately 1 million Japanese characters",
-    "search_p95_ms": 30.18,
+    "search_p95_ms": 60.92,
     "platform": "Linux x64 container",
     "ui_dataset": "500 scenes / 1,000,000 Japanese characters",
     "warm_start_ms": [
@@ -38,7 +39,7 @@
     "search_dataset": "100 scenes / over 1 million Japanese characters",
     "ui_measurement_date": "2026-10-10",
     "ui_measurement_source_commit": "c8e438493d3854c3b744604ef519a90468546592",
-    "search_measurement": "current memory safety build, 2026-10-10"
+    "search_measurement": "current planning build; Linux and Windows test suites ran concurrently, 2026-10-10"
   },
   "authentication": "deferred by user; no credentials used",
   "remaining": "docs/backlog.md",
@@ -91,5 +92,15 @@
     "ui_cases": 4,
     "threshold_test": "trusted Main fault injection; native process-tree sampling tested separately",
     "details": "docs/memory-safety.md"
+  },
+  "planning": {
+    "in_app": true,
+    "ui_cases": 5,
+    "core_cases": 2,
+    "legacy_migration_and_CAS": "passed",
+    "draft_and_IME_during_memory_protection": "passed",
+    "restart_and_project_switch": "passed",
+    "details": "docs/planning.md",
+    "packaged_ui_cases": 5
   }
 }

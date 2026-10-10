@@ -45,6 +45,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 import { ResearchPanel } from "./research-panel";
+import { PlanningPanel, type PlanningHandle } from "./planning-panel";
 import { countNonWhitespace } from "./text-metrics";
 import { describeError } from "./errors";
 import { SelfCarePanel } from "./self-care-panel";
@@ -158,6 +159,8 @@ function App() {
     [searchAll, setSearchAll] = useState(false);
   const [careState, setCareState] = useState<CareState | null>(null);
   const [memoryState, setMemoryState] = useState<MemoryState | null>(null);
+  const [planningOpen, setPlanningOpen] = useState(false);
+  const planningRef = useRef<PlanningHandle>(null);
   const memoryLocked = useRef(false);
   function applyMemoryState(state: MemoryState) {
     memoryLocked.current = state.locked;
@@ -214,6 +217,7 @@ function App() {
     emergency = false,
   ): RendererHealth {
     const context = careContext.current;
+    const planning = planningRef.current?.stats();
     const open = new Set(context.tabs);
     const documents = Object.values(docsRef.current);
     // Dirty buffers outside the tab list are protected as well.
@@ -228,6 +232,7 @@ function App() {
         !open.has(d.id) && !d.dirty && !d.saving && !locks.current.has(d.id),
     );
     const busy =
+      !!planning?.saving ||
       locks.current.size > 0 ||
       (!emergency &&
         (context.aiBusy || Date.now() - lastInputAt.current < 1500));
@@ -268,7 +273,7 @@ function App() {
       busy,
       composing: composing.current,
       openDocuments: protectedDocuments.length,
-      unsavedDocuments: documents.filter((d) => d.dirty || d.saving).length,
+      unsavedDocuments: documents.filter((d) => d.dirty || d.saving).length + (planning?.dirty || 0),
       failedSaves: documents.filter((d) => d.saveError).length,
       conflicts: documents.filter((d) => d.conflict).length,
       ...documentResourceStats(uris),
@@ -279,7 +284,7 @@ function App() {
       previewId,
       cleaned,
       cacheCleared,
-      documentBufferBytes: documents.reduce(
+      documentBufferBytes: (planning?.bytes || 0) + documents.reduce(
         (sum, d) => sum + d.content.length * 2,
         0,
       ),
@@ -334,6 +339,8 @@ function App() {
     }
   }
   async function switchProject(id: string) {
+    if (id !== pid && planningRef.current?.dirty() && !(await planningRef.current.save()))
+      throw new Error("構成ボードの未保存入力を解決してから作品を切り替えてください");
     await api.system("ai.stop");
     setAiBusy(false);
     setChat([]);
@@ -519,7 +526,8 @@ function App() {
     if (memoryLocked.current) {
       for (const id of ids) await saveDoc(id);
     } else await Promise.all(ids.map(saveDoc));
-    return !Object.values(docsRef.current).some((d) => d.dirty || d.saving);
+    const planningSaved = (await planningRef.current?.save()) ?? true;
+    return planningSaved && !Object.values(docsRef.current).some((d) => d.dirty || d.saving);
   }
   useEffect(() => {
     if (!ready || composing.current || memoryState?.locked) return;
@@ -641,11 +649,11 @@ function App() {
         }
         if (msg.event === "before-close")
           safe(async () => {
-            await saveAll();
+            const saved = await saveAll();
             const unsaved = Object.values(docsRef.current).filter(
               (d) => d.dirty || d.saving,
             );
-            if (unsaved.length) setModal({ type: "exit", docs: unsaved });
+            if (!saved) setModal({ type: "exit", docs: unsaved });
             else await api.system("close");
           });
         if (msg.event === "ai") {
@@ -1690,6 +1698,9 @@ function App() {
           <kbd>⌘ / Ctrl ⇧ P</kbd>
         </button>
         <div className="title-actions">
+          <button title="構成ボード" aria-label="構成ボードを開く" disabled={!pid} onClick={() => setPlanningOpen(true)}>
+            <Blocks size={17} />
+          </button>
           <button title="サイドバー" onClick={() => setSidebar((v) => !v)}>
             <PanelLeft size={17} />
           </button>
@@ -2475,11 +2486,13 @@ function App() {
             )}
             {panel === "research" && pid && (
               <ResearchPanel
+                key={pid}
                 pid={pid}
                 nodes={nodes}
                 open={openNode}
                 safe={safe}
                 pdf={setPdfUrl}
+                planning={() => setPlanningOpen(true)}
               />
             )}
             {panel === "settings" && (
@@ -2653,6 +2666,7 @@ function App() {
           </aside>
         )}
         <main className="center">
+          {pid && <PlanningPanel key={`${workspace}/${pid}`} ref={planningRef} pid={pid} nodes={nodes} visible={planningOpen} locked={!!memoryState?.locked} close={() => setPlanningOpen(false)} open={async (id) => { await openNode(id); }} />}
           <div className="tabs" role="tablist">
             {tabs
               .filter((id) => docs[id])
@@ -3695,7 +3709,7 @@ function App() {
               <>
                 <p>
                   {modal.docs.length}
-                  文書が未保存です。保存失敗や競合を解決してから終了できます。
+                  文書、または構成ボードに未保存の入力があります。保存失敗や競合を解決してから終了できます。
                 </p>
                 <button onClick={() => setModal(null)}>編集に戻る</button>
                 <button

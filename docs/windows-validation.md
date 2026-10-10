@@ -11,18 +11,18 @@
 ## 検証範囲
 
 - Windows CoreのRust単体テスト15件：既存ファイルへの置換、共有違反時の旧版維持、原子保存、日本語・改行、予約名拒否、property test、RPC行の上限・次行再同期、出力の容量制限、エラー分類、出力履歴の保存失敗。Windows用テスト実行ファイルをWineで実行。
-- Windows CoreのPython検証47件中44件合格、3件skip、失敗0件（初回47件60.259秒、任意Gitのskip解消とfilter分岐の追加確認2件2.148秒。重複ケースは合計に含めない）。保存・再起動・強制終了・構造・提案承認・権限・バックアップ移行・DOCX/PDF/HTML/EPUB・画像・reference.docx・選択範囲・履歴・資料・大規模検索を同梱Windows実行ファイルとWindows Converterで確認。
+- Windows CoreのPython検証49件中46件合格、3件skip、失敗0件（49件65.454秒、任意Gitの検査も同じ実行に含む）。保存・再起動・強制終了・構造・提案承認・権限・バックアップ移行・DOCX/PDF/HTML/EPUB・画像・reference.docx・選択範囲・履歴・資料・大規模検索を同梱Windows実行ファイルとWindows Converterで確認。
 - Git for Windows 2.51.0で任意の初期化・ローカルcommit・hooks抑制・filter拒否を確認。Gitは製品の必須依存ではなく、ZIPに同梱しない。
 - Windows NodeのJob Objectテスト：変換処理を停止状態で生成してJobへ所属させ、cancel・メモリ保護からの一括cancel・Core強制終了・Main相当の親プロセス強制終了で孫プロセスのheartbeatが止まることを確認。同名成果物の大小文字の衝突も拒否。stdoutの64MiB超過でJobを停止し、4件を超える並列出力を拒否してキャンセルできることも確認。
 - 配布版のWindows ElectronをNodeとして実行し、同梱ASAR内のPi SDK模擬Hostで提案→承認前不変→明示承認の流れと、WASM HostのWorkerによる日本語JSON ABIの往復を確認。Job Objectと合わせて7件合格、junctionの1件はWine制約でskip。
 - パス境界のNodeテスト4件：長いパス形式、UNC、日本語、空白、別ドライブ、親への移動、大小文字のOS差。
-- Linuxの既存検証を再実行し、共通処理の変更後も保存・出力・画面操作が通ることを確認。新しいLinux配布版の画面テスト24件も合格（62.2秒）。
+- Linuxの既存検証を再実行し、共通処理の変更後も保存・出力・画面操作が通ることを確認。新しいLinux配布版の画面テスト29件を配布ビルドでも確認。
 
 変換の正しさを検査するテストの待機上限は1ジョブ60秒、アプリ本体のConverter watchdogは120秒。UI・検索の性能は別の計測で評価する。
 
 ## 未確認を合格にしない項目
 
-Pythonの追加skipはUnix用の大量出力fixtureで、Windows用の同等試験は別のNode Job Object検証で合格している。Windowsバイナリの実行はRust 15＋Core 44＋Node Host 7＋Node制御/診断/パス36＝102件合格、4件skip。
+Pythonの追加skipはUnix用の大量出力fixtureで、Windows用の同等試験は別のNode Job Object検証で合格している。Windowsバイナリの実行はRust 15＋Core 46＋Node Host 7＋Node制御/診断/パス36＝104件合格、4件skip。
 
 WineはLinux側symlinkを通常ファイルとして扱い、NTFS junction作成をENOTSUPで拒否する。対応コードとNative Windows用テストはあるが、この2項目はWineでの合格と扱わない。任意のLibreOffice Windows版は未導入。
 
@@ -35,3 +35,7 @@ Wine上のElectron GUIはデバッガー接続が成立せず、Windows画面E2E
 アプリ内自己改善14件、4GiBメモリ保護13件、Unicode・エラー分類5件、パス4件の合計36件をWindows ElectronのNodeで実行し合格。OSネイティブ監視が親・孫プロセスを数え、別プロセスツリーを含めないことと、監視の終了も確認する。新しいCoreのメモリ解放要求でConverterと孫のheartbeatが停止し、保存済み原稿が保持されることを実Windowsバイナリで確認した。
 
 新しい設定画面・Main IPC・入力停止・Core自動復旧の実画面検証はLinuxで行い、Windows 11実機GUIの合格には含めない。[4GiB保護の範囲](memory-safety.md)。
+
+付箋・ノード・接続の保存、旧形式互換、版の競合、入力制限、参照切れと他作品参照の拒否をWindows Coreの追加2ケースで検証。付箋・時系列の共通GUIはLinuxで検証し、Windows 11実機GUIの検証には含めない。[構成ボード](planning.md)。
+
+最終配布版のWindows ElectronでNode制御36件（3.341秒）、Host／プロセス8件中7件合格・junction 1件skip（8.988秒）。同梱Coreと検査したWindows Core、Linux／Windowsの同梱UIとビルド出力のハッシュ一致を確認。

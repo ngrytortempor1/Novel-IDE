@@ -1250,6 +1250,59 @@ kbd {
   padding-left: 12px;
   margin: 14px 0;
 }
+.center { position: relative; }
+.planning-panel {
+  position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column;
+  background: var(--bg); min-width: 0; overflow: hidden;
+}
+.planning-panel[hidden] { display: none; }
+.planning-toolbar, .planning-actions, .planning-pagination {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px;
+  border-bottom: 1px solid var(--line); flex-shrink: 0;
+}
+.planning-toolbar button[aria-pressed="true"] { color: var(--accent); background: var(--surface); }
+.planning-status { min-height: 28px; padding: 6px 12px; color: var(--muted); }
+.planning-status[role="alert"] { color: var(--danger); }
+.planning-status button { margin-left: 12px; }
+.planning-actions input { min-width: 100px; width: 180px; }
+.planning-actions label { margin: 0; }
+.planning-body { flex: 1; min-height: 0; display: flex; }
+.planning-workspace { flex: 1; min-width: 180px; display: flex; flex-direction: column; }
+.planning-canvas-scroll { flex: 1; min-height: 180px; overflow: auto; }
+.planning-canvas { position: relative; background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 20px 20px; }
+.planning-edges { position: absolute; inset: 0; pointer-events: none; color: var(--accent); }
+.planning-edges line { stroke: currentColor; stroke-width: 2; }
+.planning-edges text { fill: var(--text); font-size: 12px; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; }
+.planning-card { position: absolute; width: 200px; height: 160px; border-radius: 7px; border: 1px solid #0004; color: #222635; box-shadow: 0 4px 10px #0003; display: flex; flex-direction: column; }
+.planning-card.selected { outline: 3px solid var(--accent); }
+.planning-card.color-yellow { background: #f5e5a5; }
+.planning-card.color-pink { background: #efc5d5; }
+.planning-card.color-blue { background: #bddbf1; }
+.planning-card.color-green { background: #c5e1bd; }
+.planning-card button { color: inherit; border-radius: 0; }
+.planning-card button:hover { background: #0001; }
+.planning-drag { padding: 5px 10px; justify-content: space-between; cursor: grab; touch-action: none; border-bottom: 1px solid #0002; }
+.planning-card-content { display: block; flex: 1; min-height: 0; padding: 8px 12px; text-align: left; overflow: hidden; }
+.planning-card-content strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.planning-card-content p { margin: 7px 0 0; white-space: pre-wrap; font-size: 12px; overflow-wrap: anywhere; max-height: 72px; overflow: hidden; }
+.planning-doc-link { font-size: 11px; justify-content: flex-start; padding: 4px 12px; white-space: nowrap; overflow: hidden; }
+.planning-index { display: flex; flex-wrap: wrap; gap: 6px; max-height: 100px; overflow: auto; padding: 8px; border-top: 1px solid var(--line); }
+.planning-index button { background: var(--surface); max-width: 180px; overflow: hidden; }
+.planning-inspector { width: 230px; min-width: 210px; padding: 12px; border-left: 1px solid var(--line); overflow: auto; }
+.planning-inspector fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
+.planning-inspector legend { padding: 0 0 12px; font-weight: 600; }
+.planning-inspector input, .planning-inspector textarea, .planning-inspector select { width: 100%; }
+.planning-inspector textarea { min-height: 120px; resize: vertical; }
+.planning-inspector form button { margin: 5px 4px 0 0; }
+.planning-connections { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 12px; }
+.planning-connections button { width: 100%; text-align: left; justify-content: flex-start; overflow-wrap: anywhere; margin-top: 6px; }
+.planning-timeline { padding: 15px 20px; overflow: auto; flex: 1; }
+.timeline-event { position: relative; border-left: 2px solid var(--accent); padding: 0 0 20px 16px; }
+.timeline-event::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); position: absolute; left: -5px; top: 8px; }
+.timeline-event span, .timeline-event small { display: block; color: var(--muted); }
+.timeline-event p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.timeline-event button { justify-content: flex-start; padding-left: 0; }
+.planning-empty { padding: 20px; }
 .annotation-form {
   margin-top: 15px;
 }

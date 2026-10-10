@@ -5,9 +5,10 @@ type Props = {
   open: (id: string, pane?: string) => Promise<any>;
   safe: (fn: () => Promise<any>) => Promise<any>;
   pdf: (url: string) => void;
+  planning: () => void;
 };
 const api = window.novel;
-export function ResearchPanel({ pid, nodes, open, safe, pdf }: Props) {
+export function ResearchPanel({ pid, nodes, open, safe, pdf, planning }: Props) {
   const [data, setData] = useState<any>(null),
     [tab, setTab] = useState("events"),
     [form, setForm] = useState<any>({}),
@@ -79,6 +80,7 @@ export function ResearchPanel({ pid, nodes, open, safe, pdf }: Props) {
     });
   return (
     <div className="panel-content research-panel">
+      <button onClick={planning}>付箋・ノード・時系列を開く</button>
       <label>
         資料ビュー
         <select
