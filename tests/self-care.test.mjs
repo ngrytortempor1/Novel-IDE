@@ -245,23 +245,27 @@ test("自動実行OFFでも明示的な手動点検は利用できる", async (t
   assert.equal(loop.getState().nextRunAt, null);
 });
 test("終了時に進行中の点検から対処へ進まず、タイマーを解除する", async (t) => {
-  let release;
-  const gate = new Promise((resolve) => (release = resolve));
-  const h = health();
-  h.coreAlive = false;
-  const { loop } = harness(t, {
-    inspect: async () => {
-      await gate;
-      return h;
-    },
-    repair: async () => assert.fail("shutdown repair"),
-  });
-  const task = loop.run();
-  loop.stop();
-  release();
-  const state = await task;
-  assert.equal(state.status, "paused");
-  assert.equal(state.nextRunAt, null);
+  for (const rejectsOnExit of [false, true]) {
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    const h = health();
+    h.coreAlive = false;
+    const { loop } = harness(t, {
+      inspect: async () => {
+        await gate;
+        if (rejectsOnExit) throw new Error("CANCELLED");
+        return h;
+      },
+      repair: async () => assert.fail("shutdown repair"),
+    });
+    const task = loop.run();
+    loop.stop();
+    release();
+    const state = await task;
+    assert.equal(state.status, "paused");
+    assert.equal(state.nextRunAt, null);
+    assert.equal(state.consecutiveFailures, 0);
+  }
 });
 test("常駐タイマーが自動点検を繰り返し、停止後は実行しない", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });

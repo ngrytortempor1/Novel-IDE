@@ -8,7 +8,7 @@
 - `NOVEL_LIBREOFFICE=/workspace/novel-tools/libreoffice python3 -m unittest discover -s tests -p 'test_*.py' -v`: 55テスト。保存/強制終了/競合/履歴/構造/AI承認/権限/バックアップ/画像/テンプレート/出力/100万字検索、WASM無限ループ・メモリ上限・直接ファイルimport拒否、table上限、JSON ABI、SDK検証、資料・要約CASと権限、Git hooks/filter拒否、HTML画像埋込・EPUB、LibreOffice、DOCX承認待ち取込。
 - `npm run check`: TypeScript型検査。
 - `cargo clippy --workspace --all-targets -- -D warnings`: Rust lint。
-- `DISPLAY=:99 npm run test:e2e`: 実Electronの日本語入力、スニペット、検索、2文書、PDF/DOCX、Pi SDK模擬プロバイダー、承認/Undo、WASM異常終了、Core再接続。Chromium `Input.imeSetComposition` → `Input.insertText`によるIME変換中の保存とshortcut抑制。3ペインと設定復元、Renderer例外なしも確認。計20テスト。自己改善の設定復元・IME中延期・キャッシュ整理後の本文とUndo維持・Core自動復旧も確認。閉じたタブの解放・再読込、未保存とUndo維持、保存IO失敗時の自動再試行停止・手動復旧も確認。資料の保存・再読込、SDKの複数Provider、Piカスタムツール、Web資料の隔離、リンクlinterも検証。
+- `DISPLAY=:100 npm run test:e2e`: 実Electronの日本語入力、スニペット、検索、2文書、PDF/DOCX、Pi SDK模擬プロバイダー、承認/Undo、WASM異常終了、Core再接続。Chromium `Input.imeSetComposition` → `Input.insertText`によるIME変換中の保存とshortcut抑制。3ペインと設定復元、Renderer例外なしも確認。計20テスト。自己改善の設定復元・IME中延期・キャッシュ整理後の本文とUndo維持・Core自動復旧も確認。閉じたタブの解放・再読込、未保存とUndo維持、保存IO失敗時の自動再試行停止・手動復旧も確認。資料の保存・再読込、SDKの複数Provider、Piカスタムツール、Web資料の隔離、リンクlinterも検証。
 
 ## 検査した出力
 

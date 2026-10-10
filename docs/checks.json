@@ -15,7 +15,7 @@
   },
   "electron_packaged": {
     "passed": 20,
-    "duration_seconds": 49.1
+    "duration_seconds": 49.3
   },
   "typescript": "passed",
   "rust_clippy": "passed",

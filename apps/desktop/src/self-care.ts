@@ -237,13 +237,19 @@ export class SelfCareLoop {
         this.state.consecutiveFailures = 0;
       }
     } catch {
-      this.state.consecutiveFailures++;
-      record.status = this.state.consecutiveFailures >= 3 ? "paused" : "error";
-      record.notes.push(
-        this.state.consecutiveFailures >= 3
-          ? "復旧・点検が3回続けて失敗したため自動対処を停止しました。原因を確認して手動実行してください"
-          : "点検・復旧を完了できませんでした。間隔を延ばして再点検します",
-      );
+      if (this.stopped || (!manual && !this.state.config.enabled)) {
+        record.status = "paused";
+        record.notes.push("点検を停止しました");
+      } else {
+        this.state.consecutiveFailures++;
+        record.status =
+          this.state.consecutiveFailures >= 3 ? "paused" : "error";
+        record.notes.push(
+          this.state.consecutiveFailures >= 3
+            ? "復旧・点検が3回続けて失敗したため自動対処を停止しました。原因を確認して手動実行してください"
+            : "点検・復旧を完了できませんでした。間隔を延ばして再点検します",
+        );
+      }
     }
     this.state.status = record.status;
     this.state.history = [record, ...this.state.history].slice(0, 32);
