@@ -98,8 +98,7 @@ test("作品作成、日本語編集、自動保存、分割、スニペット�
     "第二場面",
   );
   await page.getByRole("button", { name: "スニペット", exact: true }).click();
-  await page.getByRole("button", { name: /会話/ }).first().click();
-  await page.getByRole("button", { name: /会話/ }).last().click();
+  await page.getByRole("button", { name: "挿入 会話", exact: true }).click();
   await (await text()).focus();
   await page.keyboard.insertText("挿入した会話");
   await page.keyboard.press("Tab");

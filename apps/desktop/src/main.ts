@@ -605,7 +605,17 @@ const schemas: Record<string, z.ZodTypeAny> = {
   "settings.get": z.object({}),
   "settings.set": z.record(z.unknown()),
   "snippets.get": z.object({ project_id: uuid }),
-  "snippets.set": z.object({ project_id: uuid, data: z.record(z.unknown()) }),
+  "snippets.read": z.object({ project_id: uuid }),
+  "snippets.write": z.object({
+    project_id: uuid,
+    revision: z.string().max(128),
+    data: z.record(z.unknown()),
+  }),
+  "snippets.set": z.object({
+    project_id: uuid,
+    revision: z.string().max(128).optional(),
+    data: z.record(z.unknown()),
+  }),
   "presets.get": z.object({ project_id: uuid }),
   "presets.set": z.object({ project_id: uuid, data: z.record(z.unknown()) }),
   "history.list": z.object({ project_id: uuid, node_id: z.string() }),

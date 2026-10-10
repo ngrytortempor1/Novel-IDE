@@ -51,6 +51,21 @@ import { describeError } from "./errors";
 import { SelfCarePanel } from "./self-care-panel";
 import { type CareState, type RendererHealth } from "./self-care";
 import { type MemoryState } from "./memory-guard";
+import {
+  SnippetPanel,
+  SnippetDialog,
+  type SnippetDraft,
+} from "./snippet-panel";
+import {
+  validateSnippets,
+  snippetBody,
+  snippetPrefix,
+  findSnippets,
+  escapeSnippetText,
+  writingTemplates,
+  type Snippets,
+  type Snippet,
+} from "./snippets";
 declare global {
   interface Window {
     novel: {
@@ -65,7 +80,11 @@ declare global {
 const api = window.novel;
 // Native memory samples update the parent every second. Preserve the parsed
 // document and its scroll/layout state until the actual preview HTML changes.
-const MarkdownProse = React.memo(function MarkdownProse({ html }: { html: string }) {
+const MarkdownProse = React.memo(function MarkdownProse({
+  html,
+}: {
+  html: string;
+}) {
   return <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />;
 });
 type Node = {
@@ -128,6 +147,7 @@ const keyDefaults = {
   split: "Ctrl+\\",
   export: "Ctrl+Alt+e",
   ai: "Ctrl+Alt+a",
+  snippet: "Ctrl+Alt+s",
 };
 function App() {
   const [projects, setProjects] = useState<any[]>([]),
@@ -180,7 +200,16 @@ function App() {
     [modal, setModal] = useState<any>(null),
     [form, setForm] = useState<any>({}),
     [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [snippets, setSnippets] = useState<any>({}),
+  const [paletteIndex, setPaletteIndex] = useState(0);
+  useEffect(() => {
+    setPaletteIndex(0);
+  }, [palette, paletteQuery]);
+  useEffect(() => {
+    document
+      .querySelector<HTMLElement>(".palette-results button[data-active=true]")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [paletteIndex, palette, paletteQuery]);
+  const [snippets, setSnippets] = useState<Snippets>({}),
     [snippetJSON, setSnippetJSON] = useState("{}"),
     [presets, setPresets] = useState<any[]>([]),
     [preset, setPreset] = useState<any>(defaultPreset),
@@ -190,6 +219,19 @@ function App() {
     [exportRange, setExportRange] = useState(false),
     [jobs, setJobs] = useState<any[]>([]),
     [pdfUrl, setPdfUrl] = useState("");
+  const [snippetDraft, setSnippetDraft] = useState<SnippetDraft | null>(null);
+  const [snippetEditorOpen, setSnippetEditorOpen] = useState(false),
+    [snippetBusy, setSnippetBusy] = useState(false),
+    [snippetError, setSnippetError] = useState("");
+  const snippetDraftRef = useRef<SnippetDraft | null>(null),
+    snippetJSONRef = useRef("{}");
+  const snippetSnapshot = useRef({
+    pid: "",
+    data: {} as Snippets,
+    revision: "",
+    json: "{}",
+  });
+  const snippetSaving = useRef<Promise<boolean> | null>(null);
   const [pluginSettings, setPluginSettings] = useState<Record<string, any>>({}),
     [pluginEvents, setPluginEvents] = useState<any[]>([]);
   const [plugins, setPlugins] = useState<any[]>([]),
@@ -238,6 +280,7 @@ function App() {
     );
     const busy =
       !!planning?.saving ||
+      !!snippetSaving.current ||
       locks.current.size > 0 ||
       (!emergency &&
         (context.aiBusy || Date.now() - lastInputAt.current < 1500));
@@ -257,7 +300,10 @@ function App() {
         cleaned += orphaned.length;
       }
       if (clearCache) {
-        cleaned += planningRef.current?.releaseUnused(emergency && memoryLocked.current) || 0;
+        cleaned +=
+          planningRef.current?.releaseUnused(
+            emergency && memoryLocked.current,
+          ) || 0;
         if (emergency && memoryLocked.current) {
           setPdfUrl("");
           setPreview(false);
@@ -280,7 +326,10 @@ function App() {
       busy,
       composing: composing.current,
       openDocuments: protectedDocuments.length,
-      unsavedDocuments: documents.filter((d) => d.dirty || d.saving).length + (planning?.dirty || 0),
+      unsavedDocuments:
+        documents.filter((d) => d.dirty || d.saving).length +
+        (planning?.dirty || 0) +
+        Number(snippetChangesPending()),
       failedSaves: documents.filter((d) => d.saveError).length,
       conflicts: documents.filter((d) => d.conflict).length,
       ...documentResourceStats(uris),
@@ -291,10 +340,13 @@ function App() {
       previewId,
       cleaned,
       cacheCleared,
-      documentBufferBytes: (planning?.bytes || 0) + documents.reduce(
-        (sum, d) => sum + d.content.length * 2,
-        0,
-      ),
+      documentBufferBytes:
+        (planning?.bytes || 0) +
+        (snippetChangesPending()
+          ? snippetJSONRef.current.length * 2 +
+            (snippetDraftRef.current?.body.length || 0) * 2
+          : 0) +
+        documents.reduce((sum, d) => sum + d.content.length * 2, 0),
       resourceCacheBytes: api.resourceCacheBytes(),
       rendererJSHeapBytes: (performance as any).memory?.usedJSHeapSize,
     };
@@ -345,9 +397,243 @@ function App() {
       setNodes(s.nodes);
     }
   }
+  function changeSnippetDraft(d: SnippetDraft | null) {
+    snippetDraftRef.current = d;
+    setSnippetDraft(d);
+    setSnippetError("");
+  }
+  function changeSnippetJSON(value: string) {
+    snippetJSONRef.current = value;
+    setSnippetJSON(value);
+  }
+  function applySnippets(
+    projectId: string,
+    value: { data: Snippets; revision: string },
+    preserveJSON = false,
+  ) {
+    const json = JSON.stringify(value.data, null, 2);
+    snippetSnapshot.current = {
+      pid: projectId,
+      data: value.data,
+      revision: value.revision,
+      json,
+    };
+    setSnippets(value.data);
+    if (!preserveJSON) changeSnippetJSON(json);
+  }
+  function snippetChangesPending() {
+    return (
+      !!snippetDraftRef.current?.changed ||
+      snippetJSONRef.current !== snippetSnapshot.current.json
+    );
+  }
+  function editSnippet(name: string | null, s?: Snippet, suggestedName = "") {
+    if (composing.current || memoryLocked.current) return;
+    if (snippetSnapshot.current.pid !== pid) {
+      report("作品の定義を読み込み中です");
+      return;
+    }
+    if (snippetDraftRef.current?.changed) {
+      setSnippetEditorOpen(true);
+      setSnippetError(
+        "編集中の入力を保存するか破棄してから、別の定義を開いてください",
+      );
+      return;
+    }
+    changeSnippetDraft({
+      original: name,
+      name: name || suggestedName,
+      prefix: s
+        ? Array.isArray(s.prefix)
+          ? s.prefix.join("\n")
+          : s.prefix
+        : "",
+      body: s ? snippetBody(s) : "",
+      description: s?.description || "",
+      favorite: !!s?.favorite,
+      changed: !name,
+    });
+    setSnippetEditorOpen(true);
+  }
+  function snippetFromSelection() {
+    if (composing.current || memoryLocked.current) return;
+    if (snippetSnapshot.current.pid !== pid) {
+      report("作品の定義を読み込み中です");
+      return;
+    }
+    const selected = editorRefs.current[focusPane]?.selection();
+    if (!selected) {
+      report("登録する文章を原稿で選択してください");
+      return;
+    }
+    if (
+      selected.text.length > 32_000 ||
+      new TextEncoder().encode(selected.text).length > 32_000
+    ) {
+      report("選択文は32KB以内にしてください");
+      return;
+    }
+    const body = escapeSnippetText(selected.text);
+    if (new TextEncoder().encode(body).length > 32_000) {
+      report("選択文は32KB以内にしてください");
+      return;
+    }
+    if (snippetDraftRef.current?.changed) {
+      setSnippetEditorOpen(true);
+      setSnippetError("編集中の入力を先に保存するか破棄してください");
+      return;
+    }
+    changeSnippetDraft({
+      original: null,
+      name: "",
+      prefix: "",
+      body,
+      description: "選択した文章から作成",
+      favorite: false,
+      changed: true,
+    });
+    setSnippetEditorOpen(true);
+  }
+  function insertWritingSnippet(name: string, s: Snippet) {
+    if (composing.current || memoryLocked.current) return;
+    const engine = editorRefs.current[focusPane];
+    if (!engine) {
+      report("挿入先の原稿を開いてください");
+      return;
+    }
+    engine.insertSnippet(snippetBody(s));
+    engine.focus();
+    setMessage(`「${name}」を挿入しました。Tabで次の入力位置へ移動できます。`);
+  }
+  function formatWriting(before: string, after: string) {
+    if (composing.current || memoryLocked.current) return;
+    const engine = editorRefs.current[focusPane];
+    if (!engine) {
+      report("書式を付ける原稿を開いてください");
+      return;
+    }
+    engine.surroundSelection(before, after);
+  }
+  async function reloadSnippets() {
+    if (snippetSaving.current) return;
+    if (snippetJSONRef.current !== snippetSnapshot.current.json)
+      throw new Error(
+        "JSONの未保存入力を保存か破棄してから最新版を読み込んでください。フォームの入力は保持します。",
+      );
+    const context = snippetSnapshot.current;
+    const value = await api.call("snippets.read", { project_id: context.pid });
+    if (context === snippetSnapshot.current) applySnippets(context.pid, value);
+    setSnippetError("");
+    setMessage(
+      "最新版の定義を読み込みました。フォームの入力は保持しています。",
+    );
+  }
+  function saveSnippetChanges(
+    operation?: (data: Snippets) => Snippets,
+  ): Promise<boolean> {
+    if (snippetSaving.current) return snippetSaving.current;
+    if (composing.current || memoryLocked.current)
+      return Promise.resolve(!snippetChangesPending());
+    const draft = snippetDraftRef.current,
+      raw = snippetJSONRef.current,
+      context = snippetSnapshot.current;
+    const jsonDirty = raw !== context.json;
+    if (!operation && !draft?.changed && !jsonDirty)
+      return Promise.resolve(true);
+    const task = (async () => {
+      try {
+        if (!context.revision)
+          throw new Error(
+            "定義を読み込めていません。最新版を読み込んでから保存してください",
+          );
+        if (operation && (jsonDirty || draft?.changed))
+          throw new Error(
+            "編集中の定義を保存か破棄してから、この操作を行ってください",
+          );
+        if (jsonDirty && draft?.changed)
+          throw new Error(
+            "フォームとJSONが両方未保存です。片方の入力を破棄してから保存してください",
+          );
+        let data: Snippets = { ...context.data };
+        if (jsonDirty) {
+          try {
+            data = JSON.parse(raw);
+          } catch {
+            throw new Error(
+              "SCHEMA: JSONの形式を確認してください。入力は保持しています。",
+            );
+          }
+        }
+        if (operation) data = operation(data);
+        if (draft?.changed && !operation) {
+          if (draft.name !== draft.original && Object.hasOwn(data, draft.name))
+            throw new Error("同じスニペット名が使われています");
+          const old = draft.original ? data[draft.original] : undefined;
+          const prefixes = draft.prefix.split(/\r?\n/);
+          const value: Snippet = {
+            ...old,
+            prefix: prefixes.length === 1 ? prefixes[0] : prefixes,
+            body:
+              old && snippetBody(old) === draft.body ? old.body : draft.body,
+            description: draft.description,
+            favorite: draft.favorite,
+          };
+          if (draft.original && draft.original !== draft.name)
+            delete data[draft.original];
+          Object.defineProperty(data, draft.name, {
+            value,
+            enumerable: true,
+            configurable: true,
+            writable: true,
+          });
+        }
+        validateSnippets(data);
+        setSnippetBusy(true);
+        const result = await api.call("snippets.write", {
+          project_id: context.pid,
+          revision: context.revision,
+          data,
+        });
+        applySnippets(context.pid, result, snippetJSONRef.current !== raw);
+        if (draft?.changed && snippetDraftRef.current === draft) {
+          changeSnippetDraft(null);
+          setSnippetEditorOpen(false);
+        }
+        setSnippetError("");
+        setMessage("スニペットを保存しました");
+        return true;
+      } catch (error) {
+        const message = describeError(error).message;
+        setSnippetError(message);
+        report(error);
+        return false;
+      } finally {
+        setSnippetBusy(false);
+      }
+    })();
+    snippetSaving.current = task;
+    void task.finally(() => {
+      if (snippetSaving.current === task) snippetSaving.current = null;
+    });
+    return task;
+  }
   async function switchProject(id: string) {
-    if (id !== pid && planningRef.current?.dirty() && !(await planningRef.current.save()))
-      throw new Error("構成ボードの未保存入力を解決してから作品を切り替えてください");
+    if (
+      id !== snippetSnapshot.current.pid &&
+      snippetChangesPending() &&
+      !(await saveSnippetChanges())
+    )
+      throw new Error(
+        "スニペットの未保存入力を解決してから作品を切り替えてください",
+      );
+    if (
+      id !== pid &&
+      planningRef.current?.dirty() &&
+      !(await planningRef.current.save())
+    )
+      throw new Error(
+        "構成ボードの未保存入力を解決してから作品を切り替えてください",
+      );
     await api.system("ai.stop");
     setAiBusy(false);
     setChat([]);
@@ -359,12 +645,16 @@ function App() {
     setPdfUrl("");
     await refresh(id);
     const [sn, pr, se] = await Promise.all([
-      api.call("snippets.get", { project_id: id }),
+      api.call("snippets.read", { project_id: id }).catch((error) => {
+        report(error);
+        return { data: {}, revision: "" };
+      }),
       api.call("presets.get", { project_id: id }),
       api.call("session.list", { project_id: id }),
     ]);
-    setSnippets(sn);
-    setSnippetJSON(JSON.stringify(sn, null, 2));
+    applySnippets(id, sn);
+    changeSnippetDraft(null);
+    setSnippetEditorOpen(false);
     setPresets(pr);
     setPreset(pr[0] || defaultPreset);
     setSessions(se);
@@ -405,7 +695,8 @@ function App() {
       keybindings: setKeybindings,
       split: setSplit,
     }) as [string, any][]) {
-      if (s[k] !== undefined) setter(s[k]);
+      if (s[k] !== undefined)
+        setter(k === "keybindings" ? { ...keyDefaults, ...s[k] } : s[k]);
     }
     const id = ps.some((p: any) => p.id === s.active_project)
       ? s.active_project
@@ -534,7 +825,13 @@ function App() {
       for (const id of ids) await saveDoc(id);
     } else await Promise.all(ids.map(saveDoc));
     const planningSaved = (await planningRef.current?.save()) ?? true;
-    return planningSaved && !Object.values(docsRef.current).some((d) => d.dirty || d.saving);
+    const snippetsSaved = await saveSnippetChanges();
+    return (
+      planningSaved &&
+      snippetsSaved &&
+      !snippetChangesPending() &&
+      !Object.values(docsRef.current).some((d) => d.dirty || d.saving)
+    );
   }
   useEffect(() => {
     if (!ready || composing.current || memoryState?.locked) return;
@@ -835,6 +1132,33 @@ function App() {
   );
   const commands = [
     {
+      id: "snippet",
+      name: "スニペットを検索して挿入",
+      key: keybindings.snippet,
+      run: () => {
+        setPalette("snippet");
+        setPaletteQuery("");
+      },
+    },
+    {
+      id: "selectionSnippet",
+      name: "選択した文章をスニペットに登録",
+      key: "",
+      run: snippetFromSelection,
+    },
+    {
+      id: "formatBold",
+      name: "選択範囲を太字にする",
+      key: "",
+      run: () => formatWriting("**", "**"),
+    },
+    {
+      id: "formatDialogue",
+      name: "選択範囲を会話括弧で囲む",
+      key: "",
+      run: () => formatWriting("「", "」"),
+    },
+    {
       id: "self-care",
       name: "自己改善ループを開く",
       key: "",
@@ -1107,18 +1431,34 @@ function App() {
       for (const type of types) document.removeEventListener(type, block, true);
     };
   }, []);
-  useEffect(() => {
-    const completion = registerSnippets({
-      ...snippets,
-      ...Object.assign(
-        {},
-        ...plugins
-          .filter((pl) => enabled.includes(pl.plugin_id))
-          .map((pl) => pl.snippets || {}),
-      ),
-    });
-    return () => completion.dispose();
+  const availableSnippets = useMemo(() => {
+    const result: Snippets = { ...writingTemplates, ...snippets };
+    for (const plugin of plugins.filter((pl) =>
+      enabled.includes(pl.plugin_id),
+    )) {
+      try {
+        const data = plugin.snippets || {};
+        validateSnippets(data);
+        for (const [name, s] of Object.entries(data)) {
+          if (Object.keys(result).length >= 512 && !Object.hasOwn(result, name))
+            break;
+          Object.defineProperty(result, name, {
+            value: s,
+            enumerable: true,
+            configurable: true,
+            writable: true,
+          });
+        }
+      } catch {
+        /* Invalid optional definitions must not break manuscript editing. */
+      }
+    }
+    return result;
   }, [snippets, plugins, enabled]);
+  useEffect(() => {
+    const completion = registerSnippets(availableSnippets);
+    return () => completion.dispose();
+  }, [availableSnippets]);
   useEffect(() => {
     if (!pid || !markdownTools) return;
     const links = registerDocumentLinks(pid, nodes);
@@ -1578,7 +1918,13 @@ function App() {
       }
     });
     return doc.body.innerHTML;
-  }, [preview, planningOpen, current?.content, current?.pid, current?.node.path]);
+  }, [
+    preview,
+    planningOpen,
+    current?.content,
+    current?.pid,
+    current?.node.path,
+  ]);
   const paletteItems =
     palette === "heading"
       ? current?.content
@@ -1600,22 +1946,14 @@ function App() {
             c.name.toLowerCase().includes(paletteQuery.toLowerCase()),
           )
         : palette === "snippet"
-          ? Object.entries(snippets)
-              .map(([name, s]: [string, any]) => ({
+          ? findSnippets(availableSnippets, paletteQuery)
+              .slice(0, 50)
+              .map(([name, s]) => ({
                 id: name,
                 name,
-                key: s.prefix,
-                run: () => {
-                  editorRefs.current[focusPane]?.insertSnippet(
-                    Array.isArray(s.body) ? s.body.join("\n") : s.body,
-                  );
-                  editorRefs.current[focusPane]?.focus();
-                },
+                key: snippetPrefix(s),
+                run: () => insertWritingSnippet(name, s),
               }))
-              .filter(
-                (c) =>
-                  c.name.includes(paletteQuery) || c.key.includes(paletteQuery),
-              )
           : nodes
               .filter((n) =>
                 n.title.toLowerCase().includes(paletteQuery.toLowerCase()),
@@ -1707,7 +2045,12 @@ function App() {
           <kbd>⌘ / Ctrl ⇧ P</kbd>
         </button>
         <div className="title-actions">
-          <button title="構成ボード" aria-label="構成ボードを開く" disabled={!pid} onClick={() => setPlanningOpen(true)}>
+          <button
+            title="構成ボード"
+            aria-label="構成ボードを開く"
+            disabled={!pid}
+            onClick={() => setPlanningOpen(true)}
+          >
             <Blocks size={17} />
           </button>
           <button title="サイドバー" onClick={() => setSidebar((v) => !v)}>
@@ -1920,59 +2263,39 @@ function App() {
                 ))}
               </div>
             )}
-            {panel === "snippets" && (
-              <div className="panel-content">
-                <p className="muted">
-                  Tabで展開・次の入力欄へ移動。{"$" + "{1:初期値}"} と{" "}
-                  {"$" + "{0}"} が使えます。
-                </p>
-                {Object.entries(snippets).map(([name, s]: [string, any]) => (
-                  <button
-                    key={name}
-                    className="snippet-card"
-                    onClick={() => {
-                      setPalette("snippet");
-                      setPaletteQuery(name);
-                    }}
-                  >
-                    <strong>{name}</strong>
-                    <kbd>{s.prefix}</kbd>
-                    <pre>
-                      {Array.isArray(s.body) ? s.body.join("\n") : s.body}
-                    </pre>
-                  </button>
-                ))}
-                <label>ユーザー定義（JSON）</label>
-                <textarea
-                  className="json-editor"
-                  value={snippetJSON}
-                  onChange={(e) => setSnippetJSON(e.target.value)}
-                />
-                <button
-                  className="primary"
-                  disabled={!pid}
-                  onClick={() =>
-                    safe(async () => {
-                      const data = JSON.parse(snippetJSON);
-                      for (const s of Object.values(data) as any[]) {
-                        if (
-                          typeof s.prefix !== "string" ||
-                          !(typeof s.body === "string" || Array.isArray(s.body))
-                        )
-                          throw new Error("prefixとbodyが必要です");
-                      }
-                      await api.call("snippets.set", {
-                        project_id: pid,
-                        data,
-                      });
-                      setSnippets(data);
-                      setMessage("スニペットを保存しました");
-                    })
-                  }
-                >
-                  定義を保存
-                </button>
-              </div>
+            {panel === "snippets" && pid && (
+              <SnippetPanel
+                data={snippets}
+                json={snippetJSON}
+                jsonDirty={snippetJSON !== snippetSnapshot.current.json}
+                pending={!!snippetDraft}
+                busy={snippetBusy || snippetSnapshot.current.pid !== pid}
+                insert={insertWritingSnippet}
+                edit={editSnippet}
+                fromSelection={snippetFromSelection}
+                resume={() => setSnippetEditorOpen(true)}
+                favorite={(name) => {
+                  void saveSnippetChanges((data) => ({
+                    ...data,
+                    [name]: { ...data[name], favorite: !data[name].favorite },
+                  }));
+                }}
+                remove={(name) => {
+                  void saveSnippetChanges((data) => {
+                    const next = { ...data };
+                    delete next[name];
+                    return next;
+                  });
+                }}
+                changeJSON={changeSnippetJSON}
+                saveJSON={() => {
+                  void saveSnippetChanges();
+                }}
+                discardJSON={() =>
+                  changeSnippetJSON(snippetSnapshot.current.json)
+                }
+                reload={() => safe(reloadSnippets)}
+              />
             )}
             {panel === "export" && (
               <div className="panel-content export-form">
@@ -2675,7 +2998,20 @@ function App() {
           </aside>
         )}
         <main className="center">
-          {pid && <PlanningPanel key={`${workspace}/${pid}`} ref={planningRef} pid={pid} nodes={nodes} visible={planningOpen} locked={!!memoryState?.locked} close={() => setPlanningOpen(false)} open={async (id) => { await openNode(id); }} />}
+          {pid && (
+            <PlanningPanel
+              key={`${workspace}/${pid}`}
+              ref={planningRef}
+              pid={pid}
+              nodes={nodes}
+              visible={planningOpen}
+              locked={!!memoryState?.locked}
+              close={() => setPlanningOpen(false)}
+              open={async (id) => {
+                await openNode(id);
+              }}
+            />
+          )}
           <div className="tabs" role="tablist">
             {tabs
               .filter((id) => docs[id])
@@ -2731,6 +3067,34 @@ function App() {
               <Save size={15} />
             </button>
           </div>
+          {markdownTools && active && (
+            <div className="writing-tools" role="toolbar" aria-label="執筆補助">
+              <button
+                onClick={() => {
+                  setPalette("snippet");
+                  setPaletteQuery("");
+                }}
+              >
+                定型文を挿入
+              </button>
+              <button onClick={() => formatWriting("**", "**")}>太字</button>
+              <button onClick={() => formatWriting("*", "*")}>斜体</button>
+              <button onClick={() => formatWriting("「", "」")}>
+                会話括弧
+              </button>
+              <button
+                onClick={() =>
+                  insertWritingSnippet("内部リンク", {
+                    prefix: "link",
+                    body: "[${TM_SELECTED_TEXT:リンク名}](novel:${1:文書ID})${0}",
+                  })
+                }
+              >
+                内部リンク
+              </button>
+              <button onClick={snippetFromSelection}>選択文を定型文に</button>
+            </div>
+          )}
           {coreDown && (
             <div className="core-alert">
               Coreとの接続が停止しています。入力内容は画面に保持しています。
@@ -3185,6 +3549,25 @@ function App() {
           <Save size={12} />
         </button>
       </footer>
+      <SnippetDialog
+        draft={snippetDraft}
+        visible={snippetEditorOpen}
+        busy={snippetBusy}
+        error={snippetError}
+        change={changeSnippetDraft}
+        save={() => {
+          void saveSnippetChanges();
+        }}
+        hide={() => {
+          if (!composing.current) setSnippetEditorOpen(false);
+        }}
+        discard={() => {
+          if (!composing.current) {
+            changeSnippetDraft(null);
+            setSnippetEditorOpen(false);
+          }
+        }}
+      />
       {palette && (
         <div
           className="overlay palette-overlay"
@@ -3206,9 +3589,26 @@ function App() {
                 value={paletteQuery}
                 onChange={(e) => setPaletteQuery(e.target.value)}
                 onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || composing.current) return;
                   if (e.key === "Escape") setPalette("");
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setPaletteIndex((index) =>
+                      Math.max(
+                        0,
+                        Math.min(
+                          paletteItems.length - 1,
+                          index + (e.key === "ArrowDown" ? 1 : -1),
+                        ),
+                      ),
+                    );
+                  }
                   if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                    paletteItems[0]?.run();
+                    e.preventDefault();
+                    e.stopPropagation();
+                    paletteItems[
+                      Math.min(paletteIndex, paletteItems.length - 1)
+                    ]?.run();
                     setPalette("");
                   }
                 }}
@@ -3216,9 +3616,15 @@ function App() {
               <kbd>ESC</kbd>
             </div>
             <div className="palette-results">
-              {paletteItems.map((c) => (
+              {paletteItems.map((c, index) => (
                 <button
                   key={c.id}
+                  data-active={
+                    index === Math.min(paletteIndex, paletteItems.length - 1)
+                  }
+                  aria-pressed={
+                    index === Math.min(paletteIndex, paletteItems.length - 1)
+                  }
                   onClick={() => {
                     setPalette("");
                     c.run();

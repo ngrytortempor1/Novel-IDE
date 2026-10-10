@@ -6,6 +6,7 @@ mod memory;
 mod model;
 mod processes;
 mod research;
+mod snippets;
 mod storage;
 use export::Jobs;
 use model::Workspace;
@@ -48,6 +49,9 @@ impl Core {
             }
         }
         match method {
+            "snippets.read" => snippets::read(&self.ws, &text(p, "project_id")?),
+            "snippets.write" => snippets::write(&self.ws, p, true),
+            "snippets.set" => Ok(snippets::write(&self.ws, p, false)?["data"].clone()),
             "runtime.release_memory" if actor == "ui" => Ok(self.jobs.release_memory()),
             "ping" => Ok(json!({"api_version":"1.0.0","schema_version":1})),
             "workspace.list" => self.ws.list(),
@@ -88,7 +92,7 @@ impl Core {
             "snippets.get" | "presets.get" => {
                 let r = self.ws.project(&text(p, "project_id")?)?;
                 if method == "snippets.get" {
-                    read_json(&safe(&r, "snippets/user.json")?)
+                    Ok(snippets::read(&self.ws, &text(p, "project_id")?)?["data"].clone())
                 } else {
                     let mut out = vec![];
                     for e in fs::read_dir(safe(&r, "export-presets")?).map_err(|e| e.to_string())? {
@@ -101,24 +105,20 @@ impl Core {
                     Ok(json!(out))
                 }
             }
-            "snippets.set" | "presets.set" => {
+            "presets.set" => {
                 let r = self.ws.project(&text(p, "project_id")?)?;
                 let data = &p["data"];
                 if !data.is_object() {
                     return Err(error("SCHEMA", "設定形式が不正です"));
                 }
-                let rel = if method == "snippets.set" {
-                    "snippets/user.json".to_string()
-                } else {
-                    let name = text(data, "id")?;
-                    if name
-                        .chars()
-                        .any(|c| !c.is_ascii_alphanumeric() && c != '-' && c != '_')
-                    {
-                        return Err(error("SCHEMA", "プリセットIDが不正です"));
-                    }
-                    format!("export-presets/{name}.json")
-                };
+                let name = text(data, "id")?;
+                if name
+                    .chars()
+                    .any(|c| !c.is_ascii_alphanumeric() && c != '-' && c != '_')
+                {
+                    return Err(error("SCHEMA", "プリセットIDが不正です"));
+                }
+                let rel = format!("export-presets/{name}.json");
                 write_json(&safe(&r, &rel)?, data)?;
                 Ok(data.clone())
             }

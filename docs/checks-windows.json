@@ -3,8 +3,8 @@
   "target": "Windows 11 x64",
   "actual_environment": "Windows x64 binaries under Wine 10 on Linux",
   "windows_core_suite": {
-    "cases": 49,
-    "passed": 46,
+    "cases": 52,
+    "passed": 49,
     "skipped": 3,
     "skipped_reasons": [
       "optional Windows LibreOffice absent",
@@ -12,13 +12,13 @@
       "Unix-only flood fixture; equivalent Windows converter test passed"
     ],
     "packaged_core_and_converters": true,
-    "duration_seconds": 65.454,
-    "binary_sha256": "2a262cd94939ca93311370dc3a9323d37585f6170c29a0a51136e499357919a8",
+    "duration_seconds": 68.392,
+    "binary_sha256": "94df937f31b108a12d063d4d1737ec7a7432c6a0f09fdf42c53aca293f46ca90",
     "binary_source": "target executable byte-identical to packaged Core"
   },
   "rust_windows": {
     "passed": 15,
-    "duration_seconds": 1.03
+    "duration_seconds": 2.24
   },
   "windows_node_hosts_and_processes": {
     "passed": 7,
@@ -35,7 +35,7 @@
       "memory protection cancels converter and descendants while preserving manuscript"
     ],
     "cases": 8,
-    "duration_seconds": 7.5120248
+    "duration_seconds": 11.568037
   },
   "node_paths": {
     "passed": 4
@@ -56,7 +56,7 @@
     "included_in_core_suite": true,
     "bundled": false
   },
-  "windows_binary_passed_cases": 104,
+  "windows_binary_passed_cases": 107,
   "windows_binary_skipped_cases": 4,
   "stability": "docs/stability.md; Windows binaries verified for revision-only checks, proposal count/byte budgets and IO error recovery",
   "converter_watchdog_seconds": 120,
@@ -67,7 +67,7 @@
     "self_care_controller": 14,
     "unicode_and_error_classification": 5,
     "paths": 4,
-    "duration_seconds": 2.6652424,
+    "duration_seconds": 3.210213,
     "packaged_electron": true,
     "memory_safety": 13
   },
@@ -83,6 +83,28 @@
     "details": "docs/memory-ui.md",
     "common_ui_assets_match_linux": true,
     "native_gui_and_memory_measurement": "unverified",
-    "core_binary": "unchanged; prior 15 Rust and 46 Core cases retained, SHA256 matched"
+    "core_binary": "rebuilt; final 15 Rust and 49 Core cases passed, packaged SHA256 matched"
+  },
+  "snippets": {
+    "core_cases": 3,
+    "core_cases_passed": 3,
+    "built_in_templates": 7,
+    "gui": "unverified on native Windows 11; all 38 common UI cases passed in Linux source and package",
+    "details": "docs/snippets.md",
+    "packaged_hash_verification": {
+      "files": 10,
+      "targets": {
+        "linux": {
+          "matched": true,
+          "core_sha256": "c76664c71546a6544b9ede1932bfa684028a9a01400f972c561ca34847941cbf",
+          "ui_html_sha256": "f763f80dc7c6ff3c72c3f1051bb1d9fdc613f36bb0f98a9ab5fdcb04f80d37f2"
+        },
+        "win": {
+          "matched": true,
+          "core_sha256": "94df937f31b108a12d063d4d1737ec7a7432c6a0f09fdf42c53aca293f46ca90",
+          "ui_html_sha256": "f763f80dc7c6ff3c72c3f1051bb1d9fdc613f36bb0f98a9ab5fdcb04f80d37f2"
+        }
+      }
+    }
   }
 }

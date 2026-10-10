@@ -1279,6 +1279,19 @@ kbd {
 .planning-edges line { stroke: currentColor; stroke-width: 2; }
 .planning-edges text { fill: var(--text); font-size: 12px; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; }
 .editor-loading { display: grid; place-items: center; width: 100%; height: 100%; color: var(--muted); }
+.writing-tools { display: flex; gap: 6px; padding: 5px 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.writing-tools button { padding: 4px 8px; font-size: 11px; }
+.snippet-dialog-overlay[hidden] { display: none; }
+.snippet-dialog { width: min(640px, 90vw); }
+.snippet-dialog fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 8px; }
+.snippet-body-input { min-height: 180px; font-family: ui-monospace, monospace; resize: vertical; }
+.snippet-actions, .snippet-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.snippet-tabs button[aria-pressed=true] { color: var(--accent); border-color: var(--accent); }
+.snippet-entry { border: 1px solid var(--line); border-radius: 6px; padding: 10px; margin: 10px 0; }
+.snippet-entry strong { display: block; margin-bottom: 4px; }
+.snippet-entry pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; max-height: 120px; overflow: auto; }
+.snippet-library details { margin-top: 14px; }
+.palette-results button[data-active=true] { background: var(--hover); color: var(--accent); }
 .planning-card { position: absolute; width: 200px; height: 160px; border-radius: 7px; border: 1px solid #0004; color: #222635; box-shadow: 0 4px 10px #0003; display: flex; flex-direction: column; }
 .planning-card.selected { outline: 3px solid var(--accent); }
 .planning-card.color-yellow { background: #f5e5a5; }

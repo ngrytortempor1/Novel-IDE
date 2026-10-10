@@ -12,6 +12,7 @@ export interface EditorEngine {
   setReadOnly(value: boolean): void;
   jump(line: number): void;
   insertSnippet(body: string): void;
+  surroundSelection(before: string, after: string): void;
   replaceAllUndoable(text: string): void;
   selection(): { text: string; start: number; end: number } | null;
 }
@@ -26,8 +27,36 @@ function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
       ed.revealLineInCenter(line);
       ed.setPosition({ lineNumber: line, column: 1 });
     },
-    insertSnippet: (body) =>
-      ed.getContribution<any>("snippetController2")?.insert(body),
+    insertSnippet: (body) => {
+      if (ed.getOption(monaco.editor.EditorOption.readOnly)) return;
+      ed.pushUndoStop();
+      ed.getContribution<any>("snippetController2")?.insert(body);
+      ed.pushUndoStop();
+    },
+    surroundSelection: (before, after) => {
+      const model = ed.getModel(),
+        selection = ed.getSelection();
+      if (
+        !model ||
+        !selection ||
+        ed.getOption(monaco.editor.EditorOption.readOnly)
+      )
+        return;
+      const selected = model.getValueInRange(selection) || "文字";
+      const start =
+        model.getOffsetAt(selection.getStartPosition()) + before.length;
+      ed.pushUndoStop();
+      ed.executeEdits("writing-format", [
+        { range: selection, text: before + selected + after },
+      ]);
+      const a = model.getPositionAt(start),
+        b = model.getPositionAt(start + selected.length);
+      ed.setSelection(
+        new monaco.Range(a.lineNumber, a.column, b.lineNumber, b.column),
+      );
+      ed.pushUndoStop();
+      ed.focus();
+    },
     replaceAllUndoable: (text) => {
       const model = ed.getModel();
       if (!model) return;
@@ -90,20 +119,24 @@ export function registerSnippets(snippets: Record<string, any>) {
     provideCompletionItems: (model, position) => {
       const w = model.getWordUntilPosition(position);
       return {
-        suggestions: Object.entries(snippets).map(([name, s]) => ({
-          label: s.prefix || name,
-          detail: name,
-          kind: monaco.languages.CompletionItemKind.Snippet,
-          insertText: Array.isArray(s.body) ? s.body.join("\n") : s.body,
-          insertTextRules:
-            monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-          range: new monaco.Range(
-            position.lineNumber,
-            w.startColumn,
-            position.lineNumber,
-            w.endColumn,
+        suggestions: Object.entries(snippets).flatMap(([name, s]) =>
+          (Array.isArray(s.prefix) ? s.prefix : [s.prefix || name]).map(
+            (prefix: string) => ({
+              label: prefix,
+              detail: name + (s.description ? " · " + s.description : ""),
+              kind: monaco.languages.CompletionItemKind.Snippet,
+              insertText: Array.isArray(s.body) ? s.body.join("\n") : s.body,
+              insertTextRules:
+                monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+              range: new monaco.Range(
+                position.lineNumber,
+                w.startColumn,
+                position.lineNumber,
+                w.endColumn,
+              ),
+            }),
           ),
-        })),
+        ),
       };
     },
   });

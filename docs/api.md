@@ -10,7 +10,7 @@ Coreは独立プロセス。stdin/stdoutのJSONLだけを使い、任意のポ�
 | 検索 | search（project_idなしなら全作品） |
 | 資料 | research.get / research.set（revision CAS） / research.context（Piの承認範囲） |
 | Git（任意） | git.init / git.status / git.commit（ローカル、hooks無効） |
-| 設定 | settings.get / settings.set / snippets.get,set / presets.get,set |
+| 設定 | settings.get / settings.set / snippets.get,set,read,write / presets.get,set |
 | 履歴 | history.list / history.read / history.restore |
 | バックアップ | backup.create / backup.restore |
 | 添付 | asset.import（Mainのファイル選択のみ） |
@@ -75,3 +75,9 @@ OSで選択した10MBまでのDOCXをMainからCoreに渡します。Coreは一�
 Main IPC: `memory.status`（全体使用量・入力停止・ログ名・対処）、`memory.retry`（停止中の明示再点検）、`memory.open-logs`（固定ログ領域を開く）。上限変更APIはない。`memory-state` イベントで画面を停止/再開する。
 
 Core: `runtime.release_memory` はUI actorのみ。変換ジョブをキャンセルし完了記録のRAMキャッシュを解放する。本文・出力履歴の正本を削除しない。Mainでは先に原因ログの保存を完了してから内部的に呼ぶ。Pi/Pluginに公開しない。
+
+## スニペットの版と上限
+
+`snippets.read({project_id})` は `{data,revision}` を返し、`snippets.write({project_id,data,revision})` は現在の版が一致するときだけ原子保存し、新しい版を返します。旧 `snippets.get` は辞書、`snippets.set` は従来形式の保存（任意のrevisionを渡すと版照合）を維持します。いずれもUI actor専用です。
+
+名前付き辞書の各定義は `prefix: string | string[]`、`body: string | string[]`、任意の `description: string`、`favorite: boolean` を持ち、未知の補助フィールドを保持します。最大256件、JSON 1MB、1本文32KB、名前・呼出語128 UTF-16単位、呼出語8個、説明1000 UTF-16単位。予約名、形式不正、容量超過は保存せず拒否します。ファイル読込も1MBで制限します。詳細は [定型文](snippets.md)。
