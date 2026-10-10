@@ -89,7 +89,7 @@ async function heartbeat(file) {
   }
   throw new Error("Converter descendant never ran");
 }
-for (const trigger of ["cancel", "crash", "parent-crash"]) {
+for (const trigger of ["cancel", "memory-release", "crash", "parent-crash"]) {
   test(
     `Windows Job Object: ${trigger}で変換エンジンと孫プロセスを停止`,
     { skip: !native },
@@ -135,8 +135,11 @@ for (const trigger of ["cancel", "crash", "parent-crash"]) {
           }),
           /BUSY/,
         );
-        if (trigger === "cancel") {
-          await client.rpc("export.cancel", { job_id: job.job_id });
+        if (trigger === "cancel" || trigger === "memory-release") {
+          if (trigger === "memory-release") {
+            const result = await client.rpc("runtime.release_memory");
+            assert.ok(result.cancelled >= 1);
+          } else await client.rpc("export.cancel", { job_id: job.job_id });
           for (let i = 0; i < 100; i++) {
             if (
               (await client.rpc("export.status", { job_id: job.job_id }))

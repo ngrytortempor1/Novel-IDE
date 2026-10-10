@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import { createRoot } from "react-dom/client";
+import { createPortal } from "react-dom";
 import {
   MarkdownEditor,
   DiffEditor,
@@ -48,10 +49,12 @@ import { countNonWhitespace } from "./text-metrics";
 import { describeError } from "./errors";
 import { SelfCarePanel } from "./self-care-panel";
 import { type CareState, type RendererHealth } from "./self-care";
+import { type MemoryState } from "./memory-guard";
 declare global {
   interface Window {
     novel: {
       clearUnusedCache(): void;
+      resourceCacheBytes(): number;
       call: (method: string, p?: object) => Promise<any>;
       system: (action: string, p?: object) => Promise<any>;
       onEvent: (cb: (m: any) => void) => () => void;
@@ -154,6 +157,16 @@ function App() {
     [searching, setSearching] = useState(false),
     [searchAll, setSearchAll] = useState(false);
   const [careState, setCareState] = useState<CareState | null>(null);
+  const [memoryState, setMemoryState] = useState<MemoryState | null>(null);
+  const memoryLocked = useRef(false);
+  function applyMemoryState(state: MemoryState) {
+    memoryLocked.current = state.locked;
+    for (const engine of Object.values(editorRefs.current))
+      engine.setReadOnly(state.locked && !composing.current);
+    const root = document.querySelector<HTMLElement>(".app");
+    if (root) root.inert = state.locked && !composing.current;
+    setMemoryState(state);
+  }
   const [palette, setPalette] = useState(""),
     [paletteQuery, setPaletteQuery] = useState(""),
     [modal, setModal] = useState<any>(null),
@@ -195,7 +208,11 @@ function App() {
     jump = useRef<Record<string, number>>({});
   const careContext = useRef({ tabs, pdfUrl, ready, aiBusy });
   careContext.current = { tabs, pdfUrl, ready, aiBusy };
-  function collectCare(repair: boolean, clearCache: boolean): RendererHealth {
+  function collectCare(
+    repair: boolean,
+    clearCache: boolean,
+    emergency = false,
+  ): RendererHealth {
     const context = careContext.current;
     const open = new Set(context.tabs);
     const documents = Object.values(docsRef.current);
@@ -212,8 +229,8 @@ function App() {
     );
     const busy =
       locks.current.size > 0 ||
-      context.aiBusy ||
-      Date.now() - lastInputAt.current < 1500;
+      (!emergency &&
+        (context.aiBusy || Date.now() - lastInputAt.current < 1500));
     let cleaned = 0,
       cacheCleared = false;
     if (repair && context.ready && !busy && !composing.current) {
@@ -230,6 +247,12 @@ function App() {
         cleaned += orphaned.length;
       }
       if (clearCache) {
+        if (emergency && memoryLocked.current) {
+          setPdfUrl("");
+          setPreview(false);
+          setHits([]);
+          setPluginResults({});
+        }
         api.clearUnusedCache();
         cacheCleared = true;
       }
@@ -256,6 +279,12 @@ function App() {
       previewId,
       cleaned,
       cacheCleared,
+      documentBufferBytes: documents.reduce(
+        (sum, d) => sum + d.content.length * 2,
+        0,
+      ),
+      resourceCacheBytes: api.resourceCacheBytes(),
+      rendererJSHeapBytes: (performance as any).memory?.usedJSHeapSize,
     };
   }
   const settings = () => ({
@@ -329,6 +358,7 @@ function App() {
   }
   async function initialize() {
     setCareState(await api.system("self-care.status"));
+    applyMemoryState(await api.system("memory.status"));
     const [ps, s, info, pls] = await Promise.all([
       api.call("workspace.list"),
       api.call("settings.get"),
@@ -484,22 +514,26 @@ function App() {
     return work;
   }
   async function saveAll() {
-    await Promise.all(Object.keys(docsRef.current).map(saveDoc));
+    const ids = Object.keys(docsRef.current);
+    // During memory protection, do not allocate multiple serialized bodies at once.
+    if (memoryLocked.current) {
+      for (const id of ids) await saveDoc(id);
+    } else await Promise.all(ids.map(saveDoc));
     return !Object.values(docsRef.current).some((d) => d.dirty || d.saving);
   }
   useEffect(() => {
-    if (!ready || composing.current) return;
+    if (!ready || composing.current || memoryState?.locked) return;
     const timer = setTimeout(() => {
-      if (composing.current) return;
+      if (composing.current || memoryLocked.current) return;
       for (const d of Object.values(docsRef.current)) {
         if (d.dirty && !d.saving && !d.conflict && !d.saveError)
           safe(() => saveDoc(d.id));
       }
     }, 2000);
     return () => clearTimeout(timer);
-  }, [docs, ready, compositionEpoch]);
+  }, [docs, ready, compositionEpoch, memoryState?.locked]);
   useEffect(() => {
-    if (!ready || coreDown) return;
+    if (!ready || coreDown || memoryState?.locked) return;
     const timer = setInterval(() => {
       for (const d of Object.values(docsRef.current)) {
         if (locks.current.has(d.id) || checks.current.has(d.id) || d.saveError)
@@ -565,13 +599,18 @@ function App() {
       }
     }, 2500);
     return () => clearInterval(timer);
-  }, [ready, coreDown]);
+  }, [ready, coreDown, memoryState?.locked]);
   useEffect(
     () =>
       api.onEvent((msg) => {
+        if (msg.event === "memory-state") applyMemoryState(msg.data);
         if (msg.event === "self-care-state") setCareState(msg.data);
         if (msg.event === "self-care-request") {
-          const health = collectCare(!!msg.data.repair, !!msg.data.clearCache);
+          const health = collectCare(
+            !!msg.data.repair,
+            !!msg.data.clearCache,
+            !!msg.data.emergency && memoryLocked.current,
+          );
           // Expired inspection requests must not add another repeating UI error.
           void api
             .system("self-care.renderer-report", { id: msg.data.id, health })
@@ -978,6 +1017,7 @@ function App() {
   ];
   useEffect(() => {
     function handler(e: KeyboardEvent) {
+      if (memoryLocked.current) return;
       if (e.isComposing || composing.current) return;
       const normalized = [
         e.ctrlKey || e.metaKey ? "Ctrl" : "",
@@ -1014,6 +1054,12 @@ function App() {
       },
       end = () => {
         composing.current = false;
+        if (memoryLocked.current) {
+          for (const engine of Object.values(editorRefs.current))
+            engine.setReadOnly(true);
+          const root = document.querySelector<HTMLElement>(".app");
+          if (root) root.inert = true;
+        }
         setCompositionEpoch((v) => v + 1);
       };
     document.addEventListener("compositionstart", start);
@@ -1021,6 +1067,29 @@ function App() {
     return () => {
       document.removeEventListener("compositionstart", start);
       document.removeEventListener("compositionend", end);
+    };
+  }, []);
+  useEffect(() => {
+    const block = (event: Event) => {
+      if (
+        !memoryLocked.current ||
+        (event.target as Element)?.closest?.(".memory-protection")
+      )
+        return;
+      // Let an existing IME composition finish; prevent new edits/commands.
+      if (
+        composing.current &&
+        ((event as InputEvent).isComposing ||
+          event.type.startsWith("composition"))
+      )
+        return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    const types = ["beforeinput", "keydown", "paste", "drop", "click"];
+    for (const type of types) document.addEventListener(type, block, true);
+    return () => {
+      for (const type of types) document.removeEventListener(type, block, true);
     };
   }, []);
   useEffect(() => {
@@ -1358,6 +1427,7 @@ function App() {
           fontSize={fontSize}
           lineNumbers={lineNumbers}
           wrap={wrap}
+          readOnly={!!memoryState?.locked && !composing.current}
           value={d.content}
           onChange={(v) => {
             lastInputAt.current = Date.now();
@@ -1377,6 +1447,7 @@ function App() {
           }}
           onReady={(ed) => {
             editorRefs.current[pane] = ed;
+            ed.setReadOnly(memoryLocked.current && !composing.current);
             if (jump.current[pane]) ed.jump(jump.current[pane]);
           }}
           onFocus={() => setFocusPane(pane)}
@@ -1538,8 +1609,67 @@ function App() {
                 key: n.kind,
                 run: () => safe(() => openNode(n.id)),
               }));
+  const memoryProtection = memoryState?.locked
+    ? createPortal(
+        <section
+          className="memory-protection"
+          role="alertdialog"
+          aria-modal="true"
+          aria-label="メモリ上限による入力停止"
+        >
+          <h2>メモリ保護 · 入力を一時停止しています</h2>
+          <p>{memoryState.message}</p>
+          <p>
+            アプリ全体:{" "}
+            {((memoryState.sample?.totalBytes || 0) / 1024 ** 3).toFixed(2)} GiB
+            / 上限 4 GiB
+          </p>
+          <p>未保存本文とUndoを保持しています。原稿を自動削除しません。</p>
+          <ul>
+            {memoryState.sample?.processes
+              .slice()
+              .sort((a, b) => b.residentBytes - a.residentBytes)
+              .slice(0, 5)
+              .map((p) => (
+                <li key={p.pid}>
+                  {p.role || "子プロセス"} (PID {p.pid}):{" "}
+                  {(p.residentBytes / 1024 ** 2).toFixed(1)} MiB
+                </li>
+              ))}
+          </ul>
+          {memoryState.logFile && <p>原因ログ: {memoryState.logFile}</p>}
+          {memoryState.actions.length > 0 && (
+            <p>{memoryState.actions.join("、")}</p>
+          )}
+          <div className="memory-actions">
+            <button
+              disabled={["logging", "repairing"].includes(memoryState.phase)}
+              onClick={() =>
+                safe(async () =>
+                  applyMemoryState(await api.system("memory.retry")),
+                )
+              }
+            >
+              整理・再点検
+            </button>
+            <button
+              disabled={["logging", "repairing"].includes(memoryState.phase)}
+              onClick={() => safe(saveAll)}
+            >
+              未保存本文を保存
+            </button>
+            <button onClick={() => safe(() => api.system("memory.open-logs"))}>
+              ログフォルダーを開く
+            </button>
+          </div>
+          <p className="muted">3.5GiB以下の連続計測後に入力を再開します。</p>
+        </section>,
+        document.body,
+      )
+    : null;
   return (
-    <div className="app">
+    <div className="app" inert={!!memoryState?.locked && !composing.current}>
+      {memoryProtection}
       <header className="titlebar">
         <div className="brand">
           <BookOpen size={19} />
@@ -1811,7 +1941,10 @@ function App() {
                         )
                           throw new Error("prefixとbodyが必要です");
                       }
-                      await api.call("snippets.set", { project_id: pid, data });
+                      await api.call("snippets.set", {
+                        project_id: pid,
+                        data,
+                      });
                       setSnippets(data);
                       setMessage("スニペットを保存しました");
                     })
@@ -2499,6 +2632,7 @@ function App() {
                   正式なChatGPT認証は後回しです。認証情報の流用は行いません。
                 </p>
                 <SelfCarePanel
+                  memory={memoryState}
                   state={careState}
                   configure={(config) => {
                     setCareState((prev) => (prev ? { ...prev, config } : prev));

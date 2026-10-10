@@ -3,8 +3,8 @@
   "target": "Windows 11 x64",
   "actual_environment": "Windows x64 binaries under Wine 10 on Linux",
   "windows_core_suite": {
-    "cases": 46,
-    "passed": 43,
+    "cases": 47,
+    "passed": 44,
     "skipped": 3,
     "skipped_reasons": [
       "optional Windows LibreOffice absent",
@@ -12,13 +12,20 @@
       "Unix-only flood fixture; equivalent Windows converter test passed"
     ],
     "packaged_core_and_converters": true,
-    "duration_seconds": 91.511
+    "duration_seconds": 60.259,
+    "git_followup": {
+      "passed": 2,
+      "duration_seconds": 2.148,
+      "note": "resolved optional Git skip and tested filter branch; duplicate cases not counted twice"
+    },
+    "binary_sha256": "38f26fa21df3622404ad1369e35054c948fac357b0190541e6776d43f3ab1959",
+    "binary_source": "target executable byte-identical to packaged Core"
   },
   "rust_windows": {
-    "passed": 13
+    "passed": 15
   },
   "windows_node_hosts_and_processes": {
-    "passed": 6,
+    "passed": 7,
     "skipped": 1,
     "skip_reason": "Wine NTFS junction creation unsupported",
     "packaged_electron": true,
@@ -28,10 +35,11 @@
       "Main parent crash",
       "real Pi SDK mock proposal and approval",
       "WASM Worker Unicode JSON ABI",
-      "64MiB converter stdout flood terminated; max four concurrent exports; cancel releases jobs"
+      "64MiB converter stdout flood terminated; max four concurrent exports; cancel releases jobs",
+      "memory protection cancels converter and descendants while preserving manuscript"
     ],
-    "cases": 7,
-    "duration_seconds": 10.7938903
+    "cases": 8,
+    "duration_seconds": 30.1613165
   },
   "node_paths": {
     "passed": 4
@@ -52,20 +60,21 @@
     "included_in_core_suite": true,
     "bundled": false
   },
-  "windows_binary_passed_cases": 85,
+  "windows_binary_passed_cases": 102,
   "windows_binary_skipped_cases": 4,
   "stability": "docs/stability.md; Windows binaries verified for revision-only checks, proposal count/byte budgets and IO error recovery",
   "converter_watchdog_seconds": 120,
   "node_portable_runtime": {
-    "cases": 23,
-    "passed": 23,
+    "cases": 36,
+    "passed": 36,
     "actual_environment": "Windows Electron RUN_AS_NODE under Wine",
     "self_care_controller": 14,
     "unicode_and_error_classification": 5,
     "paths": 4,
-    "duration_seconds": 4.1111299,
-    "packaged_electron": true
+    "duration_seconds": 2.7099878,
+    "packaged_electron": true,
+    "memory_safety": 13
   },
-  "unchanged_core_and_hosts_validation_commit": "c8e438493d3854c3b744604ef519a90468546592",
-  "self_care_windows_gui": "unverified; source and packaged Linux GUI tested, controller passed with Windows Node"
+  "self_care_windows_gui": "unverified; source and packaged Linux GUI tested, controller passed with Windows Node",
+  "memory_safety_windows_gui": "unverified; independent native sampler and guard tested with Windows binaries under Wine"
 }

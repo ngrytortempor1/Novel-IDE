@@ -1253,3 +1253,11 @@ kbd {
 .annotation-form {
   margin-top: 15px;
 }
+.memory-protection {
+  position: fixed; z-index: 10000; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(680px, 90vw); max-height: 90vh; overflow: auto; padding: 28px;
+  background: var(--panel, #202532); color: var(--text, #e5e7ed);
+  border: 2px solid #d6a250; border-radius: 12px; box-shadow: 0 0 0 100vmax #0009;
+}
+.memory-protection p { overflow-wrap: anywhere; }
+.memory-actions { display: flex; gap: 12px; flex-wrap: wrap; }

@@ -16,6 +16,11 @@ import { pathToFileURL, fileURLToPath } from "node:url";
 import { z } from "zod";
 import { manifestSchema as pluginSchema } from "../../../packages/plugin-sdk/src/index";
 import { relativeWithin } from "./path-security";
+import { MemoryGuard, type MemorySample } from "./memory-guard";
+import {
+  writeMemoryDiagnostic,
+  finishMemoryDiagnostic,
+} from "./memory-diagnostics";
 import {
   SelfCareLoop,
   defaultCareConfig,
@@ -74,6 +79,198 @@ const artifacts = new Map<string, string>();
 const activePlugins = new Map<string, any>();
 const pluginHosts = new Set<ChildProcess>();
 let selfCare: SelfCareLoop;
+// Exported only to the trusted Node Main module; never bridged to Renderer.
+export let memoryGuard: MemoryGuard;
+let memoryMonitor: ChildProcess | null = null;
+let memoryWatchdog: NodeJS.Timeout | undefined;
+let memoryRestart: NodeJS.Timeout | undefined;
+const memoryAllowedRPC = new Set([
+  "ping",
+  "document.write",
+  "settings.get",
+  "settings.set",
+  "export.cancel",
+  "runtime.release_memory",
+  "ai.revoke",
+  "plugin.failure",
+]);
+const memoryAllowedSystem = new Set([
+  "memory.status",
+  "memory.retry",
+  "memory.open-logs",
+  "self-care.status",
+  "self-care.renderer-report",
+  "close",
+]);
+const memorySampleSchema = z
+  .object({
+    time: z.number().int().nonnegative(),
+    complete: z.boolean(),
+    totalBytes: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+    growthBytes: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+    processes: z
+      .array(
+        z
+          .object({
+            pid: z.number().int().positive(),
+            parentPid: z.number().int().nonnegative(),
+            residentBytes: z
+              .number()
+              .int()
+              .nonnegative()
+              .max(Number.MAX_SAFE_INTEGER),
+            privateBytes: z
+              .number()
+              .int()
+              .nonnegative()
+              .max(Number.MAX_SAFE_INTEGER)
+              .nullable(),
+          })
+          .strict(),
+      )
+      .max(512),
+  })
+  .strict();
+function memoryLogsDirectory() {
+  return path.join(app.getPath("userData"), "memory-diagnostics");
+}
+function createMemoryGuard() {
+  return new MemoryGuard({
+    changed: (state) => notify("memory-state", state),
+    settled: (file, after, actions) =>
+      finishMemoryDiagnostic(memoryLogsDirectory(), file, after, actions),
+    pause: async () => {
+      // Ordered IPC: the lock event arrives before this nonce-protected report.
+      await rendererHealth().catch(() => undefined);
+    },
+    diagnostics: async () => ({
+      renderer: await rendererHealth(),
+      main: process.memoryUsage(),
+      pendingRequests: pending.size,
+      pendingBytes: [...pending.values()].reduce((sum, p) => sum + p.bytes, 0),
+      artifactEntries: artifacts.size,
+      piActive: piBusy,
+      pluginHosts: pluginHosts.size,
+      openWindows: BrowserWindow.getAllWindows().length,
+    }),
+    writeLog: async (incident) =>
+      writeMemoryDiagnostic(memoryLogsDirectory(), incident),
+    repair: async () => {
+      const actions: string[] = [];
+      // These happen only after a durable pre-repair log exists.
+      piGeneration++;
+      const oldPi = pi;
+      pi = null;
+      piBusy = false;
+      if (oldPi) {
+        oldPi.kill();
+        actions.push("AI処理を停止");
+      }
+      piToolRegistry.clear();
+      notify("ai", { type: "stopped" });
+      for (const host of pluginHosts) host.kill();
+      if (pluginHosts.size) actions.push("プラグイン処理を停止");
+      try {
+        const result = await rpc("runtime.release_memory", {}, "ui", 2000);
+        if (result.cancelled)
+          actions.push(`変換処理${result.cancelled}件を停止`);
+        if (result.released_records)
+          actions.push("完了した変換記録のメモリを整理");
+      } catch {
+        actions.push("Coreの整理要求は未確認");
+      }
+      for (const browser of BrowserWindow.getAllWindows())
+        if (browser !== win) browser.destroy();
+      const renderer = await rendererHealth(true, true, true);
+      if (renderer.composing || renderer.busy || !renderer.ready)
+        actions.push("IME・保存処理の完了まで画面の整理を延期");
+      else {
+        if (renderer.cleaned) actions.push("閉じた文書のモデルを解放");
+        if (renderer.cacheCleared)
+          actions.push("未使用キャッシュとプレビューを解放");
+        artifacts.clear();
+      }
+      return actions;
+    },
+  });
+}
+function startMemoryMonitor() {
+  if (closing || memoryMonitor) return;
+  let lastSample = Date.now();
+  const child = spawn(corePath, ["--memory-monitor", String(process.pid)], {
+    windowsHide: true,
+    stdio: ["pipe", "pipe", "pipe"],
+    env:
+      process.platform === "win32"
+        ? { SystemRoot: process.env.SystemRoot, WINDIR: process.env.WINDIR }
+        : {},
+  });
+  memoryMonitor = child;
+  let buffered = "";
+  child.stdout!.on("data", (data: Buffer) => {
+    buffered += data.toString("utf8");
+    if (Buffer.byteLength(buffered) > 128 * 1024) {
+      child.kill();
+      return;
+    }
+    let end: number;
+    while ((end = buffered.indexOf("\n")) >= 0) {
+      const line = buffered.slice(0, end);
+      buffered = buffered.slice(end + 1);
+      try {
+        const sample = memorySampleSchema.parse(JSON.parse(line));
+        if (
+          !sample.processes.some((p) => p.pid === process.pid) ||
+          sample.totalBytes !==
+            sample.processes.reduce((sum, p) => sum + p.residentBytes, 0)
+        )
+          throw new Error("SCHEMA");
+        if (sample.time < Date.now() - 5000 || sample.time > Date.now() + 2000)
+          throw new Error("STALE");
+        const metrics = new Map(
+          app.getAppMetrics().map((p) => [p.pid, p.type]),
+        );
+        const frame: MemorySample = {
+          ...sample,
+          processes: sample.processes.map((p) => ({
+            ...p,
+            role:
+              p.pid === process.pid
+                ? "Main"
+                : p.pid === core?.pid
+                  ? "Core"
+                  : p.pid === pi?.pid
+                    ? "Pi"
+                    : p.pid === child.pid
+                      ? "Memory monitor"
+                      : [...pluginHosts].some((h) => h.pid === p.pid)
+                        ? "Plugin"
+                        : metrics.get(p.pid) || "Converter/child",
+          })),
+        };
+        lastSample = Date.now();
+        memoryGuard.accept(frame);
+      } catch {
+        memoryGuard.unavailable();
+      }
+    }
+  });
+  child.stderr!.resume();
+  const failed = () => {
+    if (memoryMonitor !== child) return;
+    memoryMonitor = null;
+    clearInterval(memoryWatchdog);
+    memoryGuard.unavailable();
+    if (!closing) memoryRestart = setTimeout(startMemoryMonitor, 2000);
+  };
+  child.on("error", failed);
+  child.on("exit", failed);
+  child.stdin!.on("error", () => child.kill());
+  memoryWatchdog = setInterval(() => {
+    if (Date.now() - lastSample > 5000) child.kill();
+  }, 1000);
+  memoryWatchdog.unref();
+}
 const careConfigSchema = z
   .object({
     enabled: z.boolean(),
@@ -111,6 +308,26 @@ const rendererHealthSchema = z
     previewId: z.string().max(36),
     cleaned: careCount,
     cacheCleared: z.boolean(),
+    documentBufferBytes: z
+      .number()
+      .nonnegative()
+      .max(Number.MAX_SAFE_INTEGER)
+      .optional(),
+    modelTextCharacters: z
+      .number()
+      .nonnegative()
+      .max(Number.MAX_SAFE_INTEGER)
+      .optional(),
+    resourceCacheBytes: z
+      .number()
+      .nonnegative()
+      .max(Number.MAX_SAFE_INTEGER)
+      .optional(),
+    rendererJSHeapBytes: z
+      .number()
+      .nonnegative()
+      .max(Number.MAX_SAFE_INTEGER)
+      .optional(),
   })
   .strict();
 const careRequests = new Map<
@@ -124,6 +341,7 @@ const careRequests = new Map<
 function rendererHealth(
   repair = false,
   clearCache = false,
+  emergency = false,
 ): Promise<RendererHealth> {
   return new Promise((resolve, reject) => {
     if (!win || win.isDestroyed() || win.webContents.isDestroyed()) {
@@ -136,12 +354,17 @@ function rendererHealth(
       reject(new Error("TIMEOUT"));
     }, 5000);
     careRequests.set(id, { resolve, reject, timer });
-    notify("self-care-request", { id, repair, clearCache });
+    notify("self-care-request", { id, repair, clearCache, emergency });
   });
 }
 function careBusy() {
   return (
-    switching || closing || pending.size > 0 || piBusy || pluginHosts.size > 0
+    switching ||
+    closing ||
+    memoryGuard?.isLocked() ||
+    pending.size > 0 ||
+    piBusy ||
+    pluginHosts.size > 0
   );
 }
 async function inspectCare(): Promise<CareHealth> {
@@ -509,6 +732,13 @@ function rpc(
   actor = "ui",
   timeoutMs?: number,
 ): Promise<any> {
+  if (
+    memoryGuard?.isLocked() &&
+    (actor !== "ui" || !memoryAllowedRPC.has(method))
+  )
+    return Promise.reject(
+      new Error("MEMORY_LIMIT: メモリ保護のため新しい処理を停止しています"),
+    );
   if (!core?.stdin?.writable)
     return Promise.reject(new Error("CORE_STOPPED: 再接続が必要です"));
   if (pending.size >= 128)
@@ -583,6 +813,7 @@ function providerSecret() {
   return safeStorage.decryptString(fs.readFileSync(file));
 }
 function startPi() {
+  if (memoryGuard?.isLocked()) throw new Error("MEMORY_LIMIT");
   if (pi) return pi;
   const entry = path.join(app.getAppPath(), "dist/pi-host.mjs");
   const host = spawn(process.execPath, [entry], {
@@ -755,6 +986,7 @@ app.whenReady().then(async () => {
     }
   });
   selfCare = createSelfCare();
+  memoryGuard = createMemoryGuard();
   ipcMain.handle(
     "novel:call",
     async (event, method: string, params: unknown) => {
@@ -787,7 +1019,22 @@ app.whenReady().then(async () => {
   );
   ipcMain.handle("novel:system", async (event, action: string, p: any = {}) => {
     sender(event);
+    if (memoryGuard.isLocked() && !memoryAllowedSystem.has(action))
+      throw new Error(
+        "MEMORY_LIMIT: メモリ保護のため新しい処理を停止しています",
+      );
     switch (action) {
+      case "memory.status":
+        return memoryGuard.getState();
+      case "memory.retry":
+        await memoryGuard.retry();
+        return memoryGuard.getState();
+      case "memory.open-logs": {
+        fs.mkdirSync(memoryLogsDirectory(), { recursive: true, mode: 0o700 });
+        const error = await shell.openPath(memoryLogsDirectory());
+        if (error) throw new Error("IO: ログフォルダーを開けません");
+        return {};
+      }
       case "self-care.status":
         return selfCare.getState();
       case "self-care.configure":
@@ -1224,12 +1471,14 @@ app.whenReady().then(async () => {
   if (process.env.NOVEL_DEV_URL) await win.loadURL(process.env.NOVEL_DEV_URL);
   else await win.loadFile(path.join(__dirname, "renderer/index.html"));
   selfCare.start();
+  startMemoryMonitor();
 });
 async function runPlugin(
   plugin_id: string,
   override?: { method: string; args: Record<string, unknown> },
   ensure?: () => void,
 ) {
+  if (memoryGuard?.isLocked()) throw new Error("MEMORY_LIMIT");
   const p = { plugin_id };
 
   if (!activePlugins.has(p.plugin_id))
@@ -1371,6 +1620,11 @@ app.on("before-quit", (event) => {
   }
   closing = true;
   selfCare?.stop();
+  memoryGuard?.stop();
+  clearTimeout(memoryRestart);
+  clearInterval(memoryWatchdog);
+  memoryMonitor?.kill();
+  memoryMonitor = null;
   for (const request of careRequests.values()) {
     clearTimeout(request.timer);
     request.reject(new Error("CANCELLED"));

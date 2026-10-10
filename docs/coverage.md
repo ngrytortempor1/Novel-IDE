@@ -71,3 +71,5 @@ DOCXの手動差分取込は実装し、承認前不変をテスト。クラウ�
 2026-10-10: Windows 11 x64向けZIP作成とWindowsバイナリでの保存・出力・復旧・Job Object・Pi SDK模擬Host・WASM検査を追加。Windows 11実機のGUI/IME/DPAPI/Word/junctionは未検証。詳細はwindows-validation.md。
 
 2026-10-10: 追加依頼のアプリ内自己改善を実装。Main常駐の点検・定型対処・再検査、入力中延期、失敗時停止、設定・履歴の永続化、Core自動復旧、本文とUndo維持を確認。詳細はself-care.md。執筆と保守のPi共通ハーネスはpi-harness-design.mdの設計案で、統合は未実装。
+
+2026-10-10: 追加依頼の全プロセス4GiB保護を実装。自己改善OFF時も有効、入力停止・原因ログ先行・整理・ヒステリシス再開・本文とUndo保持を検証。1秒サンプリングによる保護で、OSの瞬間的な合計割当量の強制上限とは異なる。詳細はmemory-safety.md。

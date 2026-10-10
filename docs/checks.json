@@ -1,27 +1,27 @@
 {
   "date": "2026-10-10",
   "platform": "Linux x64 / Xvfb",
-  "unique_test_cases": 111,
+  "unique_test_cases": 131,
   "rust": {
-    "passed": 13
+    "passed": 15
   },
   "python_core_wasm_export": {
-    "passed": 55,
+    "passed": 56,
     "optional_libreoffice": "25.2.3.2 headless"
   },
   "electron_source": {
-    "passed": 20,
-    "duration_seconds": 48.2
+    "passed": 24,
+    "duration_seconds": 61.259428
   },
   "electron_packaged": {
-    "passed": 20,
-    "duration_seconds": 49.3
+    "passed": 24,
+    "duration_seconds": 62.236032
   },
   "typescript": "passed",
   "rust_clippy": "passed",
   "performance": {
     "dataset": "100 scenes / approximately 1 million Japanese characters",
-    "search_p95_ms": 36.04,
+    "search_p95_ms": 30.18,
     "platform": "Linux x64 container",
     "ui_dataset": "500 scenes / 1,000,000 Japanese characters",
     "warm_start_ms": [
@@ -37,7 +37,8 @@
     "ui_environment": "Electron 38.2.0, Linux x64, Xvfb, GPU disabled",
     "search_dataset": "100 scenes / over 1 million Japanese characters",
     "ui_measurement_date": "2026-10-10",
-    "measurement_source_commit": "c8e438493d3854c3b744604ef519a90468546592"
+    "ui_measurement_source_commit": "c8e438493d3854c3b744604ef519a90468546592",
+    "search_measurement": "current memory safety build, 2026-10-10"
   },
   "authentication": "deferred by user; no credentials used",
   "remaining": "docs/backlog.md",
@@ -51,9 +52,9 @@
   "stability": {
     "scenario": "40 manuscripts, 80 open/close operations, forced GC",
     "before_retained_js_heap_growth_bytes": 15258524,
-    "after_retained_js_heap_growth_bytes": 3763764,
-    "reduction_percent": 75.33,
-    "second_pass_growth_bytes": -136848,
+    "after_retained_js_heap_growth_bytes": 3654904,
+    "reduction_percent": 76.05,
+    "second_pass_growth_bytes": 357656,
     "renderer_errors": 0,
     "measurement_environment": "linux x64, Electron 38.2.0, GPU disabled",
     "criteria": "retained growth <= 8MiB; second pass <= 1MiB; no renderer errors",
@@ -63,7 +64,6 @@
   "node_self_care": {
     "passed": 14
   },
-  "unchanged_core_validation_commit": "c8e438493d3854c3b744604ef519a90468546592",
   "self_care": {
     "in_app": true,
     "ui_cases": 3,
@@ -79,5 +79,17 @@
       "maintenance"
     ],
     "document": "docs/pi-harness-design.md"
+  },
+  "node_memory_safety": {
+    "passed": 13
+  },
+  "memory_safety": {
+    "limit_bytes": 4294967296,
+    "resume_bytes": 3758096384,
+    "poll_interval_seconds": 1,
+    "os_allocation_hard_limit": false,
+    "ui_cases": 4,
+    "threshold_test": "trusted Main fault injection; native process-tree sampling tested separately",
+    "details": "docs/memory-safety.md"
   }
 }

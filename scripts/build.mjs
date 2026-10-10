@@ -49,7 +49,13 @@ await build({
   format: "esm",
   outfile: "dist/path-security.mjs",
 });
-for (const name of ["errors", "text-metrics", "self-care"])
+for (const name of [
+  "errors",
+  "text-metrics",
+  "self-care",
+  "memory-guard",
+  "memory-diagnostics",
+])
   await build({
     entryPoints: [`apps/desktop/src/${name}.ts`],
     bundle: true,

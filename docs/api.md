@@ -69,3 +69,9 @@ OSで選択した10MBまでのDOCXをMainからCoreに渡します。Coreは一�
 ## アプリ内の自己改善（Main IPC）
 
 `self-care.status` は設定・フェーズ・前後の計測・直近32件の対処履歴、`self-care.configure` は自動実行・間隔・メモリ目安の設定、`self-care.run` は重複を抑止した手動点検を提供する。CoreのAPIではなく、送信元を検証するMainのsystem操作。`self-care.renderer-report` は期限5秒の点検nonceに対応する画面の数値報告だけを受け付ける。本文や資格情報を記録しない。[運転仕様](self-care.md)と[Pi共通ハーネス設計](pi-harness-design.md)を参照。
+
+## メモリ保護
+
+Main IPC: `memory.status`（全体使用量・入力停止・ログ名・対処）、`memory.retry`（停止中の明示再点検）、`memory.open-logs`（固定ログ領域を開く）。上限変更APIはない。`memory-state` イベントで画面を停止/再開する。
+
+Core: `runtime.release_memory` はUI actorのみ。変換ジョブをキャンセルし完了記録のRAMキャッシュを解放する。本文・出力履歴の正本を削除しない。Mainでは先に原因ログの保存を完了してから内部的に呼ぶ。Pi/Pluginに公開しない。

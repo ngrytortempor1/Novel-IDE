@@ -37,7 +37,9 @@ const tools =
 const targets =
   platform === "win32"
     ? Platform.WINDOWS.createTarget(
-        process.argv.includes("--installer") ? ["zip", "nsis"] : ["zip"],
+        process.argv.includes("--dir-only")
+          ? ["dir"]
+          : process.argv.includes("--installer") ? ["zip", "nsis"] : ["zip"],
         Arch.x64,
       )
     : Platform.LINUX.createTarget(["dir"], Arch.x64);

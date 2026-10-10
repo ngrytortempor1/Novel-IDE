@@ -1,4 +1,5 @@
 import React from "react";
+import type { MemoryState } from "./memory-guard";
 import {
   careActionNames,
   careStatusNames,
@@ -10,10 +11,12 @@ export function SelfCarePanel({
   state,
   configure,
   run,
+  memory,
 }: {
   state: CareState | null;
   configure(config: CareConfig): void;
   run(): void;
+  memory: MemoryState | null;
 }) {
   if (!state) return <p className="muted">自己改善の状態を読み込み中…</p>;
   const latest = state.history[0];
@@ -21,6 +24,19 @@ export function SelfCarePanel({
   return (
     <section className="self-care" aria-label="自己改善ループ">
       <h3>自己改善ループ</h3>
+      <p aria-label="アプリ全体のメモリ">
+        アプリ全体:{" "}
+        {memory?.sample
+          ? `${(memory.sample.totalBytes / 1024 ** 3).toFixed(2)} GiB`
+          : "計測中"}{" "}
+        / 保護上限 4 GiB
+        {memory &&
+          !memory.monitorAvailable &&
+          " · 全プロセスの計測を確認できません"}
+      </p>
+      <p className="muted">
+        上限到達時は入力停止・原因ログ保存・整理を行います。この保護は常に有効です。
+      </p>
       <p className="muted">
         状態を点検し、未使用メモリの整理と停止したCoreの復旧を行って再確認します。
       </p>
@@ -147,7 +163,7 @@ export function SelfCarePanel({
         </ol>
       </details>
       <p className="muted">
-        入力・保存中は対処を延期。未保存本文とUndoは保持します。保存競合の上書きや、原稿の自動削除は行いません。メモリの目安は上限保証ではありません。
+        通常の点検は入力・保存中に延期します。未保存本文とUndoは保持します。整理の目安は画面プロセスの値です。4GiB保護はアプリ全体の常駐メモリ合計を1秒間隔で判定するため、瞬間的な超過をOSで強制禁止するものではありません。
       </p>
     </section>
   );

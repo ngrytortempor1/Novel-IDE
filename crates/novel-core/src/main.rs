@@ -2,6 +2,7 @@ mod backup;
 mod export;
 mod git;
 mod limits;
+mod memory;
 mod model;
 mod processes;
 mod research;
@@ -47,6 +48,7 @@ impl Core {
             }
         }
         match method {
+            "runtime.release_memory" if actor == "ui" => Ok(self.jobs.release_memory()),
             "ping" => Ok(json!({"api_version":"1.0.0","schema_version":1})),
             "workspace.list" => self.ws.list(),
             "project.create" => self.ws.create(&text(p, "name")?),
@@ -506,11 +508,19 @@ fn validate_plugin(m: &Value) -> Result<()> {
     Ok(())
 }
 fn main() {
+    let args = std::env::args().collect::<Vec<_>>();
+    if args.get(1).map(String::as_str) == Some("--memory-monitor") {
+        memory::monitor(
+            args.get(2)
+                .and_then(|s| s.parse().ok())
+                .expect("parent pid"),
+        );
+        return;
+    }
     #[cfg(windows)]
     let _lifetime_job = processes::windows::Job::current().expect("Core process job");
     #[cfg(windows)]
     processes::windows::watch_parent().expect("Core parent process");
-    let args = std::env::args().collect::<Vec<_>>();
     let root = args.get(1).map(PathBuf::from).expect("workspace required");
     let tools = args.get(2).map(PathBuf::from).expect("tools required");
     let token = std::env::var("NOVEL_RPC_TOKEN").expect("token required");

@@ -46,6 +46,14 @@ class CoreTests(unittest.TestCase):
  def export(self,fmt='pdf',ids=None,preset=None):
   p=dict(project_id=self.pid,format=fmt,preset=preset or dict(paper='a4',margin_mm=25,font_size=11,chapter_break=True,page_numbers=True),node_ids=ids or [])
   return self.wait_job(self.rpc.call('export.submit',p)['job_id'])
+ def test_runtime_memory_release_preserves_manuscript_and_disk_export_history(self):
+  n=self.node(content='解放しない正本。')
+  job=self.export('html',[n['id']]);self.assertEqual(job['state'],'succeeded')
+  result=self.rpc.call('runtime.release_memory');self.assertGreaterEqual(result['released_records'],1)
+  self.assertEqual(self.read(n)['content'],'解放しない正本。')
+  records=self.rpc.call('export.list',{'project_id':self.pid});self.assertTrue(any(r['id']==job['id'] for r in records))
+  self.rpc.call('ai.grant',{'project_id':self.pid,'node_ids':[n['id']]})
+  with self.assertRaisesRegex(RuntimeError,'PERMISSION'):self.rpc.call('runtime.release_memory',{'project_id':self.pid},actor='pi')
  def test_AT01_reopen_three_chapters_five_scenes(self):
   chapters=[self.node(f'第{i}章','chapter') for i in range(1,4)]
   scenes=[self.node(f'場面{i}','scene',chapters[i%3]['id']) for i in range(5)]

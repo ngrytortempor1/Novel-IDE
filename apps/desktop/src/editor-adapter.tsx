@@ -13,6 +13,7 @@ loader.config({ monaco });
 export interface EditorEngine {
   readonly path: string;
   focus(): void;
+  setReadOnly(value: boolean): void;
   jump(line: number): void;
   insertSnippet(body: string): void;
   replaceAllUndoable(text: string): void;
@@ -24,6 +25,7 @@ function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
       return ed.getModel()?.uri.path || "";
     },
     focus: () => ed.focus(),
+    setReadOnly: (value) => ed.updateOptions({ readOnly: value }),
     jump: (line) => {
       ed.revealLineInCenter(line);
       ed.setPosition({ lineNumber: line, column: 1 });
@@ -65,6 +67,7 @@ export function documentResourceStats(openUris: Set<string>) {
     .filter((m) => m.uri.scheme === "novel");
   return {
     documentModels: models.length,
+    modelTextCharacters: models.reduce((sum, m) => sum + m.getValueLength(), 0),
     closedModels: models.filter((m) => !openUris.has(m.uri.toString())).length,
     closedViewStates: [...viewStates.keys()].filter((uri) => !openUris.has(uri))
       .length,
@@ -117,6 +120,7 @@ type Props = {
   fontSize: number;
   lineNumbers: boolean;
   wrap: boolean;
+  readOnly?: boolean;
   onChange: (value: string) => void;
   onReady: (engine: EditorEngine) => void;
   onFocus: () => void;
@@ -140,6 +144,7 @@ export function MarkdownEditor(p: Props) {
   const options = useMemo<monaco.editor.IStandaloneEditorConstructionOptions>(
     () => ({
       editContext: false,
+      readOnly: !!p.readOnly,
       // Monaco 0.55's word highlighter leaves a rejected Delayer promise on
       // model switches. Prose uses explicit search and link diagnostics instead.
       occurrencesHighlight: "off",
@@ -162,7 +167,7 @@ export function MarkdownEditor(p: Props) {
       },
       smoothScrolling: true,
     }),
-    [p.fontSize, p.lineNumbers, p.wrap],
+    [p.fontSize, p.lineNumbers, p.wrap, p.readOnly],
   );
   return (
     <Editor

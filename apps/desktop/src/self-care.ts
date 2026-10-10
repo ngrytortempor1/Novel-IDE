@@ -23,6 +23,10 @@ export type RendererHealth = {
   previewId: string;
   cleaned: number;
   cacheCleared: boolean;
+  documentBufferBytes?: number;
+  modelTextCharacters?: number;
+  resourceCacheBytes?: number;
+  rendererJSHeapBytes?: number;
 };
 export type CareHealth = {
   coreAlive: boolean;

@@ -40,6 +40,20 @@ impl Jobs {
             targets: Default::default(),
         }
     }
+    pub fn release_memory(&self) -> Value {
+        let cancels = self.cancels.lock().unwrap();
+        for signal in cancels.values() {
+            signal.store(true, Ordering::Relaxed);
+        }
+        let cancelled = cancels.len();
+        drop(cancels);
+        let mut jobs = self.jobs.lock().unwrap();
+        let before = jobs.len();
+        jobs.retain(|_, record| {
+            ["queued", "running"].contains(&record["state"].as_str().unwrap_or(""))
+        });
+        json!({"cancelled":cancelled,"released_records":before-jobs.len()})
+    }
     pub fn list(&self, ws: &Workspace, pid: &str) -> Result<Value> {
         let root = ws.project(pid)?;
         let dir = safe(&root, ".novel/export-records")?;
