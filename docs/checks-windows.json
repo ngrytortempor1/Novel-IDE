@@ -3,21 +3,22 @@
   "target": "Windows 11 x64",
   "actual_environment": "Windows x64 binaries under Wine 10 on Linux",
   "windows_core_suite": {
-    "cases": 41,
-    "passed": 39,
-    "skipped": 2,
+    "cases": 46,
+    "passed": 43,
+    "skipped": 3,
     "skipped_reasons": [
       "optional Windows LibreOffice absent",
-      "Wine cannot expose host symlink as reparse point"
+      "Wine cannot expose host symlink as reparse point",
+      "Unix-only flood fixture; equivalent Windows converter test passed"
     ],
     "packaged_core_and_converters": true,
-    "duration_seconds": 54.131
+    "duration_seconds": 91.511
   },
   "rust_windows": {
-    "passed": 6
+    "passed": 13
   },
   "windows_node_hosts_and_processes": {
-    "passed": 5,
+    "passed": 6,
     "skipped": 1,
     "skip_reason": "Wine NTFS junction creation unsupported",
     "packaged_electron": true,
@@ -26,9 +27,11 @@
       "Core crash",
       "Main parent crash",
       "real Pi SDK mock proposal and approval",
-      "WASM Worker Unicode JSON ABI"
+      "WASM Worker Unicode JSON ABI",
+      "64MiB converter stdout flood terminated; max four concurrent exports; cancel releases jobs"
     ],
-    "cases": 6
+    "cases": 7,
+    "duration_seconds": 19.2755522
   },
   "node_paths": {
     "passed": 4
@@ -49,9 +52,8 @@
     "included_in_core_suite": true,
     "bundled": false
   },
-  "export_test_wait": {
-    "seconds": 60,
-    "production_watchdog_seconds": 120,
-    "reason": "15s test wait expired while two builds and Windows host tests ran concurrently; final 41-case suite passed after adjusting the correctness-test budget"
-  }
+  "windows_binary_passed_cases": 62,
+  "windows_binary_skipped_cases": 4,
+  "stability": "docs/stability.md; Windows binaries verified for revision-only checks, proposal count/byte budgets and IO error recovery",
+  "converter_watchdog_seconds": 120
 }

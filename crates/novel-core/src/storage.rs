@@ -169,10 +169,40 @@ pub fn snapshot(root: &Path, doc: &str, content: &str) -> Result<String> {
     Ok(name)
 }
 pub fn read_document(root: &Path, path: &str) -> Result<Value> {
-    let content = fs::read_to_string(safe(root, path)?).map_err(|e| e.to_string())?;
+    use std::io::Read;
+    let file = fs::File::open(safe(root, path)?).map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    file.take(20_000_001)
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    if bytes.len() > 20_000_000 {
+        return Err(error("LIMIT", "原稿はUTF-8で20MBまでです"));
+    }
+    let content =
+        String::from_utf8(bytes).map_err(|_| error("SCHEMA", "原稿はUTF-8で保存してください"))?;
     Ok(
         json!({"revision":hash(content.as_bytes()),"eol":if content.contains("\r\n") {"CRLF"} else {"LF"},"content":content}),
     )
+}
+pub fn document_revision(root: &Path, path: &str) -> Result<String> {
+    use std::io::Read;
+    let file = fs::File::open(safe(root, path)?).map_err(|e| e.to_string())?;
+    let mut reader = file.take(20_000_001);
+    let mut digest = Sha256::new();
+    let mut buffer = [0; 65536];
+    let mut total = 0;
+    loop {
+        let count = reader.read(&mut buffer).map_err(|e| e.to_string())?;
+        if count == 0 {
+            break;
+        }
+        total += count;
+        if total > 20_000_000 {
+            return Err(error("LIMIT", "原稿はUTF-8で20MBまでです"));
+        }
+        digest.update(&buffer[..count]);
+    }
+    Ok(format!("{:x}", digest.finalize()))
 }
 // Only Electron Main's OS chooser calls these private UI-actor operations.
 pub fn selected_file(p: &serde_json::Value, limit: u64) -> Result<Vec<u8>> {

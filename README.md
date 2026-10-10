@@ -23,7 +23,9 @@ GUIのあるLinux x64環境で実行してください。検証用仮想画面�
 npm ci
 npm run build
 npm test
+npm run test:runtime
 npm run test:e2e   # GUI / DISPLAYが必要
+npm run test:stability # 一時作品で80回開閉・GC後のヒープ計測
 npm run package:linux
 ```
 
@@ -42,6 +44,7 @@ npm run package:linux
 - 出力は4形式一括処理とJSONプリセット共有に対応。任意のLibreOfficeを明示選択するとDOCX経由のPDFを生成します（通常のTypst経路は同梱のみで動作）。
 - 設定から任意のGit初期化・状態・ローカルcommitを利用できます。Gitは編集の必須条件ではありません。
 - 設定／パレットの「DOCXの編集差分を取り込む」で、現在の文書と取込後の内容を比較し、承認したときだけ本文へ適用します。
+- 保存エラーでは未保存本文を保持し、自動保存の再試行を停止します。原因を解決して「保存を再試行」またはCtrl/Cmd+Sで保存できます。
 - 外部編集の競合では、自動上書きせず、差分比較・外部版再読込・未保存分の別文書保存を選べます。
 - 全体バックアップをZIPに保存し、別の空ワークスペースへ復元できます。本文、階層、資料、画像、プリセット、履歴を含みます。履歴には本文が入るのでバックアップの保管範囲にご注意ください。自動履歴の保持は100版/文書。
 - AIは模擬プロバイダーを既定にしています。実際のPi SDKが読取ツールと提案ツールを呼び、承認前には本文を変更しません。差分を承認するとCoreが保存し、Undoで戻せます。模擬応答は文章品質の評価には使えません。
@@ -49,7 +52,7 @@ npm run package:linux
 
 ## 要件と検証
 
-[要件原文](docs/requirements.md)、[設計判断](docs/ADR.md)、[要件対応表](docs/coverage.md)、[検証記録](docs/validation.md)、[API](docs/api.md)、[Plugin開発ガイド](docs/plugin-development.md) を参照してください。
+[要件原文](docs/requirements.md)、[設計判断](docs/ADR.md)、[要件対応表](docs/coverage.md)、[検証記録](docs/validation.md)、[エラー・メモリ改善](docs/stability.md)、[API](docs/api.md)、[Plugin開発ガイド](docs/plugin-development.md) を参照してください。
 
 認証の必要な作業はユーザー指示により延期しています。正式なSign in with ChatGPT、ChatGPTプランの利用資格・上限・公式client IDは未確認です。非公式なトークン流用は実装しません。モデルアダプターと暗号化ストレージのコードはありますが、実プロバイダーとの接続は未検証です。Windows x64版のビルドとWindowsバイナリの検査を追加しました。Windows/macOSの署名付き配布やOS固有IMEは各OSの実機検証が必要です。
 

@@ -532,10 +532,14 @@ test("内部リンクの診断が日本語本文の保存を妨げない", async
     )
     .toContain("novel:missing-node");
   await page.getByRole("button", { name: "設定", exact: true }).click();
-  const tools = page.getByRole("checkbox", { name: "内部リンク補完・簡易診断" });
+  const tools = page.getByRole("checkbox", {
+    name: "内部リンク補完・簡易診断",
+  });
   await tools.uncheck();
   await expect(page.locator(".squiggly-warning")).toHaveCount(0);
-  await expect.poll(async () => (await call("settings.get")).markdownTools).toBe(false);
+  await expect
+    .poll(async () => (await call("settings.get")).markdownTools)
+    .toBe(false);
   await tools.check();
   await expect(page.locator(".squiggly-warning").first()).toBeVisible();
 });
@@ -549,13 +553,15 @@ test("アプリ終了でも未保存の競合を警告し、コピーで解決�
     project_id: pid,
     node_id: node.id,
   });
+  await (await text()).focus();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.insertText("\n手元の未保存分。");
+  // Establish an unsaved buffer before the external change. A clean buffer may
+  // legitimately reload before typing, which would no longer be a conflict.
   fs.writeFileSync(
     path.join(dir, "workspace", "projects", pid, node.path),
     before.content + "\n外部の変更。",
   );
-  await (await text()).focus();
-  await page.keyboard.press("Control+End");
-  await page.keyboard.insertText("\n手元の未保存分。");
   await desktop.evaluate(({ app }) => {
     app.quit();
   });

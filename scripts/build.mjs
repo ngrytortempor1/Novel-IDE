@@ -49,6 +49,14 @@ await build({
   format: "esm",
   outfile: "dist/path-security.mjs",
 });
+for (const name of ["errors", "text-metrics"])
+  await build({
+    entryPoints: [`apps/desktop/src/${name}.ts`],
+    bundle: true,
+    platform: "node",
+    format: "esm",
+    outfile: `dist/${name}.mjs`,
+  });
 await viteBuild();
 const cargo = spawnSync(
   process.env.CARGO ||

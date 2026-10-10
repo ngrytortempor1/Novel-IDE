@@ -175,6 +175,79 @@ for (const trigger of ["cancel", "crash", "parent-crash"]) {
   );
 }
 test(
+  "Windows: Converterの大量出力と5件目の並列起動を制限",
+  { skip: !native, timeout: 20_000 },
+  async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "日本語 メモリ制限-"));
+    const tools = path.join(root, "tools");
+    fs.mkdirSync(path.join(tools, "bin"), { recursive: true });
+    fs.copyFileSync(fixture, path.join(tools, "bin/pandoc.exe"));
+    let client = start(path.join(root, "workspace"), tools, {
+      NOVEL_TEST_HEARTBEAT: path.join(root, "heartbeat"),
+      NOVEL_TEST_FLOOD: "1",
+    });
+    try {
+      const project = await client.rpc("project.create", {
+        name: "メモリ制限",
+      });
+      const node = await client.rpc("node.create", {
+        project_id: project.id,
+        kind: "scene",
+        title: "本文を保持",
+        content: "大量出力でも保存版を保持。",
+      });
+      const job = await client.rpc("export.submit", {
+        project_id: project.id,
+        format: "pdf",
+        preset: {},
+      });
+      let status;
+      for (let i = 0; i < 200; i++) {
+        status = await client.rpc("export.status", { job_id: job.job_id });
+        if (status.state === "failed") break;
+        await sleep(30);
+      }
+      assert.equal(status.state, "failed");
+      assert.match(status.diagnostics.join("\n"), /LIMIT:/);
+      assert.equal(
+        (
+          await client.rpc("document.read", {
+            project_id: project.id,
+            node_id: node.id,
+          })
+        ).content,
+        "大量出力でも保存版を保持。",
+      );
+      await client.stop();
+      client = start(path.join(root, "workspace"), tools, {
+        NOVEL_TEST_HEARTBEAT: path.join(root, "heartbeat"),
+      });
+      const jobs = [];
+      for (let i = 0; i < 4; i++)
+        jobs.push(
+          await client.rpc("export.submit", {
+            project_id: project.id,
+            format: "pdf",
+            preset: { output_name: `blocked${i}` },
+          }),
+        );
+      await assert.rejects(
+        client.rpc("export.submit", {
+          project_id: project.id,
+          format: "pdf",
+          preset: { output_name: "fifth" },
+        }),
+        /BUSY:/,
+      );
+      for (const job of jobs)
+        await client.rpc("export.cancel", { job_id: job.job_id });
+    } finally {
+      await client.stop();
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  },
+);
+test(
   "Windows: junctionで作品外へ抜ける原稿パスを拒否",
   { skip: !native },
   async (t) => {

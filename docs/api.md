@@ -6,7 +6,7 @@ Coreは独立プロセス。stdin/stdoutのJSONLだけを使い、任意のポ�
 |---|---|
 | Workspace | workspace.list / project.create / project.structure / project.recover |
 | 構造 | node.create / node.update / node.delete |
-| 文書 | document.read / document.write / document.propose（承認待ち取込差分） |
+| 文書 | document.read / document.check / document.write / document.propose（承認待ち取込差分） |
 | 検索 | search（project_idなしなら全作品） |
 | 資料 | research.get / research.set（revision CAS） / research.context（Piの承認範囲） |
 | Git（任意） | git.init / git.status / git.commit（ローカル、hooks無効） |
@@ -61,3 +61,7 @@ Workspace/projects/<project UUID>/ にproject.toml、manuscript/*.md、character
 OSで選択した10MBまでのDOCXをMainからCoreに渡します。Coreは一時領域でPandocを実行し、画像を相対assetsへコピーします。変換結果は承認待ち提案にし、原稿を自動更新しません。適用は通常の明示承認・版検査・履歴・Undoを使います。DOCX固有レイアウトの完全往復は保証せず、Markdownに表現できる内容を比較します。
 
 添付／DOCX／バックアップのファイル取込はMainのOS選択からCoreへ渡すprivate file operationを使い、大きなバイナリをJSONの数値配列へ展開しません。Rendererのcall whitelistとPi／Pluginにはこれらのfile_path操作を公開しません。添付50MB、DOCX10MB、ZIP512MB、展開合計上限を検査。通常RPCは30秒、選択ファイルの取込／バックアップは150秒の期限。
+
+## 容量と負荷の制限
+
+`document.check` は `project_id`, `node_id` を受け取り、本文を返さず `{revision}` を返すUI専用操作。UTF-8原稿は読み書き・版検査とも20,000,000バイトまで。Coreの1 JSONL行は100,000,000バイトまでで、超過行はLIMITで拒否した後、次の行から再開する。Mainは待機128要求・合計64MiB、承認待ち提案は32件・見積もり合計64MiB、同時出力は4件。変換ツールのstdoutは64MiB、stderrは1MiB。stdout超過時は変換プロセス群を停止し、stderrは超過分を読み捨てる。詳細・検証は [安定性検証](stability.md) を参照。

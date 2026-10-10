@@ -60,6 +60,7 @@ const pending = new Map<
     resolve: (v: any) => void;
     reject: (e: Error) => void;
     timer: NodeJS.Timeout;
+    bytes: number;
   }
 >();
 const artifacts = new Map<string, string>();
@@ -111,6 +112,7 @@ const schemas: Record<string, z.ZodTypeAny> = {
   }),
   "node.delete": doc,
   "document.read": doc,
+  "document.check": doc,
   "document.propose": doc.extend({
     revision: z.string(),
     after: z.string().max(20000000),
@@ -222,7 +224,11 @@ function startCore(root: string) {
     }
   });
   child.stderr?.on("data", () => {});
-  child.on("error", () => notify("core-stopped", {}));
+  child.on("error", () => {
+    if (core !== child) return;
+    stopCore();
+    notify("core-stopped", {});
+  });
   child.on("exit", () => {
     if (core !== child) return;
     core = null;
@@ -231,6 +237,11 @@ function startCore(root: string) {
       p.reject(new Error("CORE_STOPPED: 未保存の文書を維持しています"));
     }
     pending.clear();
+    notify("core-stopped", {});
+  });
+  child.stdin!.on("error", () => {
+    if (core !== child) return;
+    stopCore();
     notify("core-stopped", {});
   });
   fs.mkdirSync(app.getPath("userData"), { recursive: true });
@@ -242,8 +253,24 @@ function startCore(root: string) {
 function rpc(method: string, params: object = {}, actor = "ui"): Promise<any> {
   if (!core?.stdin?.writable)
     return Promise.reject(new Error("CORE_STOPPED: 再接続が必要です"));
+  if (pending.size >= 128)
+    return Promise.reject(new Error("BUSY: Coreの処理待ちが多すぎます"));
   return new Promise((resolve, reject) => {
     const id = randomUUID();
+    const line =
+      JSON.stringify({ api_version: "1.0", id, token, actor, method, params }) +
+      "\n";
+    const bytes = Buffer.byteLength(line);
+    let queuedBytes = 0;
+    for (const entry of pending.values()) queuedBytes += entry.bytes;
+    if (bytes > 64 * 1024 * 1024) {
+      reject(new Error("LIMIT: Coreへ送るデータが大きすぎます"));
+      return;
+    }
+    if (queuedBytes + bytes > 64 * 1024 * 1024) {
+      reject(new Error("BUSY: Coreの処理待ちのデータ量が多すぎます"));
+      return;
+    }
     const timer = setTimeout(
       () => {
         pending.delete(id);
@@ -253,11 +280,8 @@ function rpc(method: string, params: object = {}, actor = "ui"): Promise<any> {
         ? 150_000
         : 30_000,
     );
-    pending.set(id, { resolve, reject, timer });
-    core!.stdin!.write(
-      JSON.stringify({ api_version: "1.0", id, token, actor, method, params }) +
-        "\n",
-    );
+    pending.set(id, { resolve, reject, timer, bytes });
+    core!.stdin!.write(line);
   });
 }
 function sender(event: Electron.IpcMainInvokeEvent) {

@@ -6,9 +6,9 @@ WINE=os.environ.get("NOVEL_TEST_WINE")
 def wire_path(p):return "Z:"+str(pathlib.Path(p).resolve()).replace("/","\\") if WINE else str(p)
 def host_path(p):return pathlib.Path(str(p).removeprefix("\\\\?\\").removeprefix("Z:").replace("\\","/")) if WINE else pathlib.Path(p)
 class RPC:
- def __init__(self,root):
-  self.root=pathlib.Path(root);self.env={**os.environ,'NOVEL_RPC_TOKEN':'test-token'};self.start()
- def start(self):self.p=subprocess.Popen(([WINE] if WINE else [])+[str(CORE),wire_path(self.root),wire_path(TOOLS)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,encoding='utf8',env=self.env)
+ def __init__(self,root,tools=TOOLS):
+  self.root=pathlib.Path(root);self.tools=tools;self.env={**os.environ,'NOVEL_RPC_TOKEN':'test-token'};self.start()
+ def start(self):self.p=subprocess.Popen(([WINE] if WINE else [])+[str(CORE),wire_path(self.root),wire_path(self.tools)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,encoding='utf8',env=self.env)
  def call(self,method,params=None,actor='ui',token='test-token',version='1.0'):
   params=dict(params or {})
   if 'file_path' in params:params['file_path']=wire_path(params['file_path'])

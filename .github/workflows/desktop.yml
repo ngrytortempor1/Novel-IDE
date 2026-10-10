@@ -29,6 +29,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: npm test
       - run: npm run test:platform
+      - run: npm run test:runtime
       - uses: ilammy/msvc-dev-cmd@v1
       - run: cl /nologo /W4 /DUNICODE tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe
       - run: npm run test:windows

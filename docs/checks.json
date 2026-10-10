@@ -1,46 +1,62 @@
 {
   "date": "2026-10-10",
   "platform": "Linux x64 / Xvfb",
-  "unique_test_cases": 74,
+  "unique_test_cases": 94,
   "rust": {
-    "passed": 6
+    "passed": 13
   },
   "python_core_wasm_export": {
-    "passed": 50,
+    "passed": 55,
     "optional_libreoffice": "25.2.3.2 headless"
   },
   "electron_source": {
-    "passed": 14
+    "passed": 17,
+    "duration_seconds": 58.4
   },
   "electron_packaged": {
-    "passed": 14,
-    "duration_seconds": 26.8
+    "passed": 17,
+    "duration_seconds": 32.4
   },
   "typescript": "passed",
   "rust_clippy": "passed",
   "performance": {
     "dataset": "100 scenes / approximately 1 million Japanese characters",
-    "search_p95_ms": 18.97,
+    "search_p95_ms": 36.04,
     "platform": "Linux x64 container",
     "ui_dataset": "500 scenes / 1,000,000 Japanese characters",
     "warm_start_ms": [
-      1476,
-      1800,
-      1469,
-      1582,
-      1393
+      1845,
+      1475,
+      1380,
+      979,
+      1352
     ],
-    "warm_start_p95_ms": 1800,
-    "input_to_next_frame_p95_ms": 33.03,
+    "warm_start_p95_ms": 1845,
+    "input_to_next_frame_p95_ms": 31.77,
     "input_samples": 50,
     "ui_environment": "Electron 38.2.0, Linux x64, Xvfb, GPU disabled",
     "search_dataset": "100 scenes / over 1 million Japanese characters",
-    "ui_measurement_date": "2026-10-09"
+    "ui_measurement_date": "2026-10-10"
   },
   "authentication": "deferred by user; no credentials used",
   "remaining": "docs/backlog.md",
   "node_platform_paths": {
     "passed": 4
   },
-  "windows_validation": "docs/windows-validation.md"
+  "windows_validation": "docs/windows-validation.md",
+  "node_runtime": {
+    "passed": 5
+  },
+  "stability": {
+    "scenario": "40 manuscripts, 80 open/close operations, forced GC",
+    "before_retained_js_heap_growth_bytes": 15258524,
+    "after_retained_js_heap_growth_bytes": 3499204,
+    "reduction_percent": 77.07,
+    "second_pass_growth_bytes": -137076,
+    "renderer_errors": 0,
+    "measurement_environment": "linux x64, Electron 38.2.0, GPU disabled",
+    "criteria": "retained growth <= 8MiB; second pass <= 1MiB; no renderer errors",
+    "passed": true,
+    "details": "docs/stability.md"
+  }
 }

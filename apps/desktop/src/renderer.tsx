@@ -5,6 +5,7 @@ import {
   DiffEditor,
   registerSnippets,
   registerDocumentLinks,
+  releaseClosedDocumentModels,
   type EditorEngine,
 } from "./editor-adapter";
 import { marked } from "marked";
@@ -42,6 +43,8 @@ import {
 } from "lucide-react";
 import "./style.css";
 import { ResearchPanel } from "./research-panel";
+import { countNonWhitespace } from "./text-metrics";
+import { describeError } from "./errors";
 declare global {
   interface Window {
     novel: {
@@ -72,6 +75,7 @@ type Doc = {
   dirty: boolean;
   saving: boolean;
   conflict?: string;
+  saveError?: string;
 };
 type Panel =
   | "explorer"
@@ -180,6 +184,8 @@ function App() {
     composing = useRef(false),
     locks = useRef(new Set<string>()),
     saves = useRef(new Map<string, Promise<void>>()),
+    checks = useRef(new Set<string>()),
+    checkErrors = useRef(new Map<string, string>()),
     jump = useRef<Record<string, number>>({});
   const settings = () => ({
     panel,
@@ -208,7 +214,7 @@ function App() {
     setDocs(next);
   }
   function report(e: any) {
-    const m = String(e?.message || e);
+    const m = describeError(e).message;
     setMessage(m);
     setLogs((l) =>
       [new Date().toLocaleTimeString() + " " + m, ...l].slice(0, 100),
@@ -382,16 +388,18 @@ function App() {
             revision: res.revision,
             dirty: prev[id].content !== content,
             saving: false,
+            saveError: undefined,
           },
         }));
       } catch (e) {
-        const m = String(e);
+        const { code, message: m } = describeError(e);
         updateDocs((prev) => ({
           ...prev,
           [id]: {
             ...prev[id],
             saving: false,
-            conflict: m.includes("CONFLICT") ? m : prev[id].conflict,
+            saveError: m,
+            conflict: code === "CONFLICT" ? m : prev[id].conflict,
           },
         }));
         report(e);
@@ -412,7 +420,8 @@ function App() {
     const timer = setTimeout(() => {
       if (composing.current) return;
       for (const d of Object.values(docsRef.current)) {
-        if (d.dirty && !d.saving && !d.conflict) safe(() => saveDoc(d.id));
+        if (d.dirty && !d.saving && !d.conflict && !d.saveError)
+          safe(() => saveDoc(d.id));
       }
     }, 2000);
     return () => clearTimeout(timer);
@@ -421,34 +430,66 @@ function App() {
     if (!ready || coreDown) return;
     const timer = setInterval(() => {
       for (const d of Object.values(docsRef.current)) {
-        if (locks.current.has(d.id)) continue;
-        safe(async () => {
-          const disk = await api.call("document.read", {
-            project_id: d.pid,
-            node_id: d.id,
-          });
-          const current = docsRef.current[d.id];
-          if (!current || locks.current.has(d.id)) return;
-          if (disk.revision !== current.revision) {
-            if (current.dirty) {
-              updateDocs((prev) => ({
-                ...prev,
-                [d.id]: { ...prev[d.id], conflict: "外部で変更されています" },
-              }));
-            } else {
-              updateDocs((prev) => ({
-                ...prev,
-                [d.id]: {
-                  ...prev[d.id],
-                  content: disk.content,
-                  revision: disk.revision,
-                  eol: disk.eol,
-                },
-              }));
-              setMessage("外部変更を再読込しました");
+        if (locks.current.has(d.id) || checks.current.has(d.id) || d.saveError)
+          continue;
+        checks.current.add(d.id);
+        void (async () => {
+          try {
+            const revision = await api.call("document.check", {
+              project_id: d.pid,
+              node_id: d.id,
+            });
+            const current = docsRef.current[d.id];
+            if (!current || locks.current.has(d.id)) return;
+            checkErrors.current.delete(d.id);
+            if (revision.revision !== current.revision) {
+              if (current.dirty) {
+                updateDocs((prev) => ({
+                  ...prev,
+                  [d.id]: { ...prev[d.id], conflict: "外部で変更されています" },
+                }));
+              } else {
+                const disk = await api.call("document.read", {
+                  project_id: d.pid,
+                  node_id: d.id,
+                });
+                const latest = docsRef.current[d.id];
+                if (!latest || locks.current.has(d.id)) return;
+                if (latest.dirty) {
+                  updateDocs((prev) => ({
+                    ...prev,
+                    [d.id]: {
+                      ...prev[d.id],
+                      conflict: "外部で変更されています",
+                    },
+                  }));
+                  return;
+                }
+                updateDocs((prev) => ({
+                  ...prev,
+                  [d.id]: {
+                    ...prev[d.id],
+                    content: disk.content,
+                    revision: disk.revision,
+                    eol: disk.eol,
+                  },
+                }));
+                setMessage("外部変更を再読込しました");
+              }
             }
+          } catch (e) {
+            const message = describeError(e).message;
+            if (
+              docsRef.current[d.id] &&
+              checkErrors.current.get(d.id) !== message
+            ) {
+              checkErrors.current.set(d.id, message);
+              report(e);
+            }
+          } finally {
+            checks.current.delete(d.id);
           }
-        });
+        })();
       }
     }, 2500);
     return () => clearInterval(timer);
@@ -645,6 +686,10 @@ function App() {
           ? reference
           : active
     ];
+  const characterCount = useMemo(
+    () => countNonWhitespace(current?.content || ""),
+    [current?.content],
+  );
   const commands = [
     {
       id: "recover",
@@ -890,6 +935,16 @@ function App() {
     const links = registerDocumentLinks(pid, nodes);
     return () => links.dispose();
   }, [pid, nodes, markdownTools]);
+  useEffect(() => {
+    releaseClosedDocumentModels(
+      new Set(
+        tabs.flatMap((id) => {
+          const d = docsRef.current[id];
+          return d ? [`novel://${d.pid}/${id}.md`] : [];
+        }),
+      ),
+    );
+  }, [tabs, workspace]);
   async function changeWorkspace() {
     if (!(await saveAll())) {
       report("未保存の文書を解決してから切り替えてください");
@@ -898,6 +953,8 @@ function App() {
     const result = await api.system("workspace.choose");
     if (result) {
       setReady(false);
+      checks.current.clear();
+      checkErrors.current.clear();
       updateDocs(() => ({}));
       setTabs([]);
       setActive("");
@@ -1119,9 +1176,25 @@ function App() {
     removeTab(id);
   }
   function removeTab(id: string) {
-    setTabs((prev) => prev.filter((t) => t !== id));
-    if (active === id) setActive(tabs.find((t) => t !== id) || "");
-    if (secondary === id) setSecondary("");
+    removeTabs([id]);
+  }
+  function removeTabs(ids: string[]) {
+    const removed = new Set(ids);
+    setTabs((prev) => prev.filter((t) => !removed.has(t)));
+    if (removed.has(active)) setActive(tabs.find((t) => !removed.has(t)) || "");
+    if (removed.has(secondary)) setSecondary("");
+    if (removed.has(reference)) setReference("");
+    if (
+      (focusPane === "secondary" && removed.has(secondary)) ||
+      (focusPane === "reference" && removed.has(reference))
+    )
+      setFocusPane("main");
+    updateDocs((prev) => {
+      const next = { ...prev };
+      for (const id of removed) delete next[id];
+      return next;
+    });
+    for (const id of removed) checkErrors.current.delete(id);
   }
   function renderEditor(id: string, pane: string) {
     const d = docs[id];
@@ -1165,6 +1238,14 @@ function App() {
             </button>
           </div>
         )}
+        {d.saveError && !d.conflict && (
+          <div className="conflict" role="alert">
+            保存できませんでした。未保存の本文を保持しています。
+            <button onClick={() => safe(() => saveDoc(id))}>
+              保存を再試行
+            </button>
+          </div>
+        )}
         <MarkdownEditor
           path={`novel://${d.pid}/${d.id}.md`}
           eol={d.eol}
@@ -1180,7 +1261,12 @@ function App() {
             );
             updateDocs((prev) => ({
               ...prev,
-              [id]: { ...prev[id], content: value, dirty: true },
+              [id]: {
+                ...prev[id],
+                content: value,
+                dirty: true,
+                saveError: undefined,
+              },
             }));
           }}
           onReady={(ed) => {
@@ -1188,6 +1274,10 @@ function App() {
             if (jump.current[pane]) ed.jump(jump.current[pane]);
           }}
           onFocus={() => setFocusPane(pane)}
+          onDispose={(ed) => {
+            if (editorRefs.current[pane] === ed)
+              delete editorRefs.current[pane];
+          }}
         />
       </div>
     );
@@ -2796,7 +2886,9 @@ function App() {
               : current?.conflict
                 ? "競合"
                 : current?.dirty
-                  ? "未保存"
+                  ? current.saveError
+                    ? "保存失敗・未保存"
+                    : "未保存"
                   : current
                     ? "✓ 保存済み"
                     : "準備完了"}
@@ -2807,12 +2899,7 @@ function App() {
         <span className="spacer" />
         {current && (
           <>
-            <span>
-              {Array.from(
-                current.content.replace(/\s/g, ""),
-              ).length.toLocaleString()}{" "}
-              文字
-            </span>
+            <span>{characterCount.toLocaleString()} 文字</span>
             <span>{current.eol}</span>
             <span>UTF-8</span>
             <span>Markdown</span>
@@ -3058,11 +3145,15 @@ function App() {
                   className="danger"
                   onClick={() =>
                     safe(async () => {
+                      if (!(await saveAll()))
+                        throw new Error(
+                          "IO: 未保存の文書を解決してから削除してください",
+                        );
                       const result = await api.call("node.delete", {
                         project_id: pid,
                         node_id: modal.node.id,
                       });
-                      for (const id of result.removed) removeTab(id);
+                      removeTabs(result.removed);
                       await refresh();
                       setModal(null);
                     })
@@ -3276,6 +3367,7 @@ function App() {
                           ...disk,
                           dirty: false,
                           conflict: undefined,
+                          saveError: undefined,
                         },
                       }));
                       setModal(null);
@@ -3306,6 +3398,7 @@ function App() {
                           ...disk,
                           dirty: false,
                           conflict: undefined,
+                          saveError: undefined,
                         },
                       }));
                       await refresh();

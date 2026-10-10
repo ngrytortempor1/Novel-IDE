@@ -187,6 +187,12 @@ impl Jobs {
         Ok(json!({"requested":true}))
     }
     pub fn submit(&self, ws: &Workspace, p: &Value) -> Result<Value> {
+        if self.cancels.lock().unwrap().len() >= 4 {
+            return Err(error(
+                "BUSY",
+                "出力は同時に4件までです。完了またはキャンセルしてから再試行してください",
+            ));
+        }
         let pid = text(p, "project_id")?;
         let root = ws.project(&pid)?;
         let fmt = text(p, "format")?;
@@ -370,13 +376,17 @@ impl Jobs {
         err: Option<String>,
         artifact: Option<String>,
     ) {
-        let record = json!({"id":id,"state":state,"percent":percent,"updated_at":timestamp(),"diagnostics":err.map(|e|vec![e]).unwrap_or_default(),"artifacts":artifact.map(|a|vec![a]).unwrap_or_default()});
-        self.jobs.lock().unwrap().insert(id.into(), record.clone());
-        if let Some(path) = self.records.lock().unwrap().get(id) {
-            let _ = write_json(path, &record);
+        let mut record = json!({"id":id,"state":state,"percent":percent,"updated_at":timestamp(),"diagnostics":err.map(|e|vec![e]).unwrap_or_default(),"artifacts":artifact.map(|a|vec![a]).unwrap_or_default()});
+        let path = self.records.lock().unwrap().get(id).cloned();
+        if let Some(path) = path {
+            if write_json(&path, &record).is_err() {
+                record["diagnostics"].as_array_mut().unwrap().push(json!("IO: 出力履歴を保存できませんでした。生成済みの成果物は保持しています。保存先の権限と空き容量を確認してください"));
+            }
         }
+        self.jobs.lock().unwrap().insert(id.into(), record);
     }
 }
+
 fn validate_preset(p: &Value) -> Result<()> {
     if let Some(engine) = p["pdf_engine"].as_str() {
         if !["typst", "libreoffice"].contains(&engine) {
@@ -422,21 +432,22 @@ fn run(cmd: &mut Command, cancel: &AtomicBool) -> Result<Vec<u8>> {
         .stderr(Stdio::piped());
     let (mut child, process_guard) =
         crate::processes::spawn(cmd).map_err(|e| error("ENGINE", &e.to_string()))?;
-    let mut out = child.stdout.take().unwrap();
-    let mut err = child.stderr.take().unwrap();
+    let out = child.stdout.take().unwrap();
+    let err = child.stderr.take().unwrap();
+    let overflow = Arc::new(AtomicBool::new(false));
+    let output_overflow = overflow.clone();
     let ot = thread::spawn(move || {
-        let mut b = vec![];
-        let _ = out.read_to_end(&mut b);
-        b
+        crate::limits::read_capped(out, 64 * 1024 * 1024, &output_overflow).unwrap_or_default()
     });
     let et = thread::spawn(move || {
-        let mut b = vec![];
-        let _ = err.read_to_end(&mut b);
-        b
+        crate::limits::read_capped(err, 1024 * 1024, &AtomicBool::new(false)).unwrap_or_default()
     });
     let start = Instant::now();
     loop {
-        if cancel.load(Ordering::SeqCst) || start.elapsed() > Duration::from_secs(120) {
+        if cancel.load(Ordering::SeqCst)
+            || overflow.load(Ordering::SeqCst)
+            || start.elapsed() > Duration::from_secs(120)
+        {
             process_guard.terminate();
             #[cfg(target_os = "linux")]
             unsafe {
@@ -446,12 +457,21 @@ fn run(cmd: &mut Command, cancel: &AtomicBool) -> Result<Vec<u8>> {
             let _ = child.wait();
             let _ = ot.join();
             let _ = et.join();
-            return Err(error("CANCELLED", "出力を中止しました（キャンセル／期限）"));
+            return Err(if cancel.load(Ordering::SeqCst) {
+                error("CANCELLED", "出力を中止しました")
+            } else if overflow.load(Ordering::SeqCst) {
+                error("LIMIT", "変換エンジンの応答が64MiBを超えたため停止しました")
+            } else {
+                error("TIMEOUT", "変換エンジンを120秒で停止しました")
+            });
         }
         match child.try_wait() {
             Ok(Some(s)) => {
                 let b = ot.join().unwrap_or_default();
                 let e = et.join().unwrap_or_default();
+                if overflow.load(Ordering::SeqCst) {
+                    return Err(error("LIMIT", "変換エンジンの応答が64MiBを超えました"));
+                }
                 if !s.success() {
                     let detail = String::from_utf8_lossy(&e)
                         .lines()
@@ -921,4 +941,27 @@ fn replace_xml_tag(mut s: String, tag: &str, replacement: &str) -> String {
         s = s.replace("</w:sectPr>", &format!("{replacement}</w:sectPr>"));
     }
     s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn record_write_failure_preserves_finished_artifact_and_reports_recovery() {
+        let dir = tempfile::tempdir().unwrap();
+        let jobs = Jobs::new(dir.path().into());
+        jobs.records
+            .lock()
+            .unwrap()
+            .insert("job".into(), dir.path().into());
+        jobs.set("job", "succeeded", 100, None, Some("finished.pdf".into()));
+        let record = jobs.status("job").unwrap();
+        assert_eq!(record["state"], "succeeded");
+        assert_eq!(record["artifacts"][0], "finished.pdf");
+        assert!(record["diagnostics"][0]
+            .as_str()
+            .unwrap()
+            .starts_with("IO:"));
+    }
 }

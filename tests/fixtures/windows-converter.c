@@ -6,11 +6,18 @@
 #endif
 #include <windows.h>
 #include <wchar.h>
+#include <string.h>
 
 /* Deliberately uncooperative engine plus descendant, for Job Object tests. */
 int wmain(int argc, wchar_t **argv) {
     wchar_t marker[32768];
     if (!GetEnvironmentVariableW(L"NOVEL_TEST_HEARTBEAT", marker, 32768)) return 2;
+    wchar_t flood[2];
+    if (!(argc > 1 && !wcscmp(argv[1], L"--child")) && GetEnvironmentVariableW(L"NOVEL_TEST_FLOOD", flood, 2)) {
+        char bytes[65536]; memset(bytes, 'x', sizeof(bytes));
+        DWORD written;
+        for (;;) if (!WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), bytes, sizeof(bytes), &written, NULL)) return 0;
+    }
     if (argc > 1 && !wcscmp(argv[1], L"--child")) {
         for (;;) {
             HANDLE file = CreateFileW(marker, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,

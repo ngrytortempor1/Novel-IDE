@@ -1,6 +1,7 @@
 mod backup;
 mod export;
 mod git;
+mod limits;
 mod model;
 mod processes;
 mod research;
@@ -11,7 +12,7 @@ use serde_json::{json, Value};
 use std::{
     collections::HashMap,
     fs,
-    io::{self, BufRead, Write},
+    io::{self, Write},
     path::PathBuf,
 };
 use storage::*;
@@ -23,6 +24,20 @@ struct Core {
     plugins: HashMap<String, Value>,
 }
 impl Core {
+    fn insert_proposal(&mut self, proposal: Value) -> Result<Value> {
+        let used: usize = self.proposals.values().map(limits::value_bytes).sum();
+        if self.proposals.len() >= 32
+            || limits::value_bytes(&proposal) > (64 * 1024 * 1024usize).saturating_sub(used)
+        {
+            return Err(error(
+                "LIMIT",
+                "未承認の提案が多すぎます。既存の提案を承認または却下してください",
+            ));
+        }
+        self.proposals
+            .insert(text(&proposal, "id")?, proposal.clone());
+        Ok(proposal)
+    }
     fn dispatch(&mut self, method: &str, p: &Value, actor: &str) -> Result<Value> {
         if actor != "ui" {
             if actor == "pi" {
@@ -41,6 +56,13 @@ impl Core {
             "node.update" => self.ws.update_node(p),
             "node.delete" => self.ws.delete_node(p),
             "document.read" => self.ws.read(p),
+            "document.check" => {
+                let pid = text(p, "project_id")?;
+                let node = self.ws.node(&pid, &text(p, "node_id")?)?;
+                Ok(
+                    json!({"revision":document_revision(&self.ws.project(&pid)?, node["path"].as_str().ok_or("SCHEMA: path")?)?}),
+                )
+            }
             "research.get" => research::get(&self.ws, &text(p, "project_id")?),
             "research.set" => research::set(&self.ws, p),
             "git.init" | "git.status" | "git.commit" => git::call(&self.ws, method, p),
@@ -240,8 +262,7 @@ impl Core {
                 }
                 let propid = id();
                 let proposal = json!({"id":propid,"project_id":p["project_id"],"node_id":p["node_id"],"revision":doc["revision"],"before":doc["content"],"after":text(p,"after")?,"reason":"DOCX取込差分。明示承認するまで正本を変更しません。","title":doc["node"]["title"],"source":"docx"});
-                self.proposals.insert(propid, proposal.clone());
-                Ok(proposal)
+                self.insert_proposal(proposal)
             }
             "ai.proposals" => Ok(json!(self.proposals.values().cloned().collect::<Vec<_>>())),
             "ai.reject" => {
@@ -361,8 +382,7 @@ impl Core {
                 let d = self.ws.read(p)?;
                 let propid = id();
                 let prop = json!({"id":propid,"project_id":pid,"node_id":nid,"revision":d["revision"],"before":d["content"],"after":text(p,"after")?,"reason":p["reason"],"title":d["node"]["title"]});
-                self.proposals.insert(propid, prop.clone());
-                Ok(prop)
+                self.insert_proposal(prop)
             }
             _ => Err(error(
                 "PERMISSION",
@@ -503,8 +523,30 @@ fn main() {
     };
     let stdin = io::stdin();
     let mut stdout = io::stdout().lock();
-    for line in stdin.lock().lines() {
-        let Ok(line) = line else { break };
+    let mut input = stdin.lock();
+    while let Ok(Some(frame)) = limits::read_frame(&mut input, limits::RPC_LIMIT) {
+        let line = match frame {
+            limits::Frame::Data(bytes) => match String::from_utf8(bytes) {
+                Ok(line) => line,
+                Err(_) => {
+                    if writeln!(stdout, "{}", json!({"id":null,"error":{"code":"SCHEMA","message":"SCHEMA: RPCはUTF-8です"}})).and_then(|_| stdout.flush()).is_err() { break; }
+                    continue;
+                }
+            },
+            limits::Frame::TooLarge => {
+                if writeln!(
+                    stdout,
+                    "{}",
+                    json!({"id":null,"error":{"code":"LIMIT","message":"LIMIT: RPCサイズ上限"}})
+                )
+                .and_then(|_| stdout.flush())
+                .is_err()
+                {
+                    break;
+                }
+                continue;
+            }
+        };
         let req = serde_json::from_str::<Value>(&line);
         let response = match req {
             Ok(req) => {
@@ -527,7 +569,7 @@ fn main() {
                 match result {
                     Ok(v) => json!({"id":rid,"result":v}),
                     Err(e) => {
-                        let code = e.split(':').next().unwrap_or("INTERNAL");
+                        let code = limits::error_code(&e).to_string();
                         let file = safe(&core.ws.root, "diagnostics.json");
                         if let Ok(file) = file {
                             let mut logs = read_json(&file).unwrap_or(json!([]));
@@ -543,7 +585,12 @@ fn main() {
                             req["method"].as_str().unwrap_or("invalid"),
                             code
                         );
-                        json!({"id":rid,"error":{"code":code,"message":e}})
+                        let message = if e.starts_with(&format!("{code}:")) {
+                            e
+                        } else {
+                            error(&code, &e)
+                        };
+                        json!({"id":rid,"error":{"code":code,"message":message}})
                     }
                 }
             }

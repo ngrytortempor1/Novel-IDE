@@ -1,0 +1,35 @@
+const recovery: Record<string, string> = {
+  IO: "保存先の空き容量と書き込み権限を確認して再試行してください。",
+  CONFLICT:
+    "差分を確認し、外部版の再読込か未保存分の別文書保存を選んでください。",
+  CORE_STOPPED: "未保存の本文を保持しています。Coreへ再接続してください。",
+  TIMEOUT:
+    "処理状況を確認してください。保存の場合は本文を保持して再接続・再試行できます。",
+  ENGINE:
+    "書き出しツールが起動できません。WindowsではPDF用ランタイムの導入状況を確認してください。",
+  FONT: "出力設定のフォント名を確認してください。",
+  PERMISSION: "操作対象と承認した権限を確認してください。",
+  PATH: "作品内の有効なファイル・資料を指定してください。",
+  LIMIT: "対象範囲やデータ量を減らして再試行してください。",
+  BUSY: "実行中の処理が終わるか、キャンセルしてから再試行してください。",
+  MODEL: "モデルの接続先・認証・利用制限を確認してください。",
+  PLUGIN_TIMEOUT: "プラグインを停止しました。本文の編集と保存は続けられます。",
+  PLUGIN_CRASH:
+    "プラグインの異常を隔離しました。本文の編集と保存は続けられます。",
+};
+/** Electron adds transport prefixes; classify only explicit uppercase codes. */
+export function describeError(value: unknown): {
+  code: string;
+  message: string;
+} {
+  const raw =
+    value instanceof Error ? value.message : String(value ?? "不明なエラー");
+  const coded = raw.match(/(?:^|\b)([A-Z][A-Z_]{1,39}):\s*/);
+  if (!coded) return { code: "INTERNAL", message: raw.slice(0, 2000) };
+  const code = coded[1];
+  const detail = raw.slice(coded.index! + coded[0].length).slice(0, 2000);
+  return {
+    code,
+    message: `${code}: ${detail}${recovery[code] ? ` ${recovery[code]}` : ""}`,
+  };
+}

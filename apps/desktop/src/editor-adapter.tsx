@@ -7,6 +7,7 @@ import Editor, {
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
 import "monaco-editor/esm/vs/basic-languages/markdown/markdown.contribution";
 import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
+import { countCodePoints } from "./text-metrics";
 (self as any).MonacoEnvironment = { getWorker: () => new editorWorker() };
 loader.config({ monaco });
 export interface EditorEngine {
@@ -42,21 +43,30 @@ function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
       const selection = ed.getSelection(),
         model = ed.getModel();
       if (!selection || !model || selection.isEmpty()) return null;
+      const text = model.getValue();
       return {
         text: model.getValueInRange(selection),
-        start: Array.from(
-          model
-            .getValue()
-            .slice(0, model.getOffsetAt(selection.getStartPosition())),
-        ).length,
-        end: Array.from(
-          model
-            .getValue()
-            .slice(0, model.getOffsetAt(selection.getEndPosition())),
-        ).length,
+        start: countCodePoints(
+          text,
+          model.getOffsetAt(selection.getStartPosition()),
+        ),
+        end: countCodePoints(
+          text,
+          model.getOffsetAt(selection.getEndPosition()),
+        ),
       };
     },
   };
+}
+const viewStates = new Map<string, monaco.editor.ICodeEditorViewState>();
+export function releaseClosedDocumentModels(openUris: Set<string>) {
+  for (const uri of viewStates.keys()) {
+    if (!openUris.has(uri)) viewStates.delete(uri);
+  }
+  for (const model of monaco.editor.getModels()) {
+    if (model.uri.scheme === "novel" && !openUris.has(model.uri.toString()))
+      model.dispose();
+  }
 }
 export function registerSnippets(snippets: Record<string, any>) {
   return monaco.languages.registerCompletionItemProvider("markdown", {
@@ -92,8 +102,23 @@ type Props = {
   onChange: (value: string) => void;
   onReady: (engine: EditorEngine) => void;
   onFocus: () => void;
+  onDispose?: (engine: EditorEngine) => void;
 };
 export function MarkdownEditor(p: Props) {
+  const engine = useRef<EditorEngine | null>(null);
+  const editor = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
+  const disposed = useRef(p.onDispose);
+  disposed.current = p.onDispose;
+  useEffect(
+    () => () => {
+      const ed = editor.current;
+      const uri = ed?.getModel()?.uri.toString();
+      const state = ed?.saveViewState();
+      if (uri && state) viewStates.set(uri, state);
+      if (engine.current) disposed.current?.(engine.current);
+    },
+    [],
+  );
   const options = useMemo<monaco.editor.IStandaloneEditorConstructionOptions>(
     () => ({
       editContext: false,
@@ -128,6 +153,7 @@ export function MarkdownEditor(p: Props) {
       theme={p.theme === "dark" ? "novel-dark" : "vs"}
       value={p.value}
       keepCurrentModel
+      saveViewState={false}
       onChange={(v) => p.onChange(v || "")}
       beforeMount={(m) =>
         m.editor.defineTheme("novel-dark", {
@@ -148,10 +174,24 @@ export function MarkdownEditor(p: Props) {
         })
       }
       onMount={(ed) => {
+        editor.current = ed;
+        const restore = () => {
+          const uri = ed.getModel()?.uri.toString();
+          const state = uri && viewStates.get(uri);
+          if (state) ed.restoreViewState(state);
+        };
+        ed.onDidChangeModel(restore);
+        ed.onDidBlurEditorText(() => {
+          const uri = ed.getModel()?.uri.toString();
+          const state = ed.saveViewState();
+          if (uri && state) viewStates.set(uri, state);
+        });
+        restore();
         if (p.eol === "CRLF")
           ed.getModel()?.setEOL(monaco.editor.EndOfLineSequence.CRLF);
         ed.onDidFocusEditorText(p.onFocus);
-        p.onReady(adapter(ed));
+        engine.current = adapter(ed);
+        p.onReady(engine.current);
       }}
       options={options}
     />
@@ -269,21 +309,30 @@ export function registerDocumentLinks(
   };
   const watches = new Map<monaco.editor.ITextModel, monaco.IDisposable>();
   const watch = (model: monaco.editor.ITextModel) => {
-    if (!(model.uri.authority === projectId)) return;
+    if (!(model.uri.authority === projectId) || watches.has(model)) return;
     lint(model);
-    watches.set(
-      model,
-      model.onDidChangeContent(() => {
-        clearTimeout(timers.get(model));
-        timers.set(
-          model,
-          setTimeout(() => {
-            timers.delete(model);
-            lint(model);
-          }, 600),
-        );
-      }),
-    );
+    const changed = model.onDidChangeContent(() => {
+      clearTimeout(timers.get(model));
+      timers.set(
+        model,
+        setTimeout(() => {
+          timers.delete(model);
+          lint(model);
+        }, 600),
+      );
+    });
+    const disposed = model.onWillDispose(() => {
+      clearTimeout(timers.get(model));
+      timers.delete(model);
+      watches.get(model)?.dispose();
+      watches.delete(model);
+    });
+    watches.set(model, {
+      dispose() {
+        changed.dispose();
+        disposed.dispose();
+      },
+    });
   };
   monaco.editor.getModels().forEach(watch);
   const created = monaco.editor.onDidCreateModel(watch);
