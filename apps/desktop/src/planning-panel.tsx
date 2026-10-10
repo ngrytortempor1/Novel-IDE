@@ -2,6 +2,7 @@ import React, {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -44,6 +45,7 @@ export type PlanningHandle = {
   save(): Promise<boolean>;
   dirty(): boolean;
   stats(): { bytes: number; dirty: number; saving: boolean };
+  releaseUnused(emergency?: boolean): number;
 };
 type Props = {
   pid: string;
@@ -100,6 +102,9 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
       scroll = useRef<HTMLDivElement>(null);
     const storedBytes = useRef(0),
       draftBytes = useRef(0);
+    const scrollPosition = useRef({ x: 0, y: 0 });
+    const flushReleased = useRef(false);
+    const [, flushAlternate] = useState(0);
     const lockedRef = useRef(locked);
     lockedRef.current = locked;
     const changeDraft = (value: Draft | null) => {
@@ -108,11 +113,42 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
       setDraft(value);
       setDeleting(false);
     };
-    const changeData = (value: Data) => {
+    const changeData = (value: Data | null) => {
       dataRef.current = value;
-      storedBytes.current = JSON.stringify(value).length * 2;
+      storedBytes.current = value ? JSON.stringify(value).length * 2 : 0;
       setData(value);
     };
+    function releaseUnused(emergency = false) {
+      if (
+        (lockedRef.current && !emergency) ||
+        (visible && !emergency) ||
+        draftRef.current?.changed ||
+        drag ||
+        writing.current ||
+        composing.current ||
+        !dataRef.current
+      )
+        return 0;
+      const released =
+        dataRef.current.cards.length + dataRef.current.links.length;
+      loading.current++;
+      flushReleased.current = true;
+      changeDraft(null);
+      changeData(null);
+      return released;
+    }
+    useEffect(() => {
+      // During protection, only Main's post-log repair request may release data.
+      if (!visible && !locked) releaseUnused();
+    }, [visible, locked, busy, compositionActive, draft?.changed, data, drag]);
+    useEffect(() => {
+      // A second commit lets React's alternate fiber release the previous large
+      // data/memo arrays too; never retain them until the next user interaction.
+      if (!data && flushReleased.current) {
+        flushReleased.current = false;
+        flushAlternate((n) => n + 1);
+      }
+    }, [data]);
     useEffect(() => {
       alive.current = true;
       return () => {
@@ -141,6 +177,14 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
       if (visible && !locked && !draftRef.current?.changed && !writing.current)
         void load();
     }, [visible, locked]);
+    useLayoutEffect(() => {
+      if (visible && view === "board" && scroll.current && data) {
+        scroll.current.scrollTo({
+          left: scrollPosition.current.x,
+          top: scrollPosition.current.y,
+        });
+      }
+    }, [visible, view, !!data]);
     useEffect(() => {
       if (!visible || view !== "board" || !scroll.current) return;
       const element = scroll.current;
@@ -264,6 +308,7 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
     }
     useImperativeHandle(ref, () => ({
       save: saveDraft,
+      releaseUnused,
       dirty: () => !!draftRef.current?.changed || !!writing.current,
       stats: () => ({
         bytes: storedBytes.current + draftBytes.current,
@@ -280,19 +325,28 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
       edges = data?.links || [];
     const matching = useMemo(
       () =>
-        cards.filter((c) =>
-          `${c.title}\n${c.text}\n${names.get(c.node_id) || ""}`
-            .toLocaleLowerCase()
-            .includes(filter.toLocaleLowerCase()),
-        ),
+        !filter
+          ? cards
+          : cards.filter((c) =>
+              `${c.title}\n${c.text}\n${names.get(c.node_id) || ""}`
+                .toLocaleLowerCase()
+                .includes(filter.toLocaleLowerCase()),
+            ),
       [cards, filter, names],
     );
-    const matchingIds = new Set(matching.map((c) => c.id));
-    const positions = new Map(
-      cards.map((c) => [
-        c.id,
-        drag?.id === c.id ? { ...c, x: drag.x, y: drag.y } : c,
-      ]),
+    const matchingIds = useMemo(
+      () => new Set(matching.map((c) => c.id)),
+      [matching],
+    );
+    const positions = useMemo(
+      () =>
+        new Map(
+          cards.map((c) => [
+            c.id,
+            drag?.id === c.id ? { ...c, x: drag.x, y: drag.y } : c,
+          ]),
+        ),
+      [cards, drag],
     );
     const shown = matching.filter((c) => {
       const p = positions.get(c.id)!;
@@ -301,6 +355,28 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
         p.y + cardHeight >= viewport.y - 100 &&
         p.x <= viewport.x + viewport.width + 100 &&
         p.y <= viewport.y + viewport.height + 100
+      );
+    });
+    const edgeViewport = {
+      x: Math.max(0, viewport.x - 100),
+      y: Math.max(0, viewport.y - 100),
+      right: Math.min(size, viewport.x + viewport.width + 100),
+      bottom: Math.min(size, viewport.y + viewport.height + 100),
+    };
+    const shownEdges = edges.filter((edge) => {
+      if (!matchingIds.has(edge.from) || !matchingIds.has(edge.to))
+        return false;
+      const a = positions.get(edge.from),
+        b = positions.get(edge.to);
+      if (!a || !b) return false;
+      // Test the full segment's bounding box, not just its endpoints: a line
+      // crossing the viewport must survive even when both cards are offscreen.
+      // Padding also preserves labels and arrowheads near the viewport edge.
+      return (
+        Math.max(a.x, b.x) + 100 + 240 >= edgeViewport.x &&
+        Math.min(a.x, b.x) + 100 - 240 <= edgeViewport.right &&
+        Math.max(a.y, b.y) + 80 + 40 >= edgeViewport.y &&
+        Math.min(a.y, b.y) + 80 - 40 <= edgeViewport.bottom
       );
     });
     const events = useMemo(
@@ -633,7 +709,7 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
             </div>
             <div className="planning-body">
               <div className="planning-workspace">
-                {view === "board" ? (
+                {!visible ? null : view === "board" ? (
                   <>
                     <div
                       className="planning-canvas-scroll"
@@ -641,6 +717,7 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
                       onScroll={(e) => {
                         const x = e.currentTarget.scrollLeft;
                         const y = e.currentTarget.scrollTop;
+                        scrollPosition.current = { x, y };
                         setViewport((v) => ({
                           ...v,
                           x,
@@ -653,8 +730,10 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
                         style={{ width: size, height: size }}
                       >
                         <svg
-                          width={size}
-                          height={size}
+                          width={edgeViewport.right - edgeViewport.x}
+                          height={edgeViewport.bottom - edgeViewport.y}
+                          viewBox={`${edgeViewport.x} ${edgeViewport.y} ${edgeViewport.right - edgeViewport.x} ${edgeViewport.bottom - edgeViewport.y}`}
+                          style={{ left: edgeViewport.x, top: edgeViewport.y }}
                           className="planning-edges"
                           aria-hidden="true"
                         >
@@ -670,41 +749,35 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
                               <path d="M0,0 L8,4 L0,8" fill="currentColor" />
                             </marker>
                           </defs>
-                          {edges
-                            .filter(
-                              (l) =>
-                                matchingIds.has(l.from) &&
-                                matchingIds.has(l.to),
-                            )
-                            .map((l) => {
-                              const a = positions.get(l.from)!,
-                                b = positions.get(l.to)!;
-                              const dx = b.x - a.x,
-                                dy = b.y - a.y,
-                                t = Math.min(
-                                  100 / (Math.abs(dx) || 1),
-                                  80 / (Math.abs(dy) || 1),
-                                  0.45,
-                                );
-                              return (
-                                <g key={l.id}>
-                                  <line
-                                    x1={a.x + 100 + dx * t}
-                                    y1={a.y + 80 + dy * t}
-                                    x2={b.x + 100 - dx * t}
-                                    y2={b.y + 80 - dy * t}
-                                    markerEnd="url(#planning-arrow)"
-                                  />
-                                  <text
-                                textAnchor="middle"
-                                    x={(a.x + b.x) / 2 + 100}
-                                    y={(a.y + b.y) / 2 + 65}
-                                  >
-                                    {l.label.slice(0, 40)}
-                                  </text>
-                                </g>
+                          {shownEdges.map((l) => {
+                            const a = positions.get(l.from)!,
+                              b = positions.get(l.to)!;
+                            const dx = b.x - a.x,
+                              dy = b.y - a.y,
+                              t = Math.min(
+                                100 / (Math.abs(dx) || 1),
+                                80 / (Math.abs(dy) || 1),
+                                0.45,
                               );
-                            })}
+                            return (
+                              <g key={l.id}>
+                                <line
+                                  x1={a.x + 100 + dx * t}
+                                  y1={a.y + 80 + dy * t}
+                                  x2={b.x + 100 - dx * t}
+                                  y2={b.y + 80 - dy * t}
+                                  markerEnd="url(#planning-arrow)"
+                                />
+                                <text
+                                  textAnchor="middle"
+                                  x={(a.x + b.x) / 2 + 100}
+                                  y={(a.y + b.y) / 2 + 65}
+                                >
+                                  {l.label.slice(0, 40)}
+                                </text>
+                              </g>
+                            );
+                          })}
                         </svg>
                         {shown.map((c) => {
                           const p = positions.get(c.id)!;

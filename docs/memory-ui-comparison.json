@@ -1,0 +1,225 @@
+{
+  "units": "bytes; whole process-tree RSS, shared pages may be double counted",
+  "before": "memory-ui-before.json",
+  "after": [
+    "memory-ui-after.json",
+    "memory-ui-after-repeat.json"
+  ],
+  "samples": [
+    {
+      "phase": "idle",
+      "before_app_rss_bytes": 595501056,
+      "after_app_rss_bytes": [
+        576339968,
+        574365696
+      ],
+      "before_js_heap_bytes": 10908824,
+      "after_js_heap_bytes": [
+        3677084,
+        3677104
+      ],
+      "before_dom_elements": 214,
+      "after_dom_elements": [
+        214,
+        214
+      ],
+      "before_board_edges": 0,
+      "after_board_edges": [
+        0,
+        0
+      ]
+    },
+    {
+      "phase": "editor_preview_off",
+      "before_app_rss_bytes": 681750528,
+      "after_app_rss_bytes": [
+        671604736,
+        684929024
+      ],
+      "before_js_heap_bytes": 22006348,
+      "after_js_heap_bytes": [
+        21436576,
+        21353380
+      ],
+      "before_dom_elements": 395,
+      "after_dom_elements": [
+        397,
+        397
+      ],
+      "before_board_edges": 0,
+      "after_board_edges": [
+        0,
+        0
+      ]
+    },
+    {
+      "phase": "preview_on",
+      "before_app_rss_bytes": 1632927744,
+      "after_app_rss_bytes": [
+        680931328,
+        692137984
+      ],
+      "before_js_heap_bytes": 22771888,
+      "after_js_heap_bytes": [
+        23096404,
+        23043024
+      ],
+      "before_dom_elements": 6405,
+      "after_dom_elements": [
+        6407,
+        6407
+      ],
+      "before_board_edges": 0,
+      "after_board_edges": [
+        0,
+        0
+      ]
+    },
+    {
+      "phase": "preview_closed",
+      "before_app_rss_bytes": 665325568,
+      "after_app_rss_bytes": [
+        657735680,
+        674004992
+      ],
+      "before_js_heap_bytes": 22473652,
+      "after_js_heap_bytes": [
+        23477932,
+        23454704
+      ],
+      "before_dom_elements": 395,
+      "after_dom_elements": [
+        397,
+        397
+      ],
+      "before_board_edges": 0,
+      "after_board_edges": [
+        0,
+        0
+      ]
+    },
+    {
+      "phase": "board_on",
+      "before_app_rss_bytes": 728887296,
+      "after_app_rss_bytes": [
+        699162624,
+        697643008
+      ],
+      "before_js_heap_bytes": 27419136,
+      "after_js_heap_bytes": [
+        26311008,
+        26282776
+      ],
+      "before_dom_elements": 6842,
+      "after_dom_elements": [
+        1321,
+        1321
+      ],
+      "before_board_edges": 2000,
+      "after_board_edges": [
+        159,
+        159
+      ]
+    },
+    {
+      "phase": "timeline_on",
+      "before_app_rss_bytes": 711528448,
+      "after_app_rss_bytes": [
+        698953728,
+        697475072
+      ],
+      "before_js_heap_bytes": 25226316,
+      "after_js_heap_bytes": [
+        25995816,
+        25973820
+      ],
+      "before_dom_elements": 761,
+      "after_dom_elements": [
+        763,
+        763
+      ],
+      "before_board_edges": 0,
+      "after_board_edges": [
+        0,
+        0
+      ]
+    },
+    {
+      "phase": "board_closed",
+      "before_app_rss_bytes": 707174400,
+      "after_app_rss_bytes": [
+        693702656,
+        691146752
+      ],
+      "before_js_heap_bytes": 24785920,
+      "after_js_heap_bytes": [
+        23697460,
+        23668400
+      ],
+      "before_dom_elements": 761,
+      "after_dom_elements": [
+        397,
+        397
+      ],
+      "before_board_edges": 0,
+      "after_board_edges": [
+        0,
+        0
+      ]
+    },
+    {
+      "phase": "board_closed_after_3_cycles",
+      "before_app_rss_bytes": 729718784,
+      "after_app_rss_bytes": [
+        707584000,
+        710184960
+      ],
+      "before_js_heap_bytes": 27738988,
+      "after_js_heap_bytes": [
+        23838348,
+        23815184
+      ],
+      "before_dom_elements": 6842,
+      "after_dom_elements": [
+        397,
+        397
+      ],
+      "before_board_edges": 2000,
+      "after_board_edges": [
+        0,
+        0
+      ]
+    },
+    {
+      "phase": "all_closed",
+      "before_app_rss_bytes": 717787136,
+      "after_app_rss_bytes": [
+        694751232,
+        697749504
+      ],
+      "before_js_heap_bytes": 24819740,
+      "after_js_heap_bytes": [
+        18901544,
+        18889692
+      ],
+      "before_dom_elements": 6668,
+      "after_dom_elements": [
+        223,
+        223
+      ],
+      "before_board_edges": 2000,
+      "after_board_edges": [
+        0,
+        0
+      ]
+    }
+  ],
+  "input_p95_ms": {
+    "before": 164.1918569999998,
+    "after": [
+      44.45820800000047,
+      58.884995999999774
+    ]
+  },
+  "renderer_errors": 0
+}

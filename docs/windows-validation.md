@@ -16,7 +16,7 @@
 - Windows NodeのJob Objectテスト：変換処理を停止状態で生成してJobへ所属させ、cancel・メモリ保護からの一括cancel・Core強制終了・Main相当の親プロセス強制終了で孫プロセスのheartbeatが止まることを確認。同名成果物の大小文字の衝突も拒否。stdoutの64MiB超過でJobを停止し、4件を超える並列出力を拒否してキャンセルできることも確認。
 - 配布版のWindows ElectronをNodeとして実行し、同梱ASAR内のPi SDK模擬Hostで提案→承認前不変→明示承認の流れと、WASM HostのWorkerによる日本語JSON ABIの往復を確認。Job Objectと合わせて7件合格、junctionの1件はWine制約でskip。
 - パス境界のNodeテスト4件：長いパス形式、UNC、日本語、空白、別ドライブ、親への移動、大小文字のOS差。
-- Linuxの既存検証を再実行し、共通処理の変更後も保存・出力・画面操作が通ることを確認。新しいLinux配布版の画面テスト29件を配布ビルドでも確認。
+- Linuxの既存検証を再実行し、共通処理の変更後も保存・出力・画面操作が通ることを確認。新しいLinux配布版の画面テスト33件を配布ビルドでも確認。
 
 変換の正しさを検査するテストの待機上限は1ジョブ60秒、アプリ本体のConverter watchdogは120秒。UI・検索の性能は別の計測で評価する。
 
@@ -38,4 +38,6 @@ Wine上のElectron GUIはデバッガー接続が成立せず、Windows画面E2E
 
 付箋・ノード・接続の保存、旧形式互換、版の競合、入力制限、参照切れと他作品参照の拒否をWindows Coreの追加2ケースで検証。付箋・時系列の共通GUIはLinuxで検証し、Windows 11実機GUIの検証には含めない。[構成ボード](planning.md)。
 
-最終配布版のWindows ElectronでNode制御36件（3.341秒）、Host／プロセス8件中7件合格・junction 1件skip（8.988秒）。同梱Coreと検査したWindows Core、Linux／Windowsの同梱UIとビルド出力のハッシュ一致を確認。
+最終配布版のWindows ElectronでNode制御36件（2.665秒）、Host／プロセス8件中7件合格・junction 1件skip（7.512秒）。同梱Coreと検査したWindows Core、Linux／Windowsの同梱UIとビルド出力のハッシュ一致を確認。
+
+プレビューの画面外レイアウト省略、閉じたボードの解放、接続線の範囲制御、Monacoの遅延ロードとプレビューDOM保持を両配布版に同梱。[Linuxでの測定結果](memory-ui.md) とWindows 11実機の値は区別する。

@@ -339,6 +339,7 @@ test("2文書と資料を同時表示し、設定とタブを再起動で復元"
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.getByRole("tab", { name: "第一場面" })).toBeVisible();
   await expect(page.locator(".editor-pane")).toHaveCount(3);
+  await expect(page.locator(".editor-pane textarea.inputarea")).toHaveCount(3);
   await page.screenshot({ path: "docs/workbench-light.png" });
 });
 

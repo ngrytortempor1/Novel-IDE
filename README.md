@@ -27,6 +27,7 @@ npm run test:runtime
 npm run test:self-care
 npm run test:e2e   # GUI / DISPLAYが必要
 npm run test:stability # 一時作品で80回開閉・GC後のヒープ計測
+node scripts/memory-ui-loop.mjs # 長い原稿・大量付箋・プレビューのメモリ計測
 npm run package:linux
 ```
 
@@ -62,3 +63,5 @@ npm run package:linux
 このリポジトリの `release/` は開発検証用の未署名ビルドです。公開リリースの保証は、要件対応表の残るゲートが通過するまで行いません。
 
 アプリ全体の [4GiBメモリ保護](docs/memory-safety.md) を追加。上限到達時は入力を止め、原因ログを保存してから整理し、使用量が下がったことを確認して再開します。通常の自己改善をOFFにしても有効です。
+
+長いプレビューの画面外描画省略、閉じたボードの解放、接続線の表示範囲制御、エディタの遅延ロードを追加。未保存入力とUndoを保持する条件で繰り返し計測しています。[結果と再実行](docs/memory-ui.md)。

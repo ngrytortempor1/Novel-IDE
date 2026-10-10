@@ -1,7 +1,7 @@
 {
   "date": "2026-10-10",
   "platform": "Linux x64 / Xvfb",
-  "unique_test_cases": 138,
+  "unique_test_cases": 142,
   "rust": {
     "passed": 15
   },
@@ -10,19 +10,24 @@
     "optional_libreoffice": "25.2.3.2 headless"
   },
   "electron_source": {
-    "passed": 29,
-    "duration_seconds": 73.290928,
-    "note": "full suite before SVG label centering; final packaged full suite verifies the centering"
+    "passed": 33,
+    "duration_seconds": 80.38368999999999,
+    "note": "final UI, including stable preview DOM and post-log board release"
   },
   "electron_packaged": {
-    "passed": 29,
-    "duration_seconds": 74.27831700000002
+    "passed": 33,
+    "duration_seconds": 81.478038,
+    "reload_readiness_regression": {
+      "passed": 14,
+      "duration_seconds": 26.584481,
+      "note": "additional assertion verifies all three restored Monaco editors are ready; not counted as new unique cases"
+    }
   },
   "typescript": "passed",
   "rust_clippy": "passed",
   "performance": {
     "dataset": "100 scenes / approximately 1 million Japanese characters",
-    "search_p95_ms": 60.92,
+    "search_p95_ms": 32.98,
     "platform": "Linux x64 container",
     "ui_dataset": "500 scenes / 1,000,000 Japanese characters",
     "warm_start_ms": [
@@ -39,7 +44,7 @@
     "search_dataset": "100 scenes / over 1 million Japanese characters",
     "ui_measurement_date": "2026-10-10",
     "ui_measurement_source_commit": "c8e438493d3854c3b744604ef519a90468546592",
-    "search_measurement": "current planning build; Linux and Windows test suites ran concurrently, 2026-10-10"
+    "search_measurement": "final UI update, Linux Python suite, 2026-10-10; UI suite ran concurrently"
   },
   "authentication": "deferred by user; no credentials used",
   "remaining": "docs/backlog.md",
@@ -60,7 +65,14 @@
     "measurement_environment": "linux x64, Electron 38.2.0, GPU disabled",
     "criteria": "retained growth <= 8MiB; second pass <= 1MiB; no renderer errors",
     "passed": true,
-    "details": "docs/stability.md"
+    "details": "docs/stability.md",
+    "latest_ui_update": {
+      "retained_growth_bytes": 3354456,
+      "second_pass_growth_bytes": 349608,
+      "renderer_errors": 0,
+      "passed": true,
+      "data": "docs/stability-ui-after.json"
+    }
   },
   "node_self_care": {
     "passed": 14
@@ -102,5 +114,34 @@
     "restart_and_project_switch": "passed",
     "details": "docs/planning.md",
     "packaged_ui_cases": 5
+  },
+  "memory_ui": {
+    "details": "docs/memory-ui.md",
+    "comparison": "docs/memory-ui-comparison.json",
+    "scenario": "976890 UTF16 units; 1000 cards; 2000 edges; 300 events",
+    "environment": "Linux x64, Electron 38.2.0, Xvfb, GPU disabled",
+    "preview_rss_before_bytes": 1632927744,
+    "preview_rss_after_bytes": [
+      680931328,
+      692137984
+    ],
+    "renderer_errors": 0,
+    "regression_cases": 4,
+    "windows_native_measurement": "unverified",
+    "packaged_hash_verification": {
+      "files": 10,
+      "targets": {
+        "linux": {
+          "matched": true,
+          "core_sha256": "ddbf6cf2aff747e187245843e94b6f0210145c6cc63a7e654025607507cdad94",
+          "ui_html_sha256": "00f51b1cd7a0998915b6c7045b8f9b1e9cca03ea6775df8087e395d1c6265ea5"
+        },
+        "win": {
+          "matched": true,
+          "core_sha256": "2a262cd94939ca93311370dc3a9323d37585f6170c29a0a51136e499357919a8",
+          "ui_html_sha256": "00f51b1cd7a0998915b6c7045b8f9b1e9cca03ea6775df8087e395d1c6265ea5"
+        }
+      }
+    }
   }
 }

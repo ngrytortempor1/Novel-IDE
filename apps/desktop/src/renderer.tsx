@@ -63,6 +63,11 @@ declare global {
   }
 }
 const api = window.novel;
+// Native memory samples update the parent every second. Preserve the parsed
+// document and its scroll/layout state until the actual preview HTML changes.
+const MarkdownProse = React.memo(function MarkdownProse({ html }: { html: string }) {
+  return <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />;
+});
 type Node = {
   id: string;
   parent: string;
@@ -217,7 +222,7 @@ function App() {
     emergency = false,
   ): RendererHealth {
     const context = careContext.current;
-    const planning = planningRef.current?.stats();
+    let planning = planningRef.current?.stats();
     const open = new Set(context.tabs);
     const documents = Object.values(docsRef.current);
     // Dirty buffers outside the tab list are protected as well.
@@ -252,6 +257,7 @@ function App() {
         cleaned += orphaned.length;
       }
       if (clearCache) {
+        cleaned += planningRef.current?.releaseUnused(emergency && memoryLocked.current) || 0;
         if (emergency && memoryLocked.current) {
           setPdfUrl("");
           setPreview(false);
@@ -263,6 +269,7 @@ function App() {
       }
       setLogs((prev) => prev.slice(0, 100));
       setPluginEvents((prev) => prev.slice(0, 50));
+      planning = planningRef.current?.stats();
     }
     let previewId = "";
     try {
@@ -1543,6 +1550,8 @@ function App() {
   }
   const explorerTree = useMemo(() => tree(), [nodes, expanded, active, pid]);
   const markdownHTML = useMemo(() => {
+    // Parsing creates large temporary DOM trees; only build a visible preview.
+    if (!preview || planningOpen) return "";
     const html = marked.parse(current?.content || "", {
       breaks: true,
     }) as string;
@@ -1569,7 +1578,7 @@ function App() {
       }
     });
     return doc.body.innerHTML;
-  }, [current?.content, current?.pid]);
+  }, [preview, planningOpen, current?.content, current?.pid, current?.node.path]);
   const paletteItems =
     palette === "heading"
       ? current?.content
@@ -2804,7 +2813,7 @@ function App() {
                 {renderEditor(reference, "reference")}
               </div>
             )}
-            {preview && current && (
+            {preview && !planningOpen && current && (
               <article
                 className="markdown-preview"
                 onClick={(e) => {
@@ -2824,10 +2833,7 @@ function App() {
                     <X size={13} />
                   </button>
                 </div>
-                <div
-                  className="prose"
-                  dangerouslySetInnerHTML={{ __html: markdownHTML }}
-                />
+                <MarkdownProse html={markdownHTML} />
               </article>
             )}
             {pdfUrl && (

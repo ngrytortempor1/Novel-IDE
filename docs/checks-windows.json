@@ -35,7 +35,7 @@
       "memory protection cancels converter and descendants while preserving manuscript"
     ],
     "cases": 8,
-    "duration_seconds": 8.987868
+    "duration_seconds": 7.5120248
   },
   "node_paths": {
     "passed": 4
@@ -67,7 +67,7 @@
     "self_care_controller": 14,
     "unicode_and_error_classification": 5,
     "paths": 4,
-    "duration_seconds": 3.3409997,
+    "duration_seconds": 2.6652424,
     "packaged_electron": true,
     "memory_safety": 13
   },
@@ -78,5 +78,11 @@
     "core_cases_passed": 2,
     "gui": "unverified on native Windows 11; common UI tested on Linux",
     "details": "docs/planning.md"
+  },
+  "memory_ui": {
+    "details": "docs/memory-ui.md",
+    "common_ui_assets_match_linux": true,
+    "native_gui_and_memory_measurement": "unverified",
+    "core_binary": "unchanged; prior 15 Rust and 46 Core cases retained, SHA256 matched"
   }
 }

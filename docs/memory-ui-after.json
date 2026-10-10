@@ -1,0 +1,554 @@
+{
+  "date": "2026-10-10",
+  "environment": "linux x64; Electron 38.2.0; Xvfb; GPU disabled",
+  "executable": "source production bundles",
+  "source_commit": "7bb2e5f677bc76ac0cbf0064b68a8d30e4a7c467",
+  "source_state": "working tree; build identified by UI hash",
+  "ui_html_sha256": "00f51b1cd7a0998915b6c7045b8f9b1e9cca03ea6775df8087e395d1c6265ea5",
+  "scenario": {
+    "document_utf16_units": 976890,
+    "cards": 1000,
+    "connections": 2000,
+    "events": 300,
+    "board_reopen_cycles": 3
+  },
+  "sampling": "GC once per checkpoint, median of three fresh native process-tree RSS samples; shared pages can be double counted",
+  "samples": [
+    {
+      "phase": "idle",
+      "js_heap_bytes": 3677084,
+      "backing_storage_bytes": 875196,
+      "dom_nodes": 273,
+      "dom_documents": 2,
+      "event_listeners": 198,
+      "app_resident_bytes": 576339968,
+      "renderer_resident_bytes": 141246464,
+      "process_count": 9,
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 158367744
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 141246464
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 80424960
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 73895936
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51302400
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51294208
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 15073280
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 2478080
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 2256896
+        }
+      ],
+      "dom_elements": 214,
+      "board_card_elements": 0,
+      "board_edge_elements": 0
+    },
+    {
+      "phase": "editor_preview_off",
+      "js_heap_bytes": 21436576,
+      "backing_storage_bytes": 8582672,
+      "dom_nodes": 556,
+      "dom_documents": 2,
+      "event_listeners": 397,
+      "app_resident_bytes": 671604736,
+      "renderer_resident_bytes": 218087424,
+      "process_count": 9,
+      "processes": [
+        {
+          "role": "Tab",
+          "resident_bytes": 218087424
+        },
+        {
+          "role": "Main",
+          "resident_bytes": 161980416
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 92082176
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 73932800
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51302400
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51294208
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 15073280
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 5562368
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 2289664
+        }
+      ],
+      "dom_elements": 397,
+      "board_card_elements": 0,
+      "board_edge_elements": 0
+    },
+    {
+      "phase": "preview_on",
+      "js_heap_bytes": 23096404,
+      "backing_storage_bytes": 10599320,
+      "dom_nodes": 18570,
+      "dom_documents": 2,
+      "event_listeners": 394,
+      "app_resident_bytes": 680931328,
+      "renderer_resident_bytes": 233357312,
+      "process_count": 9,
+      "processes": [
+        {
+          "role": "Tab",
+          "resident_bytes": 233357312
+        },
+        {
+          "role": "Main",
+          "resident_bytes": 162017280
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 86102016
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 73932800
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51302400
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51294208
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 15073280
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 5562368
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 2289664
+        }
+      ],
+      "dom_elements": 6407,
+      "board_card_elements": 0,
+      "board_edge_elements": 0
+    },
+    {
+      "phase": "preview_bottom",
+      "js_heap_bytes": 23521028,
+      "backing_storage_bytes": 10599320,
+      "dom_nodes": 18570,
+      "dom_documents": 2,
+      "event_listeners": 407,
+      "app_resident_bytes": 681377792,
+      "renderer_resident_bytes": 233725952,
+      "process_count": 9,
+      "processes": [
+        {
+          "role": "Tab",
+          "resident_bytes": 233725952
+        },
+        {
+          "role": "Main",
+          "resident_bytes": 161366016
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 86831104
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 73932800
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51302400
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51294208
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 15073280
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 5562368
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 2289664
+        }
+      ],
+      "dom_elements": 6407,
+      "board_card_elements": 0,
+      "board_edge_elements": 0
+    },
+    {
+      "phase": "preview_closed",
+      "js_heap_bytes": 23477932,
+      "backing_storage_bytes": 10602952,
+      "dom_nodes": 558,
+      "dom_documents": 2,
+      "event_listeners": 405,
+      "app_resident_bytes": 657735680,
+      "renderer_resident_bytes": 213479424,
+      "process_count": 9,
+      "processes": [
+        {
+          "role": "Tab",
+          "resident_bytes": 213479424
+        },
+        {
+          "role": "Main",
+          "resident_bytes": 161398784
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 83402752
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 73932800
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51302400
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51294208
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 15073280
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 5562368
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 2289664
+        }
+      ],
+      "dom_elements": 397,
+      "board_card_elements": 0,
+      "board_edge_elements": 0
+    },
+    {
+      "phase": "board_on",
+      "js_heap_bytes": 26311008,
+      "backing_storage_bytes": 8669361,
+      "dom_nodes": 2291,
+      "dom_documents": 2,
+      "event_listeners": 623,
+      "app_resident_bytes": 699162624,
+      "renderer_resident_bytes": 234008576,
+      "process_count": 9,
+      "processes": [
+        {
+          "role": "Tab",
+          "resident_bytes": 234008576
+        },
+        {
+          "role": "Main",
+          "resident_bytes": 168001536
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 89382912
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 73932800
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51302400
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51294208
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 15073280
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 13877248
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 2289664
+        }
+      ],
+      "dom_elements": 1321,
+      "board_card_elements": 54,
+      "board_edge_elements": 159
+    },
+    {
+      "phase": "timeline_on",
+      "js_heap_bytes": 25995816,
+      "backing_storage_bytes": 8682555,
+      "dom_nodes": 1314,
+      "dom_documents": 2,
+      "event_listeners": 510,
+      "app_resident_bytes": 698953728,
+      "renderer_resident_bytes": 230805504,
+      "process_count": 9,
+      "processes": [
+        {
+          "role": "Tab",
+          "resident_bytes": 230805504
+        },
+        {
+          "role": "Main",
+          "resident_bytes": 168136704
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 92241920
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 73932800
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51302400
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51294208
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 15073280
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 13877248
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 2289664
+        }
+      ],
+      "dom_elements": 763,
+      "board_card_elements": 0,
+      "board_edge_elements": 0
+    },
+    {
+      "phase": "board_closed",
+      "js_heap_bytes": 23697460,
+      "backing_storage_bytes": 8583983,
+      "dom_nodes": 562,
+      "dom_documents": 2,
+      "event_listeners": 405,
+      "app_resident_bytes": 693702656,
+      "renderer_resident_bytes": 225423360,
+      "process_count": 9,
+      "processes": [
+        {
+          "role": "Tab",
+          "resident_bytes": 225423360
+        },
+        {
+          "role": "Main",
+          "resident_bytes": 168140800
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 92368896
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 73932800
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51302400
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51294208
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 15073280
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 13877248
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 2289664
+        }
+      ],
+      "dom_elements": 397,
+      "board_card_elements": 0,
+      "board_edge_elements": 0
+    },
+    {
+      "phase": "board_closed_after_3_cycles",
+      "js_heap_bytes": 23838348,
+      "backing_storage_bytes": 8583983,
+      "dom_nodes": 563,
+      "dom_documents": 2,
+      "event_listeners": 405,
+      "app_resident_bytes": 707584000,
+      "renderer_resident_bytes": 227758080,
+      "process_count": 9,
+      "processes": [
+        {
+          "role": "Tab",
+          "resident_bytes": 227758080
+        },
+        {
+          "role": "Main",
+          "resident_bytes": 173174784
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 95907840
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 73932800
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51302400
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51294208
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 16850944
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 15073280
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 2289664
+        }
+      ],
+      "dom_elements": 397,
+      "board_card_elements": 0,
+      "board_edge_elements": 0
+    },
+    {
+      "phase": "all_closed",
+      "js_heap_bytes": 18901544,
+      "backing_storage_bytes": 8475582,
+      "dom_nodes": 302,
+      "dom_documents": 2,
+      "event_listeners": 230,
+      "app_resident_bytes": 694751232,
+      "renderer_resident_bytes": 215650304,
+      "process_count": 9,
+      "processes": [
+        {
+          "role": "Tab",
+          "resident_bytes": 215650304
+        },
+        {
+          "role": "Main",
+          "resident_bytes": 172355584
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 96002048
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 73932800
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51302400
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 51294208
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 16850944
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 15073280
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 2289664
+        }
+      ],
+      "dom_elements": 223,
+      "board_card_elements": 0,
+      "board_edge_elements": 0
+    }
+  ],
+  "input_to_next_frame_ms": [
+    44.45820800000047,
+    32.45549800000026,
+    34.61983400000008,
+    28.421657000000778,
+    31.371651000000384,
+    36.33399300000019,
+    29.713477999999668,
+    32.523050000000694,
+    21.708693000000494,
+    29.58511400000043,
+    35.02074999999968,
+    30.925406999999723
+  ],
+  "input_p95_ms": 44.45820800000047,
+  "renderer_errors": []
+}

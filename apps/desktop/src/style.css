@@ -1158,6 +1158,11 @@ kbd {
   line-height: 2;
   font-size: 14px;
 }
+/* Keep native search, links and accessibility, but skip offscreen text layout. */
+.markdown-preview .prose > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
 .prose img {
   max-width: 100%;
 }
@@ -1273,6 +1278,7 @@ kbd {
 .planning-edges { position: absolute; inset: 0; pointer-events: none; color: var(--accent); }
 .planning-edges line { stroke: currentColor; stroke-width: 2; }
 .planning-edges text { fill: var(--text); font-size: 12px; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; }
+.editor-loading { display: grid; place-items: center; width: 100%; height: 100%; color: var(--muted); }
 .planning-card { position: absolute; width: 200px; height: 160px; border-radius: 7px; border: 1px solid #0004; color: #222635; box-shadow: 0 4px 10px #0003; display: flex; flex-direction: column; }
 .planning-card.selected { outline: 3px solid var(--accent); }
 .planning-card.color-yellow { background: #f5e5a5; }
