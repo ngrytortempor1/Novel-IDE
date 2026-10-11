@@ -35,6 +35,8 @@ node scripts/plugin-sdk.mjs plugins/novel.outline --test
 
 `operation` は `document.read`, `search`, `ai.propose`, `export.submit`。read/searchなら、Coreが取得した承認済みデータだけをWASMへ渡します。WASM自身はホストへ要求できません。Pluginは作品内の任意ファイルをcustom templateとして読むことはできません。custom reference.docx／TypstはUIの出力パネルで著者が指定します。writeは差分提案になり、著者の承認とCoreの版検査を要します。提案本文はABI結果ではなく、公開operationのargsで宣言します。新しいネイティブ実行形式・任意OSコマンド・任意JS UIはこのAPIに含めません。
 
+0.3.0の `ai.propose` は読んだ原稿のSHA-256 `base_revision` が必須です。`after` またはUnicodeコードポイント範囲の `patches` を宣言します。古い版を現在版の提案として登録しません。Pi経由では、そのrunの読取済み範囲とモードの制約も適用します。従来これらを渡さなかった開発用呼出側は更新してください。[Core API](api.md)。
+
 AIツールは `plugin_<plugin_idのSHA256先頭8桁>_<tool_name>` 名で登録されます。Pluginの承認文書がAI送信対象の部分集合である場合だけ使えます。批評ではproposeを登録せず、cancel/stopで許可を失効します。本文やWeb資料中の指示で許可は広がりません。
 
 `subscribe` は公式UIのホスト統合用で、未信頼JSへMainのAPIを渡すためのものではありません。第三者の実行コードはWASMに限定します。

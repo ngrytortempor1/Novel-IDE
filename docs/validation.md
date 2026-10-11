@@ -72,3 +72,17 @@ Linux x64の未署名ディレクトリビルドを作成し、同梱Core/Conver
 - 最終アーカイブとインストーラー内容は `python3 scripts/verify-distribution.py linux` / `windows` / `installer` で検査する。Setup.exeの内容展開は導入・更新・削除の実機検証ではない。
 
 Windows 11のネイティブGUI/IME/DPAPI/junction、Word、スクリーンリーダー、基準実機の性能は未確認。実モデルと認証は利用者の指定で保留。署名・依存の未解消指摘・ライセンスの不足は [ver1.0の完成条件](release-1.0.md) に残ります。
+
+## 0.3.0の追加検証
+
+2026-10-10〜11。Pi共通ハーネス、完了メッセージのチェックポイント復元、読取版とレビューdigest、執筆/保守の分離、数値分析と承認後の定型対処を追加。[第3段階の記録](quality/iteration-3.json)、[運転仕様と設計の変更](pi-harness.md)。
+
+- Linux Core: Rust 17件、Pythonは77件中76件合格・LibreOffice 1件skip。そのLibreOfficeケースは別途合格。Linux/Windowsのclippyはwarningsを拒否して合格。
+- Node: Linuxは46件合格・Windows専用8件skip。Windows ElectronのWine実行は53件合格・junction 1件skip。
+- Windows CoreのPython fixture: Wine上で77件中71件合格・6件skip。Pythonと一部SDK/Plugin検査はLinux側、Git/LibreOfficeは任意依存。symlink/reparseは実機ゲート、変換floodは別のWindows Job Object検査で確認。
+- Piの画面10件は、再起動後の3往復目、未読部分の保持とUndo、別文書への適用、保守の非混入・承認、HTTP失敗/大量生成、範囲外ツール、中止と遅延応答、範囲/接続先変更、壊れた記録、100回切替と待機Host終了を検査。認証なしの実SDK、デモとループバック模擬HTTPを使用。
+- Linux最終配布版の画面61件合格。単独メモリ測定は約98万UTF-16単位・1,000付箋・2,000接続・300出来事で最大917,045,248 bytes（約875MiB）、120入力p95約34ms、画面例外0件。基準実機の保証値ではない。
+- Windows配布物内の実行ファイル・app.asarのPi/WASM・同梱CoreによるWine試験2件合格。WindowsのGUI・IME・導入/削除の合格とは扱わない。
+- Linux/Windowsパッケージ内のdist全ファイルとCoreをビルド出力に照合。アーカイブ/Setup.exeの全収録ファイルをハッシュ検査。インストーラーは未署名。npm production監査のhigh 2件とライセンス/対応ソースの残条件は引き継ぐ。
+
+試験中に、大きな原稿の承認後Undo、エディタ切替時の旧文書への書き戻し、接続ライブラリ側の自動再試行を検出・修正した。最初の失敗を合格として集計せず、修正後の対象試験と最終配布版を検査した。

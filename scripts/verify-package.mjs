@@ -25,13 +25,10 @@ ensure(
   JSON.parse(extractFile(archive, "package.json").toString()).version ===
     pkg.version,
 );
-for (const file of [
-  "main.cjs",
-  "preload.cjs",
-  "pi-host.mjs",
-  "plugin-host.cjs",
-  "renderer/index.html",
-]) {
+for (const file of fs
+  .readdirSync("dist", { recursive: true })
+  .filter((file) => fs.statSync(path.join("dist", file)).isFile())
+  .sort()) {
   const packaged = extractFile(archive, `dist/${file}`);
   hashes[file] = sha(packaged);
   ensure(
@@ -56,6 +53,7 @@ for (const file of [
   "THIRD-PARTY-NOTICES.txt",
   "docs/recovery.md",
   "docs/release-1.0.md",
+  "docs/pi-harness.md",
   "demo-workspace",
   "resources/tools/licenses/GPL-2.0.txt",
   "resources/tools/licenses/GPL-3.0.txt",

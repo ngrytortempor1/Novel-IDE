@@ -5,7 +5,7 @@
   "repository": "/workspace/novel-ide",
   "authentication": "deferred",
   "git_publish": "waiting_for_repository_url",
-  "phase": "Iteration 3 implementation validated; 0.3.0 package verification in progress; 1.0 incomplete.",
+  "phase": "Iteration 3 completed and packaged as 0.3.0; commercial ver1.0 is not complete.",
   "iterations": [
     {
       "iteration": 1,
@@ -36,6 +36,26 @@
         "Electron 44.7.0, DOMPurify 3.4.16, basic-ftp 6.2.3",
         "third-party notices and packaged artifact checks"
       ]
+    },
+    {
+      "iteration": 3,
+      "completed_at": "2026-10-11T00:04:16.638188+00:00",
+      "version": "0.3.0",
+      "source_commit": "3be4775647c511fc50a5d1552e38899854b84daa",
+      "report": "docs/quality/iteration-3.json",
+      "linux_packaged_ui_passed": 61,
+      "windows_packaged_hosts_wine_passed": 2,
+      "changes": [
+        "shared Pi run registry, generation, budgets, bounded JSONL and event queue",
+        "author/maintenance permissions and conversation separation",
+        "read-version pinning, Unicode patches and review digest",
+        "bounded CAS checkpoints and SDK inMemory conversation restoration",
+        "metadata-only paginated display history",
+        "numeric maintenance analysis and reviewed deterministic self-care recipes",
+        "idle Host release and batched text deltas",
+        "fix read-only approved-edit Undo and cross-document stale Monaco callback",
+        "disable model and provider-client automatic retry"
+      ]
     }
   ],
   "next_candidates": [
@@ -49,7 +69,7 @@
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
     "state": "in_progress",
-    "current_work": "Pi common harness, conversation checkpoint restoration, numeric maintenance review and editor safety fixes; final packages and acceptance checks in progress.",
+    "current_work": "0.3.0 implemented, tested and packaged. Continue with Pi budget/source progress, bounded conversation management, writing navigation/targets and original app icon; external/authentication gates remain deferred.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   }
 }

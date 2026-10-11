@@ -1,9 +1,9 @@
 {
   "iteration": 3,
   "version": "0.3.0",
-  "state": "implementation validated; distribution verification in progress; commercial 1.0 incomplete",
+  "state": "completed validation iteration; commercial 1.0 remains incomplete",
   "source_base_commit": "a57efcb83ac699085a24975a0cda1d05f451f9b1",
-  "source_state": "working tree; source hashes identify implementation committed with this record",
+  "source_state": "app implementation committed as source_commit; final verification tooling and records are committed separately",
   "source_hashes": {
     "apps/desktop/src/main.ts": "f2e69bf4a67153689c23ea79fd2f39ed0a549a333cc81fcf0180ece3687e43fa",
     "apps/desktop/src/renderer.tsx": "284d6cd4125d18d60091856ff7d50d66e6bc7654ccb174c0c8e4175f2e144fd6",
@@ -40,7 +40,8 @@
       "passed": 76,
       "skipped": 1,
       "failed": 0,
-      "limit": "optional LibreOffice case skipped"
+      "limit": "optional LibreOffice case skipped",
+      "optional_skipped_libreoffice_case_separately_passed": true
     },
     "node_linux": {
       "defined": 54,
@@ -69,6 +70,56 @@
       "skipped": 0,
       "unexpected": 0,
       "flaky": 0
+    },
+    "python_windows_core_wine": {
+      "defined": 77,
+      "passed": 71,
+      "skipped": 6,
+      "failed": 0,
+      "scope": "Windows Core under Wine; Python and several SDK/plugin assertions run on Linux",
+      "limits": [
+        "optional native Git and LibreOffice unavailable",
+        "native junction/reparse checks required",
+        "converter flooding separately covered by Windows Job Object suite"
+      ]
+    },
+    "windows_packaged_hosts_wine": {
+      "passed": 2,
+      "failed": 0,
+      "scope": "actual packaged Novel IDE.exe, app.asar Pi/WASM hosts and packaged Core; no GUI or real authentication"
+    },
+    "linux_packaged_ui": {
+      "startTime": "2026-10-10T23:54:11.979Z",
+      "duration": 257760.61299999998,
+      "expected": 61,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "quiet_final_packaged_memory": {
+      "input_samples": 120,
+      "input_p95_ms": 33.98765300000014,
+      "cold_input_ms": 44.60248199999978,
+      "maximum_resident_bytes": 917045248,
+      "renderer_errors": 0,
+      "scope": "linux x64; Electron 44.7.0; Xvfb; GPU disabled",
+      "report": "memory-linux-package-0.3.0-final.json"
+    },
+    "production_dependency_audit": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 2,
+      "critical": 0,
+      "total": 2
+    },
+    "short_soak": {
+      "started_at": "2026-10-11T00:00:33.556Z",
+      "finished_at": "2026-10-11T00:03:33.568Z",
+      "cycles": 880,
+      "errors": 0,
+      "maximum_resident_bytes": 954785792,
+      "scope": "three-minute source-build snapshot; distinct from the historical overnight soak"
     }
   },
   "detected_and_fixed": [
@@ -84,5 +135,104 @@
     "upstream dependency findings and license/source obligations remain",
     "authentication deferred by user",
     "no Git remote; no external upload"
-  ]
+  ],
+  "source_commit": "3be4775647c511fc50a5d1552e38899854b84daa",
+  "distributions": {
+    "linux": {
+      "checked_at": "2026-10-10T23:56:43.765889+00:00",
+      "version": "0.3.0",
+      "kind": "linux",
+      "artifact": "Novel-IDE-0.3.0-linux-x64.tar.gz",
+      "artifact_sha256": "7d69200b4bc6f023b760fbda44bc17d7e697da1f579a758c7bbaf8a91cd65232",
+      "artifact_bytes": 260266188,
+      "payload_files": 329,
+      "all_payload_sha256_match_stage": true
+    },
+    "windows": {
+      "checked_at": "2026-10-10T23:55:57.417128+00:00",
+      "version": "0.3.0",
+      "kind": "windows",
+      "artifact": "Novel-IDE-0.3.0-windows-x64.zip",
+      "artifact_sha256": "d8ea558c81e1732a6824bb60aee1468d53df4ad93e8b5787f98b053a71d3b230",
+      "artifact_bytes": 303203639,
+      "payload_files": 333,
+      "all_payload_sha256_match_stage": true,
+      "nsis_only_stage_helpers_absent_from_portable_zip": [
+        "resources/elevate.exe"
+      ]
+    },
+    "installer": {
+      "checked_at": "2026-10-10T23:58:21.575912+00:00",
+      "version": "0.3.0",
+      "kind": "installer",
+      "artifact": "Novel-IDE-0.3.0-windows-x64-Setup.exe",
+      "artifact_sha256": "2694f73859e1741a1619236cd1f8024269f0833871206760c832354451acaab5",
+      "artifact_bytes": 226062326,
+      "payload_files": 334,
+      "all_payload_sha256_match_stage": true,
+      "authenticode_present": false,
+      "native_windows_installer_lifecycle": "unverified; this check only unpacks the payload"
+    }
+  },
+  "built_hashes": {
+    "linux": {
+      "errors.mjs": "d2084da071f5b9ca138c84a6a43daeeeb55c273ed8505084d6d9753340a1b34f",
+      "main.cjs": "f7b7f849fa94ae0716a5addd82b034ce4b1cde4a7fbfc6f5d4a59c1c0cf71f89",
+      "memory-diagnostics.mjs": "ec1bf989cd453af1dbfe0e5d9faf832c811ae3e90b128b66ec8178def4ed0596",
+      "memory-guard.mjs": "c79f240a6f41990d56d2c05f29b2505ef2481f8b67db9a2c9ab3d995c820af56",
+      "path-security.mjs": "ef32e99b2e5b55f23544dee69d750cde706aba9c5bc31739531b49f906d1cbb1",
+      "pi-checkpoint.mjs": "63a9bd45c39d15883f3d2e2834bba7b350b03e3baf1b7057746f602c63938cd3",
+      "pi-harness.mjs": "4440297c76e61ae822d19106a5011bb792d18b7b3927eee191c573e96a98a97b",
+      "pi-host.mjs": "407bc11279afd13644eba7fd76c4a9175b37fc6f05096c1610f6b06b13bfcf3d",
+      "plugin-host.cjs": "ebc8de35071eafc35b21e65f0bc3aabd053cffe56c5c562342e5cad0b59cb16d",
+      "plugin-sdk.mjs": "9968f6e3bfddda857a31f58331b08b9335e7168bb3773f14462a3943a42c4496",
+      "preload.cjs": "dc241741fe4eb9fa92db1c43c0d70c03e23e05eb1f0bb2e419742244836059d2",
+      "renderer/assets/codicon-ngg6Pgfi.ttf": "9d25513c861704be650eacef8c4588aceabdc8b668857747b5e42b299e926918",
+      "renderer/assets/editor-runtime-COg077tV.css": "72ea33c31bb5476551b2382f2a04983de35b9343ad077f1503a9a34bf6c97b94",
+      "renderer/assets/editor-runtime-DJ_TWoaB.js": "2448ba1ab86c2320659ea562048ee77c2382e0cdf27a63e0d6a0c2c6af014387",
+      "renderer/assets/editor.worker-1APKdqmi.js": "0f5568c3b432f1c0ccb1a45f85c5a15be46a383bcdc3d3f6bbbcbe83be9bd6e7",
+      "renderer/assets/index-CwhSpqRs.css": "0d66e80f3dd5e36300abbcf91a052ee102b8a1ee44e3b943a6e5631994f7abde",
+      "renderer/assets/index-Do_C_zJA.js": "deb0e963925922a69255c057c5b944dc506582d7c2d558b1c34bf8eb2307bbac",
+      "renderer/assets/markdown-BFxVWTOG.js": "f22ad36fd7b2c5e0b0ab62c8496934cb476d7142e2d4cc258fb712137c8a9946",
+      "renderer/index.html": "86963547c0050b9869080cb3bce87e3cbe5c9eac70ced5c367cb27ca15479463",
+      "self-care.mjs": "4a4aed002ba5533c86ed03a77f9d8061d0054d225f4b11dbb649637a1f59b493",
+      "text-metrics.mjs": "9f8d1d2ee99d5f19882899f956affaeaf50c9f1ca6447181147c3ae5e7683534",
+      "workbench-settings.mjs": "fcafcee3ccbf49fc2e2def4795b790b234e3bf3f3d022f0b4de769d4cba27302",
+      "core": "f834e4db9f1898e6fccfa9fdd5f92f08985c676301d7270f2f7b5fc7384fcb99"
+    },
+    "win32": {
+      "errors.mjs": "d2084da071f5b9ca138c84a6a43daeeeb55c273ed8505084d6d9753340a1b34f",
+      "main.cjs": "f7b7f849fa94ae0716a5addd82b034ce4b1cde4a7fbfc6f5d4a59c1c0cf71f89",
+      "memory-diagnostics.mjs": "ec1bf989cd453af1dbfe0e5d9faf832c811ae3e90b128b66ec8178def4ed0596",
+      "memory-guard.mjs": "c79f240a6f41990d56d2c05f29b2505ef2481f8b67db9a2c9ab3d995c820af56",
+      "path-security.mjs": "ef32e99b2e5b55f23544dee69d750cde706aba9c5bc31739531b49f906d1cbb1",
+      "pi-checkpoint.mjs": "63a9bd45c39d15883f3d2e2834bba7b350b03e3baf1b7057746f602c63938cd3",
+      "pi-harness.mjs": "4440297c76e61ae822d19106a5011bb792d18b7b3927eee191c573e96a98a97b",
+      "pi-host.mjs": "407bc11279afd13644eba7fd76c4a9175b37fc6f05096c1610f6b06b13bfcf3d",
+      "plugin-host.cjs": "ebc8de35071eafc35b21e65f0bc3aabd053cffe56c5c562342e5cad0b59cb16d",
+      "plugin-sdk.mjs": "9968f6e3bfddda857a31f58331b08b9335e7168bb3773f14462a3943a42c4496",
+      "preload.cjs": "dc241741fe4eb9fa92db1c43c0d70c03e23e05eb1f0bb2e419742244836059d2",
+      "renderer/assets/codicon-ngg6Pgfi.ttf": "9d25513c861704be650eacef8c4588aceabdc8b668857747b5e42b299e926918",
+      "renderer/assets/editor-runtime-COg077tV.css": "72ea33c31bb5476551b2382f2a04983de35b9343ad077f1503a9a34bf6c97b94",
+      "renderer/assets/editor-runtime-DJ_TWoaB.js": "2448ba1ab86c2320659ea562048ee77c2382e0cdf27a63e0d6a0c2c6af014387",
+      "renderer/assets/editor.worker-1APKdqmi.js": "0f5568c3b432f1c0ccb1a45f85c5a15be46a383bcdc3d3f6bbbcbe83be9bd6e7",
+      "renderer/assets/index-CwhSpqRs.css": "0d66e80f3dd5e36300abbcf91a052ee102b8a1ee44e3b943a6e5631994f7abde",
+      "renderer/assets/index-Do_C_zJA.js": "deb0e963925922a69255c057c5b944dc506582d7c2d558b1c34bf8eb2307bbac",
+      "renderer/assets/markdown-BFxVWTOG.js": "f22ad36fd7b2c5e0b0ab62c8496934cb476d7142e2d4cc258fb712137c8a9946",
+      "renderer/index.html": "86963547c0050b9869080cb3bce87e3cbe5c9eac70ced5c367cb27ca15479463",
+      "self-care.mjs": "4a4aed002ba5533c86ed03a77f9d8061d0054d225f4b11dbb649637a1f59b493",
+      "text-metrics.mjs": "9f8d1d2ee99d5f19882899f956affaeaf50c9f1ca6447181147c3ae5e7683534",
+      "workbench-settings.mjs": "fcafcee3ccbf49fc2e2def4795b790b234e3bf3f3d022f0b4de769d4cba27302",
+      "core": "7a9db174572cd78983aaa07ce3957b67d32cdfbe715de09626f85918094bc0d7"
+    }
+  },
+  "reports": {
+    "ui": "ui-linux-package-0.3.0.json",
+    "memory": "memory-linux-package-0.3.0-final.json",
+    "license_inventory_linux": "third-party-inventory.json",
+    "license_inventory_windows": "third-party-inventory-win32-0.3.0.json",
+    "dependencies": "dependency-audit-iteration-3.json",
+    "soak": "soak-final-0.3.0.json"
+  },
+  "completed_at": "2026-10-11T00:04:16.638188+00:00"
 }
