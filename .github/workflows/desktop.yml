@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   linux:
+    if: github.ref != 'refs/heads/release-assets/0.4.1'
     runs-on: ubuntu-latest
     env:
       PYTHONUTF8: "1"
@@ -43,6 +44,7 @@ jobs:
           name: novel-ide-linux-x64
           path: release/linux-unpacked
   windows:
+    if: github.ref != 'refs/heads/release-assets/0.4.1'
     runs-on: windows-latest
     env:
       PYTHONUTF8: "1"

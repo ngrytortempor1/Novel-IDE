@@ -1,0 +1,63 @@
+name: Publish validated 0.4.1 assets
+on:
+  push:
+    branches: [release-assets/0.4.1]
+    paths:
+      - distribution/0.4.1/**
+      - .github/workflows/publish-validated-release.yml
+permissions:
+  contents: write
+concurrency:
+  group: validated-release-0.4.1
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'ngrytortempor1/Dovel-IDE' && github.ref == 'refs/heads/release-assets/0.4.1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve the exact validated binaries from LFS
+        run: git lfs pull --include='distribution/0.4.1/*'
+      - name: Check hashes before upload
+        working-directory: distribution/0.4.1
+        run: sha256sum -c SHA256SUMS.txt
+      - name: Require the intended unpublished release
+        run: |
+          gh api repos/$GITHUB_REPOSITORY/releases/409510313 > "$RUNNER_TEMP/novel-draft.json"
+          python3 - <<'PYCODE'
+          import json,os
+          from pathlib import Path
+          release=json.loads((Path(os.environ['RUNNER_TEMP'])/'novel-draft.json').read_text())
+          assert release['id']==409510313
+          assert release['tag_name']=='v0.4.1'
+          assert release['draft'] is True
+          assert release['target_commitish']=='d7b203bbbf95030054be5e8646e1659c3a45ee00'
+          expected={p.name for p in Path('distribution/0.4.1').iterdir() if p.is_file()}
+          assert {a['name'] for a in release['assets']} <= expected
+          PYCODE
+      - name: Upload exact installer, ZIP and notices
+        run: |
+          gh release upload v0.4.1 distribution/0.4.1/* --repo "$GITHUB_REPOSITORY" --clobber
+      - name: Download the draft assets and compare every byte digest
+        run: |
+          gh release download v0.4.1 --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/novel-release-download"
+          python3 - <<'PYCODE'
+          import os,hashlib
+          from pathlib import Path
+          source=Path('distribution/0.4.1')
+          downloaded=Path(os.environ['RUNNER_TEMP'])/'novel-release-download'
+          def sha(path):
+              h=hashlib.sha256()
+              with path.open('rb') as f:
+                  for chunk in iter(lambda:f.read(1024*1024),b''): h.update(chunk)
+              return h.hexdigest()
+          assert {p.name for p in source.iterdir() if p.is_file()}=={p.name for p in downloaded.iterdir() if p.is_file()}
+          for original in sorted(source.iterdir()):
+              assert sha(original)==sha(downloaded/original.name),original.name
+              print('Remote download SHA-256 verified:',original.name,sha(original))
+          PYCODE
+      - name: Publish the verified private prerelease
+        run: gh release edit v0.4.1 --repo "$GITHUB_REPOSITORY" --draft=false --prerelease
