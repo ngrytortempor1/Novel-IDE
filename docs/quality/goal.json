@@ -2,7 +2,7 @@
   "request": "6時間の自律的なUI・品質改善",
   "started_at": "2026-10-10T13:23:56Z",
   "deadline": "2026-10-10T19:23:56Z",
-  "repository": "/workspace/novel-ide",
+  "repository": "/workspace/novel-ide-github-0.4.1",
   "authentication": "deferred",
   "git_publish": "published_private_github_0.4.1",
   "phase": "Iteration 5 completed and packaged as 0.4.1; commercial 1.0 release gates remain blocked/deferred.",
@@ -91,18 +91,19 @@
     }
   ],
   "next_candidates": [
-    "保留解除後の正式認証と実モデル品質検証",
-    "Windows 11実機・Word・支援技術・基準実機での受け入れ",
-    "依存修正/ライセンス原文と対応ソースの確認、公開者・署名・更新・サポート方針の確定",
-    "GitHub初回Desktop CIのLinux npm test失敗を調査し、Windowsジョブ結果を確認"
+    "GitHub run 38122252838のLinux npm test / Windows test:windowsの全文ログを取得し原因調査・修正",
+    "Windows 11・Word・スクリーンリーダー・基準実機でHANDOFFの受け入れを実施",
+    "依存修正/置換・ライセンス原文/対応ソース調査を継続",
+    "利用者が保留解除した後に正式認証と実モデル検証",
+    "公開者/製品範囲/署名/更新/サポート条件の確定"
   ],
   "overnight_report": "docs/quality/overnight-iteration-1.json",
   "continuation": {
     "request": "追加指示なしでver1.0に向けて改善を続ける",
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
-    "state": "blocked_release_gates",
-    "current_work": "0.4.1 source, packages and private GitHub delivery verified. App authentication remains deferred; native OS/Word/screen-reader/reference-hardware access, upstream dependency/license resolution and publisher/license/signing choices remain release gates. Initial GitHub desktop CI has a Linux test failure to investigate. This is not a commercial 1.0 acceptance claim.",
+    "state": "handoff_prepared_ci_investigation_pending",
+    "current_work": "0.4.1 source and verified private GitHub delivery complete. HANDOFF.md provides native Windows/Word/accessibility/auth/distribution steps and result template. Initial GitHub Linux npm test and Windows test:windows failed; causes unconfirmed because this cloud cannot read the log host. CI investigation and offline/dependency improvements can continue here; auth and native acceptance remain deferred/blocked. Commercial 1.0 is not complete.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   },
   "github": {
@@ -111,5 +112,6 @@
     "working_copy": "/workspace/novel-ide-github-0.4.1",
     "branch": "main",
     "history": "Large converter/font files migrated to Git LFS; original commit mapping is in docs/quality/github-lfs-commit-map.csv in the published repository."
-  }
+  },
+  "handoff": "HANDOFF.md"
 }

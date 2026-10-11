@@ -2,6 +2,8 @@
 
 Windows 11 x64向けの **0.4.1検証版（未署名）** は [GitHub Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.1) の Assets から取得できます。非公開リポジトリのため、アクセス権のあるGitHubアカウントでログインしてください。商用1.0の受け入れは未完了です。
 
+開発の引き継ぎ、停止理由、Windows実機確認と結果様式は **[HANDOFF.md](HANDOFF.md)** を参照してください。
+
 
 日本語小説のためのローカルファースト・デスクトップワークスペース。Electron / TypeScript / Monaco と Rust Coreで構成し、Markdownを正本としてDOCX / PDFを生成します。
 

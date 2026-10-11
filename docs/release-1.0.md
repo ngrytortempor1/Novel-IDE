@@ -45,3 +45,6 @@
 
 
 GitHub配信: 0.4.1のEXE、EXE＋README ZIP、README、SHA-256、配布メタデータを非公開の検証版Releaseへ添付。既存接続だけを使用し、アプリの認証保留は維持。[受け渡し記録](quality/github-delivery-0.4.1.json)。履歴をGit LFSへ移行した公開先の作業コピーは `/workspace/novel-ide-github-0.4.1` の `main`。元の作業コピーはビルド出典用に保持する。初回Desktop CIのLinux npm testが失敗、Windowsは記録時点で実行中。これらの新規CI結果は別途調査し、過去のローカル合格で置き換えない。
+
+
+2026-10-11（日本時間）の引き継ぎ: [HANDOFF.md](../HANDOFF.md) に手順・担当・結果テンプレートを保存。初回CIはLinux npm test/Windows test:windowsとも失敗し、全文ログ未取得で原因は未確定。CI調査やオフライン改善、依存調査はこの環境で継続可能であり、外部ゲートだけを理由に全部の開発が不可能とは扱わない。正式認証の保留は維持し、要件§4.7のエディタと認証の分離を尊重する。
