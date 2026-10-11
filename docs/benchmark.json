@@ -1,6 +1,6 @@
 {
   "dataset": "100 scenes / approximately 1 million Japanese characters",
-  "search_p95_ms": 24.24,
+  "search_p95_ms": 19.93,
   "platform": "Linux x64 container",
   "ui_dataset": "500 scenes / 1,000,000 Japanese characters",
   "warm_start_ms": [

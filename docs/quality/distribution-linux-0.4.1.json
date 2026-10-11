@@ -1,0 +1,10 @@
+{
+  "checked_at": "2026-10-11T00:52:33.738416+00:00",
+  "version": "0.4.1",
+  "kind": "linux",
+  "artifact": "Novel-IDE-0.4.1-linux-x64.tar.gz",
+  "artifact_sha256": "3f6868e402130add037d2e167bd158e7a535af94850d301ae603f5002109a19f",
+  "artifact_bytes": 260419795,
+  "payload_files": 352,
+  "all_payload_sha256_match_stage": true
+}

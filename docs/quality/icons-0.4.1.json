@@ -1,0 +1,14 @@
+{
+  "checked_at": "2026-10-11T00:52:15.178509+00:00",
+  "version": "0.4.1",
+  "checks": {
+    "Novel IDE.exe": {
+      "original_png_sizes_match": 7,
+      "group_icon_present": true
+    },
+    "Novel-IDE-0.4.1-windows-x64-Setup.exe": {
+      "original_png_sizes_match": 7,
+      "group_icon_present": true
+    }
+  }
+}

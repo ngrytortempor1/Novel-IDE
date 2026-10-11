@@ -5,7 +5,7 @@
   "repository": "/workspace/novel-ide",
   "authentication": "deferred",
   "git_publish": "waiting_for_repository_url",
-  "phase": "Iteration 5: Linux converter supervisor implemented; regression validation passed; packaging 0.4.1 next.",
+  "phase": "Iteration 5 completed and packaged as 0.4.1; commercial 1.0 release gates remain blocked/deferred.",
   "iterations": [
     {
       "iteration": 1,
@@ -73,20 +73,36 @@
         "Metadata-only conversation title/mode filtering and paging",
         "Original app/window/installer icon, explicit 64-bit Wine resource editor path"
       ]
+    },
+    {
+      "iteration": 5,
+      "version": "0.4.1",
+      "completed_at": "2026-10-11T00:56:46.371793+00:00",
+      "source_commit": "1a62c31994be457fef000ea1e30fe0030b0a0971",
+      "report": "docs/quality/iteration-5.json",
+      "linux_packaged_ui_passed": 64,
+      "windows_packaged_hosts_wine_passed": 2,
+      "linux_packaged_converter_lifetime_passed": 6,
+      "changes": [
+        "Linux converter supervisor cleans engine process groups on Core death, startup cancellation, normal/abnormal engine exit and memory release",
+        "Preserve engine exit codes and UTF-8/CRLF manuscript, close inherited pipes and restore interrupted export status",
+        "Keep Windows Job Object implementation and verify Windows build/output/recovery"
+      ]
     }
   ],
   "next_candidates": [
-    "LinuxのCore強制終了と正常Converter終了で孫プロセスを解放",
-    "依存・公開準備の残項目を減らす",
-    "会話管理と執筆フローの仕上げ"
+    "保留解除後の正式認証と実モデル品質検証",
+    "Windows 11実機・Word・支援技術・基準実機での受け入れ",
+    "依存修正/ライセンス原文と対応ソースの確認、公開者・署名・更新・サポート方針の確定",
+    "リポジトリURLと許可済み接続が得られたらGit公開"
   ],
   "overnight_report": "docs/quality/overnight-iteration-1.json",
   "continuation": {
     "request": "追加指示なしでver1.0に向けて改善を続ける",
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
-    "state": "in_progress",
-    "current_work": "Linux Core forced-exit descendant fix and successful-exit pipe cleanup implemented. Rust 17 and Linux Python 82 + 1 skip passed; optional LibreOffice separately passed; Linux/Windows clippy passed. Packaging 0.4.1 next.",
+    "state": "blocked_release_gates",
+    "current_work": "0.4.1 source, packages and verification complete. Authentication remains deferred; native OS/Word/screen-reader/reference-hardware access, upstream dependency/license resolution, publisher/license/signing choices and repository URL are required for remaining release gates. This is not a commercial 1.0 acceptance claim.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   }
 }

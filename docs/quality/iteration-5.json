@@ -1,0 +1,215 @@
+{
+  "iteration": 5,
+  "version": "0.4.1",
+  "state": "completed validation iteration; commercial 1.0 blocked by remaining release gates",
+  "source_commit": "1a62c31994be457fef000ea1e30fe0030b0a0971",
+  "changes": [
+    "Linux converter supervisor cleans engine process groups on Core death, startup cancellation, normal/abnormal engine exit and memory release",
+    "Preserve engine exit codes and UTF-8/CRLF manuscript, close inherited pipes and restore interrupted export status",
+    "Keep Windows Job Object implementation and verify Windows build/output/recovery"
+  ],
+  "checks": {
+    "typecheck": "passed",
+    "clippy_linux_all_targets": "passed -D warnings",
+    "clippy_windows_gnu_all_targets": "passed -D warnings",
+    "rust_linux": {
+      "passed": 17,
+      "failed": 0
+    },
+    "python_linux": {
+      "defined": 83,
+      "passed": 82,
+      "skipped": 1,
+      "failed": 0,
+      "optional_libreoffice_separately_passed": true
+    },
+    "converter_lifetime_linux_packaged_core": {
+      "passed": 6,
+      "failed": 0,
+      "scope": "Real subprocesses in temporary synthetic workspaces; includes normal/failure inherited pipes and original saved text"
+    },
+    "before_fix": {
+      "core_forced_exit": true,
+      "descendant_keeps_running": true,
+      "heartbeat_before": 5,
+      "heartbeat_after": 13
+    },
+    "after_fix_packaged_core": {
+      "core_forced_exit": true,
+      "descendant_keeps_running": false,
+      "heartbeat_before": 1,
+      "heartbeat_after": 1
+    },
+    "node_linux": {
+      "defined": 60,
+      "passed": 52,
+      "skipped": 8,
+      "failed": 0
+    },
+    "python_windows_core_wine": {
+      "defined": 83,
+      "passed": 71,
+      "skipped": 12,
+      "failed": 0,
+      "limitations": [
+        "6 Linux-only supervisor cases",
+        "Optional Git and LibreOffice unavailable",
+        "Native reparse/junction acceptance still required",
+        "Windows flood testing has separate Job Object fixture"
+      ]
+    },
+    "windows_packaged_hosts_wine": {
+      "passed": 2,
+      "failed": 0,
+      "scope": "Actual 0.4.1 resource-edited .exe, app.asar Pi/WASM and packaged Core"
+    },
+    "linux_packaged_gui": {
+      "startTime": "2026-10-11T00:48:07.783Z",
+      "duration": 206600.628,
+      "expected": 64,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "memory": {
+      "maximum_resident_bytes": 920969216,
+      "input_p95_ms": 32.258262999999715,
+      "cold_input_ms": 53.18803200000002,
+      "renderer_errors": [],
+      "report": "memory-linux-package-0.4.1.json",
+      "scope": "Single quiet Linux packaged run, approximately 978k UTF-16 units / 1000 cards / 2000 edges / 300 events / 120 inputs; no native Windows memory-performance claim"
+    }
+  },
+  "distributions": {
+    "linux": {
+      "checked_at": "2026-10-11T00:52:33.738416+00:00",
+      "version": "0.4.1",
+      "kind": "linux",
+      "artifact": "Novel-IDE-0.4.1-linux-x64.tar.gz",
+      "artifact_sha256": "3f6868e402130add037d2e167bd158e7a535af94850d301ae603f5002109a19f",
+      "artifact_bytes": 260419795,
+      "payload_files": 352,
+      "all_payload_sha256_match_stage": true
+    },
+    "windows": {
+      "checked_at": "2026-10-11T00:52:19.394462+00:00",
+      "version": "0.4.1",
+      "kind": "windows",
+      "artifact": "Novel-IDE-0.4.1-windows-x64.zip",
+      "artifact_sha256": "96019992d1fbddd126f7f8869066e893a09315746e4fcc49ee2271bae9968996",
+      "artifact_bytes": 303391038,
+      "payload_files": 357,
+      "all_payload_sha256_match_stage": true,
+      "nsis_only_stage_helpers_absent_from_portable_zip": [
+        "resources/elevate.exe"
+      ]
+    },
+    "installer": {
+      "checked_at": "2026-10-11T00:52:29.800496+00:00",
+      "version": "0.4.1",
+      "kind": "installer",
+      "artifact": "Novel-IDE-0.4.1-windows-x64-Setup.exe",
+      "artifact_sha256": "70ae6b63a01741553dcae29e53ed59b30eda340672827413ac47a378e884bf18",
+      "artifact_bytes": 226411221,
+      "payload_files": 358,
+      "all_payload_sha256_match_stage": true,
+      "authenticode_present": false,
+      "native_windows_installer_lifecycle": "unverified; this check only unpacks the payload"
+    }
+  },
+  "built_hashes": {
+    "linux": {
+      "document-headings.mjs": "0adfd8a47db627123570f86c728146ac05029d05dde121b833efe44dbded932d",
+      "errors.mjs": "d2084da071f5b9ca138c84a6a43daeeeb55c273ed8505084d6d9753340a1b34f",
+      "main.cjs": "6a0d159cfe03824af7baa5ef290c1d613be386d228667decc743aa51ba752811",
+      "memory-diagnostics.mjs": "ec1bf989cd453af1dbfe0e5d9faf832c811ae3e90b128b66ec8178def4ed0596",
+      "memory-guard.mjs": "c79f240a6f41990d56d2c05f29b2505ef2481f8b67db9a2c9ab3d995c820af56",
+      "path-security.mjs": "ef32e99b2e5b55f23544dee69d750cde706aba9c5bc31739531b49f906d1cbb1",
+      "pi-checkpoint.mjs": "63a9bd45c39d15883f3d2e2834bba7b350b03e3baf1b7057746f602c63938cd3",
+      "pi-harness.mjs": "1797019f83dff3dc124cfe5205d7f3912f7baafa1f583cd7c73efdc0518b765d",
+      "pi-host.mjs": "2647aa194ad08673734065fb67fe711bc18988975ab3077c1feb34a1824a35a9",
+      "plugin-host.cjs": "ebc8de35071eafc35b21e65f0bc3aabd053cffe56c5c562342e5cad0b59cb16d",
+      "plugin-sdk.mjs": "9968f6e3bfddda857a31f58331b08b9335e7168bb3773f14462a3943a42c4496",
+      "preload.cjs": "dc241741fe4eb9fa92db1c43c0d70c03e23e05eb1f0bb2e419742244836059d2",
+      "renderer/assets/codicon-ngg6Pgfi.ttf": "9d25513c861704be650eacef8c4588aceabdc8b668857747b5e42b299e926918",
+      "renderer/assets/editor-runtime-C3hVp-p1.js": "c5df2626cd2115478a60b08d785118417bfe2aa42b6175fbe1951598d2167518",
+      "renderer/assets/editor-runtime-COg077tV.css": "72ea33c31bb5476551b2382f2a04983de35b9343ad077f1503a9a34bf6c97b94",
+      "renderer/assets/editor.worker-1APKdqmi.js": "0f5568c3b432f1c0ccb1a45f85c5a15be46a383bcdc3d3f6bbbcbe83be9bd6e7",
+      "renderer/assets/index-CAzvKm_v.js": "5e281493a9a570d9ee32bfdf41dd82c02dffe734225e006cdd68b75e7046703a",
+      "renderer/assets/index-DDs4tCdn.css": "741f371e22fd27310e64ef5bc79e23267ea0ccfbd9d178a5e689cea59657fa90",
+      "renderer/assets/markdown-BFxVWTOG.js": "f22ad36fd7b2c5e0b0ab62c8496934cb476d7142e2d4cc258fb712137c8a9946",
+      "renderer/index.html": "739b6cd3476f90529e6a9c00210bf813eab65f121e5118f65461250af56fb166",
+      "self-care.mjs": "4a4aed002ba5533c86ed03a77f9d8061d0054d225f4b11dbb649637a1f59b493",
+      "text-metrics.mjs": "9f8d1d2ee99d5f19882899f956affaeaf50c9f1ca6447181147c3ae5e7683534",
+      "workbench-settings.mjs": "fcafcee3ccbf49fc2e2def4795b790b234e3bf3f3d022f0b4de769d4cba27302",
+      "core": "7b21a07e5757cf878b93a0738bb38db592f2245f715e4b7738627e783e46bf3b",
+      "icon": "84eab1013f943766e580aa5b100711c1cb7b6b4b372dcb884108a89cd3ec33f3"
+    },
+    "win32": {
+      "document-headings.mjs": "0adfd8a47db627123570f86c728146ac05029d05dde121b833efe44dbded932d",
+      "errors.mjs": "d2084da071f5b9ca138c84a6a43daeeeb55c273ed8505084d6d9753340a1b34f",
+      "main.cjs": "6a0d159cfe03824af7baa5ef290c1d613be386d228667decc743aa51ba752811",
+      "memory-diagnostics.mjs": "ec1bf989cd453af1dbfe0e5d9faf832c811ae3e90b128b66ec8178def4ed0596",
+      "memory-guard.mjs": "c79f240a6f41990d56d2c05f29b2505ef2481f8b67db9a2c9ab3d995c820af56",
+      "path-security.mjs": "ef32e99b2e5b55f23544dee69d750cde706aba9c5bc31739531b49f906d1cbb1",
+      "pi-checkpoint.mjs": "63a9bd45c39d15883f3d2e2834bba7b350b03e3baf1b7057746f602c63938cd3",
+      "pi-harness.mjs": "1797019f83dff3dc124cfe5205d7f3912f7baafa1f583cd7c73efdc0518b765d",
+      "pi-host.mjs": "2647aa194ad08673734065fb67fe711bc18988975ab3077c1feb34a1824a35a9",
+      "plugin-host.cjs": "ebc8de35071eafc35b21e65f0bc3aabd053cffe56c5c562342e5cad0b59cb16d",
+      "plugin-sdk.mjs": "9968f6e3bfddda857a31f58331b08b9335e7168bb3773f14462a3943a42c4496",
+      "preload.cjs": "dc241741fe4eb9fa92db1c43c0d70c03e23e05eb1f0bb2e419742244836059d2",
+      "renderer/assets/codicon-ngg6Pgfi.ttf": "9d25513c861704be650eacef8c4588aceabdc8b668857747b5e42b299e926918",
+      "renderer/assets/editor-runtime-C3hVp-p1.js": "c5df2626cd2115478a60b08d785118417bfe2aa42b6175fbe1951598d2167518",
+      "renderer/assets/editor-runtime-COg077tV.css": "72ea33c31bb5476551b2382f2a04983de35b9343ad077f1503a9a34bf6c97b94",
+      "renderer/assets/editor.worker-1APKdqmi.js": "0f5568c3b432f1c0ccb1a45f85c5a15be46a383bcdc3d3f6bbbcbe83be9bd6e7",
+      "renderer/assets/index-CAzvKm_v.js": "5e281493a9a570d9ee32bfdf41dd82c02dffe734225e006cdd68b75e7046703a",
+      "renderer/assets/index-DDs4tCdn.css": "741f371e22fd27310e64ef5bc79e23267ea0ccfbd9d178a5e689cea59657fa90",
+      "renderer/assets/markdown-BFxVWTOG.js": "f22ad36fd7b2c5e0b0ab62c8496934cb476d7142e2d4cc258fb712137c8a9946",
+      "renderer/index.html": "739b6cd3476f90529e6a9c00210bf813eab65f121e5118f65461250af56fb166",
+      "self-care.mjs": "4a4aed002ba5533c86ed03a77f9d8061d0054d225f4b11dbb649637a1f59b493",
+      "text-metrics.mjs": "9f8d1d2ee99d5f19882899f956affaeaf50c9f1ca6447181147c3ae5e7683534",
+      "workbench-settings.mjs": "fcafcee3ccbf49fc2e2def4795b790b234e3bf3f3d022f0b4de769d4cba27302",
+      "core": "f296d06610d1553326c962355f7ec1c5a24f9786465a76031df96758f28f0b85",
+      "icon": "84eab1013f943766e580aa5b100711c1cb7b6b4b372dcb884108a89cd3ec33f3"
+    }
+  },
+  "icons": {
+    "checked_at": "2026-10-11T00:52:15.178509+00:00",
+    "version": "0.4.1",
+    "checks": {
+      "Novel IDE.exe": {
+        "original_png_sizes_match": 7,
+        "group_icon_present": true
+      },
+      "Novel-IDE-0.4.1-windows-x64-Setup.exe": {
+        "original_png_sizes_match": 7,
+        "group_icon_present": true
+      }
+    }
+  },
+  "source_hashes": {
+    "crates/novel-core/src/main.rs": "f3e2dc0140b9cc43203455d715793dd72689843d8efc3839064f3ddd28a1048d",
+    "crates/novel-core/src/export.rs": "c30e166193ae6545cb829805d191ddf411307896db73cea990e7959c24c1dc83",
+    "crates/novel-core/src/converter_supervisor.rs": "e202a1c44e79b74a4600670e9f291f4f4e77b5e484a70f5d40b39e84b2336036",
+    "apps/desktop/src/main.ts": "de435ceb54544d1a820fe723304f0c80b21c48a3821b94590e4b6429cbab17ee",
+    "apps/desktop/src/renderer.tsx": "50870ee880ed0fc072c29b1ba77e1a066ab9d5c22d75f42c9f437eb0e061d00f",
+    "services/pi-host/host.ts": "b5cd0bc1b46262ed4d3705edc12c1b465d0c0f3096c47ab86c202917a5ae4fdc",
+    "package-lock.json": "55215398d12de6831c27ca77038c75f08611b7c6fb10ae5ae9c97dc932cbfb0a"
+  },
+  "remaining_gates": [
+    "Authentication and real model validation deferred by user",
+    "Native Windows 11 GUI/IME/DPAPI/junction/installer lifecycle; macOS acceptance where required",
+    "Word/screen-reader/reference-hardware acceptance",
+    "Dependency patch availability or audited replacement, missing upstream license text and GPL corresponding-source review",
+    "Publisher/product license/signing/update/support decisions and repository URL for publication"
+  ],
+  "process_limits": "Ordinary converter process group; arbitrary descendants that deliberately detach into a new group/session remain outside this mechanism.",
+  "completed_at": "2026-10-11T00:56:46.371793+00:00",
+  "reports": {
+    "ui": "ui-linux-package-0.4.1.json",
+    "memory": "memory-linux-package-0.4.1.json",
+    "license_inventory_linux": "third-party-inventory.json",
+    "license_inventory_windows": "third-party-inventory-win32-0.4.1.json",
+    "dependencies": "dependency-audit-iteration-4.json"
+  }
+}
