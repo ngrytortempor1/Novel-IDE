@@ -5,7 +5,7 @@
   "repository": "/workspace/novel-ide",
   "authentication": "deferred",
   "git_publish": "waiting_for_repository_url",
-  "phase": "Iteration 4 completed and packaged as 0.4.0; Linux converter descendant cleanup next.",
+  "phase": "Iteration 5: Linux converter supervisor implemented; regression validation passed; packaging 0.4.1 next.",
   "iterations": [
     {
       "iteration": 1,
@@ -86,7 +86,7 @@
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
     "state": "in_progress",
-    "current_work": "0.4.0 tested and packaged. Isolated reproduction found Linux converter descendant surviving forced Core exit. Fix lifecycle cleanup next; authentication stays deferred.",
+    "current_work": "Linux Core forced-exit descendant fix and successful-exit pipe cleanup implemented. Rust 17 and Linux Python 82 + 1 skip passed; optional LibreOffice separately passed; Linux/Windows clippy passed. Packaging 0.4.1 next.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   }
 }

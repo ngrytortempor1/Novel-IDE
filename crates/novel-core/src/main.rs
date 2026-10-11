@@ -1,5 +1,7 @@
 mod ai;
 mod backup;
+#[cfg(target_os = "linux")]
+mod converter_supervisor;
 mod export;
 mod git;
 mod limits;
@@ -527,6 +529,11 @@ fn validate_plugin(m: &Value) -> Result<()> {
     Ok(())
 }
 fn main() {
+    #[cfg(target_os = "linux")]
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--converter-supervisor"))
+    {
+        std::process::exit(converter_supervisor::entry(std::env::args_os().skip(2)));
+    }
     let args = std::env::args().collect::<Vec<_>>();
     if args.get(1).map(String::as_str) == Some("--memory-monitor") {
         memory::monitor(

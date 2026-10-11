@@ -13,7 +13,7 @@
 | NFR-010 アクセシビリティ | キーボードとフォームのラベルは実装。スクリーンリーダー実機で全主要フローを検証 |
 | O-11 公開配布 | OS署名・更新、依存ライセンス／対応ソース、installerを監査。Linux未署名ビルドはローカル検証用 |
 | 0.2.0 依存監査 | DOMPurify 3.4.16、Electron 44.7.0、basic-ftp 6.2.3へ更新。Pi SDK/ZIP展開のnpm監査high 2件、Clipboardのライセンス本文不足、GPL対応ソースを公開前ゲートとして残す。[更新と経路](dependency-review.md) |
-| Converterのdetach子 | cancel/timeoutでLinuxプロセスグループ停止。WindowsはCoreとConverterのJob Objectで子孫を停止し、heartbeatによるテストを追加。Linuxの独自detach子と各OSの実機確認は残る |
+| Converterのdetach子 | 0.4.1でLinuxの監視役を追加し、Core強制終了・変換の正常/異常終了・cancel・メモリ整理で通常グループの子孫を停止。WindowsはCore/ConverterのJob Objectを維持。グループから自分で離脱する任意の子と各OS実機の確認は別範囲。[寿命管理](converter-lifetime.md) |
 | P2 クラウド／共同編集 | 認証を含むため保留。同期の競合・複数編集者・アカウントの仕様も必要 |
 | P2 高度な縦書き・ルビ等の完全対応 | 原文で初期版の保証対象外。本文保存とDOCX/PDF品質を維持して別フェーズで検証 |
 | P2 DOCX完全往復 | 手動のMarkdown変換・差分承認は実装済み。全Word書式・レイアウトの無損失往復は未保証 |

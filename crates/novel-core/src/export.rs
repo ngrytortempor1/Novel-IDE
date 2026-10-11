@@ -424,17 +424,22 @@ fn validate_preset(p: &Value) -> Result<()> {
 }
 fn run(cmd: &mut Command, cancel: &AtomicBool) -> Result<Vec<u8>> {
     #[cfg(target_os = "linux")]
+    let mut supervised =
+        crate::converter_supervisor::command(cmd).map_err(|e| error("ENGINE", &e.to_string()))?;
+    #[cfg(target_os = "linux")]
+    let cmd = &mut supervised;
+    #[cfg(target_os = "linux")]
     {
         use std::os::unix::process::CommandExt;
         cmd.process_group(0);
         let parent = std::process::id() as libc::pid_t;
         unsafe {
             cmd.pre_exec(move || {
-                if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) != 0 {
+                if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM) != 0 {
                     return Err(std::io::Error::last_os_error());
                 }
                 if libc::getppid() != parent {
-                    libc::raise(libc::SIGKILL);
+                    libc::raise(libc::SIGTERM);
                 }
                 Ok(())
             });
@@ -465,8 +470,9 @@ fn run(cmd: &mut Command, cancel: &AtomicBool) -> Result<Vec<u8>> {
             process_guard.terminate();
             #[cfg(target_os = "linux")]
             unsafe {
-                libc::kill(-(child.id() as libc::pid_t), libc::SIGKILL);
+                libc::kill(-(child.id() as libc::pid_t), libc::SIGTERM);
             }
+            #[cfg(not(target_os = "linux"))]
             let _ = child.kill();
             let _ = child.wait();
             let _ = ot.join();
