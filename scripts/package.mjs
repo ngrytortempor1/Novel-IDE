@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawnSync, execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { build, Platform, Arch } from "electron-builder";
 import { prepareTools } from "./prepare-tools.mjs";
 import { createRequire } from "node:module";
@@ -66,6 +67,25 @@ if (platform === "win32" && process.platform === "linux") {
   } = require("app-builder-lib/out/targets/nsis/nsisUtil.js");
   const original = wine.execWine;
   wine.execWine = async (file, file64, args = [], options) => {
+    // Some Linux hosts have a working 64-bit Wine runtime but cannot run
+    // builder's default 32-bit resource editor. Use an explicitly configured
+    // runtime only for the resource editor; retain the native Windows path.
+    if (
+      process.env.NOVEL_WINE64 &&
+      file64 &&
+      path.basename(file).startsWith("rcedit-")
+    ) {
+      const mapped = args.map((value, index) =>
+        index === 0 || args[index - 1] === "--set-icon"
+          ? "Z:" + path.resolve(value).replaceAll("/", "\\")
+          : value,
+      );
+      return promisify(execFile)(
+        process.env.NOVEL_WINE64,
+        [file64, ...mapped],
+        { ...options, timeout: 120_000, maxBuffer: 4 * 1024 * 1024 },
+      );
+    }
     if (
       path.basename(file).endsWith("-Setup.exe") &&
       file64 == null &&

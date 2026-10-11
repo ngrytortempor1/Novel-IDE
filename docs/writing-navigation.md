@@ -7,3 +7,5 @@
 会話履歴はCoreから本文を含まないメタデータを50件ずつ取得する。題名とモードは読み込んだ履歴だけで検索し、対象範囲と続きの有無を表示する。更新日時・メッセージ数・破損状態を表示し、本文は選択した一件だけ取得する。破損した元ファイルは保持し、その行の選択を無効にする。削除や自動圧縮は行わない。
 
 アイコンは `build/icon.svg` の独自図案。外部素材・外部フォントを使わず、固定版Electronで `scripts/generate-icons.cjs` を実行してPNG/ICOを再生成できる。LinuxではGUIまたはXvfbが必要。Windowsの実行ファイル・インストーラーのアイコンは `scripts/verify-icons.py` でPNGリソースを照合する。リソース編集はコード署名ではない。
+
+LinuxからWindowsをクロスビルドする環境で32bit Wineのrceditが動作しない場合は、`NOVEL_WINE64` に64bit Wineの実行ファイルを指定できる。`WINEPREFIX` などは呼出し環境の設定を使う。ネイティブWindowsでは通常のresource editing経路を維持する。

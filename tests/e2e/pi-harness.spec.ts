@@ -817,6 +817,35 @@ test("見出し移動はコードを除き、検索・Escape・原稿切替後�
   await outline.getByLabel("見出しを絞り込む").focus();
   await page.keyboard.press("Escape");
   await expect(outline.locator("summary")).toBeFocused();
+  await page.getByRole("button", { name: "テーマを切替", exact: true }).click();
+  await app
+    .browserWindow(page)
+    .then((win) => win.evaluate((window) => window.setSize(1000, 680)));
+  await outline.locator("summary").click();
+  await expect(nav).toBeVisible();
+  const box = await nav.boundingBox();
+  const viewport = await page.evaluate(() => ({
+    width: innerWidth,
+    height: innerHeight,
+  }));
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+  expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+  const second = await call("node.create", {
+    project_id: project,
+    kind: "scene",
+    title: "切替後の文書",
+    content: "# 切替後の節\n本文。",
+  });
+  await page.reload();
+  await page.locator(".tree-title").filter({ hasText: second.title }).click();
+  await expect(
+    page.getByRole("navigation", { name: "本文の見出し" }),
+  ).toHaveCount(0);
+  await page.locator(".document-outline").first().locator("summary").click();
+  await expect(
+    page.getByRole("navigation", { name: "本文の見出し" }).getByRole("button"),
+  ).toHaveText("切替後の節1行");
 });
 
 test("会話の題名とモードで読み込んだ履歴を絞り、次の50件で検索を継続する", async () => {

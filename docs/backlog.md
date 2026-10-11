@@ -4,7 +4,7 @@
 
 | 項目 | 状態と次の検証 |
 |---|---|
-| AI-001/004 共通Piハーネス | pi-harness-design.mdの設計案。二往復以上のSDK会話継続・復元、run単位Grantと予算、読取版固定の提案、author/maintenance profileを次の実装で検証。現行Hostは送信ごとにセッションを作り直す |
+| AI-001/004 共通Piハーネス | 0.3.0でSDK会話の継続・復元、run世代と予算、読取版固定、執筆/保守の権限分離を実装。0.4.0で予算と読取メタデータを表示し、推論とツール引数の生成上限も検査。[運転仕様](pi-harness.md)。認証と実モデル品質は保留 |
 | AU-002/003 公式SIWCとChatGPTプラン | ユーザー指定で保留。公式developer資格・client ID・モデル実行の許可を確認して正規フローを接続。非公式トークンを流用しない |
 | AU-004/005 実認証 | OS safeStorage、期限切れ、signout、権限失効、利用上限を実資格で検証。今回資格を取得／利用していない |
 | ED-002 / NFR-005 Windows・macOS | Windows x64のCore/Converter/Fontsを同梱し、Windows APIの保存・復旧・Job Object停止をWineで検査。Windows 11実機のGUI・IME・Undo・NTFS junction・DPAPIを検証。macOSの同梱・実機検証も残る |

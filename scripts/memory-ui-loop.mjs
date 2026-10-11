@@ -211,6 +211,21 @@ try {
     timeout: 10000,
   });
   await sample("editor_preview_off");
+  const outline = page.locator(".document-outline").first();
+  await outline.locator("summary").click();
+  await expect(outline.locator(".document-outline-items button")).toHaveCount(
+    256,
+  );
+  await sample("outline_capped_256");
+  await outline.getByLabel("見出しを絞り込む").fill("段落 2999");
+  await expect(outline.locator(".document-outline-items button")).toHaveCount(
+    1,
+  );
+  await expect(outline).toContainText("段落 2999");
+  await outline.getByLabel("見出しを絞り込む").focus();
+  await page.keyboard.press("Escape");
+  await expect(outline.locator("nav")).toHaveCount(0);
+  await sample("outline_closed");
   await page.getByRole("button", { name: "プレビュー", exact: true }).click();
   await expect(page.locator(".markdown-preview h2")).toHaveCount(3000);
   await sample("preview_on");
