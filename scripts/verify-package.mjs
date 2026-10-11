@@ -48,6 +48,8 @@ const builtCore = path.join(
 );
 hashes.core = sha(fs.readFileSync(path.join(root, "resources/bin", core)));
 ensure("source:core", hashes.core === sha(fs.readFileSync(builtCore)));
+hashes.icon = sha(fs.readFileSync(path.join(root, "resources/icon.png")));
+ensure("source:icon", hashes.icon === sha(fs.readFileSync("build/icon.png")));
 for (const file of [
   "README-ja.md",
   "THIRD-PARTY-NOTICES.txt",

@@ -5,7 +5,7 @@
   "repository": "/workspace/novel-ide",
   "authentication": "deferred",
   "git_publish": "waiting_for_repository_url",
-  "phase": "Iteration 4 source tests passed; packaging 0.4.0.",
+  "phase": "Iteration 4 completed and packaged as 0.4.0; Linux converter descendant cleanup next.",
   "iterations": [
     {
       "iteration": 1,
@@ -56,12 +56,29 @@
         "fix read-only approved-edit Undo and cross-document stale Monaco callback",
         "disable model and provider-client automatic retry"
       ]
+    },
+    {
+      "iteration": 4,
+      "version": "0.4.0",
+      "completed_at": "2026-10-11T00:33:25.988546+00:00",
+      "source_commit": "6b9138e3de43e91fe7c49bfed3e76b078ab98fb4",
+      "report": "docs/quality/iteration-4.json",
+      "linux_packaged_ui_passed": 64,
+      "windows_packaged_hosts_wine_passed": 2,
+      "changes": [
+        "Pi model/tool counts, deadline, generation meter and authorized read metadata",
+        "Bound output budget across visible text, hidden reasoning and tool arguments",
+        "Throttle progress notifications and cap UI tool log to 100 rows",
+        "Bounded ATX/Setext heading navigation and palette, fence exclusion and Unicode labels",
+        "Metadata-only conversation title/mode filtering and paging",
+        "Original app/window/installer icon, explicit 64-bit Wine resource editor path"
+      ]
     }
   ],
   "next_candidates": [
-    "Pi予算・出典の進行表示と会話管理",
-    "原稿見出し・作品構成のナビゲーションと執筆目標",
-    "アプリアイコンと公開配布の整備"
+    "LinuxのCore強制終了と正常Converter終了で孫プロセスを解放",
+    "依存・公開準備の残項目を減らす",
+    "会話管理と執筆フローの仕上げ"
   ],
   "overnight_report": "docs/quality/overnight-iteration-1.json",
   "continuation": {
@@ -69,7 +86,7 @@
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
     "state": "in_progress",
-    "current_work": "0.4.0: Pi progress and non-visible generation budget, bounded heading navigation, conversation metadata filters and original app icon. Source Pi UI 13 passed; packaged checks in progress. Authentication remains deferred.",
+    "current_work": "0.4.0 tested and packaged. Isolated reproduction found Linux converter descendant surviving forced Core exit. Fix lifecycle cleanup next; authentication stays deferred.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   }
 }

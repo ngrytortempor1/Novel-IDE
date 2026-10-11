@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-10-10T23:53:27.387Z",
+  "checked_at": "2026-10-11T00:23:48.990Z",
   "cargo_target": "x86_64-unknown-linux-gnu",
-  "package_lock_sha256": "2e5b64fa29d0fde0127af94ed0527212711ed54ff67dcfaa0bc375c05cdf28c4",
+  "package_lock_sha256": "38608855adfec05509649d59ededfcd99dcb1278bf53409d34b140a56675bee7",
   "cargo_lock_sha256": "9a0ed2d8c55e46325df06ed58d103a317594501d3d0b8f94937d40a01110d2f3",
   "components": [
     {
