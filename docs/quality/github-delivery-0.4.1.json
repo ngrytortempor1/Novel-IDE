@@ -1,0 +1,56 @@
+{
+  "version": "0.4.1",
+  "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
+  "visibility": "private",
+  "release_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.1",
+  "release_id": 409510313,
+  "draft": false,
+  "prerelease": true,
+  "signed": false,
+  "commercial_1_0_complete": false,
+  "verified_at": "2026-10-11T07:48:08.230804+00:00",
+  "assets": [
+    {
+      "name": "Novel-IDE-0.4.1-Setup-and-README.zip",
+      "size": 226421480,
+      "digest": "sha256:d5bda6e23756fffb0150b2f797558f887b032f1c6efc02044359cc694e3058d7",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v0.4.1/Novel-IDE-0.4.1-Setup-and-README.zip"
+    },
+    {
+      "name": "Novel-IDE-0.4.1-windows-x64-Setup.exe",
+      "size": 226411221,
+      "digest": "sha256:70ae6b63a01741553dcae29e53ed59b30eda340672827413ac47a378e884bf18",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v0.4.1/Novel-IDE-0.4.1-windows-x64-Setup.exe"
+    },
+    {
+      "name": "README.md",
+      "size": 9785,
+      "digest": "sha256:ed1dc42cacdf77e738986e9520c84004cdb4519e1f1d4d98559d5616ef110770",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v0.4.1/README.md"
+    },
+    {
+      "name": "release-installer-0.4.1.json",
+      "size": 1073,
+      "digest": "sha256:03b00750127c78b362a5dfa404c781adf9b0ddf3bd62878493d01ce45eb04e22",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v0.4.1/release-installer-0.4.1.json"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 378,
+      "digest": "sha256:e93dc1bad936bcaa7360cd8684d58bfa4592ff4c13ee3e742a275121ddad47c9",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v0.4.1/SHA256SUMS.txt"
+    }
+  ],
+  "installer_downloaded_back_and_sha256_verified": "70ae6b63a01741553dcae29e53ed59b30eda340672827413ac47a378e884bf18",
+  "publish_workflow": {
+    "url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38122452088",
+    "conclusion": "success",
+    "checks": "All five assets downloaded inside GitHub Actions and each SHA-256 compared before publication."
+  },
+  "original_build_source_commit": "1a62c31994be457fef000ea1e30fe0030b0a0971",
+  "github_equivalent_build_source_commit": "3c97944510f23977fb1f3517208ff16b172ff6ae",
+  "github_release_target_commit": "d7b203bbbf95030054be5e8646e1659c3a45ee00",
+  "github_worktree": "/workspace/novel-ide-github-0.4.1",
+  "authentication": "Existing GitHub connection only. No new login; app authentication remains deferred.",
+  "desktop_ci": "Initial source push run 38122252838: Linux npm test failed, Windows was in progress at this record. This run does not replace local packaged verification or native Windows 11 acceptance. Failure-log retrieval through this worker was rejected by the log host; investigate via GitHub when accessible."
+}

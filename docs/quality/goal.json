@@ -4,7 +4,7 @@
   "deadline": "2026-10-10T19:23:56Z",
   "repository": "/workspace/novel-ide",
   "authentication": "deferred",
-  "git_publish": "waiting_for_repository_url",
+  "git_publish": "published_private_github_0.4.1",
   "phase": "Iteration 5 completed and packaged as 0.4.1; commercial 1.0 release gates remain blocked/deferred.",
   "iterations": [
     {
@@ -94,7 +94,7 @@
     "保留解除後の正式認証と実モデル品質検証",
     "Windows 11実機・Word・支援技術・基準実機での受け入れ",
     "依存修正/ライセンス原文と対応ソースの確認、公開者・署名・更新・サポート方針の確定",
-    "リポジトリURLと許可済み接続が得られたらGit公開"
+    "GitHub初回Desktop CIのLinux npm test失敗を調査し、Windowsジョブ結果を確認"
   ],
   "overnight_report": "docs/quality/overnight-iteration-1.json",
   "continuation": {
@@ -102,7 +102,14 @@
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
     "state": "blocked_release_gates",
-    "current_work": "0.4.1 source, packages and verification complete. Authentication remains deferred; native OS/Word/screen-reader/reference-hardware access, upstream dependency/license resolution, publisher/license/signing choices and repository URL are required for remaining release gates. This is not a commercial 1.0 acceptance claim.",
+    "current_work": "0.4.1 source, packages and private GitHub delivery verified. App authentication remains deferred; native OS/Word/screen-reader/reference-hardware access, upstream dependency/license resolution and publisher/license/signing choices remain release gates. Initial GitHub desktop CI has a Linux test failure to investigate. This is not a commercial 1.0 acceptance claim.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
+  },
+  "github": {
+    "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
+    "release": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.1",
+    "working_copy": "/workspace/novel-ide-github-0.4.1",
+    "branch": "main",
+    "history": "Large converter/font files migrated to Git LFS; original commit mapping is in docs/quality/github-lfs-commit-map.csv in the published repository."
   }
 }
