@@ -5,7 +5,7 @@
   "repository": "/workspace/novel-ide",
   "authentication": "deferred",
   "git_publish": "waiting_for_repository_url",
-  "phase": "Iteration 3 completed and packaged as 0.3.0; commercial ver1.0 is not complete.",
+  "phase": "Iteration 4 source tests passed; packaging 0.4.0.",
   "iterations": [
     {
       "iteration": 1,
@@ -69,7 +69,7 @@
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
     "state": "in_progress",
-    "current_work": "0.3.0 implemented, tested and packaged. Continue with Pi budget/source progress, bounded conversation management, writing navigation/targets and original app icon; external/authentication gates remain deferred.",
+    "current_work": "0.4.0: Pi progress and non-visible generation budget, bounded heading navigation, conversation metadata filters and original app icon. Source Pi UI 13 passed; packaged checks in progress. Authentication remains deferred.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   }
 }

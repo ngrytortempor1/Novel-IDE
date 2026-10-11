@@ -2,10 +2,35 @@ import { randomUUID } from "node:crypto";
 import type { Readable } from "node:stream";
 
 export type PiProfile = "author" | "maintenance";
+export type PiProgress = {
+  run_id: string;
+  state: "running" | "done" | "error" | "cancelled";
+  phase: string;
+  expires_at: number;
+  turns: number;
+  tools: number;
+  generated_bytes: number;
+  result_bytes: number;
+  limits: {
+    durationMs: number;
+    turns: number;
+    tools: number;
+    textBytes: number;
+  };
+  sources: {
+    node_id: string;
+    title: string;
+    revision: string;
+    start: number;
+    end: number;
+    complete: boolean;
+  }[];
+};
 export type CareAIState = {
   busy: boolean;
   text: string;
   error: string;
+  progress?: PiProgress;
   proposals: {
     id: string;
     recipe_id: string;
@@ -30,12 +55,20 @@ export type PiRun = {
   expiresAt: number;
   seq: number;
   tools: number;
+  turns: number;
+  phase: string;
   textBytes: number;
   resultBytes: number;
   terminal: boolean;
   reads: Map<
     string,
-    { revision: string; start: number; end: number; complete: boolean }
+    {
+      revision: string;
+      start: number;
+      end: number;
+      complete: boolean;
+      title?: string;
+    }
   >;
 };
 
@@ -61,6 +94,8 @@ export class PiHarness {
       expiresAt: this.now() + piBudgets[input.profile].durationMs,
       seq: 0,
       tools: 0,
+      turns: 0,
+      phase: "接続を準備",
       textBytes: 0,
       resultBytes: 0,
       terminal: false,
@@ -96,13 +131,25 @@ export class PiHarness {
     if (!Number.isSafeInteger(message.seq) || message.seq !== run.seq + 1)
       throw new Error("PROTOCOL: Piイベントの順序が不正です");
     run.seq = message.seq;
+    if (message.type === "turn") {
+      if (!Number.isSafeInteger(message.turn) || message.turn !== run.turns + 1)
+        throw new Error("PROTOCOL: モデルのターン順が不正です");
+      if (message.turn > piBudgets[run.profile].turns)
+        throw new Error("BUDGET: モデル呼出し回数の上限です");
+      run.turns = message.turn;
+    }
+    if (message.type === "output-size") {
+      if (!Number.isSafeInteger(message.bytes) || message.bytes < 1)
+        throw new Error("SCHEMA: 生成データの容量");
+      run.textBytes += message.bytes;
+    }
     if (message.type === "text") {
       if (typeof message.text !== "string")
         throw new Error("SCHEMA: Piの応答形式");
       run.textBytes += Buffer.byteLength(message.text);
-      if (run.textBytes > piBudgets[run.profile].textBytes)
-        throw new Error("BUDGET: 生成テキストの上限を超えました");
     }
+    if (run.textBytes > piBudgets[run.profile].textBytes)
+      throw new Error("BUDGET: 生成データの上限を超えました");
     return run;
   }
   tool(run: PiRun, method: string, params: any) {
@@ -175,6 +222,36 @@ export class PiHarness {
     this.generation++;
     return run;
   }
+}
+
+export function piProgress(
+  run: PiRun,
+  state: PiProgress["state"] = "running",
+): PiProgress {
+  return {
+    run_id: run.id,
+    state,
+    phase: run.phase,
+    expires_at: run.expiresAt,
+    turns: run.turns,
+    tools: run.tools,
+    generated_bytes: run.textBytes,
+    result_bytes: run.resultBytes,
+    limits: { ...piBudgets[run.profile] },
+    sources:
+      run.profile === "author"
+        ? [...run.reads]
+            .filter(([id]) => run.nodeIds.includes(id))
+            .map(([id, read]) => ({
+              node_id: id,
+              title: read.title || id.slice(0, 8),
+              revision: read.revision,
+              start: read.start,
+              end: read.end,
+              complete: read.complete,
+            }))
+        : [],
+  };
 }
 
 // Byte-bounded framing avoids readline retaining unlimited malicious output.

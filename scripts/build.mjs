@@ -65,6 +65,7 @@ for (const name of [
   "memory-diagnostics",
   "workbench-settings",
   "pi-harness",
+  "document-headings",
 ])
   await build({
     entryPoints: [`apps/desktop/src/${name}.ts`],

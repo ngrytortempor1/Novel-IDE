@@ -122,6 +122,16 @@ test.afterEach(async () => {
 test("会話のチェックポイントを再起動後に復元し、旧ツールを再実行しない", async () => {
   const node = await scene("機密の原稿・復元検証。");
   await send("継続相談の一回目", 1);
+  const progress = page.getByRole("region", { name: "Piの実行状況" });
+  await expect(progress).toContainText("処理完了");
+  await expect(progress).toContainText("ツール 2/32回");
+  await expect(progress).toContainText("モデル 3/10回");
+  await progress
+    .getByText("読み取った原稿と版（1件）", { exact: true })
+    .click();
+  await expect(progress).toContainText("送信範囲の原稿");
+  await expect(progress).toContainText("全文");
+  await expect(progress).not.toContainText("機密の原稿・復元検証。");
   await page.getByRole("button", { name: "却下", exact: true }).click();
   await send("継続相談の二回目", 2);
   await page.getByRole("button", { name: "却下", exact: true }).click();
@@ -697,4 +707,161 @@ test("会話を100回切り替えて実行枠を解放し、待機Hostも終了�
       )
       .filter((f) => f.endsWith(".json")),
   ).toHaveLength(100);
+});
+
+test("非表示の推論とツール引数が生成上限を超えたら一度停止し、本文を保持する", async () => {
+  const node = await scene("推論・引数の大量生成でも本文を保持。");
+  await events();
+  let requests = 0;
+  const local = await endpoint((_body, response) => {
+    requests++;
+    reply(
+      response,
+      requests === 1
+        ? { reasoning_content: "考".repeat(100000) }
+        : {
+            tool_calls: [
+              {
+                index: 0,
+                id: "large-args",
+                type: "function",
+                function: {
+                  name: "read_scene",
+                  arguments: JSON.stringify({
+                    node_id: node.id,
+                    extra: "大".repeat(100000),
+                  }),
+                },
+              },
+            ],
+          },
+      requests === 1 ? "stop" : "tool_calls",
+    );
+  });
+  try {
+    for (let i = 0; i < 2; i++) {
+      const session = randomUUID();
+      await system("ai.send", {
+        project_id: project,
+        session_id: session,
+        node_ids: [node.id],
+        prompt: "容量検査",
+        mode: "critique",
+        provider: "local",
+        model: "test-model",
+        endpoint: local.url,
+        consented: true,
+      });
+      await expect
+        .poll(
+          async () =>
+            (await recorded()).filter(
+              (e) =>
+                e.session_id === session && ["error", "done"].includes(e.type),
+            ).length,
+          { timeout: 20000 },
+        )
+        .toBe(1);
+      const terminal = (await recorded()).find(
+        (e) => e.session_id === session && ["error", "done"].includes(e.type),
+      );
+      expect(terminal.type).toBe("error");
+      expect(terminal.message).toContain("BUDGET");
+      expect(
+        (await recorded()).filter(
+          (e) => e.session_id === session && e.type === "tool-log",
+        ),
+      ).toHaveLength(0);
+    }
+    expect(requests).toBe(2);
+    expect(
+      (await call("document.read", { project_id: project, node_id: node.id }))
+        .content,
+    ).toBe("推論・引数の大量生成でも本文を保持。");
+    expect(await call("ai.proposals")).toEqual([]);
+  } finally {
+    await local.close();
+  }
+});
+
+test("見出し移動はコードを除き、検索・Escape・原稿切替後も正しい本文へ移動する", async () => {
+  const node = await scene(`# 第一章
+\`\`\`md
+# 偽の見出し
+\`\`\`
+第二章
+===
+本文
+### 最終節 𠮷😀
+最後。`);
+  const outline = page.locator(".document-outline").first();
+  await outline.locator("summary").click();
+  const nav = page.getByRole("navigation", { name: "本文の見出し" });
+  await expect(nav.getByRole("button")).toHaveCount(3);
+  await expect(nav).not.toContainText("偽の見出し");
+  await nav.getByLabel("見出しを絞り込む").fill("最終");
+  await expect(nav.getByRole("button")).toHaveCount(1);
+  await nav.getByRole("button", { name: "最終節 𠮷😀 8行" }).click();
+  await expect(nav).toHaveCount(0);
+  await page.keyboard.insertText("移動確認");
+  await page.keyboard.press("Control+s");
+  await expect
+    .poll(
+      async () =>
+        (
+          await call("document.read", { project_id: project, node_id: node.id })
+        ).content.split("\n")[7],
+    )
+    .toBe("移動確認### 最終節 𠮷😀");
+  await outline.locator("summary").click();
+  await outline.getByLabel("見出しを絞り込む").focus();
+  await page.keyboard.press("Escape");
+  await expect(outline.locator("summary")).toBeFocused();
+});
+
+test("会話の題名とモードで読み込んだ履歴を絞り、次の50件で検索を継続する", async () => {
+  await scene("履歴の検索中も原稿を保持。");
+  for (let i = 0; i < 61; i++) {
+    const id = randomUUID();
+    await call("session.save", {
+      project_id: project,
+      session_id: id,
+      data: {
+        id,
+        mode: i % 2 ? "critique" : "proofread",
+        provider: "mock",
+        messages: [
+          { role: "user", text: `履歴検索${String(i).padStart(3, "0")}` },
+          { role: "assistant", text: `履歴本文${i}` },
+        ],
+      },
+    });
+  }
+  const rest = await call("session.list", { project_id: project, cursor: 50 });
+  const target = rest[0];
+  await page
+    .locator(".ai-session-controls")
+    .getByRole("button", { name: "履歴", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator(".session-history-row")).toHaveCount(50);
+  await dialog.getByLabel("読み込んだ会話履歴を検索").fill(target.title);
+  await expect(dialog).toContainText(
+    "読み込んだ履歴に該当する会話はありません。",
+  );
+  await dialog.getByRole("button", { name: "次の会話履歴を50件表示" }).click();
+  await expect(dialog.locator(".session-history-row")).toHaveCount(1);
+  await expect(dialog.locator(".session-history-row")).toContainText(
+    "2メッセージ",
+  );
+  await dialog
+    .getByLabel("会話履歴のモード")
+    .selectOption(target.mode === "critique" ? "proofread" : "critique");
+  await expect(dialog.locator(".session-history-row")).toHaveCount(0);
+  await dialog.getByLabel("会話履歴のモード").selectOption(target.mode);
+  await dialog.getByRole("button", { name: target.title, exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".chat")).toContainText(
+    "履歴本文" + Number(target.title.replace("履歴検索", "")),
+  );
 });

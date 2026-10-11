@@ -1,6 +1,6 @@
 {
   "name": "novel-ide",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "main": "dist/main.cjs",
@@ -66,7 +66,8 @@
       "target": [
         "dir"
       ],
-      "category": "Office"
+      "category": "Office",
+      "icon": "build/icon.png"
     },
     "mac": {
       "target": [

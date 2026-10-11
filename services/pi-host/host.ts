@@ -423,18 +423,26 @@ async function prompt(input: any) {
           if (++run.turns > piBudgets[run.profile].turns)
             throw new Error("BUDGET: モデル呼出し回数の上限です");
           checkContext();
+          emit(run, { type: "turn", turn: run.turns });
         } catch (error) {
           cancel(run, String(error));
         }
       }
       if (
         e.type === "message_update" &&
-        e.assistantMessageEvent.type === "text_delta"
+        ["text_delta", "thinking_delta", "toolcall_delta"].includes(
+          e.assistantMessageEvent.type,
+        )
       ) {
-        run.textBytes += Buffer.byteLength(e.assistantMessageEvent.delta);
+        const event = e.assistantMessageEvent;
+        if (!("delta" in event) || typeof event.delta !== "string") return;
+        const bytes = Buffer.byteLength(event.delta);
+        run.textBytes += bytes;
         if (run.textBytes > piBudgets[run.profile].textBytes)
-          cancel(run, "BUDGET: 生成テキストの上限です");
-        else emit(run, { type: "text", text: e.assistantMessageEvent.delta });
+          cancel(run, "BUDGET: 生成データの上限です");
+        else if (event.type === "text_delta")
+          emit(run, { type: "text", text: event.delta });
+        else if (bytes) emit(run, { type: "output-size", bytes });
       }
       if (
         e.type === "message_end" &&

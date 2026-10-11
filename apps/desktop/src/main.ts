@@ -19,6 +19,9 @@ import {
   piBudgets,
   readPiFrames,
   sceneExcerpt,
+  piProgress,
+  type PiProgress,
+  type CareAIState,
   type PiRun,
 } from "./pi-harness";
 import {
@@ -74,7 +77,11 @@ export const piHarness = new PiHarness();
 let piWatchdog: NodeJS.Timeout | undefined;
 let piIdleTimer: NodeJS.Timeout | undefined;
 let piQueue = { frames: 0, bytes: 0 };
-let careAI = { busy: false, text: "", error: "" };
+let careAI: Pick<CareAIState, "busy" | "text" | "error" | "progress"> = {
+  busy: false,
+  text: "",
+  error: "",
+};
 const carePlans = new Map<
   string,
   { plan: any; core: ChildProcess | null; workspace: string }
@@ -892,6 +899,8 @@ const piContexts = new Map<
     snapshot?: any;
     delta?: string;
     deltaTimer?: NodeJS.Timeout;
+    progressTimer?: NodeJS.Timeout;
+    progressAt?: number;
   }
 >();
 function flushPiText(run: PiRun) {
@@ -906,6 +915,7 @@ function flushPiText(run: PiRun) {
     careAI.text += text;
     updateCareAI();
   } else piNotice(run, { type: "text", text });
+  if (!run.terminal) reportPiProgress(run);
 }
 function piNotice(run: PiRun, message: any) {
   notify("ai", {
@@ -916,6 +926,30 @@ function piNotice(run: PiRun, message: any) {
     profile: run.profile,
   });
 }
+function reportPiProgress(run: PiRun, progress: PiProgress = piProgress(run)) {
+  const context = piContexts.get(run.id);
+  if (
+    context &&
+    progress.state === "running" &&
+    Date.now() - (context.progressAt || 0) < 50
+  ) {
+    if (!context.progressTimer)
+      context.progressTimer = setTimeout(() => {
+        context.progressTimer = undefined;
+        if (piHarness.current() === run) reportPiProgress(run);
+      }, 50);
+    return;
+  }
+  if (context) {
+    clearTimeout(context.progressTimer);
+    context.progressTimer = undefined;
+    context.progressAt = Date.now();
+  }
+  if (run.profile === "maintenance") {
+    careAI.progress = progress;
+    updateCareAI();
+  } else piNotice(run, { type: "progress", progress });
+}
 function careAIState() {
   for (const [id, entry] of carePlans)
     if (entry.plan.expires_at <= Date.now()) carePlans.delete(id);
@@ -925,12 +959,21 @@ function updateCareAI() {
   notify("care-ai", careAIState());
 }
 function stopPi(reason = "CANCELLED: Pi処理を停止しました", graceful = false) {
+  const active = piHarness.current();
+  const progress = active
+    ? piProgress(
+        active,
+        reason.startsWith("CANCELLED:") ? "cancelled" : "error",
+      )
+    : undefined;
   const run = piHarness.invalidate();
   if (run) flushPiText(run);
   clearTimeout(piWatchdog);
   clearTimeout(piIdleTimer);
   piIdleTimer = undefined;
   piWatchdog = undefined;
+  for (const context of piContexts.values())
+    clearTimeout(context.progressTimer);
   piContexts.clear();
   piToolRegistry.clear();
   piGeneration++;
@@ -953,6 +996,7 @@ function stopPi(reason = "CANCELLED: Pi処理を停止しました", graceful = 
     careAI.error = reason;
     updateCareAI();
   }
+  if (run) reportPiProgress(run, progress);
   if (run)
     piNotice(
       run,
@@ -1172,6 +1216,9 @@ async function piTool(run: PiRun, message: any) {
     const excerpt = sceneExcerpt(result.content, params.start || 0);
     piHarness.ensure(run);
     run.reads.set(params.node_id, {
+      title: String(
+        result.node?.title || result.title || params.node_id.slice(0, 8),
+      ).slice(0, 120),
       revision: result.revision,
       start: excerpt.range.start,
       end: excerpt.range.end,
@@ -1183,6 +1230,7 @@ async function piTool(run: PiRun, message: any) {
   }
   piHarness.result(run, result);
   if (proposal) piNotice(run, { type: "proposal", proposal });
+  reportPiProgress(run);
   return result;
 }
 async function piMessage(host: ChildProcess, message: any) {
@@ -1195,6 +1243,19 @@ async function piMessage(host: ChildProcess, message: any) {
     throw error;
   }
   if (message.type === "tool") {
+    run.phase =
+      (
+        {
+          "document.read": "原稿を読み取り",
+          search: "原稿を検索",
+          "research.context": "資料を確認",
+          "ai.propose": "修正案を作成",
+          "plugin.tool": "拡張ツールを使用",
+          "care.health": "点検数値を取得",
+          "care.actions": "定型対処を確認",
+          "care.propose": "対処案を作成",
+        } as Record<string, string>
+      )[message.method] || "許可されたツールを使用";
     try {
       const result = await piTool(run, message);
       piHarness.ensure(run);
@@ -1226,7 +1287,18 @@ async function piMessage(host: ChildProcess, message: any) {
     }
     return;
   }
+  if (message.type === "turn") {
+    run.phase = "応答を生成";
+    reportPiProgress(run);
+    return;
+  }
+  if (message.type === "output-size") {
+    reportPiProgress(run);
+    return;
+  }
   if (message.type === "checkpoint") {
+    run.phase = "会話を記録";
+    reportPiProgress(run);
     const snapshot = validateCheckpoint(message.checkpoint, piToolNames(run));
     if (
       snapshot.id !== run.sessionId ||
@@ -1260,6 +1332,17 @@ async function piMessage(host: ChildProcess, message: any) {
     flushPiText(run);
     if (run.profile === "author") await rpc("ai.revoke").catch(() => {});
     piHarness.ensure(run);
+    reportPiProgress(
+      run,
+      piProgress(
+        run,
+        message.type === "error"
+          ? "error"
+          : message.cancelled
+            ? "cancelled"
+            : "done",
+      ),
+    );
     piHarness.finish(run);
     piBusy = false;
     piContexts.delete(run.id);
@@ -1490,6 +1573,7 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
     careAI = { busy: true, text: "", error: "" };
     updateCareAI();
   }
+  reportPiProgress(run);
   try {
     if (profile === "author") {
       await rpc("ai.grant", {
@@ -1694,6 +1778,10 @@ app.whenReady().then(async () => {
     minHeight: 680,
     backgroundColor: "#12151c",
     title: "Novel IDE",
+    icon: path.join(
+      app.isPackaged ? process.resourcesPath : path.resolve("build"),
+      "icon.png",
+    ),
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       nodeIntegration: false,

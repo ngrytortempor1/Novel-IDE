@@ -12,6 +12,10 @@ import {
 } from "./editor-adapter";
 import { marked } from "marked";
 import DOMPurify from "dompurify";
+import { PiProgressMeter } from "./pi-progress";
+import type { PiProgress } from "./pi-harness";
+import { DocumentOutline } from "./document-outline";
+import { documentHeadings } from "./document-headings";
 import {
   BookOpen,
   Search,
@@ -285,12 +289,16 @@ function App() {
     [chatVisible, setChatVisible] = useState(80),
     [careAnalysis, setCareAnalysis] = useState<CareAIState | null>(null);
   const [applyingProposal, setApplyingProposal] = useState<string | null>(null);
+  const [aiProgress, setAiProgress] = useState<PiProgress>();
+  const [sessionQuery, setSessionQuery] = useState(""),
+    [sessionMode, setSessionMode] = useState("all");
   const aiRun = useRef<string | null>(null),
     aiSession = useRef(sessionId);
   aiSession.current = sessionId;
   useEffect(() => {
     aiRun.current = null;
     setChatVisible(80);
+    setAiProgress(undefined);
   }, [sessionId]);
   const editorRefs = useRef<Record<string, EditorEngine>>({}),
     composing = useRef(false),
@@ -1313,6 +1321,7 @@ function App() {
           }
           if (m.run_id !== aiRun.current) return;
           if (m.type === "context-reset") setMessage(m.message);
+          if (m.type === "progress") setAiProgress(m.progress);
           if (m.type === "text") {
             setChat((prev) => {
               const next = [...prev];
@@ -1338,7 +1347,9 @@ function App() {
               safe(async () => setProposals(await api.call("ai.proposals")));
           }
           if (m.type === "tool-log")
-            setLogs((prev) => [`Pi: ${m.name} ${m.state}`, ...prev]);
+            setLogs((prev) =>
+              [`Pi: ${m.name} ${m.state}`, ...prev].slice(0, 100),
+            );
         }
       }),
     [coreDown],
@@ -2263,6 +2274,17 @@ function App() {
           <ChevronRight size={12} />
           <span>{d.node.title}</span>
           <span className="spacer" />
+          <DocumentOutline
+            key={`${pane}:${d.id}`}
+            content={d.content}
+            jump={(line) => {
+              const editor = editorRefs.current[pane];
+              if (editor?.path.endsWith(`/${d.id}.md`)) {
+                editor.jump(line);
+                editor.focus();
+              }
+            }}
+          />
           <button title="履歴" onClick={() => safe(() => showHistory(d))}>
             <Clock size={14} />
           </button>
@@ -2444,22 +2466,32 @@ function App() {
     current?.pid,
     current?.node.path,
   ]);
+  const headingEntries = useMemo(
+    () =>
+      palette === "heading"
+        ? documentHeadings(current?.content || "", paletteQuery).entries
+        : [],
+    [palette, current?.id, current?.content, paletteQuery],
+  );
+  const filteredSessions = sessions.filter(
+    (s) =>
+      (!sessionQuery ||
+        String(s.title || s.id)
+          .toLocaleLowerCase()
+          .includes(sessionQuery.toLocaleLowerCase())) &&
+      (sessionMode === "all" || s.mode === sessionMode),
+  );
   const paletteItems =
     palette === "heading"
-      ? current?.content
-          .split(/\r?\n/)
-          .map((line, i) => ({ line, i }))
-          .filter(({ line }) => /^#{1,6} /.test(line))
-          .map(({ line, i }) => ({
-            id: String(i),
-            name: line,
-            key: "行 " + (i + 1),
-            run: () => {
-              editorRefs.current[focusPane]?.jump(i + 1);
-              editorRefs.current[focusPane]?.focus();
-            },
-          }))
-          .filter((c) => c.name.includes(paletteQuery)) || []
+      ? headingEntries.map(({ title, line }) => ({
+          id: String(line),
+          name: title,
+          key: "行 " + line,
+          run: () => {
+            editorRefs.current[focusPane]?.jump(line);
+            editorRefs.current[focusPane]?.focus();
+          },
+        }))
       : palette === "command"
         ? commands.filter((c) =>
             c.name.toLowerCase().includes(paletteQuery.toLowerCase()),
@@ -4142,6 +4174,7 @@ function App() {
               </div>
             </div>
             <div className="chat">
+              <PiProgressMeter progress={aiProgress} />
               {!chat.length && (
                 <div className="ai-welcome">
                   <div className="sparkle-box">
@@ -4276,6 +4309,8 @@ function App() {
                         project_id: pid,
                       });
                       setSessions(rows);
+                      setSessionQuery("");
+                      setSessionMode("all");
                       setSessionsMore(rows.length === 50);
                       setModal({ type: "sessions" });
                     })
@@ -5190,9 +5225,38 @@ function App() {
             )}
             {modal.type === "sessions" && (
               <div className="history-list">
-                {sessions.map((s) => (
+                <div className="session-filters">
+                  <input
+                    aria-label="読み込んだ会話履歴を検索"
+                    maxLength={200}
+                    value={sessionQuery}
+                    onChange={(e) => setSessionQuery(e.target.value)}
+                    placeholder="会話の題名で検索…"
+                  />
+                  <select
+                    aria-label="会話履歴のモード"
+                    value={sessionMode}
+                    onChange={(e) => setSessionMode(e.target.value)}
+                  >
+                    <option value="all">すべてのモード</option>
+                    {Object.entries(modeNames).map(([id, label]) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  <small>
+                    読み込んだ{sessions.length}件
+                    {sessionsMore ? "（続きあり）" : ""}から検索
+                  </small>
+                </div>
+                {filteredSessions.map((s) => (
                   <button
                     key={s.id}
+                    className="session-history-row"
+                    aria-label={s.title || s.id}
+                    aria-describedby={`session-meta-${s.id}`}
+                    disabled={!!s.damaged}
                     onClick={() =>
                       safe(async () => {
                         await api.system("ai.stop");
@@ -5209,10 +5273,22 @@ function App() {
                       })
                     }
                   >
-                    {s.title || s.id}
+                    <span>{s.title || s.id}</span>
+                    <small id={`session-meta-${s.id}`}>
+                      {s.damaged
+                        ? "元のファイルを保持しています"
+                        : `${modeNames[s.mode] || "モード不明"} · ${s.message_count || 0}メッセージ`}
+                      {Number.isFinite(s.updated_at) &&
+                      !Number.isNaN(new Date(s.updated_at).getTime())
+                        ? ` · ${new Date(s.updated_at).toLocaleString()}`
+                        : ""}
+                    </small>
                   </button>
                 ))}
                 {!sessions.length && <p>会話履歴はありません。</p>}
+                {!!sessions.length && !filteredSessions.length && (
+                  <p>読み込んだ履歴に該当する会話はありません。</p>
+                )}
                 {sessionsMore && (
                   <button
                     onClick={() =>

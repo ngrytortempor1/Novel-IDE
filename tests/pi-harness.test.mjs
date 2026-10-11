@@ -5,7 +5,12 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import path from "node:path";
-import { PiHarness, readPiFrames, sceneExcerpt } from "../dist/pi-harness.mjs";
+import {
+  PiHarness,
+  piProgress,
+  readPiFrames,
+  sceneExcerpt,
+} from "../dist/pi-harness.mjs";
 import { validateCheckpoint } from "../dist/pi-checkpoint.mjs";
 const project = randomUUID(),
   node = randomUUID(),
@@ -304,3 +309,66 @@ test(
     assert.equal(wrong.at(-1).type, "error");
   },
 );
+
+test("非表示の推論・ツール引数にも容量上限を適用し、ターンの上限と順序を検査する", () => {
+  const harness = new PiHarness();
+  const run = harness.start(input("maintenance"));
+  harness.event(frame(run, 1, { type: "turn", turn: 1 }));
+  assert.throws(
+    () => harness.event(frame(run, 2, { type: "turn", turn: 3 })),
+    /PROTOCOL/,
+  );
+  harness.event(frame(run, 3, { type: "turn", turn: 2 }));
+  harness.event(frame(run, 4, { type: "turn", turn: 3 }));
+  assert.throws(
+    () => harness.event(frame(run, 5, { type: "turn", turn: 4 })),
+    /BUDGET/,
+  );
+  harness.event(frame(run, 6, { type: "output-size", bytes: 64 * 1024 }));
+  assert.throws(
+    () => harness.event(frame(run, 7, { type: "text", text: "x" })),
+    /BUDGET/,
+  );
+});
+test("進行表示は許可された読取版のメタデータだけで、保守へ原稿名を渡さない", () => {
+  const harness = new PiHarness();
+  const author = harness.start(input());
+  author.reads.set(node, {
+    revision,
+    start: 2,
+    end: 8,
+    complete: false,
+    title: "原稿名",
+  });
+  author.reads.set(randomUUID(), {
+    revision,
+    start: 0,
+    end: 10,
+    complete: true,
+    title: "範囲外の秘密",
+  });
+  const progress = piProgress(author);
+  assert.deepEqual(progress.sources, [
+    {
+      node_id: node,
+      revision,
+      start: 2,
+      end: 8,
+      complete: false,
+      title: "原稿名",
+    },
+  ]);
+  progress.limits.tools = 100;
+  assert.equal(piProgress(author).limits.tools, 32);
+  harness.finish(author);
+  assert.equal(progress.sources.length, 1);
+  const care = harness.start(input("maintenance"));
+  care.reads.set(node, {
+    revision,
+    start: 0,
+    end: 10,
+    complete: true,
+    title: "原稿名",
+  });
+  assert.deepEqual(piProgress(care).sources, []);
+});

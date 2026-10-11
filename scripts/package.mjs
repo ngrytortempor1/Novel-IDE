@@ -88,12 +88,14 @@ try {
     publish: "never",
     config: {
       publish: [],
+      copyright: "",
       electronDist:
         process.env.NOVEL_ELECTRON_DIST ||
         (platform === process.platform
           ? "node_modules/electron/dist"
           : undefined),
       extraResources: [
+        { from: "build/icon.png", to: "icon.png" },
         {
           from: core,
           to: platform === "win32" ? "bin/novel-core.exe" : "bin/novel-core",
@@ -108,10 +110,13 @@ try {
       ],
       win: {
         target: ["zip"],
-        signAndEditExecutable: false,
+        signAndEditExecutable: true,
+        icon: "build/icon.ico",
         artifactName: "Novel-IDE-${version}-windows-x64.${ext}",
       },
       nsis: {
+        installerIcon: "build/icon.ico",
+        uninstallerIcon: "build/icon.ico",
         artifactName: "Novel-IDE-${version}-windows-x64-Setup.${ext}",
         oneClick: false,
         perMachine: false,

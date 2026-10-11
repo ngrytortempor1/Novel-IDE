@@ -1,4 +1,5 @@
 import React from "react";
+import { PiProgressMeter } from "./pi-progress";
 import type { MemoryState } from "./memory-guard";
 import type { CareAIState } from "./pi-harness";
 import {
@@ -195,6 +196,7 @@ export function SelfCarePanel({
         <p role="status">
           {analysis?.busy ? "点検数値を分析中…" : analysis?.text}
         </p>
+        <PiProgressMeter progress={analysis?.progress} />
         {analysis?.error && <p role="alert">{analysis.error}</p>}
         {analysis?.proposals.map((plan) => (
           <div className="proposal-card" key={plan.id}>

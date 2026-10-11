@@ -497,15 +497,23 @@ async function prompt(input) {
           if (++run.turns > piBudgets[run.profile].turns)
             throw new Error("BUDGET: \u30E2\u30C7\u30EB\u547C\u51FA\u3057\u56DE\u6570\u306E\u4E0A\u9650\u3067\u3059");
           checkContext();
+          emit(run, { type: "turn", turn: run.turns });
         } catch (error) {
           cancel(run, String(error));
         }
       }
-      if (e.type === "message_update" && e.assistantMessageEvent.type === "text_delta") {
-        run.textBytes += Buffer.byteLength(e.assistantMessageEvent.delta);
+      if (e.type === "message_update" && ["text_delta", "thinking_delta", "toolcall_delta"].includes(
+        e.assistantMessageEvent.type
+      )) {
+        const event = e.assistantMessageEvent;
+        if (!("delta" in event) || typeof event.delta !== "string") return;
+        const bytes = Buffer.byteLength(event.delta);
+        run.textBytes += bytes;
         if (run.textBytes > piBudgets[run.profile].textBytes)
-          cancel(run, "BUDGET: \u751F\u6210\u30C6\u30AD\u30B9\u30C8\u306E\u4E0A\u9650\u3067\u3059");
-        else emit(run, { type: "text", text: e.assistantMessageEvent.delta });
+          cancel(run, "BUDGET: \u751F\u6210\u30C7\u30FC\u30BF\u306E\u4E0A\u9650\u3067\u3059");
+        else if (event.type === "text_delta")
+          emit(run, { type: "text", text: event.delta });
+        else if (bytes) emit(run, { type: "output-size", bytes });
       }
       if (e.type === "message_end" && e.message.role === "assistant" && e.message.stopReason === "error")
         run.failure = "MODEL: \u30E2\u30C7\u30EB\u63A5\u7D9A\u306B\u5931\u6557\u3057\u307E\u3057\u305F\u3002\u63A5\u7D9A\u5148\u30FB\u8CC7\u683C\u30FB\u5229\u7528\u5236\u9650\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044";
