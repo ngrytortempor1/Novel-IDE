@@ -2,7 +2,9 @@
 
 ## 0.4.3向けの依存改善（2026-10-12・検証中）
 
-Piの現行パッケージ名 `@earendil-works` の1.1.0へ移行した。旧名の最新版確認だけでは修正版を発見できなかった前の記録を訂正する。ZIP展開とビルド依存も更新し、npmのproduction/devを含む監査指摘0件、Piハーネス10件、ZIP境界4件、Windows専用8件、ソースGUI64件が成功。配布版とLinux/Windows全CIを再検査する。[第7段階](docs/quality/iteration-7.json)と[監査](docs/quality/dependency-audit-0.4.3.json)。正式認証は保留。ライセンス本文の残件、GPL対応ソース、手動受け入れと製品条件は未完了。現在の検証版Releaseは0.4.2で、既存成果物を差し替えていない。
+Piの現行パッケージ名 `@earendil-works` の1.1.0へ移行した。旧名の最新版確認だけでは修正版を発見できなかった前の記録を訂正する。ZIP展開とビルド依存も更新し、npmのproduction/devを含む監査指摘0件、Piハーネス10件、ZIP境界4件、Windows専用8件、ソースGUI64件が成功。[CI 38231618629](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38231618629) はLinux/Windows両方でソース・配布GUI各64件を含む全工程が成功。[第7段階](docs/quality/iteration-7.json)と[監査](docs/quality/dependency-audit-0.4.3.json)。正式認証は保留。ライセンス本文の残件、GPL対応ソース、手動受け入れと製品条件は未完了。現在の検証版Releaseは0.4.2で、既存成果物を差し替えていない。
+
+Windows 11のMicrosoft Wordで人工のA5原稿を検査し、既定DOCXが互換モードになり、別名保存で形式更新の警告が出る問題を再現した。既定出力へ互換モード15を設定し、利用者の参照テンプレートは保持するよう修正。Wordで警告なしの表示・追記・再保存と4ページのPDF照合が成功した。[実機Wordの範囲と証拠](docs/quality/native-0.4.3/word-validation.json)。WordのMS明朝/MSゴシックへのフォント代替とPDFエンジンによる図配置等の差は記録済み。1プリセットの検査で、全テンプレートの保証ではない。このDOCX修正は上記CIより後で、最新の配布物と全CIを再検査する。
 
 ## 2026-10-12 の引き継ぎ着手
 

@@ -911,6 +911,50 @@ fn patch_docx(path: &Path, p: &Value) -> Result<()> {
         } else if name == "[Content_Types].xml" && page_numbers {
             let s = String::from_utf8(b).map_err(|e| e.to_string())?;
             b=s.replace("</Types>",r#"<Override PartName="/word/novel-footer.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>"#).into_bytes();
+        } else if name == "word/settings.xml"
+            && p["reference_doc"].as_str().unwrap_or("").is_empty()
+        {
+            let mut s = String::from_utf8(b).map_err(|e| e.to_string())?;
+            // Pandoc's built-in reference has no compatibilityMode. Word then
+            // treats the file as a legacy document and asks to upgrade on Save
+            // As. Use Word's current default mode for generated documents;
+            // user-supplied reference documents keep their original settings.
+            if !s.contains("compatibilityMode") {
+                let mode = r#"<w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>"#;
+                if s.contains("</w:compat>") {
+                    s = s.replace("</w:compat>", &format!("{mode}</w:compat>"));
+                } else if s.contains("<w:compat/>") || s.contains("<w:compat />") {
+                    s = replace_xml_tag(s, "w:compat", &format!("<w:compat>{mode}</w:compat>"));
+                } else {
+                    // compat precedes rsids and the later settings in CT_Settings.
+                    let following = [
+                        "w:docVars",
+                        "w:rsids",
+                        "m:mathPr",
+                        "w:attachedSchema",
+                        "w:themeFontLang",
+                        "w:clrSchemeMapping",
+                        "w:doNotIncludeSubdocsInStats",
+                        "w:doNotAutoCompressPictures",
+                        "w:forceUpgrade",
+                        "w:captions",
+                        "w:readModeInkLockDown",
+                        "w:smartTagType",
+                        "w:schemaLibrary",
+                        "w:doNotEmbedSmartTags",
+                        "w:decimalSymbol",
+                        "w:listSeparator",
+                    ];
+                    let position = following
+                        .iter()
+                        .filter_map(|tag| s.find(&format!("<{tag}")))
+                        .min()
+                        .or_else(|| s.find("</w:settings>"))
+                        .ok_or("DOCX settings closing tag missing")?;
+                    s.insert_str(position, &format!("<w:compat>{mode}</w:compat>"));
+                }
+            }
+            b = s.into_bytes();
         } else if name == "word/styles.xml" && p["reference_doc"].as_str().unwrap_or("").is_empty()
         {
             let mut s = String::from_utf8(b).map_err(|e| e.to_string())?;

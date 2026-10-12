@@ -145,6 +145,7 @@ class CoreTests(unittest.TestCase):
    if fmt=='docx':
     with zipfile.ZipFile(file) as z:
      xml=z.read('word/document.xml').decode();text=''.join(ET.fromstring(xml).itertext());self.assertLess(text.index('第二章'),text.index('第一章'));self.assertIn('まだ、ここにいるの？',text);self.assertIn('Heading1',xml);self.assertIn('w:br',xml);self.assertIn('footnoteReference',xml);self.assertIn('11906',xml)
+     settings=ET.fromstring(z.read('word/settings.xml'));ns={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'};mode=settings.find('.//w:compatSetting[@w:name="compatibilityMode"]',ns);self.assertIsNotNone(mode);self.assertEqual(mode.attrib['{'+ns['w']+'}val'],'15')
    else:
     import fitz
     with fitz.open(file) as pdf:
@@ -166,9 +167,10 @@ class CoreTests(unittest.TestCase):
    for entry in z.infolist():
     b=z.read(entry.filename)
     if entry.filename=='word/styles.xml':b=b.replace(b'</w:styles>',b'<w:style w:type="paragraph" w:styleId="SubmissionStyle"><w:name w:val="Novel Submission"/></w:style></w:styles>')
+    if entry.filename=='word/settings.xml':b=b.replace(b'</w:settings>',b'<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="14"/></w:compat></w:settings>')
     out.writestr(entry,b)
   j=self.export('docx',preset=dict(reference_doc='assets/reference.docx',paper='a5',margin_mm=18,page_numbers=True));self.assertEqual(j['state'],'succeeded',j['diagnostics'])
-  with zipfile.ZipFile(j['artifacts'][0]) as z:self.assertIn(b'Novel Submission',z.read('word/styles.xml'));self.assertIn(b'PAGE',z.read('word/novel-footer.xml'));ET.fromstring(z.read('word/document.xml'))
+  with zipfile.ZipFile(j['artifacts'][0]) as z:self.assertIn(b'Novel Submission',z.read('word/styles.xml'));self.assertIn(b'PAGE',z.read('word/novel-footer.xml'));ET.fromstring(z.read('word/document.xml'));self.assertIn(b'w:val="14"',z.read('word/settings.xml'));self.assertNotIn(b'w:val="15"',z.read('word/settings.xml'))
  def test_pdf_template_and_image_relative_japanese_path(self):
   import fitz
   pix=fitz.Pixmap(fitz.csRGB,fitz.IRect(0,0,24,24),False);pix.clear_with(200);pix.save(str(self.project/'assets/参考画像.png'))
