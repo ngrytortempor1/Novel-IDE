@@ -2,9 +2,9 @@
   "iteration": 6,
   "version": "0.4.2",
   "tested_at_jst": "2026-10-12",
-  "state": "Native Windows validation passed; Windows Server CI crash investigation and final packaging in progress",
+  "state": "Updated Windows source GUI64 passed; final package and full hosted CI in progress",
   "authentication": "deferred",
-  "source_runtime_changes_commit": "07ca16a1cd6ec69fcdf292fb711c0c3357e4a33f",
+  "source_runtime_changes_commit": "91207d4d4a9a30b930be723ca0e81f9788d2c2e8",
   "source_build_changes_commit": "a02963b11312e52f90a3c1e9302337fe60536ec3",
   "changes": [
     "Replace externally dependent Debian Pandoc with official standalone 3.1.11.1 Linux binary, preserving Git LFS",
@@ -13,7 +13,13 @@
     "Crash the actual Electron Main PID rather than Playwright's Windows cmd.exe wrapper",
     "Prepare checksum-verified Windows builder resources without macOS symlink privileges",
     "Install and configure Electron sandbox helpers on Linux CI",
-    "Include HANDOFF.md in distribution and correct native Windows ASAR path lookup"
+    "Include HANDOFF.md in distribution and correct native Windows ASAR path lookup",
+    "Keep startup recovery controls reachable at the minimum window size",
+    "Protect restored document panes from interaction before initialization completes",
+    "Navigate from a board to a manuscript when opening a document through Explorer",
+    "Scope virtualized board links and prepare a viewport that can show both seed cards",
+    "Await the actual settings write before testing idle self-care",
+    "Handle expected /proc disappearance while verifying converter process exit"
   ],
   "native_environment": {
     "os": "Windows 11 Home 10.0.26300",
@@ -79,6 +85,16 @@
         "64 packaged GUI tests",
         "distribution artifact upload"
       ]
+    },
+    "source_gui_windows_final": {
+      "passed": 64,
+      "failed": 0,
+      "source": "9dbf7005c7a7b83c64b3a701f42b355e98a61c11"
+    },
+    "planning_small_slow": {
+      "passed": 5,
+      "window": "1000x680",
+      "renderer_cpu_throttle": 4
     }
   },
   "original_ci": {
@@ -87,11 +103,11 @@
     "windows": "4 process-lifetime cases passed; test runner then terminated before reporting the flood case"
   },
   "followup_ci": {
-    "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38214231462",
+    "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38218240703",
     "linux": "in_progress",
     "windows": "in_progress",
     "previous_windows_exit_code": "0xC0000409",
-    "windows_crash_cause": "Crash narrowed to synchronous synthetic-workspace cleanup after all flood/concurrency assertions; async cleanup revalidation pending"
+    "windows_crash_cause": "Localized to fs.rmSync cleanup; asynchronous fixture cleanup passed all eight cases on hosted Windows"
   },
   "limitations": [
     "The validated Windows unpacked directory had HANDOFF.md added after packaging; final installer/ZIP must be rebuilt and hashed",
@@ -101,5 +117,11 @@
     "Production npm audit still reports two high-level dependency findings; no blind downgrade applied",
     "Commercial publisher, licensing, corresponding source, signing, updates and support gates remain",
     "Official AI authentication and real model acceptance remain deferred"
-  ]
+  ],
+  "source_test_changes_commit": "f8dc2b46b7b6f9c41d1d20a42f8c743766d8ba96",
+  "late_ci_findings": {
+    "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38214231462",
+    "source_gui_windows": "3 failures: narrow-window board selector, clipped recovery actions, startup pane restoration",
+    "run_91207d4_linux": "One test fixture read raced with expected /proc process disappearance; fixed without increasing limits"
+  }
 }

@@ -1,4 +1,4 @@
-# Novel IDE 0.4.1 → 1.0 引き継ぎ
+# Novel IDE 0.4.2 → 1.0 引き継ぎ
 
 ## 2026-10-12 の引き継ぎ着手
 
@@ -9,10 +9,13 @@ Windows 11 の開発PCへ main を取得し、既存GitHub接続で初回CIの�
 - Windowsの強制終了検査はPlaywrightのcmd.exeラッパーを止めていた。Electron Mainの実PIDを取得して停止し、終了後のハンドル解放を待つよう修正した。
 - Windows 11でソースCoreのRust17件・Python72件（11件は既定のOS/任意機能skip）、補助Node53件、Windows専用8件が成功。配布フォルダー0.4.2の照合48件とGUI64件が成功した。手動Microsoft IME・インストール/削除・Word・読み上げの受け入れを代替する結果ではない。
 - [CI 38213443443](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38213443443) のLinux jobが、Core/Node/ソースGUI・パッケージ照合・配布GUI・成果物添付まで成功。Electron sandbox helperの事前取得・権限設定と、配布READMEから参照するHANDOFFの同梱を修正した。
-- 同CIのWindows大量出力検査では、制限・原稿保持・再起動・並列制限・cancelを確認した後、テスト用フォルダーの同期削除でNodeが `0xC0000409` で終了する地点へ絞り込んだ。非同期削除へ変更してCI再検証中。失敗ケースのskipや閾値変更はしていない。
+- 同CIのWindows大量出力検査では、制限・原稿保持・再起動・並列制限・cancelを確認した後、テスト用フォルダーの同期削除でNodeが `0xC0000409` で終了する地点へ絞り込んだ。非同期削除への変更後、GitHub Windowsの8件が成功。失敗ケースのskipや閾値変更はしていない。
 - 通常権限のWindowsビルドで、electron-builderがmacOS用symlinkを展開して失敗する問題を修正。公式ツールのSHA-256を照合し、Windows用部分だけを準備する。
+- 後続GUIの検査で、狭い画面の起動エラー操作と、起動時のペイン復元を修正。設定と原稿の復元が終わるまで文書操作を待つ。構成ボードで文書を開くと編集画面へ戻る。
+- 狭い画面での仮想ノード検査を再現し、索引から対象を表示して実際の文書リンクをクリックするよう検査を修正。カード数検査は2枚の種データを表示できるレイアウトと原点で行い、画面外150枚の非描画を確認する。自己改善検査は設定の保存完了を待ってから行う。
+- Linuxの停止検査で、期待どおりのプロセス終了による `/proc/<pid>/stat` 消滅競合を処理するよう修正。終了期限とハートビート停止の検査は維持する。
 
-最新のCI調査対象は [run 38214231462](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38214231462)。[第6段階の記録](docs/quality/iteration-6.json)、[Windows受け入れ結果](docs/quality/results-native-0.4.2.json)、[実機の画面と自動検査資料](docs/quality/native-0.4.2) を保存した。最終インストーラー/ZIPの更新とハッシュ記録は作業中。以下は0.4.1時点の履歴であり、新しい版の受け入れ結果と混同しない。
+最新のCI調査対象は [run 38218240703](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38218240703)。修正後のWindowsソースGUI64件と、1000×680・CPU4倍抑制でのボード5件が成功。[第6段階の記録](docs/quality/iteration-6.json)、[Windows受け入れ結果](docs/quality/results-native-0.4.2.json)、[実機の画面と自動検査資料](docs/quality/native-0.4.2) を保存した。後続修正を含む最終配布版とCIを検査中。以下は0.4.1時点の履歴であり、新しい版の受け入れ結果と混同しない。
 
 2026-10-11（日本時間）。開発・配信先は [ngrytortempor1/Dovel-IDE](https://github.com/ngrytortempor1/Dovel-IDE)、作業ブランチは `main`。検証版は [v0.4.1 Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.1)。非公開リポジトリなのでアクセス権のあるGitHubアカウントを使う。
 

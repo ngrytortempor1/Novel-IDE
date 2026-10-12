@@ -1,6 +1,6 @@
 {
   "application_version": "0.4.2",
-  "source_commit": "0c61048b4f045db6908a95fb17607c9cc953220f",
+  "source_commit": "f8dc2b46b7b6f9c41d1d20a42f8c743766d8ba96",
   "installer_sha256": "",
   "tested_at_jst": "2026-10-12",
   "environment": {
@@ -228,7 +228,7 @@
       "run_id": 38122252838,
       "failing_step": "npm run test:windows",
       "status": "failed",
-      "failing_case": "Node test process dies with 0xC0000409 before flood-case completion; CI investigation remains open",
+      "failing_case": "Original Node fast-fail localized to sync cleanup; async cleanup passes eight hosted Windows cases",
       "evidence": []
     }
   ],
