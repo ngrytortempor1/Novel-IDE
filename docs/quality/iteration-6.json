@@ -1,0 +1,105 @@
+{
+  "iteration": 6,
+  "version": "0.4.2",
+  "tested_at_jst": "2026-10-12",
+  "state": "Native Windows validation passed; Windows Server CI crash investigation and final packaging in progress",
+  "authentication": "deferred",
+  "source_runtime_changes_commit": "07ca16a1cd6ec69fcdf292fb711c0c3357e4a33f",
+  "source_build_changes_commit": "a02963b11312e52f90a3c1e9302337fe60536ec3",
+  "changes": [
+    "Replace externally dependent Debian Pandoc with official standalone 3.1.11.1 Linux binary, preserving Git LFS",
+    "Check JSON/HTML/DOCX/EPUB conversion with empty data directory in source and packaged tools",
+    "Preserve Undo under approved read-only model edits and specify each document's LF/CRLF",
+    "Crash the actual Electron Main PID rather than Playwright's Windows cmd.exe wrapper",
+    "Prepare checksum-verified Windows builder resources without macOS symlink privileges",
+    "Install and configure Electron sandbox helpers on Linux CI",
+    "Include HANDOFF.md in distribution and correct native Windows ASAR path lookup"
+  ],
+  "native_environment": {
+    "os": "Windows 11 Home 10.0.26300",
+    "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+    "visible_ram_bytes": 66124611584,
+    "node": "24.19.0",
+    "python": "3.12.10",
+    "rust": "1.92.0",
+    "msvc": "Visual Studio 2022 Community 17.14.14",
+    "dedicated_synthetic_workspaces": true,
+    "baseline_performance_machine": false
+  },
+  "checks": {
+    "build_windows": "passed",
+    "typecheck": "passed",
+    "clippy_windows_all_targets": "passed -D warnings",
+    "rust_windows": {
+      "passed": 17,
+      "failed": 0
+    },
+    "python_windows": {
+      "defined": 83,
+      "passed": 72,
+      "skipped": 11,
+      "failed": 0
+    },
+    "node_windows": {
+      "passed": 53,
+      "failed": 0
+    },
+    "windows_processes": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    "windows_flood_case_repetitions": {
+      "passed": 20,
+      "failed": 0
+    },
+    "windows_processes_node_24_21": {
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    "packaged_gui_windows": {
+      "passed": 64,
+      "failed": 0,
+      "skipped": 0
+    },
+    "package_directory_windows": {
+      "passed": 48,
+      "failed": 0
+    },
+    "installer_authenticode": "NotSigned",
+    "bundled_vc_redist_authenticode": "Valid",
+    "github_linux_full_pipeline": {
+      "status": "passed",
+      "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38213443443",
+      "includes": [
+        "Rust/Python/Node",
+        "64 source GUI tests",
+        "package payload verification",
+        "64 packaged GUI tests",
+        "distribution artifact upload"
+      ]
+    }
+  },
+  "original_ci": {
+    "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38122252838",
+    "linux": "10 failures and 1 error: missing /usr/share/pandoc/data/abbreviations; standalone binary corrects the dependency",
+    "windows": "4 process-lifetime cases passed; test runner then terminated before reporting the flood case"
+  },
+  "followup_ci": {
+    "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38214231462",
+    "linux": "in_progress",
+    "windows": "in_progress",
+    "previous_windows_exit_code": "0xC0000409",
+    "windows_crash_cause": "Crash narrowed to synchronous synthetic-workspace cleanup after all flood/concurrency assertions; async cleanup revalidation pending"
+  },
+  "limitations": [
+    "The validated Windows unpacked directory had HANDOFF.md added after packaging; final installer/ZIP must be rebuilt and hashed",
+    "Windows 11 manual installation/reinstallation/uninstallation and Microsoft IME acceptance not_run",
+    "Word, Narrator/NVDA, and required baseline 500-scene GUI performance acceptance not_run",
+    "4GiB GUI protection uses injected measurements; actual 4GiB load acceptance not_run",
+    "Production npm audit still reports two high-level dependency findings; no blind downgrade applied",
+    "Commercial publisher, licensing, corresponding source, signing, updates and support gates remain",
+    "Official AI authentication and real model acceptance remain deferred"
+  ]
+}

@@ -1,5 +1,19 @@
 # Novel IDE 0.4.1 → 1.0 引き継ぎ
 
+## 2026-10-12 の引き継ぎ着手
+
+Windows 11 の開発PCへ main を取得し、既存GitHub接続で初回CIの全文ログを取得した。正式AI認証の保留は継続する。改善版は **0.4.2** とし、0.4.1 のタグ・Releaseを変更していない。
+
+- Linux出力失敗の原因は、同梱Pandocが `/usr/share/pandoc/data/abbreviations` と共有ライブラリに依存していたこと。同じ3.1.11.1の公式Linuxバイナリへ交換した。取得元とSHA-256は [linux-pandoc](resources/linux-pandoc.json)。空のデータディレクトリでJSON/HTML/DOCX/EPUBを生成する検査を追加し、配布版でも実行する。
+- Windows実機で提案適用後のUndo消失を再現。MonacoのReact wrapperがread-only中のvalue更新でUndoを消すため、モデルへのUndo可能な更新へ変更した。LF/CRLFも文書ごとに指定する。
+- Windowsの強制終了検査はPlaywrightのcmd.exeラッパーを止めていた。Electron Mainの実PIDを取得して停止し、終了後のハンドル解放を待つよう修正した。
+- Windows 11でソースCoreのRust17件・Python72件（11件は既定のOS/任意機能skip）、補助Node53件、Windows専用8件が成功。配布フォルダー0.4.2の照合48件とGUI64件が成功した。手動Microsoft IME・インストール/削除・Word・読み上げの受け入れを代替する結果ではない。
+- [CI 38213443443](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38213443443) のLinux jobが、Core/Node/ソースGUI・パッケージ照合・配布GUI・成果物添付まで成功。Electron sandbox helperの事前取得・権限設定と、配布READMEから参照するHANDOFFの同梱を修正した。
+- 同CIのWindows大量出力検査では、制限・原稿保持・再起動・並列制限・cancelを確認した後、テスト用フォルダーの同期削除でNodeが `0xC0000409` で終了する地点へ絞り込んだ。非同期削除へ変更してCI再検証中。失敗ケースのskipや閾値変更はしていない。
+- 通常権限のWindowsビルドで、electron-builderがmacOS用symlinkを展開して失敗する問題を修正。公式ツールのSHA-256を照合し、Windows用部分だけを準備する。
+
+最新のCI調査対象は [run 38214231462](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38214231462)。[第6段階の記録](docs/quality/iteration-6.json)、[Windows受け入れ結果](docs/quality/results-native-0.4.2.json)、[実機の画面と自動検査資料](docs/quality/native-0.4.2) を保存した。最終インストーラー/ZIPの更新とハッシュ記録は作業中。以下は0.4.1時点の履歴であり、新しい版の受け入れ結果と混同しない。
+
 2026-10-11（日本時間）。開発・配信先は [ngrytortempor1/Dovel-IDE](https://github.com/ngrytortempor1/Dovel-IDE)、作業ブランチは `main`。検証版は [v0.4.1 Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.1)。非公開リポジトリなのでアクセス権のあるGitHubアカウントを使う。
 
 ## 現在の停止理由と担当
