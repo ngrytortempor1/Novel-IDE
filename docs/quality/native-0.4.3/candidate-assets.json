@@ -1,0 +1,27 @@
+{
+  "version": "0.4.3",
+  "date_jst": "2026-10-12",
+  "status": "local candidate; not released",
+  "build_source_commit": "3e501d64796145bcef844eae6fed92fc3aeb0106",
+  "runtime_changes_commit": "8cca1bfaddf53b581c11be958c49cffc74e5211e",
+  "package_checks": 49,
+  "packaged_gui": 64,
+  "memory_real_load": "passed with bounded artificial buffers",
+  "assets": [
+    {
+      "name": "Novel-IDE-0.4.3-windows-x64-Setup.exe",
+      "bytes": 226765685,
+      "sha256": "2f4d954746289808ddff32670dbc50d21bc793dec8bee29dfb08fbf66031bb59"
+    },
+    {
+      "name": "Novel-IDE-0.4.3-windows-x64.zip",
+      "bytes": 302896673,
+      "sha256": "51582f247f89eb56401b85a47d6e4f23147ff4ff8974fabee0b47e4127726dfb"
+    }
+  ],
+  "limits": [
+    "Installation/removal, real Microsoft IME and accessibility not_run",
+    "Latest Windows hosted CI still in progress at recording time",
+    "GPL corresponding source, two license texts and publisher/product decisions remain"
+  ]
+}

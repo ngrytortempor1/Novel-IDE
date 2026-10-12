@@ -1,10 +1,10 @@
 {
-  "checked_at": "2026-10-12T09:40:11.155Z",
+  "checked_at": "2026-10-12T10:47:18.132Z",
   "version": "0.4.3",
   "platform": "win32",
-  "source_base_commit": "eafa5e6d3072341e7add27413ab2ab23be8aa86c",
+  "source_base_commit": "3e501d64796145bcef844eae6fed92fc3aeb0106",
   "source_state": "Build contents verified against current dist and target outputs; source base alone does not identify uncommitted changes",
-  "package_lock_sha256": "3a668b6cfd8426a512253bfc78e4b513b590f2677b6bdd61b738ed086759075e",
+  "package_lock_sha256": "28904c5b1e252bbb38aae4a4550a59b1ceb955c28ceb2cddbd62785f3f353c41",
   "checks": {
     "version": true,
     "source:document-headings.mjs": true,
@@ -42,7 +42,7 @@
     "included:resources/tools/licenses/GPL-3.0.txt": true,
     "readme-link:docs/planning.md": true,
     "readme-link:docs/snippets.md": true,
-    "readme-link:docs/quality/iteration-6.json": true,
+    "readme-link:docs/quality/iteration-7.json": true,
     "readme-link:docs/../HANDOFF.md": true,
     "readme-link:docs/self-care.md": true,
     "readme-link:docs/pi-harness.md": true,
@@ -80,18 +80,11 @@
     "self-care.mjs": "21969536d711104119d531af16e96e7221da45cc3668306bc9a9420be1aa757b",
     "text-metrics.mjs": "9f8d1d2ee99d5f19882899f956affaeaf50c9f1ca6447181147c3ae5e7683534",
     "workbench-settings.mjs": "fcafcee3ccbf49fc2e2def4795b790b234e3bf3f3d022f0b4de769d4cba27302",
-    "core": "8c5c00f0d8f37b34bdf796f7112e0f8935208aa97bf9e28a28e887c543dc8b85",
+    "core": "bb062ab2bfc323cd882ea5c64237a5661e645f5f0af55b5ea7bf159bc7c48aef",
     "icon": "84eab1013f943766e580aa5b100711c1cb7b6b4b372dcb884108a89cd3ec33f3"
   },
   "limits": [
-    "Manual Windows11 IME/DPAPI/installer lifecycle acceptance remains not_run",
-    "Unsigned validation build",
-    "Full hosted CI is tracked separately in iteration-7"
-  ],
-  "verified_native_gui": {
-    "passed": 64,
-    "failed": 0,
-    "skipped": 0,
-    "app_asar_sha256": "07405b1990b46c3f503f1cb07e95896171213045478e111df268e0341363486a"
-  }
+    "Windows 11 native GUI/IME/DPAPI/installer lifecycle remains unverified",
+    "Unsigned validation build"
+  ]
 }

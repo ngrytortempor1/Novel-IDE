@@ -8,6 +8,8 @@ Windows 11のMicrosoft Wordで人工のA5原稿を検査し、既定DOCXが互�
 
 同日のWindows実機ソース版で、検査用バッファを実際に確保し、ネイティブRSS約4.18GiBで入力停止・原因ログ・整理・更新要求拒否を確認した。バッファの明示解放後、完全な3.5GiB以下計測を2回待って再開し、保存済み本文とUndo/Redoを保持。[実測資料](docs/quality/native-0.4.3/memory-real-load.json)。監視値や閾値の注入はない。通常の作品での増加、任意バッファの自動解放、長時間soak、実IMEの保証へ読み替えない。
 
+ビルド元 `3e501d6` の0.4.3候補を作り直し、Windows配布フォルダー照合49件、配布GUI64件が成功。配布版でも実RSS約4.22GiBで同じ保護・明示解放後の2回計測・Undo/Redoを確認した。[候補成果物の識別](docs/quality/native-0.4.3/candidate-assets.json)、[配布実負荷](docs/quality/native-0.4.3/memory-real-load-packaged.json)、[Windows受け入れの範囲](docs/quality/results-native-0.4.3.json)。新しいReleaseは未配信。DOCX修正の[CI 38237643944](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38237643944)はLinux全工程成功、Windowsの後続工程が進行中。Pandocの同版・固定commitの上位ソースを取得・照合したが、組込依存と対応ソース提供のゲートは未完了。[調査](docs/quality/pandoc-source-review.json)。
+
 ## 2026-10-12 の引き継ぎ着手
 
 Windows 11 の開発PCへ main を取得し、既存GitHub接続で初回CIの全文ログを取得した。正式AI認証の保留は継続する。改善版は **0.4.2** とし、0.4.1 のタグ・Releaseを変更していない。

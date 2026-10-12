@@ -2,7 +2,7 @@
   "iteration": 7,
   "version": "0.4.3",
   "date_jst": "2026-10-12",
-  "state": "Dependency migration, full hosted CI and scoped native Word acceptance passed; new DOCX fix awaiting fresh hosted/package validation",
+  "state": "Native DOCX fix, scoped Word acceptance, bounded source/packaged real-RSS checks and final packaged GUI passed; updated hosted Windows validation still in progress",
   "source_base_before_changes": "b08f8dac1587e40744d93c7259c06caf5d7688f8",
   "authentication": "deferred",
   "changes": [
@@ -54,7 +54,8 @@
       "passed": 64,
       "failed": 0,
       "skipped": 0,
-      "package_source_base_commit": "eafa5e6d3072341e7add27413ab2ab23be8aa86c"
+      "package_source_base_commit": "3e501d64796145bcef844eae6fed92fc3aeb0106",
+      "evidence": "native-0.4.3/final-packaged"
     },
     "hosted_linux_windows_ci": {
       "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38231618629",
@@ -64,13 +65,14 @@
     "package_directory_windows": {
       "passed": 49,
       "failed": 0,
-      "source_base_commit": "eafa5e6d3072341e7add27413ab2ab23be8aa86c"
+      "source_base_commit": "3e501d64796145bcef844eae6fed92fc3aeb0106",
+      "evidence": "package-win32-0.4.3.json"
     },
     "word_native": {
       "status": "passed",
       "scope": "synthetic A5 horizontal preset",
       "evidence": "native-0.4.3/word-validation.json",
-      "final_package": "not_run"
+      "final_package": "same Core SHA-256 verified; native Word editing/re-save performed on source-generated fixture"
     },
     "memory_real_load_windows": {
       "status": "passed",
@@ -79,6 +81,24 @@
       "source_commit": "8cca1bfaddf53b581c11be958c49cffc74e5211e",
       "scope": "bounded artificial Main buffers; explicit release; saved text and Undo/Redo",
       "evidence": "native-0.4.3/memory-real-load.json"
+    },
+    "memory_real_load_packaged_windows": {
+      "status": "passed",
+      "app_peak_native_rss_bytes": 4529672192,
+      "allocated_test_buffer_bytes": 4026531840,
+      "package_source_commit": "3e501d64796145bcef844eae6fed92fc3aeb0106",
+      "scope": "bounded artificial Main buffers; explicit release; saved text and Undo/Redo",
+      "evidence": "native-0.4.3/memory-real-load-packaged.json"
+    },
+    "hosted_docx_fix_ci": {
+      "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38237643944",
+      "source_commit": "8cca1bfaddf53b581c11be958c49cffc74e5211e",
+      "linux": "passed",
+      "windows": "in_progress"
+    },
+    "pandoc_corresponding_source_review": {
+      "state": "top-level source collected; full gate still open",
+      "evidence": "pandoc-source-review.json"
     }
   },
   "remaining_license_texts": [
