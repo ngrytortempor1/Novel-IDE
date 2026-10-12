@@ -13,7 +13,7 @@ const manifest = JSON.parse(
 );
 const sha = (file) =>
   createHash("sha256").update(fs.readFileSync(file)).digest("hex");
-async function download(address, target, redirects = 0) {
+export async function download(address, target, redirects = 0) {
   if (redirects > 8 || new URL(address).protocol !== "https:")
     throw new Error("Unsafe download redirect");
   const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;

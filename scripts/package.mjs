@@ -4,6 +4,7 @@ import { spawnSync, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { build, Platform, Arch } from "electron-builder";
 import { prepareTools } from "./prepare-tools.mjs";
+import { prepareWindowsBuilder } from "./prepare-windows-builder.mjs";
 import { createRequire } from "node:module";
 
 const platform = process.argv.includes("--win")
@@ -42,6 +43,7 @@ const core = path.join(
 if (!fs.existsSync(core)) throw new Error(`Missing Core: ${core}`);
 const tools =
   platform === "win32" ? await prepareTools("win32-x64") : "resources";
+if (platform === "win32") await prepareWindowsBuilder();
 const targets =
   platform === "win32"
     ? Platform.WINDOWS.createTarget(
