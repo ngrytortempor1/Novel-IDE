@@ -92,5 +92,9 @@
   "source_runtime_changes_commit": "0e1e75b661e2ce54c3dc874d7a20bdebf3fc1e93",
   "source_builder_changes_commit": "eafa5e6d3072341e7add27413ab2ab23be8aa86c",
   "source_lock_changes_commit": "831fe341e5cb93c3981e2d049aa17563605c3153",
-  "word_availability": "WinWord registered and executable exists; output/manual acceptance still not_run"
+  "word_availability": {
+    "executable_exists": true,
+    "file_product_version": "16.0.20430.20146",
+    "acceptance": "not_run"
+  }
 }

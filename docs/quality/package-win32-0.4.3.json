@@ -84,7 +84,14 @@
     "icon": "84eab1013f943766e580aa5b100711c1cb7b6b4b372dcb884108a89cd3ec33f3"
   },
   "limits": [
-    "Windows 11 native GUI/IME/DPAPI/installer lifecycle remains unverified",
-    "Unsigned validation build"
-  ]
+    "Manual Windows11 IME/DPAPI/installer lifecycle acceptance remains not_run",
+    "Unsigned validation build",
+    "Full hosted CI is tracked separately in iteration-7"
+  ],
+  "verified_native_gui": {
+    "passed": 64,
+    "failed": 0,
+    "skipped": 0,
+    "app_asar_sha256": "07405b1990b46c3f503f1cb07e95896171213045478e111df268e0341363486a"
+  }
 }

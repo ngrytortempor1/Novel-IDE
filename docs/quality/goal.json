@@ -124,7 +124,7 @@
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
     "state": "iteration_7_packaging_validation",
-    "current_work": "Pi namespace/current 1.1 migration, secure ZIP replacement and build dependency updates made. npm audit including dev has zero findings. Native GUI64, Pi10 and ZIP4 checks passed. Next validate final packages/full hosted CI, then continue corresponding source/manual/product/license gates. Formal AI auth remains deferred.",
+    "current_work": "Current Pi namespace/1.1 SDK, safe ZIP and build dependencies updated; npm audit all zero. Native source and packaged GUI64 passed, Pi10 including ambient/policy isolation and ZIP4 passed. Builder 7zip resolver updated and lock regenerated with CI npm11.19; latest full CI38231618629 live. Next finish CI/final 0.4.3 delivery, investigate isolated Word output (WinWord executable16.0.20430.20146 found), real memory-load acceptance, corresponding source and remaining license/product/manual gates. Formal AI auth remains deferred.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   },
   "github": {
