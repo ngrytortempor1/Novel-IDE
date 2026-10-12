@@ -1,12 +1,12 @@
 # Windows 11 x64版の起動
 
-**Novel-IDE-0.4.2-windows-x64-Setup.exe** を実行し、日本語の導入画面でインストール先を選びます。標準では現在のユーザー用にインストールします。アプリ本体・変換ツール・フォント・README・詳しい説明・デモ作品をまとめて導入するため、導入時のネット接続、Node.js、Rust、Python、Gitは不要です。
+**Novel-IDE-0.4.3-windows-x64-Setup.exe** を実行し、日本語の導入画面でインストール先を選びます。標準では現在のユーザー用にインストールします。アプリ本体・変換ツール・フォント・README・詳しい説明・デモ作品をまとめて導入するため、導入時のネット接続、Node.js、Rust、Python、Gitは不要です。
 
 完了画面の「README（使い方）を開く」で日本語の説明をメモ帳で開けます。アプリの起動は同画面のチェックか、デスクトップ／スタートメニューの **Novel IDE** から行います。スタートメニューの **Novel IDE → README-ja** でも説明を開けます。インストール先に `README-ja.txt` と `README-ja.md`、詳細を `docs` に保存します。
 
 削除はWindowsの「設定 → アプリ → インストールされているアプリ → Novel IDE」から行えます。標準のDocumentsの作品フォルダーとAppDataの設定は保持します。インストール先はアプリ専用フォルダーなので、作品はそこに保存せず、Documentsなど別の場所へ保存してください。
 
-従来のZIP版 `Novel-IDE-0.4.2-windows-x64.zip` も用意します。「すべて展開」後に **Novel IDE.exe** を起動し、resourcesなど全ファイルを一緒に展開してください。
+ZIP版 `Novel-IDE-0.4.3-windows-x64.zip` も用意します。「すべて展開」後に **Novel IDE.exe** を起動し、resourcesなど全ファイルを一緒に展開してください。
 
 PDF出力に使うTypstは **Microsoft Visual C++ 2015–2022 Redistributable x64** を必要とします。未導入の場合は、同梱の `resources/tools/runtime/vc_redist.x64.exe` を開いてMicrosoftのライセンスとインストール画面に従ってください。14.44.35211.0の公式・未改変インストーラーです。既に同等以上のx64ランタイムがある場合は再導入不要です。今回、このインストーラーの実行や認証は行っていません。
 
@@ -20,7 +20,7 @@ PDF出力に使うTypstは **Microsoft Visual C++ 2015–2022 Redistributable x6
 
 AIは模擬プロバイダーで差分の提案・承認・Undoを確認できます。実プロバイダー、APIキー、正式なSign in with ChatGPTの認証はユーザー指示で保留。編集・保存・検索・通常の出力は外部サービスへの認証を必要としません。
 
-この配布物は **Windows 11 x64を対象にした未署名検証版** です。2026-10-12にWindows 11 Home実機で、ソース版と配布版のGUI64件、Windows専用の子プロセス・junction検査8件が成功しました。[0.4.2の検査記録](quality/iteration-6.json)を参照してください。手動Microsoft IME、実資格のDPAPI、導入/再導入/削除、Word、読み上げと基準機性能の受け入れは未完了です。
+この配布物は **Windows 11 x64を対象にした未署名検証版** です。0.4.3では依存更新後のソース版・配布版GUI各64件と、Linux/Windowsの全CI工程が成功。後続のDOCX修正を含む最終配布物は改めて検証します。[0.4.3の検査記録](quality/iteration-7.json)。Wordの人工A5原稿で表示・編集・再保存を確認し、実RSS約4.18GiBで入力停止と明示解放後の再開を検査しました。それぞれ限定した条件の検査です。手動Microsoft IME、実資格のDPAPI、導入/再導入/削除、読み上げと基準機性能の受け入れは未完了です。
 
 ## Windowsでソースからビルドする場合
 

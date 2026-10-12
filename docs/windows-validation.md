@@ -45,3 +45,7 @@ Wine上のElectron GUIはデバッガー接続が成立せず、Windows画面E2E
 スニペットのCore3ケースも今回のWindows Coreで合格。従来APIの配列形式・未知フィールド保持、版照合、UI actor限定、件数・本文・JSON容量の拒否、外部の壊れた定義からの復旧を確認。検索パレット、7種類の定型文、書式とUndo、未保存フォーム、IME・4GiB保護の共通画面はLinuxソース／配布版の38件に含み、Windows 11実機GUIの合格には含めません。[定型文の使い方](snippets.md)。
 
 Windows用NSISインストーラー.exeを追加し、アプリ・日本語README・説明・デモを同梱。全ペイロードのハッシュ、READMEの文字コードとリンク、未署名PEを検証。コンテナのWine WoW64で32bit起動が失敗するため、インストール／README表示／削除の実行合格は107件に含めません。[インストーラー検証範囲](installer.md)。
+
+## 2026-10-12 Windows 11実機の追加検査
+
+上記のWine記録は履歴。実Windows 11 Homeでソース/配布GUI64件、子プロセス/junction8件とLinux/Windows全CIを確認した。[0.4.3の記録](quality/iteration-7.json)。ネイティブWordでは既定DOCXの互換モード問題を修正し、人工A5原稿の表示・編集・再保存を検査。[Word実機の条件](quality/native-0.4.3/word-validation.json)。実RSS約4.18GiBの入力停止・ログ・明示解放後2計測での再開、保存済み本文とUndo/Redo保持も成功。[実負荷測定](quality/native-0.4.3/memory-real-load.json)。実IME・インストール削除・読み上げ・基準機性能と正式認証は残る。

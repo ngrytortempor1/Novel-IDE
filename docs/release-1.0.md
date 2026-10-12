@@ -54,3 +54,5 @@ GitHub配信: 0.4.1のEXE、EXE＋README ZIP、README、SHA-256、配布メタ�
 
 
 0.4.2のLinux/Windows全CI、Windows実機の最終配布GUI64件が成功し、非公開検証版Releaseの5成果物を再取得・照合済み。[配信記録](quality/github-delivery-0.4.2.json)。Windowsの500シーン/100万字の計測と長文/ボードの12観測点も保存したが、基準機受け入れ・長時間soak・実負荷4GiB・手動Microsoft IMEを完了扱いにしない。
+
+2026-10-12、第7段階の追加検査として、Wordで既定DOCXの互換モード問題を発見・修正した。人工A5原稿の警告なし表示、編集・別名保存、PDFとの内容・用紙照合を実機で確認。実RSS約4.18GiBの入力停止、原因ログ、検査バッファ明示解放後2計測で再開し、Undo/Redo/保存も成功した。[Word](quality/native-0.4.3/word-validation.json)、[実負荷](quality/native-0.4.3/memory-real-load.json)。任意のWord文書・通常の作品による増加・長時間soak・実IMEを保証する結果ではない。修正後の配布物と全CIを再検査中。

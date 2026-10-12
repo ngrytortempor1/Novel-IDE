@@ -1,4 +1,4 @@
-# Novel IDE 0.4.2 → 1.0 引き継ぎ
+# Novel IDE 0.4.3開発版 → 1.0 引き継ぎ
 
 ## 0.4.3向けの依存改善（2026-10-12・検証中）
 
@@ -51,7 +51,7 @@ Windows 11 の開発PCへ main を取得し、既存GitHub接続で初回CIの�
 
 ## 保持すべき状態と仕様
 
-- Electron 44.7.0 / React 19.2 / Monaco 0.55.1、Node 24、Rust stable。Core APIは1.0、アプリ版は0.4.2で別の番号。
+- Electron 44.7.0 / React 19.2 / Monaco 0.55.1、Node 24、Rust stable。Core APIは1.0、アプリ版は0.4.3で別の番号。
 - 原稿はUTF-8 Markdown。原子保存、CAS競合検査、履歴、未保存復旧、Undo/IMEを保持する。
 - 原稿変更はレビュー後の明示承認で適用。PiとPluginには任意shell/直接保存を許可しない。執筆と保守の会話・権限を分離する。
 - アプリ配下のRSS合計を1秒間隔で監視。4GiBで入力停止→原因ログのfsync→整理、3.5GiB以下の完全な計測2回で再開。OSによる瞬間的な割当上限ではない。

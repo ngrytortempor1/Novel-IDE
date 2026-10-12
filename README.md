@@ -9,7 +9,7 @@ Windows 11 x64向けの **0.4.2検証版（未署名）** は [GitHub Release](h
 
 ## 起動
 
-Windows 11 x64向けのZIPは `release/Novel-IDE-0.4.2-windows-x64.zip`。すべて展開し、`Novel IDE.exe` を起動します。[Windowsの起動手順](docs/windows11.md)にPDF用ランタイムと検証範囲を記載しています。認証の必要な作業は保留のままです。
+開発中の0.4.3のWindows 11 x64向けZIPは `release/Novel-IDE-0.4.3-windows-x64.zip`。配信済み版は冒頭の0.4.2 Releaseから取得できます。すべて展開し、`Novel IDE.exe` を起動します。[Windowsの起動手順](docs/windows11.md)にPDF用ランタイムと検証範囲を記載しています。認証の必要な作業は保留のままです。
 
 この作業環境では、依存関係と出力エンジンを準備済みです。
 
