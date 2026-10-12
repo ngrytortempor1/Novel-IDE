@@ -17,7 +17,7 @@ export async function observeInput(app: ElectronApplication, page: Page) {
   }
   const install = () => {
     const target = window as any;
-    if (target.__novelInputEvents) return;
+    if (target.__novelInputEvents) return true;
     target.__novelInputEvents = [];
     for (const type of ["pointerdown", "click", "keydown", "keyup"]) {
       document.addEventListener(
@@ -36,9 +36,12 @@ export async function observeInput(app: ElectronApplication, page: Page) {
         true,
       );
     }
+    return true;
   };
   await page.addInitScript(install);
-  await page.evaluate(install);
+  // firstWindow can still be navigating. The init script observes subsequent
+  // documents; waitForFunction also survives an in-flight context replacement.
+  await page.waitForFunction(install);
 }
 
 export async function captureFailure(page: Page, info: TestInfo) {
