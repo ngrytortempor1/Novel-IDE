@@ -29,8 +29,10 @@ export async function prepareWindowsBuilder() {
   const destination = path.join(cache, "winCodeSign/winCodeSign-2.6.0");
   fs.mkdirSync(destination, { recursive: true });
   const require = createRequire(import.meta.url);
+  const { getPath7za } = require("app-builder-lib/out/toolsets/7zip.js");
+  const sevenZip = await getPath7za();
   execFileSync(
-    require("7zip-bin").path7za,
+    sevenZip,
     ["x", "-y", "-bd", "-xr!darwin", "-xr!linux", `-o${destination}`, archive],
     { windowsHide: true, stdio: "pipe" },
   );
