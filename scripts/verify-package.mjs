@@ -81,6 +81,13 @@ if (platform === "win32") {
       .toString() === "MZ",
   );
 }
+if (platform === process.platform) {
+  execFileSync(process.execPath, ["--test", "tests/converter-tools.test.mjs"], {
+    stdio: "inherit",
+    env: { ...process.env, NOVEL_TEST_TOOLS: path.join(root, "resources/tools") },
+  });
+  checks["bundled-pandoc-without-host-data"] = true;
+}
 const report = {
   checked_at: new Date().toISOString(),
   version: pkg.version,

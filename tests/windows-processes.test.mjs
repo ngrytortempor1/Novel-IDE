@@ -31,6 +31,10 @@ function start(root, tools, env = {}, owner = false) {
     },
   );
   const pending = new Map();
+  let stderr = "";
+  process.stderr.on("data", (bytes) => {
+    stderr = (stderr + bytes.toString("utf8")).slice(-8192);
+  });
   let id = 0;
   createInterface({ input: process.stdout }).on("line", (line) => {
     const message = JSON.parse(line),
@@ -50,7 +54,14 @@ function start(root, tools, env = {}, owner = false) {
     pending.clear();
   };
   process.on("error", fail);
-  process.on("exit", () => fail(new Error("Core exited")));
+  process.stdin.on("error", fail);
+  process.on("exit", (code, signal) =>
+    fail(
+      new Error(
+        `Core exited: code=${code}, signal=${signal}, stderr=${stderr}`,
+      ),
+    ),
+  );
   return {
     process,
     rpc(method, params = {}, actor = "ui") {

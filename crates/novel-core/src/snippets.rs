@@ -54,7 +54,7 @@ pub fn validate(data: &Value) -> Result<()> {
             return Err(error("LIMIT", "スニペット本文は32KBまでです"));
         }
         if s.get("description")
-            .is_some_and(|d| !d.as_str().is_some_and(|t| t.encode_utf16().count() <= 1000))
+            .is_some_and(|d| d.as_str().is_none_or(|t| t.encode_utf16().count() > 1000))
             || s.get("favorite").is_some_and(|v| !v.is_boolean())
         {
             return Err(error("SCHEMA", "説明・お気に入りの形式が不正です"));

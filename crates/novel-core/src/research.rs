@@ -250,14 +250,14 @@ fn validate_planning(data: &Value) -> Result<()> {
             || !card["title"]
                 .as_str()
                 .is_some_and(|s| !s.trim().is_empty() && s.len() <= 600)
-            || !card["text"].as_str().is_some_and(|s| s.len() <= 16000)
+            || card["text"].as_str().is_none_or(|s| s.len() > 16000)
             || !card["node_id"].is_string()
         {
             return Err(error("SCHEMA", "付箋・ノードの形式"));
         }
         for (key, value) in obj {
             if matches!(key.as_str(), "x" | "y") {
-                if !value.as_u64().is_some_and(|v| v <= 3800) {
+                if value.as_u64().is_none_or(|v| v > 3800) {
                     return Err(error("SCHEMA", "ボード座標"));
                 }
             } else if !["id", "kind", "title", "text", "node_id", "color"].contains(&key.as_str()) {
@@ -280,7 +280,7 @@ fn validate_planning(data: &Value) -> Result<()> {
             || !edge["from"].as_str().is_some_and(|id| ids.contains(id))
             || !edge["to"].as_str().is_some_and(|id| ids.contains(id))
             || edge["from"] == edge["to"]
-            || !edge["label"].as_str().is_some_and(|s| s.len() <= 600)
+            || edge["label"].as_str().is_none_or(|s| s.len() > 600)
         {
             return Err(error("SCHEMA", "ノードの接続先・ラベル"));
         }

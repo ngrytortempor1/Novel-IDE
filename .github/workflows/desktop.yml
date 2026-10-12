@@ -70,9 +70,10 @@ jobs:
       - run: npm run test:runtime
       - run: npm run test:self-care
       - run: npm run test:memory
+      - run: node --test tests/converter-tools.test.mjs
       - uses: ilammy/msvc-dev-cmd@v1
       - run: cl /nologo /W4 /DUNICODE tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe
-      - run: npm run test:windows
+      - run: node --test --test-reporter=tap tests/windows-processes.test.mjs
       - run: npm run test:e2e
       - run: npm run package:win
       - run: node scripts/verify-package.mjs win32
