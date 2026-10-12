@@ -4,8 +4,8 @@
   "deadline": "2026-10-10T19:23:56Z",
   "repository": "/workspace/novel-ide-github-0.4.1",
   "authentication": "deferred",
-  "git_publish": "published_private_github_0.4.1",
-  "phase": "Iteration 6: native Windows and full Linux CI validated; final 0.4.2 delivery being prepared. Commercial 1.0 remains incomplete.",
+  "git_publish": "published_private_github_0.4.2",
+  "phase": "Iteration 6 native Windows and full Linux/Windows CI completed; verified private 0.4.2 prerelease delivered. Commercial 1.0 gates remain.",
   "iterations": [
     {
       "iteration": 1,
@@ -98,11 +98,15 @@
       "windows_native_packaged_gui_passed": 64,
       "rust_windows_passed": 18,
       "windows_processes_passed": 8,
-      "authentication": "deferred"
+      "authentication": "deferred",
+      "completed_at": "2026-10-12T08:58:42.157092+00:00",
+      "build_source_commit": "ff70ffcce025c2651ff3e28eca8d0310f26476cd",
+      "desktop_ci": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38224064278",
+      "desktop_ci_conclusion": "success",
+      "release": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.2"
     }
   ],
   "next_candidates": [
-    "最新CI38221250545と0.4.2配信の最終照合を記録（初回CI失敗は修正済み）",
     "Windows 11・Word・スクリーンリーダー・基準実機でHANDOFFの受け入れを実施",
     "依存修正/置換・ライセンス原文/対応ソース調査を継続",
     "利用者が保留解除した後に正式認証と実モデル検証",
@@ -113,17 +117,18 @@
     "request": "追加指示なしでver1.0に向けて改善を続ける",
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
-    "state": "iteration_6_final_delivery_in_progress",
-    "current_work": "Windows development PC takeover completed. Initial CI failures and subsequent native GUI/process identity defects fixed. Native Windows source/packaged GUI64 passed; latest Linux full CI passed; hosted Windows final packaged GUI pending. Formal AI auth remains deferred and commercial 1.0 manual/product/dependency gates remain.",
+    "state": "iteration_6_completed_commercial_gates_remain",
+    "current_work": "Initial CI failures, later GUI races and native process-lifetime identity defect fixed. Both full hosted pipelines passed at 7670daf; native final packaged GUI64 passed. Private 0.4.2 EXE/ZIP/README/metadata/checksums downloaded back and compared. Portable 500-scene measurement tool and native twelve-checkpoint memory report completed. Next: dependency fixes/remaining license texts/corresponding source, manual IME/installer/Word/screen reader/reference-machine acceptance, and publisher/product/signing/update/support decisions. Formal AI auth remains deferred. Commercial 1.0 is not complete.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   },
   "github": {
     "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
-    "release": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.1",
+    "release": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.2",
     "working_copy": "Windows native main checkout; local absolute path intentionally omitted from shared evidence",
     "branch": "main",
     "history": "Large converter/font files migrated to Git LFS; original commit mapping is in docs/quality/github-lfs-commit-map.csv in the published repository.",
-    "previous_working_copy": "/workspace/novel-ide-github-0.4.1"
+    "previous_working_copy": "/workspace/novel-ide-github-0.4.1",
+    "delivery_report": "docs/quality/github-delivery-0.4.2.json"
   },
   "handoff": "HANDOFF.md"
 }

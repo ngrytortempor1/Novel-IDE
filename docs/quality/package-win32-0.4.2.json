@@ -1,9 +1,9 @@
 {
-  "checked_at": "2026-10-12T08:21:40.991Z",
+  "checked_at": "2026-10-12T08:32:18.974Z",
   "version": "0.4.2",
   "platform": "win32",
-  "source_base_commit": "a1d8d4d030d692c99d0da485ab458b9977f1a0a7",
-  "source_state": "Build contents verified against current dist and target outputs; source base alone does not identify uncommitted changes",
+  "source_base_commit": "ff70ffcce025c2651ff3e28eca8d0310f26476cd",
+  "source_state": "Built while checkout was ff70ffc; subsequent 7670daf change affects test evidence helper only. All app/Core hashes and app.asar are identical to native GUI64-tested payload.",
   "package_lock_sha256": "6c862c45ec97fb5b137c36a07fe07ed00843c3bd2278ccc994ec7941008b663a",
   "checks": {
     "version": true,
@@ -42,6 +42,7 @@
     "included:resources/tools/licenses/GPL-3.0.txt": true,
     "readme-link:docs/planning.md": true,
     "readme-link:docs/snippets.md": true,
+    "readme-link:docs/quality/iteration-6.json": true,
     "readme-link:docs/../HANDOFF.md": true,
     "readme-link:docs/self-care.md": true,
     "readme-link:docs/pi-harness.md": true,
@@ -86,9 +87,15 @@
     "Manual Windows 11 IME/DPAPI/installer lifecycle acceptance remains unverified",
     "Unsigned validation build"
   ],
+  "verification_execution_commit": "7670daf2aade673b665b8ea725463f76ca7168a8",
+  "source_runtime_commit": "0357db1dfda59b1ad8be184aa3c4643c0211f73f",
   "verified_native_gui": {
     "passed": 64,
     "failed": 0,
-    "source_runtime": "0357db1dfda59b1ad8be184aa3c4643c0211f73f"
+    "skipped": 0,
+    "test_helper_commit": "7670daf2aade673b665b8ea725463f76ca7168a8",
+    "runtime_commit": "0357db1dfda59b1ad8be184aa3c4643c0211f73f",
+    "final_docs_build_payload_match": true,
+    "app_asar_sha256": "bc50f9262ea3b04956d5d3a388ca85658f200005eebc58aad5c56add1c2dff11"
   }
 }

@@ -61,4 +61,7 @@ Linux: `npm run package:linux` → `node scripts/verify-package.mjs linux` → `
 
 ## 次の開発担当への指示文
 
-> HANDOFF.md、docs/quality/goal.json、docs/release-1.0.mdを読み、mainの未コミット変更を維持してください。認証は明示的な保留解除まで使用しません。最新のrun 38221250545とiteration-6の結果を確認してください。初回CIの失敗は修正済みです。次はWindowsの手動受け入れ、依存/ライセンス/対応ソースと製品条件を進めてください。原稿のUTF-8/CRLF、IME、Undo、原子保存、版照合、レビュー後の承認、Pi権限分離を維持してください。実機で確認できない項目はnot_run/blockedとして記録し、1.0へ番号だけ変更しないでください。実施した検査と対象ソース/配布物ハッシュを記録してcommitし、通常のfast-forwardで指定の非公開リポジトリへpushしてください。
+> HANDOFF.md、docs/quality/goal.json、docs/release-1.0.mdを読み、mainの未コミット変更を維持してください。認証は明示的な保留解除まで使用しません。最新のrun 38224064278とiteration-6の結果を確認してください。初回CIの失敗は修正済みです。次はWindowsの手動受け入れ、依存/ライセンス/対応ソースと製品条件を進めてください。原稿のUTF-8/CRLF、IME、Undo、原子保存、版照合、レビュー後の承認、Pi権限分離を維持してください。実機で確認できない項目はnot_run/blockedとして記録し、1.0へ番号だけ変更しないでください。実施した検査と対象ソース/配布物ハッシュを記録してcommitし、通常のfast-forwardで指定の非公開リポジトリへpushしてください。
+
+
+2026-10-12: 上記の初回失敗と後続のGUI/プロセス実体の修正後、[run 38224064278](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38224064278)のLinux/Windows全工程が成功。ソースGUIと配布GUIは各64件。対象commitとstep別結果は [ci-0.4.2.json](../quality/ci-0.4.2.json)。

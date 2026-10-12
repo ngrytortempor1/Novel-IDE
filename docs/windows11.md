@@ -35,7 +35,7 @@ npm run package:win
 
 Windows用Pandoc/Typst/ランタイムインストーラーは公式配布元からバージョンとSHA-256を固定して取得。日本語フォントと一緒に同梱します。アプリを利用する段階ではこれらのダウンロードは不要です。CoreのMSVCビルドはCRTを静的リンクします。
 
-検証にはPython 3.12とPyMuPDFも用意し、`npm test`、`npm run test:platform`、`npm run test:e2e` を実行します。Windows用のプロセス停止・junctionテストは、Developer PowerShellで `cl /nologo tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe` を実行してから `npm run test:windows`。`.github/workflows/desktop.yml` に同じネイティブWindowsの検証手順を保存しています。初回CIの失敗を修正し、[最新のDesktop CI](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38221250545)でソース版と配布版を別々に検査しています。最新の停止理由と実機手順は [引き継ぎ](../HANDOFF.md) を参照してください。
+検証にはPython 3.12とPyMuPDFも用意し、`npm test`、`npm run test:platform`、`npm run test:e2e` を実行します。Windows用のプロセス停止・junctionテストは、Developer PowerShellで `cl /nologo tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe` を実行してから `npm run test:windows`。`.github/workflows/desktop.yml` に同じネイティブWindowsの検証手順を保存しています。初回CIの失敗を修正し、[最新のDesktop CI](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38224064278)でソース版と配布版を別々に検査し、両OSの全工程が成功しました。最新の停止理由と実機手順は [引き継ぎ](../HANDOFF.md) を参照してください。
 
 ## Windows 11実機で残る受け入れ項目
 
