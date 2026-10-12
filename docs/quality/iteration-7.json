@@ -50,8 +50,16 @@
       "failed": 0,
       "note": "Before addition of ambient isolation case; that additional Pi case then passed"
     },
-    "packaged_gui_windows": "pending",
-    "hosted_linux_windows_ci": "pending",
+    "packaged_gui_windows": {
+      "passed": 64,
+      "failed": 0,
+      "skipped": 0,
+      "package_source_base_commit": "eafa5e6d3072341e7add27413ab2ab23be8aa86c"
+    },
+    "hosted_linux_windows_ci": {
+      "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38231618629",
+      "state": "in_progress"
+    },
     "package_directory_windows": {
       "passed": 49,
       "failed": 0,
@@ -80,5 +88,9 @@
   "late_findings": [
     "Use current builder checksum-verified 7zip resolver; old 7zip-bin package is no longer installed",
     "Regenerate lock using CI npm 11.19.0; npm11.6 omitted optional signing peers"
-  ]
+  ],
+  "source_runtime_changes_commit": "0e1e75b661e2ce54c3dc874d7a20bdebf3fc1e93",
+  "source_builder_changes_commit": "eafa5e6d3072341e7add27413ab2ab23be8aa86c",
+  "source_lock_changes_commit": "831fe341e5cb93c3981e2d049aa17563605c3153",
+  "word_availability": "WinWord registered and executable exists; output/manual acceptance still not_run"
 }
