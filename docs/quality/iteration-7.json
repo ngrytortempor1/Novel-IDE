@@ -71,6 +71,14 @@
       "scope": "synthetic A5 horizontal preset",
       "evidence": "native-0.4.3/word-validation.json",
       "final_package": "not_run"
+    },
+    "memory_real_load_windows": {
+      "status": "passed",
+      "app_peak_native_rss_bytes": 4488060928,
+      "allocated_test_buffer_bytes": 4026531840,
+      "source_commit": "8cca1bfaddf53b581c11be958c49cffc74e5211e",
+      "scope": "bounded artificial Main buffers; explicit release; saved text and Undo/Redo",
+      "evidence": "native-0.4.3/memory-real-load.json"
     }
   },
   "remaining_license_texts": [
@@ -95,7 +103,8 @@
   "late_findings": [
     "Use current builder checksum-verified 7zip resolver; old 7zip-bin package is no longer installed",
     "Regenerate lock using CI npm 11.19.0; npm11.6 omitted optional signing peers",
-    "Native Word treated default DOCX as legacy; add mode 15 without altering custom reference settings. Reopen/edit/resave/PDF inspection passed for scoped fixture."
+    "Native Word treated default DOCX as legacy; add mode 15 without altering custom reference settings. Reopen/edit/resave/PDF inspection passed for scoped fixture.",
+    "First real-load harness incorrectly expected a 15-second-old edit to remain unsaved; normal 2-second autosave had correctly persisted it. Final experiment explicitly saves baseline and checks saved-text/Undo/Redo protection."
   ],
   "source_runtime_changes_commit": "0e1e75b661e2ce54c3dc874d7a20bdebf3fc1e93",
   "source_builder_changes_commit": "eafa5e6d3072341e7add27413ab2ab23be8aa86c",
