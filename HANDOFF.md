@@ -14,8 +14,10 @@ Windows 11 の開発PCへ main を取得し、既存GitHub接続で初回CIの�
 - 後続GUIの検査で、狭い画面の起動エラー操作と、起動時のペイン復元を修正。設定と原稿の復元が終わるまで文書操作を待つ。構成ボードで文書を開くと編集画面へ戻る。
 - 狭い画面での仮想ノード検査を再現し、索引から対象を表示して実際の文書リンクをクリックするよう検査を修正。カード数検査は2枚の種データを表示できるレイアウトと原点で行い、画面外150枚の非描画を確認する。自己改善検査は設定の保存完了を待ってから行う。
 - Linuxの停止検査で、期待どおりのプロセス終了による `/proc/<pid>/stat` 消滅競合を処理するよう修正。終了期限とハートビート停止の検査は維持する。
+- 素早いUndoを遅れた画面同期が上書きする競合は、入力前の同期へ変更。Windowsの4並列取消では、全件の停止完了を確認してから検査用ファイルを削除する。
+- WindowsのPID再利用で古い親子関係が別のアプリを子孫として数える問題を修正。作成時刻を検査し、監視対象の実体を固定する。4GiB/3.5GiBの条件は変更しない。再現用の回帰検査を加え、Rust18件・メモリ13件・修正後GUI64件が成功。
 
-最新のCI調査対象は [run 38218240703](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38218240703)。修正後のWindowsソースGUI64件と、1000×680・CPU4倍抑制でのボード5件が成功。[第6段階の記録](docs/quality/iteration-6.json)、[Windows受け入れ結果](docs/quality/results-native-0.4.2.json)、[実機の画面と自動検査資料](docs/quality/native-0.4.2) を保存した。後続修正を含む最終配布版とCIを検査中。以下は0.4.1時点の履歴であり、新しい版の受け入れ結果と混同しない。
+最新のCI調査対象は [run 38221250545](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38221250545)。修正後のWindowsソースGUI64件と、1000×680・CPU4倍抑制でのボード5件が成功。[第6段階の記録](docs/quality/iteration-6.json)、[Windows受け入れ結果](docs/quality/results-native-0.4.2.json)、[実機の画面と自動検査資料](docs/quality/native-0.4.2) を保存した。後続修正を含む最終配布版とCIを検査中。以下は0.4.1時点の履歴であり、新しい版の受け入れ結果と混同しない。
 
 2026-10-11（日本時間）。開発・配信先は [ngrytortempor1/Dovel-IDE](https://github.com/ngrytortempor1/Dovel-IDE)、作業ブランチは `main`。検証版は [v0.4.1 Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.1)。非公開リポジトリなのでアクセス権のあるGitHubアカウントを使う。
 

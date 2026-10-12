@@ -4,7 +4,7 @@
   "tested_at_jst": "2026-10-12",
   "state": "Updated Windows source GUI64 passed; final package and full hosted CI in progress",
   "authentication": "deferred",
-  "source_runtime_changes_commit": "91207d4d4a9a30b930be723ca0e81f9788d2c2e8",
+  "source_runtime_changes_commit": "0357db1dfda59b1ad8be184aa3c4643c0211f73f",
   "source_build_changes_commit": "a02963b11312e52f90a3c1e9302337fe60536ec3",
   "changes": [
     "Replace externally dependent Debian Pandoc with official standalone 3.1.11.1 Linux binary, preserving Git LFS",
@@ -19,7 +19,10 @@
     "Navigate from a board to a manuscript when opening a document through Explorer",
     "Scope virtualized board links and prepare a viewport that can show both seed cards",
     "Await the actual settings write before testing idle self-care",
-    "Handle expected /proc disappearance while verifying converter process exit"
+    "Handle expected /proc disappearance while verifying converter process exit",
+    "Synchronize editor values before keyboard input can Undo an approved edit",
+    "Wait for four cancelled converter jobs to finish before bounded Windows fixture cleanup",
+    "Verify Windows process creation times before sampling memory; pin root lifetime and key growth by PID plus creation time"
   ],
   "native_environment": {
     "os": "Windows 11 Home 10.0.26300",
@@ -37,7 +40,7 @@
     "typecheck": "passed",
     "clippy_windows_all_targets": "passed -D warnings",
     "rust_windows": {
-      "passed": 17,
+      "passed": 18,
       "failed": 0
     },
     "python_windows": {
@@ -89,12 +92,16 @@
     "source_gui_windows_final": {
       "passed": 64,
       "failed": 0,
-      "source": "9dbf7005c7a7b83c64b3a701f42b355e98a61c11"
+      "source": "0357db1dfda59b1ad8be184aa3c4643c0211f73f"
     },
     "planning_small_slow": {
       "passed": 5,
       "window": "1000x680",
       "renderer_cpu_throttle": 4
+    },
+    "memory_guard_windows": {
+      "passed": 13,
+      "failed": 0
     }
   },
   "original_ci": {
@@ -103,7 +110,7 @@
     "windows": "4 process-lifetime cases passed; test runner then terminated before reporting the flood case"
   },
   "followup_ci": {
-    "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38218240703",
+    "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38221250545",
     "linux": "in_progress",
     "windows": "in_progress",
     "previous_windows_exit_code": "0xC0000409",
@@ -118,7 +125,7 @@
     "Commercial publisher, licensing, corresponding source, signing, updates and support gates remain",
     "Official AI authentication and real model acceptance remain deferred"
   ],
-  "source_test_changes_commit": "f8dc2b46b7b6f9c41d1d20a42f8c743766d8ba96",
+  "source_test_changes_commit": "bec6f75388838929906fc4cb24da530cab49ebc3",
   "late_ci_findings": {
     "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38214231462",
     "source_gui_windows": "3 failures: narrow-window board selector, clipped recovery actions, startup pane restoration",
