@@ -268,7 +268,9 @@ test(
       trace("flood case: parallel jobs cancelled");
     } finally {
       await client.stop();
-      fs.rmSync(root, { recursive: true, force: true });
+      trace("flood case: cleanup begin");
+      await fs.promises.rm(root, { recursive: true, force: true });
+      trace("flood case: cleanup complete");
     }
   },
 );

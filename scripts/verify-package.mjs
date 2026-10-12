@@ -29,7 +29,7 @@ for (const file of fs
   .readdirSync("dist", { recursive: true })
   .filter((file) => fs.statSync(path.join("dist", file)).isFile())
   .sort()) {
-  const packaged = extractFile(archive, `dist/${file}`);
+  const packaged = extractFile(archive, path.join("dist", file));
   hashes[file] = sha(packaged);
   ensure(
     `source:${file}`,
