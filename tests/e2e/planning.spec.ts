@@ -8,6 +8,7 @@ import {
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { observeInput, captureFailure } from "./failure-evidence";
 test.describe.configure({ mode: "serial" });
 let desktop: ElectronApplication,
   page: Page,
@@ -38,6 +39,7 @@ async function launch() {
     },
   });
   page = await desktop.firstWindow();
+  await observeInput(desktop, page);
   page.on("pageerror", (e) => errors.push(e.message));
 }
 test.beforeAll(async () => {
@@ -68,6 +70,7 @@ test.afterAll(async () => {
   await desktop?.close();
   fs.rmSync(root, { recursive: true, force: true });
 });
+test.afterEach(async ({}, info) => captureFailure(page, info));
 test("色付き付箋と文書ノードを作成し、接続・ドラッグ位置を保存できる", async () => {
   await page.getByRole("button", { name: "付箋を追加", exact: true }).click();
   await page.getByLabel("カードのタイトル").fill("灯台のアイデア");

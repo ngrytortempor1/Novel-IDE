@@ -9,6 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import http from "node:http";
+import { observeInput, captureFailure } from "./failure-evidence";
 test.describe.configure({ mode: "serial" });
 let desktop: ElectronApplication, page: Page, dir: string, pid: string;
 const pageErrors: string[] = [];
@@ -51,6 +52,7 @@ test.beforeAll(async () => {
     } as any,
   });
   page = await desktop.firstWindow();
+  await observeInput(desktop, page);
   page.on("pageerror", (e) => pageErrors.push(e.stack || e.message));
   await expect(
     page.getByRole("button", { name: "新しい作品をはじめる" }),
@@ -60,6 +62,7 @@ test.afterAll(async () => {
   await desktop?.close();
   fs.rmSync(dir, { recursive: true, force: true });
 });
+test.afterEach(async ({}, info) => captureFailure(page, info));
 test("作品作成、日本語編集、自動保存、分割、スニペット、検索", async () => {
   await page.getByRole("button", { name: "新しい作品をはじめる" }).click();
   await page.getByRole("textbox", { name: "作品名" }).fill("夜明けの物語");
