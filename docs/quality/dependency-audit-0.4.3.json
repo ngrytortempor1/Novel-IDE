@@ -1,0 +1,25 @@
+{
+  "checked_at_jst": "2026-10-12",
+  "package_lock_sha256": "3a668b6cfd8426a512253bfc78e4b513b590f2677b6bdd61b738ed086759075e",
+  "scope": "All npm dependencies including dev and optional; production separately had zero findings",
+  "metadata": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 133,
+      "dev": 260,
+      "optional": 56,
+      "peer": 8,
+      "peerOptional": 0,
+      "total": 420
+    }
+  },
+  "vulnerabilities": {},
+  "does_not_prove": "All vulnerability absence, license compliance, or commercial 1.0 completion"
+}

@@ -4,7 +4,7 @@ import https from "node:https";
 import { createHash, randomUUID } from "node:crypto";
 import { pipeline } from "node:stream/promises";
 import { HttpsProxyAgent } from "https-proxy-agent";
-import extract from "extract-zip";
+import extract from "@electron-internal/extract-zip";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

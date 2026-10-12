@@ -5,7 +5,7 @@
   "repository": "/workspace/novel-ide-github-0.4.1",
   "authentication": "deferred",
   "git_publish": "published_private_github_0.4.2",
-  "phase": "Iteration 6 native Windows and full Linux/Windows CI completed; verified private 0.4.2 prerelease delivered. Commercial 1.0 gates remain.",
+  "phase": "Iteration 7: dependency vulnerabilities eliminated and native source validated; packaging and full CI in progress",
   "iterations": [
     {
       "iteration": 1,
@@ -104,6 +104,12 @@
       "desktop_ci": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38224064278",
       "desktop_ci_conclusion": "success",
       "release": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.2"
+    },
+    {
+      "iteration": 7,
+      "version": "0.4.3",
+      "report": "docs/quality/iteration-7.json",
+      "state": "in_progress"
     }
   ],
   "next_candidates": [
@@ -117,8 +123,8 @@
     "request": "追加指示なしでver1.0に向けて改善を続ける",
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
-    "state": "iteration_6_completed_commercial_gates_remain",
-    "current_work": "Initial CI failures, later GUI races and native process-lifetime identity defect fixed. Both full hosted pipelines passed at 7670daf; native final packaged GUI64 passed. Private 0.4.2 EXE/ZIP/README/metadata/checksums downloaded back and compared. Portable 500-scene measurement tool and native twelve-checkpoint memory report completed. Next: dependency fixes/remaining license texts/corresponding source, manual IME/installer/Word/screen reader/reference-machine acceptance, and publisher/product/signing/update/support decisions. Formal AI auth remains deferred. Commercial 1.0 is not complete.",
+    "state": "iteration_7_packaging_validation",
+    "current_work": "Pi namespace/current 1.1 migration, secure ZIP replacement and build dependency updates made. npm audit including dev has zero findings. Native GUI64, Pi10 and ZIP4 checks passed. Next validate final packages/full hosted CI, then continue corresponding source/manual/product/license gates. Formal AI auth remains deferred.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   },
   "github": {

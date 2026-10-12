@@ -1,5 +1,9 @@
 # Novel IDE 0.4.2 → 1.0 引き継ぎ
 
+## 0.4.3向けの依存改善（2026-10-12・検証中）
+
+Piの現行パッケージ名 `@earendil-works` の1.1.0へ移行した。旧名の最新版確認だけでは修正版を発見できなかった前の記録を訂正する。ZIP展開とビルド依存も更新し、npmのproduction/devを含む監査指摘0件、Piハーネス10件、ZIP境界4件、Windows専用8件、ソースGUI64件が成功。配布版とLinux/Windows全CIを再検査する。[第7段階](docs/quality/iteration-7.json)と[監査](docs/quality/dependency-audit-0.4.3.json)。正式認証は保留。ライセンス本文の残件、GPL対応ソース、手動受け入れと製品条件は未完了。現在の検証版Releaseは0.4.2で、既存成果物を差し替えていない。
+
 ## 2026-10-12 の引き継ぎ着手
 
 Windows 11 の開発PCへ main を取得し、既存GitHub接続で初回CIの全文ログを取得した。正式AI認証の保留は継続する。改善版は **0.4.2** とし、0.4.1 のタグ・Releaseを変更していない。

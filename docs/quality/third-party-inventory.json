@@ -1,31 +1,9 @@
 {
-  "checked_at": "2026-10-11T00:45:04.424Z",
-  "cargo_target": "x86_64-unknown-linux-gnu",
-  "package_lock_sha256": "55215398d12de6831c27ca77038c75f08611b7c6fb10ae5ae9c97dc932cbfb0a",
-  "cargo_lock_sha256": "9a0ed2d8c55e46325df06ed58d103a317594501d3d0b8f94937d40a01110d2f3",
+  "checked_at": "2026-10-12T09:28:58.342Z",
+  "cargo_target": "x86_64-pc-windows-msvc",
+  "package_lock_sha256": "3a668b6cfd8426a512253bfc78e4b513b590f2677b6bdd61b738ed086759075e",
+  "cargo_lock_sha256": "8e3d82ef4347a11980d21786ccc708bc9cac4897f935c449351783227b74ec00",
   "components": [
-    {
-      "name": "npm:@anthropic-ai/sdk",
-      "version": "0.91.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "8bf96984ff8bcfae7e48cae76a529e8a25317ba9e02abf7fd3cc64fdf95657a6"
-        }
-      ]
-    },
-    {
-      "name": "npm:@aws-sdk/client-bedrock-runtime",
-      "version": "3.1148.0",
-      "license": "Apache-2.0",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "18c295fdd68d4f68418b0209829f241481e93549d9e7b9fcd4b4c029322c8a45"
-        }
-      ]
-    },
     {
       "name": "npm:@aws-sdk/core",
       "version": "3.978.1",
@@ -192,17 +170,6 @@
       ]
     },
     {
-      "name": "npm:@aws-sdk/token-providers",
-      "version": "3.1148.0",
-      "license": "Apache-2.0",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "d82ceb8cbd004a2d4834085c557d55459f528e30268d95159ee1e4030a693a6e"
-        }
-      ]
-    },
-    {
       "name": "npm:@aws-sdk/types",
       "version": "3.974.6",
       "license": "Apache-2.0",
@@ -247,19 +214,74 @@
       ]
     },
     {
-      "name": "npm:@borewit/text-codec",
-      "version": "0.2.2",
+      "name": "npm:@earendil-works/chord",
+      "version": "1.1.0",
       "license": "MIT",
       "texts": [
         {
-          "file": "LICENSE.txt",
-          "sha256": "5b3af80f317313a8b8c227b0c8bffae67728cfec1786137b0553e625f2affec9"
+          "file": "Pi-1.1.0.txt",
+          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+        }
+      ]
+    },
+    {
+      "name": "npm:@earendil-works/pi-agent-core",
+      "version": "1.1.0",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "Pi-1.1.0.txt",
+          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+        }
+      ]
+    },
+    {
+      "name": "npm:@earendil-works/pi-ai",
+      "version": "1.1.0",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "Pi-1.1.0.txt",
+          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+        }
+      ]
+    },
+    {
+      "name": "npm:@anthropic-ai/sdk",
+      "version": "0.129.0",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "LICENSE",
+          "sha256": "8bf96984ff8bcfae7e48cae76a529e8a25317ba9e02abf7fd3cc64fdf95657a6"
+        }
+      ]
+    },
+    {
+      "name": "npm:@aws-sdk/client-bedrock-runtime",
+      "version": "3.1127.0",
+      "license": "Apache-2.0",
+      "texts": [
+        {
+          "file": "LICENSE",
+          "sha256": "18c295fdd68d4f68418b0209829f241481e93549d9e7b9fcd4b4c029322c8a45"
+        }
+      ]
+    },
+    {
+      "name": "npm:@aws-sdk/token-providers",
+      "version": "3.1127.0",
+      "license": "Apache-2.0",
+      "texts": [
+        {
+          "file": "LICENSE",
+          "sha256": "d82ceb8cbd004a2d4834085c557d55459f528e30268d95159ee1e4030a693a6e"
         }
       ]
     },
     {
       "name": "npm:@google/genai",
-      "version": "1.52.0",
+      "version": "2.21.0",
       "license": "Apache-2.0",
       "texts": [
         {
@@ -269,75 +291,178 @@
       ]
     },
     {
-      "name": "npm:@mariozechner/clipboard",
-      "version": "0.3.9",
-      "license": "MIT",
-      "texts": []
-    },
-    {
-      "name": "npm:@mariozechner/clipboard-linux-x64-gnu",
-      "version": "0.3.9",
-      "license": "MIT",
-      "texts": []
-    },
-    {
-      "name": "npm:@mariozechner/clipboard-linux-x64-musl",
-      "version": "0.3.9",
-      "license": "MIT",
-      "texts": []
-    },
-    {
-      "name": "npm:@mariozechner/pi-agent-core",
-      "version": "0.73.1",
+      "name": "npm:agent-base",
+      "version": "9.0.0",
       "license": "MIT",
       "texts": [
         {
-          "file": "Pi.txt",
-          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+          "file": "LICENSE",
+          "sha256": "8d8c55319c7729d57be811c747452636688d54f19701ee0752b6b15ad3771d9a"
         }
       ]
     },
     {
-      "name": "npm:@mariozechner/pi-ai",
-      "version": "0.73.1",
+      "name": "npm:http-proxy-agent",
+      "version": "9.1.0",
       "license": "MIT",
       "texts": [
         {
-          "file": "Pi.txt",
-          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+          "file": "LICENSE",
+          "sha256": "71368fd0f5b4129191e9afcd1e1ef2dc89a9090d3e4d80bbab92dafd032b3bef"
         }
       ]
     },
     {
-      "name": "npm:@mariozechner/pi-coding-agent",
-      "version": "0.73.1",
+      "name": "npm:https-proxy-agent",
+      "version": "9.1.0",
       "license": "MIT",
       "texts": [
         {
-          "file": "Pi.txt",
-          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+          "file": "LICENSE",
+          "sha256": "8d8c55319c7729d57be811c747452636688d54f19701ee0752b6b15ad3771d9a"
         }
       ]
     },
     {
-      "name": "npm:@mariozechner/pi-tui",
-      "version": "0.73.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "Pi.txt",
-          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
-        }
-      ]
-    },
-    {
-      "name": "npm:@mistralai/mistralai",
-      "version": "2.7.0",
+      "name": "npm:openai",
+      "version": "7.19.0",
       "license": "Apache-2.0",
       "texts": [
         {
           "file": "LICENSE",
-          "sha256": "ad4b50ffd183d0ec8b3e56fedae59575f13cee1cee74c466b16fad4bed032bed"
+          "sha256": "636eb7d79da9bb6d515a4b3fd417aa26679eb3cf16396ddab4bc55fa74e616e4"
+        }
+      ]
+    },
+    {
+      "name": "npm:@earendil-works/pi-codemode",
+      "version": "1.1.0",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "Pi-1.1.0.txt",
+          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+        }
+      ]
+    },
+    {
+      "name": "npm:@earendil-works/pi-coding-agent",
+      "version": "1.1.0",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "Pi-1.1.0.txt",
+          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+        }
+      ]
+    },
+    {
+      "name": "npm:chalk",
+      "version": "6.0.0",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "license",
+          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
+        }
+      ]
+    },
+    {
+      "name": "npm:ignore",
+      "version": "7.0.8",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "LICENSE-MIT",
+          "sha256": "9c94db23dc4b1e9aaee5d195668b916afc71efed54af226b66cf0ccc4389c1c0"
+        }
+      ]
+    },
+    {
+      "name": "npm:undici",
+      "version": "8.10.2",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "LICENSE",
+          "sha256": "a6db8096b2707bc0102d256917d4d33f298ba36d8c3f25de067a2b5bb379db27"
+        }
+      ]
+    },
+    {
+      "name": "npm:yaml",
+      "version": "2.9.0",
+      "license": "ISC",
+      "texts": [
+        {
+          "file": "LICENSE",
+          "sha256": "5bba27375d93e9119f76c1015f7672cf9ad5f70952296e0842fb2243d6376869"
+        }
+      ]
+    },
+    {
+      "name": "npm:@earendil-works/pi-mcp",
+      "version": "1.1.0",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "Pi-1.1.0.txt",
+          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+        }
+      ]
+    },
+    {
+      "name": "npm:@earendil-works/pi-telemetry",
+      "version": "1.1.0",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "Pi-1.1.0.txt",
+          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+        }
+      ]
+    },
+    {
+      "name": "npm:@earendil-works/pi-tui",
+      "version": "1.1.0",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "Pi-1.1.0.txt",
+          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+        }
+      ]
+    },
+    {
+      "name": "npm:get-east-asian-width",
+      "version": "1.6.0",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "license",
+          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
+        }
+      ]
+    },
+    {
+      "name": "npm:marked",
+      "version": "18.0.11",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "LICENSE",
+          "sha256": "8e3a3f82f59a60958f56ca08f445647c32a4733dc7ca6c2c46f6eb898471ab9c"
+        }
+      ]
+    },
+    {
+      "name": "npm:@esbuild/win32-x64",
+      "version": "0.28.2",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "LICENSE.md",
+          "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
         }
       ]
     },
@@ -360,17 +485,6 @@
         {
           "file": "LICENSE",
           "sha256": "da0f19a87a0a014e0f6e1de99bff8073771b5b6204d8b2671d2648ab8b32cf01"
-        }
-      ]
-    },
-    {
-      "name": "npm:@opentelemetry/semantic-conventions",
-      "version": "1.43.0",
-      "license": "Apache-2.0",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
         }
       ]
     },
@@ -485,17 +599,6 @@
       ]
     },
     {
-      "name": "npm:@sinclair/typebox",
-      "version": "0.34.41",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "dbf18b83e0b8542a0fbfebd98e8120c3a09b0dbecc1eabba6070ec61d89bf989"
-        }
-      ]
-    },
-    {
       "name": "npm:@smithy/core",
       "version": "3.35.2",
       "license": "Apache-2.0",
@@ -562,46 +665,13 @@
       ]
     },
     {
-      "name": "npm:@tokenizer/inflate",
-      "version": "0.4.1",
+      "name": "npm:@stablelib/base64",
+      "version": "1.0.1",
       "license": "MIT",
       "texts": [
         {
           "file": "LICENSE",
-          "sha256": "5bb0e8b566dee0e946cafd9bbed359eb0494580df86457876b4f41bba5c77b25"
-        }
-      ]
-    },
-    {
-      "name": "npm:@tokenizer/token",
-      "version": "0.3.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "README.md",
-          "sha256": "a88c936c259cc261d5b37a2433735e9819e01f824bdc26e644d46ccd3055c8d7"
-        }
-      ]
-    },
-    {
-      "name": "npm:@tootallnate/quickjs-emscripten",
-      "version": "0.23.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "cc8e9104738f96dadb50ee4ac9754fe46a7123af52609fbf60470ce7d2868c38"
-        }
-      ]
-    },
-    {
-      "name": "npm:@types/mime-types",
-      "version": "2.1.4",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+          "sha256": "1605b77bebe018db1fc27bd22fbcdeed1335c617937a124299a8b042b42b0fb6"
         }
       ]
     },
@@ -639,17 +709,6 @@
       ]
     },
     {
-      "name": "npm:@types/yauzl",
-      "version": "2.10.3",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
-        }
-      ]
-    },
-    {
       "name": "npm:agent-base",
       "version": "7.1.4",
       "license": "MIT",
@@ -657,50 +716,6 @@
         {
           "file": "LICENSE",
           "sha256": "8d8c55319c7729d57be811c747452636688d54f19701ee0752b6b15ad3771d9a"
-        }
-      ]
-    },
-    {
-      "name": "npm:ansi-regex",
-      "version": "6.4.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "npm:ansi-styles",
-      "version": "4.3.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
-        }
-      ]
-    },
-    {
-      "name": "npm:any-promise",
-      "version": "1.3.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "bd54a6ab4e3ad0f73420d8e4d2a990179e6367e5752a6abac5f61ad4f4130a43"
-        }
-      ]
-    },
-    {
-      "name": "npm:ast-types",
-      "version": "0.13.4",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "a374b737c41b30b1ec04c5fcc17d1b853f008f217cc43a9dbea441abd9afde70"
         }
       ]
     },
@@ -723,17 +738,6 @@
         {
           "file": "LICENSE",
           "sha256": "5b37224c080cdcc97c871ada971c224e9926370fe74f11b539aa1cf9f3b1aca1"
-        }
-      ]
-    },
-    {
-      "name": "npm:basic-ftp",
-      "version": "6.2.3",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE.txt",
-          "sha256": "5b417c1f5ee996875e86b4959851c94e102edbbb3c68199bd3336c7351c924f9"
         }
       ]
     },
@@ -771,17 +775,6 @@
       ]
     },
     {
-      "name": "npm:buffer-crc32",
-      "version": "0.2.13",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "14895b82e3367b66bdb127fe91505f8615491f2a23eb1c0b7d8f7c54be67f57a"
-        }
-      ]
-    },
-    {
       "name": "npm:buffer-equal-constant-time",
       "version": "1.0.1",
       "license": "BSD-3-Clause",
@@ -793,90 +786,13 @@
       ]
     },
     {
-      "name": "npm:chalk",
-      "version": "5.6.2",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "npm:cli-highlight",
-      "version": "2.1.11",
-      "license": "ISC",
-      "texts": [
-        {
-          "file": "LICENSE.txt",
-          "sha256": "2537bb3d445dd08c12be3ec5c686f0394a3ccd6bfa94dac5d269940a9cb7ff98"
-        }
-      ]
-    },
-    {
-      "name": "npm:chalk",
-      "version": "4.1.2",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
-        }
-      ]
-    },
-    {
-      "name": "npm:cliui",
-      "version": "7.0.4",
-      "license": "ISC",
-      "texts": [
-        {
-          "file": "LICENSE.txt",
-          "sha256": "2dc0465729366c3a7890dfa9e972a1ba7048a26c02116fb8b419a6a1ac110149"
-        }
-      ]
-    },
-    {
-      "name": "npm:ansi-regex",
-      "version": "5.0.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
-        }
-      ]
-    },
-    {
-      "name": "npm:strip-ansi",
-      "version": "6.0.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
-        }
-      ]
-    },
-    {
-      "name": "npm:color-convert",
-      "version": "2.0.1",
+      "name": "npm:cross-spawn",
+      "version": "7.0.6",
       "license": "MIT",
       "texts": [
         {
           "file": "LICENSE",
-          "sha256": "693866fc419c6f61c8570438ec00659d156ec2b4d4a4d04091711f5f11a365d4"
-        }
-      ]
-    },
-    {
-      "name": "npm:color-name",
-      "version": "1.1.4",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "c064f7a3e353bc1bc977f3c897941c75ef763f44f41677e0a15370ca0853d6e2"
+          "sha256": "aaa78451b6fecd1b9c4594c796c133c0e90cad100372ff8bc6de615e9ef9adf1"
         }
       ]
     },
@@ -899,17 +815,6 @@
         {
           "file": "LICENSE",
           "sha256": "3a61c6c96caf5c1d9b623fb9b04c822b783dfcb78aa7e49c76a3f643e6ed7f95"
-        }
-      ]
-    },
-    {
-      "name": "npm:degenerator",
-      "version": "5.0.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "README.md",
-          "sha256": "72da4948a54a285c3f6d2bc398147dc21ca082316919653dc7c1198dc55a271c"
         }
       ]
     },
@@ -951,79 +856,13 @@
       ]
     },
     {
-      "name": "npm:emoji-regex",
-      "version": "8.0.0",
+      "name": "npm:esbuild",
+      "version": "0.28.2",
       "license": "MIT",
       "texts": [
         {
-          "file": "LICENSE-MIT.txt",
-          "sha256": "483acb265f182907d1caf6cff9c16c96f31325ed23792832cc5d8b12d5f88c8a"
-        }
-      ]
-    },
-    {
-      "name": "npm:end-of-stream",
-      "version": "1.4.5",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "3fe8d55a98dbf260eace67c00cf9bc53edb46234e840098a0b93df3096b97fb6"
-        }
-      ]
-    },
-    {
-      "name": "npm:escalade",
-      "version": "3.2.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "9a9edad7baae52622bddf3c15b2ef8a33d2c89f2d25408ad13e8a7481c6b0c97"
-        }
-      ]
-    },
-    {
-      "name": "npm:escodegen",
-      "version": "2.1.0",
-      "license": "BSD-2-Clause",
-      "texts": [
-        {
-          "file": "LICENSE.BSD",
-          "sha256": "d5d62471a28a9920416c7d37d387a3bf55f32cb768590f605f84990b76aee5de"
-        }
-      ]
-    },
-    {
-      "name": "npm:esprima",
-      "version": "4.0.1",
-      "license": "BSD-2-Clause",
-      "texts": [
-        {
-          "file": "LICENSE.BSD",
-          "sha256": "94bcb9959136723aa4fb36e1a6c4d5c662a2369978cfae344dabfb83ae619e79"
-        }
-      ]
-    },
-    {
-      "name": "npm:estraverse",
-      "version": "5.3.0",
-      "license": "BSD-2-Clause",
-      "texts": [
-        {
-          "file": "LICENSE.BSD",
-          "sha256": "0e74697a68cebdcd61502c30fe80ab7f9e341d995dcd452023654d57133534b1"
-        }
-      ]
-    },
-    {
-      "name": "npm:esutils",
-      "version": "2.0.3",
-      "license": "BSD-2-Clause",
-      "texts": [
-        {
-          "file": "LICENSE.BSD",
-          "sha256": "0e74697a68cebdcd61502c30fe80ab7f9e341d995dcd452023654d57133534b1"
+          "file": "LICENSE.md",
+          "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"
         }
       ]
     },
@@ -1039,24 +878,13 @@
       ]
     },
     {
-      "name": "npm:extract-zip",
-      "version": "2.0.1",
-      "license": "BSD-2-Clause",
+      "name": "npm:fast-sha256",
+      "version": "1.3.0",
+      "license": "Unlicense",
       "texts": [
         {
           "file": "LICENSE",
-          "sha256": "77b2de947c65f3062fb347118ca198ca50898ead84a8509d8153fa65741f029b"
-        }
-      ]
-    },
-    {
-      "name": "npm:fd-slicer",
-      "version": "1.1.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "176d95320d565cb034d8323797b6cd6160238f625453687f98aad2085c46c3b3"
+          "sha256": "88d9b4eb60579c191ec391ca04c16130572d7eedc4a86daa58bf28c6e14c9bcd"
         }
       ]
     },
@@ -1068,17 +896,6 @@
         {
           "file": "LICENSE",
           "sha256": "a5edccac92c3aa845694dcfaa72a0c098c1ae40d5ca6a37e4e59d778cf8e29bd"
-        }
-      ]
-    },
-    {
-      "name": "npm:file-type",
-      "version": "21.3.4",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
         }
       ]
     },
@@ -1116,72 +933,6 @@
       ]
     },
     {
-      "name": "npm:get-caller-file",
-      "version": "2.0.5",
-      "license": "ISC",
-      "texts": [
-        {
-          "file": "LICENSE.md",
-          "sha256": "902dbb4154679fb2b8d7c33878183f45b268d01eae5e5033dddaa8852d45f213"
-        }
-      ]
-    },
-    {
-      "name": "npm:get-east-asian-width",
-      "version": "1.7.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "npm:get-stream",
-      "version": "5.2.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "npm:get-uri",
-      "version": "6.0.5",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "29308c08926e2139ce2c6dc389fc7d6ac801927df4941c19fa92de4a8b18da12"
-        }
-      ]
-    },
-    {
-      "name": "npm:data-uri-to-buffer",
-      "version": "6.0.2",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "29308c08926e2139ce2c6dc389fc7d6ac801927df4941c19fa92de4a8b18da12"
-        }
-      ]
-    },
-    {
-      "name": "npm:glob",
-      "version": "13.0.6",
-      "license": "BlueOak-1.0.0",
-      "texts": [
-        {
-          "file": "LICENSE.md",
-          "sha256": "a49c9ba464796f65b59fca3f1e6ca40912df1e859f575383223f7ec6c5baae09"
-        }
-      ]
-    },
-    {
       "name": "npm:google-auth-library",
       "version": "10.9.1",
       "license": "Apache-2.0",
@@ -1215,13 +966,13 @@
       ]
     },
     {
-      "name": "npm:has-flag",
-      "version": "4.0.0",
-      "license": "MIT",
+      "name": "npm:grok-mermaid",
+      "version": "0.2.3",
+      "license": "Apache-2.0",
       "texts": [
         {
-          "file": "license",
-          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
+          "file": "LICENSE",
+          "sha256": "d7aefc12620699f8cebff08097f5ec76b984d1ab19d4f5f10608b916fa62ba2f"
         }
       ]
     },
@@ -1248,17 +999,6 @@
       ]
     },
     {
-      "name": "npm:http-proxy-agent",
-      "version": "7.0.2",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "71368fd0f5b4129191e9afcd1e1ef2dc89a9090d3e4d80bbab92dafd032b3bef"
-        }
-      ]
-    },
-    {
       "name": "npm:https-proxy-agent",
       "version": "7.0.6",
       "license": "MIT",
@@ -1270,46 +1010,13 @@
       ]
     },
     {
-      "name": "npm:ieee754",
-      "version": "1.2.1",
-      "license": "BSD-3-Clause",
+      "name": "npm:isexe",
+      "version": "2.0.0",
+      "license": "ISC",
       "texts": [
         {
           "file": "LICENSE",
-          "sha256": "18d45466ba3253deae04667e267a91ea8de8548f18c1125264d1c9db28194cc1"
-        }
-      ]
-    },
-    {
-      "name": "npm:ignore",
-      "version": "7.0.12",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE-MIT",
-          "sha256": "9c94db23dc4b1e9aaee5d195668b916afc71efed54af226b66cf0ccc4389c1c0"
-        }
-      ]
-    },
-    {
-      "name": "npm:ip-address",
-      "version": "10.7.3",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "f8d791359a50cbcac82c29cb7b0b1b889b28be76fdd35b8ee33f0f7c8704702a"
-        }
-      ]
-    },
-    {
-      "name": "npm:is-fullwidth-code-point",
-      "version": "3.0.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
+          "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
         }
       ]
     },
@@ -1369,17 +1076,6 @@
       ]
     },
     {
-      "name": "npm:koffi",
-      "version": "2.16.3",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE.txt",
-          "sha256": "48bfd53f76185bd32bb91393a7e27ab553b77b4b965245ba73f4714c11030a4a"
-        }
-      ]
-    },
-    {
       "name": "npm:long",
       "version": "5.3.2",
       "license": "Apache-2.0",
@@ -1424,28 +1120,6 @@
       ]
     },
     {
-      "name": "npm:mime-db",
-      "version": "1.54.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "cc1dfd4dafa27271e8212cd3b274eeb3f262e40a6fdab36ddc3f9696f706f58b"
-        }
-      ]
-    },
-    {
-      "name": "npm:mime-types",
-      "version": "3.0.2",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "71f83c4c0621102a56d9853812777b85751bce7e9726f686f5b056c1f8a4b0e6"
-        }
-      ]
-    },
-    {
       "name": "npm:minimatch",
       "version": "10.2.6",
       "license": "BlueOak-1.0.0",
@@ -1453,17 +1127,6 @@
         {
           "file": "LICENSE.md",
           "sha256": "2c7c5d22ed5a8ee968c64757710979afcd77438c48b4a265b94e615babd8a901"
-        }
-      ]
-    },
-    {
-      "name": "npm:minipass",
-      "version": "7.1.3",
-      "license": "BlueOak-1.0.0",
-      "texts": [
-        {
-          "file": "LICENSE.md",
-          "sha256": "8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004"
         }
       ]
     },
@@ -1501,28 +1164,6 @@
       ]
     },
     {
-      "name": "npm:mz",
-      "version": "2.7.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "b54cad06af80663a692483d407ea7d3fbec77fc12f4d7eed3f9f511ad87fca6a"
-        }
-      ]
-    },
-    {
-      "name": "npm:netmask",
-      "version": "2.1.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE.md",
-          "sha256": "c47e09b7a38f5f4ceec262e87037ce38911a9fb3f70af1a8199aa6d6bd3be8d0"
-        }
-      ]
-    },
-    {
       "name": "npm:node-domexception",
       "version": "1.0.0",
       "license": "MIT",
@@ -1545,39 +1186,6 @@
       ]
     },
     {
-      "name": "npm:object-assign",
-      "version": "4.1.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c"
-        }
-      ]
-    },
-    {
-      "name": "npm:once",
-      "version": "1.4.0",
-      "license": "ISC",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
-        }
-      ]
-    },
-    {
-      "name": "npm:openai",
-      "version": "6.26.0",
-      "license": "Apache-2.0",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "636eb7d79da9bb6d515a4b3fd417aa26679eb3cf16396ddab4bc55fa74e616e4"
-        }
-      ]
-    },
-    {
       "name": "npm:p-retry",
       "version": "4.6.2",
       "license": "MIT",
@@ -1585,72 +1193,6 @@
         {
           "file": "license",
           "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
-        }
-      ]
-    },
-    {
-      "name": "npm:pac-proxy-agent",
-      "version": "7.2.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "819021ebdb731965692b2f38206ed1c96a956469827173dc668a1c6ba3e97097"
-        }
-      ]
-    },
-    {
-      "name": "npm:socks-proxy-agent",
-      "version": "8.0.5",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "8d8c55319c7729d57be811c747452636688d54f19701ee0752b6b15ad3771d9a"
-        }
-      ]
-    },
-    {
-      "name": "npm:pac-resolver",
-      "version": "7.0.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "8d8c55319c7729d57be811c747452636688d54f19701ee0752b6b15ad3771d9a"
-        }
-      ]
-    },
-    {
-      "name": "npm:parse5",
-      "version": "5.1.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "8c535800331e1e4439835555b3f9edc7fe9dee2fab0d8bbbd5a982e8b8343d4d"
-        }
-      ]
-    },
-    {
-      "name": "npm:parse5-htmlparser2-tree-adapter",
-      "version": "6.0.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "8c535800331e1e4439835555b3f9edc7fe9dee2fab0d8bbbd5a982e8b8343d4d"
-        }
-      ]
-    },
-    {
-      "name": "npm:parse5",
-      "version": "6.0.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "8c535800331e1e4439835555b3f9edc7fe9dee2fab0d8bbbd5a982e8b8343d4d"
         }
       ]
     },
@@ -1666,24 +1208,13 @@
       ]
     },
     {
-      "name": "npm:path-scurry",
-      "version": "2.0.2",
-      "license": "BlueOak-1.0.0",
-      "texts": [
-        {
-          "file": "LICENSE.md",
-          "sha256": "8a1af140fdfbf5afd3df27f7e662f989c5b963a300020dfafce42033cae9e004"
-        }
-      ]
-    },
-    {
-      "name": "npm:pend",
-      "version": "1.2.0",
+      "name": "npm:path-key",
+      "version": "3.1.1",
       "license": "MIT",
       "texts": [
         {
-          "file": "LICENSE",
-          "sha256": "7e64acffcb0d20d33f5a86949ffd4a99ae045b10c7332a9c3a58635876c16880"
+          "file": "license",
+          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
         }
       ]
     },
@@ -1721,57 +1252,19 @@
       ]
     },
     {
-      "name": "npm:proxy-agent",
-      "version": "6.5.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "8d8c55319c7729d57be811c747452636688d54f19701ee0752b6b15ad3771d9a"
-        }
-      ]
-    },
-    {
-      "name": "npm:lru-cache",
-      "version": "7.18.3",
-      "license": "ISC",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "451ec07eeb9c4e1b86de9abdaa426462a8be48f887ec7421cf0bbb9c769555ab"
-        }
-      ]
-    },
-    {
-      "name": "npm:socks-proxy-agent",
-      "version": "8.0.5",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "8d8c55319c7729d57be811c747452636688d54f19701ee0752b6b15ad3771d9a"
-        }
-      ]
-    },
-    {
-      "name": "npm:proxy-from-env",
+      "name": "npm:proxy-agent-negotiate",
       "version": "1.1.0",
       "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "f55828df4b8752c48e765a806465b76a103e3cb363379c569b15a1df2ba2d79e"
-        }
-      ]
+      "texts": []
     },
     {
-      "name": "npm:pump",
-      "version": "3.0.4",
+      "name": "npm:quickjs-wasi",
+      "version": "3.6.2",
       "license": "MIT",
       "texts": [
         {
           "file": "LICENSE",
-          "sha256": "3fe8d55a98dbf260eace67c00cf9bc53edb46234e840098a0b93df3096b97fb6"
+          "sha256": "f7735da3b2531ddf451937117343cfadb853fd8054b499e7a70695dc57ffd184"
         }
       ]
     },
@@ -1794,17 +1287,6 @@
         {
           "file": "LICENSE",
           "sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
-        }
-      ]
-    },
-    {
-      "name": "npm:require-directory",
-      "version": "2.1.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "a92e52eb1fa7cd746e3827bf01d3a3589bbc8e1e51348b1da042aad165525ad1"
         }
       ]
     },
@@ -1842,6 +1324,39 @@
       ]
     },
     {
+      "name": "npm:semver",
+      "version": "7.8.5",
+      "license": "ISC",
+      "texts": [
+        {
+          "file": "LICENSE",
+          "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b"
+        }
+      ]
+    },
+    {
+      "name": "npm:shebang-command",
+      "version": "2.0.0",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "license",
+          "sha256": "69dee148a2cc470554dfa7142e830662062394d0fe67cddd379aba90dc60d6b3"
+        }
+      ]
+    },
+    {
+      "name": "npm:shebang-regex",
+      "version": "3.0.0",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "license",
+          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
+        }
+      ]
+    },
+    {
       "name": "npm:signal-exit",
       "version": "3.0.7",
       "license": "ISC",
@@ -1853,37 +1368,10 @@
       ]
     },
     {
-      "name": "npm:smart-buffer",
-      "version": "4.2.0",
+      "name": "npm:standardwebhooks",
+      "version": "1.1.1",
       "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "c46e2c333e1c9e6fcfd130cf91b8e54bf67b60fabbc04996f7e199b990353ff3"
-        }
-      ]
-    },
-    {
-      "name": "npm:socks",
-      "version": "2.8.10",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "4f4f28866154c8d758241a64296e8790d45d7d912ff7b029930778c06d8f2a72"
-        }
-      ]
-    },
-    {
-      "name": "npm:source-map",
-      "version": "0.6.1",
-      "license": "BSD-3-Clause",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "6cb0631f71c7749763fd3dd1d5bee52dd1070ec17f2edc1710079ad070bd2fbd"
-        }
-      ]
+      "texts": []
     },
     {
       "name": "npm:state-local",
@@ -1893,105 +1381,6 @@
         {
           "file": "LICENSE",
           "sha256": "3154651e339acde2858130fb40566eb80ced1b03508c57fcb52bb709ab0a0cea"
-        }
-      ]
-    },
-    {
-      "name": "npm:string-width",
-      "version": "4.2.3",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
-        }
-      ]
-    },
-    {
-      "name": "npm:ansi-regex",
-      "version": "5.0.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
-        }
-      ]
-    },
-    {
-      "name": "npm:strip-ansi",
-      "version": "6.0.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
-        }
-      ]
-    },
-    {
-      "name": "npm:strip-ansi",
-      "version": "7.2.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "npm:strtok3",
-      "version": "10.3.5",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE.txt",
-          "sha256": "c77d564d48f13e7ece47d5dcc57102810744828d5f5af5826808a0320de3bb76"
-        }
-      ]
-    },
-    {
-      "name": "npm:supports-color",
-      "version": "7.2.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
-        }
-      ]
-    },
-    {
-      "name": "npm:thenify",
-      "version": "3.3.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "ae538dfbba770702cec046d5c63b8aa29c2faaff7ad9513693f1f9ee4e6f22b5"
-        }
-      ]
-    },
-    {
-      "name": "npm:thenify-all",
-      "version": "1.6.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "965ef284f7f4c176842ec2e87fa13e79feed777d56d7a21a5a3b38f1bb6dc288"
-        }
-      ]
-    },
-    {
-      "name": "npm:token-types",
-      "version": "6.1.2",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE.txt",
-          "sha256": "eb0bff8faaba4581e0f09c962e0f795f1f8810191c9d616f3f66f36be4b3a5dc"
         }
       ]
     },
@@ -2019,23 +1408,12 @@
     },
     {
       "name": "npm:typebox",
-      "version": "1.3.36",
+      "version": "1.3.27",
       "license": "MIT",
       "texts": [
         {
           "file": "license",
           "sha256": "e8a7cc256941a26ba8234f04390165243a4d42f74fd6491934140605bf7eae2d"
-        }
-      ]
-    },
-    {
-      "name": "npm:uint8array-extras",
-      "version": "1.6.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
         }
       ]
     },
@@ -2062,17 +1440,6 @@
       ]
     },
     {
-      "name": "npm:uuid",
-      "version": "14.0.2",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE.md",
-          "sha256": "beaa6b04fb82e41dd2ad679e19e27953afb5999b1abbb455b6564e78ebfeb332"
-        }
-      ]
-    },
-    {
       "name": "npm:web-streams-polyfill",
       "version": "3.3.3",
       "license": "MIT",
@@ -2084,41 +1451,8 @@
       ]
     },
     {
-      "name": "npm:wrap-ansi",
-      "version": "7.0.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3"
-        }
-      ]
-    },
-    {
-      "name": "npm:ansi-regex",
-      "version": "5.0.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
-        }
-      ]
-    },
-    {
-      "name": "npm:strip-ansi",
-      "version": "6.0.1",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "license",
-          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0"
-        }
-      ]
-    },
-    {
-      "name": "npm:wrappy",
-      "version": "1.0.2",
+      "name": "npm:which",
+      "version": "2.0.2",
       "license": "ISC",
       "texts": [
         {
@@ -2139,61 +1473,6 @@
       ]
     },
     {
-      "name": "npm:y18n",
-      "version": "5.0.8",
-      "license": "ISC",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "2034cce3b6fafcddd642c4175e01d3ddfc332a53b9f20fdc46b1466dc89ac469"
-        }
-      ]
-    },
-    {
-      "name": "npm:yaml",
-      "version": "2.9.1",
-      "license": "ISC",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "5bba27375d93e9119f76c1015f7672cf9ad5f70952296e0842fb2243d6376869"
-        }
-      ]
-    },
-    {
-      "name": "npm:yargs",
-      "version": "16.2.2",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "2f1a503bfab84b3ba7393627308b3274501e459e3b5185bbb56bbf16cb1602d4"
-        }
-      ]
-    },
-    {
-      "name": "npm:yargs-parser",
-      "version": "20.2.9",
-      "license": "ISC",
-      "texts": [
-        {
-          "file": "LICENSE.txt",
-          "sha256": "365496ca1f56da40b23c9815fc40fa9005847b2f8f8fd1c1a4929ef25ec8cd1d"
-        }
-      ]
-    },
-    {
-      "name": "npm:yauzl",
-      "version": "2.10.0",
-      "license": "MIT",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "b303783d5eb7ca50b853ffa5f145e4e7998fab339831d848f507ca6cd970577a"
-        }
-      ]
-    },
-    {
       "name": "npm:zod",
       "version": "3.25.76",
       "license": "MIT",
@@ -2201,17 +1480,6 @@
         {
           "file": "LICENSE",
           "sha256": "3f1189b28e3866e0d979968d466b78f813f76827cfdca1fbb124cc0a5c8841f8"
-        }
-      ]
-    },
-    {
-      "name": "npm:zod-to-json-schema",
-      "version": "3.25.2",
-      "license": "ISC",
-      "texts": [
-        {
-          "file": "LICENSE",
-          "sha256": "80d3168ad2f70f6f5bb2ab22b23414707abf6f0a392034891481ae36a1a429d4"
         }
       ]
     },
@@ -2813,6 +2081,51 @@
       ]
     },
     {
+      "name": "cargo:winapi-util",
+      "version": "0.1.11",
+      "license": "Unlicense OR MIT",
+      "texts": [
+        {
+          "file": "COPYING",
+          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+        },
+        {
+          "file": "LICENSE-MIT",
+          "sha256": "cb3c929a05e6cbc9de9ab06a4c57eeb60ca8c724bef6c138c87d3a577e27aa14"
+        }
+      ]
+    },
+    {
+      "name": "cargo:windows-link",
+      "version": "0.2.1",
+      "license": "MIT OR Apache-2.0",
+      "texts": [
+        {
+          "file": "license-apache-2.0",
+          "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+        },
+        {
+          "file": "license-mit",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+        }
+      ]
+    },
+    {
+      "name": "cargo:windows-sys",
+      "version": "0.61.2",
+      "license": "MIT OR Apache-2.0",
+      "texts": [
+        {
+          "file": "license-apache-2.0",
+          "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+        },
+        {
+          "file": "license-mit",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+        }
+      ]
+    },
+    {
       "name": "cargo:winnow",
       "version": "0.7.15",
       "license": "MIT",
@@ -2859,18 +2172,13 @@
   ],
   "missing_license_text": [
     {
-      "name": "npm:@mariozechner/clipboard",
-      "version": "0.3.9",
+      "name": "npm:proxy-agent-negotiate",
+      "version": "1.1.0",
       "license": "MIT"
     },
     {
-      "name": "npm:@mariozechner/clipboard-linux-x64-gnu",
-      "version": "0.3.9",
-      "license": "MIT"
-    },
-    {
-      "name": "npm:@mariozechner/clipboard-linux-x64-musl",
-      "version": "0.3.9",
+      "name": "npm:standardwebhooks",
+      "version": "1.1.1",
       "license": "MIT"
     }
   ],

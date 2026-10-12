@@ -89,6 +89,7 @@ jobs:
       - run: npm run test:self-care
       - run: npm run test:memory
       - run: node --test tests/converter-tools.test.mjs
+      - run: npm run test:archives
       - uses: ilammy/msvc-dev-cmd@v1
       - run: cl /nologo /W4 /DUNICODE tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe
       - name: Windows process lifetime checks

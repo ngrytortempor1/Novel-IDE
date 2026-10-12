@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { download } from "./prepare-tools.mjs";
 
-// electron-builder 26.0.12's Windows resource editor bundle also contains
+// The legacy Windows resource editor bundle used by electron-builder contains
 // macOS symlinks. They are unnecessary on Windows and require extra privileges.
 const digest =
   "cdaec7154dda7cc31f88d886e2489379a0625a737d610b5ae7f62a12f16743a4";
