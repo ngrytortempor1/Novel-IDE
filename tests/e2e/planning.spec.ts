@@ -225,6 +225,9 @@ test("競合時に入力を保ち、Ctrl+S・作品切替でも失われない",
 });
 test("大量のカードを保存しても画面外は描画せず、一覧を50件ずつ辿れる", async () => {
   await page.getByRole("button", { name: "原稿に戻る", exact: true }).click();
+  // Give both seed cards room on the hosted Windows display; the far cards
+  // must still be culled. This is layout setup, not a relaxed card-count check.
+  await page.getByRole("button", { name: "AI", exact: true }).click();
   const old = await data();
   for (let i = 0; i < 150; i++)
     old.cards.push({
@@ -243,6 +246,9 @@ test("大量のカードを保存しても画面外は描画せず、一覧を50
     data: old,
   });
   await page.getByRole("button", { name: "構成ボードを開く" }).click();
+  await page
+    .locator(".planning-canvas-scroll")
+    .evaluate((element) => element.scrollTo(0, 0));
   await expect(page.locator(".planning-index button")).toHaveCount(50);
   await expect(page.locator(".planning-card")).toHaveCount(2);
   await page.getByRole("button", { name: "次の50件", exact: true }).click();
@@ -254,6 +260,7 @@ test("大量のカードを保存しても画面外は描画せず、一覧を50
   await page.getByLabel("カードのタイトル").fill("遠い付箋149改");
   await save();
   await page.getByLabel("構成を検索").fill("");
+  await page.getByRole("button", { name: "AI", exact: true }).click();
 });
 test("4GB保護中の未保存メモと終了時保存を維持し、再起動して再現できる", async () => {
   await page.getByRole("button", { name: "付箋を追加", exact: true }).click();

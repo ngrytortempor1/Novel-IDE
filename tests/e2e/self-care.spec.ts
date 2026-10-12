@@ -75,6 +75,11 @@ test("設定画面から手動点検でき、OFF設定と対処履歴が再起�
   await expect(panel).toBeVisible();
   await panel.getByLabel("自己改善を自動実行").uncheck();
   await panel.getByLabel("自己点検の間隔").selectOption("10");
+  // The debounced settings write is real Core work and deliberately defers
+  // self-care. Wait for that write before testing an idle manual inspection.
+  await expect
+    .poll(async () => (await call("settings.get")).panel)
+    .toBe("settings");
   await panel.getByRole("button", { name: "今すぐ点検・改善" }).click();
   await expect
     .poll(async () => (await sys("self-care.status")).history.length)
