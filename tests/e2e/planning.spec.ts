@@ -107,9 +107,15 @@ test("色付き付箋と文書ノードを作成し、接続・ドラッグ位�
   expect(saved.cards[0].x).toBe(80);
   expect(saved.cards[0].y).toBe(120);
   expect(saved.links[0].label).toBe("手紙が導く");
+  // Bring a virtualized node into view on narrow screens and click its actual
+  // document link, rather than an identically named Explorer button.
   await page
+    .locator(".planning-index")
+    .getByRole("button", { name: "再会ノード", exact: true })
+    .click();
+  await page
+    .locator(".planning-panel")
     .getByRole("button", { name: "再会の場面", exact: true })
-    .last()
     .click();
   await expect(page.getByRole("tab", { name: "再会の場面" })).toBeVisible();
   await expect(page.locator(".planning-panel")).toBeHidden();

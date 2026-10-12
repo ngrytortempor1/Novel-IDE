@@ -227,7 +227,9 @@ function App() {
   function applyMemoryState(state: MemoryState) {
     memoryLocked.current = state.locked;
     for (const engine of Object.values(editorRefs.current))
-      engine.setReadOnly(state.locked && !composing.current);
+      engine.setReadOnly(
+        !journalContext.current.ready || (state.locked && !composing.current),
+      );
     const root = document.querySelector<HTMLElement>(".app");
     if (root) root.inert = state.locked && !composing.current;
     setMemoryState(state);
@@ -1403,6 +1405,7 @@ function App() {
       }, 100);
     }
     setFocusPane(pane);
+    setPlanningOpen(false);
   }
   function newNode(kind = "scene", parent = "") {
     setForm({ title: "", kind, parent, status: "draft", memo: "" });
@@ -2319,6 +2322,7 @@ function App() {
           lineNumbers={lineNumbers}
           wrap={wrap}
           readOnly={
+            !ready ||
             (!!memoryState?.locked && !composing.current) ||
             applyingProposal === d.id
           }
@@ -2343,7 +2347,10 @@ function App() {
           }}
           onReady={(ed) => {
             editorRefs.current[pane] = ed;
-            ed.setReadOnly(memoryLocked.current && !composing.current);
+            ed.setReadOnly(
+              !journalContext.current.ready ||
+                (memoryLocked.current && !composing.current),
+            );
             if (jump.current[pane]) ed.jump(jump.current[pane]);
           }}
           onFocus={() => setFocusPane(pane)}
@@ -2721,7 +2728,7 @@ function App() {
           </button>
         </nav>
         {sidebar && (
-          <aside className="sidebar">
+          <aside className="sidebar" inert={!ready}>
             <div className="panel-heading">
               <span>
                 {
@@ -3665,7 +3672,7 @@ function App() {
               }}
             />
           )}
-          <div className="tabs">
+          <div className="tabs" inert={!ready}>
             {tabs.some((id) => docs[id]) && (
               <div
                 role="tablist"
