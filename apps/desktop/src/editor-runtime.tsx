@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useMemo } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useMemo } from "react";
 import Editor, { loader, type DiffEditorProps } from "@monaco-editor/react";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
 import "monaco-editor/esm/vs/basic-languages/markdown/markdown.contribution";
@@ -167,7 +167,7 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
   const editor = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const disposed = useRef(p.onDispose);
   disposed.current = p.onDispose;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const ed = editor.current;
     const model = ed?.getModel();
     if (!ed || !model || model.uri.toString() !== p.path) return;
@@ -273,6 +273,17 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
             );
         ed.onDidChangeModel(setEol);
         setEol();
+        const synchronize = () => {
+          const current = latest.current;
+          const model = ed.getModel();
+          if (
+            model?.uri.toString() === current.path &&
+            model.getValue() !== current.value
+          )
+            adapter(ed).replaceAllUndoable(current.value);
+        };
+        ed.onDidChangeModel(synchronize);
+        synchronize();
         ed.onDidFocusEditorText(p.onFocus);
         engine.current = adapter(ed);
         p.onReady(engine.current);

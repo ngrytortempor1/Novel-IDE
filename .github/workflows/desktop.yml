@@ -51,6 +51,15 @@ jobs:
         with:
           name: novel-ide-linux-x64
           path: release/linux-unpacked
+      - name: Preserve Linux GUI failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: novel-ide-linux-failure-evidence
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
   windows:
     runs-on: windows-latest
     env:

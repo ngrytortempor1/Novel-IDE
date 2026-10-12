@@ -265,11 +265,32 @@ test(
       );
       for (const job of jobs)
         await client.rpc("export.cancel", { job_id: job.job_id });
+      for (const job of jobs) {
+        for (let i = 0; i < 200; i++) {
+          if (
+            (await client.rpc("export.status", { job_id: job.job_id }))
+              .state === "cancelled"
+          )
+            break;
+          await sleep(30);
+        }
+        assert.equal(
+          (await client.rpc("export.status", { job_id: job.job_id })).state,
+          "cancelled",
+        );
+      }
       trace("flood case: parallel jobs cancelled");
     } finally {
       await client.stop();
       trace("flood case: cleanup begin");
-      await fs.promises.rm(root, { recursive: true, force: true });
+      // Windows image mappings and scanner handles can outlive process exit.
+      // Keep cleanup bounded without discarding any lifecycle assertion.
+      await fs.promises.rm(root, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 50,
+      });
       trace("flood case: cleanup complete");
     }
   },
