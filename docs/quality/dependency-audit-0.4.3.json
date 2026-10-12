@@ -1,6 +1,6 @@
 {
   "checked_at_jst": "2026-10-12",
-  "package_lock_sha256": "3a668b6cfd8426a512253bfc78e4b513b590f2677b6bdd61b738ed086759075e",
+  "package_lock_sha256": "28904c5b1e252bbb38aae4a4550a59b1ceb955c28ceb2cddbd62785f3f353c41",
   "scope": "All npm dependencies including dev and optional; production separately had zero findings",
   "metadata": {
     "vulnerabilities": {
@@ -13,13 +13,15 @@
     },
     "dependencies": {
       "prod": 133,
-      "dev": 260,
-      "optional": 56,
-      "peer": 8,
+      "dev": 265,
+      "optional": 61,
+      "peer": 13,
       "peerOptional": 0,
-      "total": 420
+      "total": 425
     }
   },
   "vulnerabilities": {},
-  "does_not_prove": "All vulnerability absence, license compliance, or commercial 1.0 completion"
+  "does_not_prove": "All vulnerability absence, license compliance, or commercial 1.0 completion",
+  "npm_version": "11.19.0",
+  "lock_validation": "npm ci --dry-run --ignore-scripts passed with CI npm 11.19.0; actual clean CI pending"
 }
