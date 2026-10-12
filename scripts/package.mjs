@@ -152,6 +152,7 @@ try {
         include: "build/installer.nsh",
       },
       afterPack: async ({ appOutDir }) => {
+        fs.copyFileSync("HANDOFF.md", path.join(appOutDir, "HANDOFF.md"));
         fs.copyFileSync(
           "docs/third-party-notices.txt",
           path.join(appOutDir, "THIRD-PARTY-NOTICES.txt"),

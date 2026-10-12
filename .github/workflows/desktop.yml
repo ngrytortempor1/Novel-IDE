@@ -82,7 +82,17 @@ jobs:
       - run: node --test tests/converter-tools.test.mjs
       - uses: ilammy/msvc-dev-cmd@v1
       - run: cl /nologo /W4 /DUNICODE tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe
-      - run: node --test --test-reporter=tap tests/windows-processes.test.mjs
+      - name: Windows process lifetime checks
+        env:
+          NOVEL_TEST_TRACE: "1"
+        run: |
+          node --test --test-reporter=tap tests/windows-processes.test.mjs
+          $testExitCode = $LASTEXITCODE
+          if ($testExitCode -ne 0) {
+            Get-WinEvent -FilterHashtable @{LogName='Application'; Id=1000; StartTime=(Get-Date).AddMinutes(-5)} -ErrorAction SilentlyContinue |
+              Select-Object TimeCreated, Message | Format-List
+          }
+          exit $testExitCode
       - run: npm run test:e2e
       - run: npm run package:win
       - run: node scripts/verify-package.mjs win32
