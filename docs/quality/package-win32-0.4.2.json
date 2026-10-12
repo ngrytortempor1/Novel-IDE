@@ -1,8 +1,8 @@
 {
-  "checked_at": "2026-10-12T06:39:13.193Z",
+  "checked_at": "2026-10-12T08:21:40.991Z",
   "version": "0.4.2",
   "platform": "win32",
-  "source_base_commit": "0c61048b4f045db6908a95fb17607c9cc953220f",
+  "source_base_commit": "a1d8d4d030d692c99d0da485ab458b9977f1a0a7",
   "source_state": "Build contents verified against current dist and target outputs; source base alone does not identify uncommitted changes",
   "package_lock_sha256": "6c862c45ec97fb5b137c36a07fe07ed00843c3bd2278ccc994ec7941008b663a",
   "checks": {
@@ -21,10 +21,10 @@
     "source:preload.cjs": true,
     "source:renderer\\assets\\codicon-ngg6Pgfi.ttf": true,
     "source:renderer\\assets\\editor-runtime-COg077tV.css": true,
-    "source:renderer\\assets\\editor-runtime-CSzWZB0K.js": true,
+    "source:renderer\\assets\\editor-runtime-CbcJqfDp.js": true,
     "source:renderer\\assets\\editor.worker-1APKdqmi.js": true,
-    "source:renderer\\assets\\index-4a39aL8A.js": true,
-    "source:renderer\\assets\\index-DDs4tCdn.css": true,
+    "source:renderer\\assets\\index-BO-_daaL.js": true,
+    "source:renderer\\assets\\index-Cfu0Afis.css": true,
     "source:renderer\\assets\\markdown-BFxVWTOG.js": true,
     "source:renderer\\index.html": true,
     "source:self-care.mjs": true,
@@ -70,20 +70,25 @@
     "preload.cjs": "dc241741fe4eb9fa92db1c43c0d70c03e23e05eb1f0bb2e419742244836059d2",
     "renderer\\assets\\codicon-ngg6Pgfi.ttf": "9d25513c861704be650eacef8c4588aceabdc8b668857747b5e42b299e926918",
     "renderer\\assets\\editor-runtime-COg077tV.css": "72ea33c31bb5476551b2382f2a04983de35b9343ad077f1503a9a34bf6c97b94",
-    "renderer\\assets\\editor-runtime-CSzWZB0K.js": "4e1b51a9fcb7d8b36286709aed661316e12315675e06e4164aeff489ebbeebf9",
+    "renderer\\assets\\editor-runtime-CbcJqfDp.js": "862f2050894ee20089ec4222e30a95cad0e6dd67d16b716c374f3f689e48e8d7",
     "renderer\\assets\\editor.worker-1APKdqmi.js": "0f5568c3b432f1c0ccb1a45f85c5a15be46a383bcdc3d3f6bbbcbe83be9bd6e7",
-    "renderer\\assets\\index-4a39aL8A.js": "8c48b42013ff954f73f3152317d2dcdfa11f44cea566ede325ce3220cc2f8e41",
-    "renderer\\assets\\index-DDs4tCdn.css": "741f371e22fd27310e64ef5bc79e23267ea0ccfbd9d178a5e689cea59657fa90",
+    "renderer\\assets\\index-BO-_daaL.js": "7bfcc4b0b2e322fb4d3afcbc098bddccc105ce6bad92bbd2d9d1674042c45655",
+    "renderer\\assets\\index-Cfu0Afis.css": "36ae22c52debaa56d4aef857928b0ab772cf8a0e3fc191facf0abcf96d3c291f",
     "renderer\\assets\\markdown-BFxVWTOG.js": "f22ad36fd7b2c5e0b0ab62c8496934cb476d7142e2d4cc258fb712137c8a9946",
-    "renderer\\index.html": "a93c4659b85f997229fd6db30659fd0c7e28fb56ef2437b93770692082b30af3",
+    "renderer\\index.html": "88b5b9f17bf84ee219b818a561568c997332e8e330f55c061b61fc0d80d2eafe",
     "self-care.mjs": "4a4aed002ba5533c86ed03a77f9d8061d0054d225f4b11dbb649637a1f59b493",
     "text-metrics.mjs": "9f8d1d2ee99d5f19882899f956affaeaf50c9f1ca6447181147c3ae5e7683534",
     "workbench-settings.mjs": "fcafcee3ccbf49fc2e2def4795b790b234e3bf3f3d022f0b4de769d4cba27302",
-    "core": "9fe2c13b057938ea06e6c16fd39c82519db4423eb7e925789fa8bb7a0b30d696",
+    "core": "8c5c00f0d8f37b34bdf796f7112e0f8935208aa97bf9e28a28e887c543dc8b85",
     "icon": "84eab1013f943766e580aa5b100711c1cb7b6b4b372dcb884108a89cd3ec33f3"
   },
   "limits": [
-    "Windows 11 native GUI/IME/DPAPI/installer lifecycle remains unverified",
+    "Manual Windows 11 IME/DPAPI/installer lifecycle acceptance remains unverified",
     "Unsigned validation build"
-  ]
+  ],
+  "verified_native_gui": {
+    "passed": 64,
+    "failed": 0,
+    "source_runtime": "0357db1dfda59b1ad8be184aa3c4643c0211f73f"
+  }
 }

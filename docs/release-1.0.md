@@ -48,3 +48,6 @@ GitHub配信: 0.4.1のEXE、EXE＋README ZIP、README、SHA-256、配布メタ�
 
 
 2026-10-11（日本時間）の引き継ぎ: [HANDOFF.md](../HANDOFF.md) に手順・担当・結果テンプレートを保存。初回CIはLinux npm test/Windows test:windowsとも失敗し、全文ログ未取得で原因は未確定。CI調査やオフライン改善、依存調査はこの環境で継続可能であり、外部ゲートだけを理由に全部の開発が不可能とは扱わない。正式認証の保留は維持し、要件§4.7のエディタと認証の分離を尊重する。
+
+
+2026-10-12の第6段階: 初回CI全文ログをWindows開発PCで取得し、同梱Linux Pandoc、Undo同期、実PIDの強制終了、通常権限ビルド、狭い画面の復旧とボード操作、起動復元、取消完了、WindowsのPID再利用を修正。0.4.2の実Windows 11でRust18件、Python72件（既定skip11件）、Windows専用8件、ソース/配布GUI各64件が成功。[検査記録](quality/iteration-6.json)と[最新CI](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38221250545)を参照。手動IME・導入/削除・Word・読み上げ・基準機性能、依存と配布条件、正式AI認証の保留は残り、商用1.0は未完了。

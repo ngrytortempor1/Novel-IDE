@@ -1,6 +1,6 @@
 {
   "application_version": "0.4.2",
-  "source_commit": "f8dc2b46b7b6f9c41d1d20a42f8c743766d8ba96",
+  "source_commit": "0357db1dfda59b1ad8be184aa3c4643c0211f73f",
   "installer_sha256": "",
   "tested_at_jst": "2026-10-12",
   "environment": {
@@ -221,7 +221,8 @@
       "failing_step": "npm test",
       "status": "failed",
       "failing_case": "Missing /usr/share/pandoc/data/abbreviations in bundled Pandoc; corrected with standalone binary",
-      "evidence": []
+      "evidence": [],
+      "resolved_by_run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38221250545"
     },
     {
       "job": "windows",
@@ -229,8 +230,15 @@
       "failing_step": "npm run test:windows",
       "status": "failed",
       "failing_case": "Original Node fast-fail localized to sync cleanup; async cleanup passes eight hosted Windows cases",
-      "evidence": []
+      "evidence": [],
+      "resolved_by_run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38221250545"
     }
   ],
-  "notes": "No real manuscript, secret, token, key, provider.enc, or personal path in submitted evidence."
+  "notes": "No real manuscript, secret, token, key, provider.enc, or personal path in submitted evidence.",
+  "build_source_commit": "a1d8d4d030d692c99d0da485ab458b9977f1a0a7",
+  "automated_native_gui": {
+    "source_passed": 64,
+    "packaged_passed": 64,
+    "evidence": "iteration-6.json"
+  }
 }

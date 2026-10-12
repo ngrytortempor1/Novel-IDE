@@ -5,7 +5,7 @@
   "repository": "/workspace/novel-ide-github-0.4.1",
   "authentication": "deferred",
   "git_publish": "published_private_github_0.4.1",
-  "phase": "Iteration 5 completed and packaged as 0.4.1; commercial 1.0 release gates remain blocked/deferred.",
+  "phase": "Iteration 6: native Windows and full Linux CI validated; final 0.4.2 delivery being prepared. Commercial 1.0 remains incomplete.",
   "iterations": [
     {
       "iteration": 1,
@@ -88,10 +88,21 @@
         "Preserve engine exit codes and UTF-8/CRLF manuscript, close inherited pipes and restore interrupted export status",
         "Keep Windows Job Object implementation and verify Windows build/output/recovery"
       ]
+    },
+    {
+      "iteration": 6,
+      "version": "0.4.2",
+      "source_runtime_commit": "0357db1dfda59b1ad8be184aa3c4643c0211f73f",
+      "report": "docs/quality/iteration-6.json",
+      "windows_native_source_gui_passed": 64,
+      "windows_native_packaged_gui_passed": 64,
+      "rust_windows_passed": 18,
+      "windows_processes_passed": 8,
+      "authentication": "deferred"
     }
   ],
   "next_candidates": [
-    "GitHub run 38122252838のLinux npm test / Windows test:windowsの全文ログを取得し原因調査・修正",
+    "最新CI38221250545と0.4.2配信の最終照合を記録（初回CI失敗は修正済み）",
     "Windows 11・Word・スクリーンリーダー・基準実機でHANDOFFの受け入れを実施",
     "依存修正/置換・ライセンス原文/対応ソース調査を継続",
     "利用者が保留解除した後に正式認証と実モデル検証",
@@ -102,16 +113,17 @@
     "request": "追加指示なしでver1.0に向けて改善を続ける",
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
-    "state": "handoff_prepared_ci_investigation_pending",
-    "current_work": "0.4.1 source and verified private GitHub delivery complete. HANDOFF.md provides native Windows/Word/accessibility/auth/distribution steps and result template. Initial GitHub Linux npm test and Windows test:windows failed; causes unconfirmed because this cloud cannot read the log host. CI investigation and offline/dependency improvements can continue here; auth and native acceptance remain deferred/blocked. Commercial 1.0 is not complete.",
+    "state": "iteration_6_final_delivery_in_progress",
+    "current_work": "Windows development PC takeover completed. Initial CI failures and subsequent native GUI/process identity defects fixed. Native Windows source/packaged GUI64 passed; latest Linux full CI passed; hosted Windows final packaged GUI pending. Formal AI auth remains deferred and commercial 1.0 manual/product/dependency gates remain.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   },
   "github": {
     "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
     "release": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.1",
-    "working_copy": "/workspace/novel-ide-github-0.4.1",
+    "working_copy": "Windows native main checkout; local absolute path intentionally omitted from shared evidence",
     "branch": "main",
-    "history": "Large converter/font files migrated to Git LFS; original commit mapping is in docs/quality/github-lfs-commit-map.csv in the published repository."
+    "history": "Large converter/font files migrated to Git LFS; original commit mapping is in docs/quality/github-lfs-commit-map.csv in the published repository.",
+    "previous_working_copy": "/workspace/novel-ide-github-0.4.1"
   },
   "handoff": "HANDOFF.md"
 }

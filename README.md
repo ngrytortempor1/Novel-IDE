@@ -1,6 +1,6 @@
 # Novel IDE
 
-Windows 11 x64向けの **0.4.1検証版（未署名）** は [GitHub Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.1) の Assets から取得できます。非公開リポジトリのため、アクセス権のあるGitHubアカウントでログインしてください。商用1.0の受け入れは未完了です。
+Windows 11 x64向けの **0.4.2検証版（未署名）** は [GitHub Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.2) の Assets から取得できます。非公開リポジトリのため、アクセス権のあるGitHubアカウントでログインしてください。商用1.0の受け入れは未完了です。
 
 開発の引き継ぎ、停止理由、Windows実機確認と結果様式は **[HANDOFF.md](HANDOFF.md)** を参照してください。
 
@@ -9,7 +9,7 @@ Windows 11 x64向けの **0.4.1検証版（未署名）** は [GitHub Release](h
 
 ## 起動
 
-Windows 11 x64向けのZIPは `release/Novel-IDE-0.4.1-windows-x64.zip`。すべて展開し、`Novel IDE.exe` を起動します。[Windowsの起動手順](docs/windows11.md)にPDF用ランタイムと検証範囲を記載しています。認証の必要な作業は保留のままです。
+Windows 11 x64向けのZIPは `release/Novel-IDE-0.4.2-windows-x64.zip`。すべて展開し、`Novel IDE.exe` を起動します。[Windowsの起動手順](docs/windows11.md)にPDF用ランタイムと検証範囲を記載しています。認証の必要な作業は保留のままです。
 
 この作業環境では、依存関係と出力エンジンを準備済みです。
 
@@ -20,9 +20,9 @@ npm start
 
 `npm run demo` で3章・5シーンのサンプルを開けます。
 
-GUIのあるLinux x64環境で実行してください。検証用仮想画面では `DISPLAY=:99 npm start`。配布用ディレクトリは `release/linux-unpacked/` に生成します。検証した完成ビルドは `release/Novel-IDE-0.4.1-linux-x64.tar.gz`。展開後の `novel-ide` を起動します。認証なしで編集・保存・検索・出力を利用できます。
+GUIのあるLinux x64環境で実行してください。検証用仮想画面では `DISPLAY=:99 npm start`。配布用ディレクトリは `release/linux-unpacked/` に生成します。0.4.2のLinux配布版はGitHub Actionsの成功したDesktop CI成果物から取得できます。展開後の `novel-ide` を起動します。認証なしで編集・保存・検索・出力を利用できます。
 
-ソースからの再構築はNode.js 22以降、Rust stable、Linux x64が必要です。
+ソースからの再構築はNode.js 24、Rust stableと各OSの開発環境が必要です。
 
 ```sh
 npm ci
@@ -73,7 +73,7 @@ npm run package:linux
 
 長いプレビューの画面外描画省略、閉じたボードの解放、接続線の表示範囲制御、エディタの遅延ロードを追加。未保存入力とUndoを保持する条件で繰り返し計測しています。[結果と再実行](docs/memory-ui.md)。
 
-Windows用のインストーラー **Novel-IDE-0.4.1-windows-x64-Setup.exe** はアプリ・README・説明・デモ作品を一括で導入します。完了画面とスタートメニューからREADMEをメモ帳で開けます。作成は `npm run package:win`、ZIPのみは `npm run package:win -- --zip-only`。[導入手順](docs/windows11.md)。
+Windows用のインストーラー **Novel-IDE-0.4.2-windows-x64-Setup.exe** はアプリ・README・説明・デモ作品を一括で導入します。完了画面とスタートメニューからREADMEをメモ帳で開けます。作成は `npm run package:win`、ZIPのみは `npm run package:win -- --zip-only`。[導入手順](docs/windows11.md)。
 
 ## ver1.0に向けた継続改善
 

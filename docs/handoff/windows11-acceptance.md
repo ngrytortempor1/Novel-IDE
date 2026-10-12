@@ -4,7 +4,7 @@
 
 ## 開始前
 
-1. [Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.1) のEXEを取得し、PowerShellの `Get-FileHash .\Novel-IDE-0.4.1-windows-x64-Setup.exe -Algorithm SHA256` が `70ae6b63a01741553dcae29e53ed59b30eda340672827413ac47a378e884bf18` と一致することを確認する。
+1. [0.4.2 Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.2) のEXEと `SHA256SUMS.txt` を取得し、PowerShellの `Get-FileHash .\Novel-IDE-0.4.2-windows-x64-Setup.exe -Algorithm SHA256` が同ファイルのEXE行と一致することを確認する。配布元・ビルドソース・再取得照合は [配信記録](https://github.com/ngrytortempor1/Dovel-IDE/blob/main/docs/quality/github-delivery-0.4.2.json) で確認する。
 2. テストアカウントでEXEの日本語画面を開き、アプリ専用の「日本語 空白」を含むフォルダーへ導入する。作品はインストール先とは別の場所に保存する。
 3. 完了画面とスタートメニューからREADMEを開く。PDF出力用のVC++ x64ランタイムが不足していれば同梱のMicrosoft公式インストーラーで導入する。
 4. ソース版の検査は [開発手順](ci-and-development.md) を参照。`npm run test:e2e` は自動試験で、手動Microsoft IMEやスクリーンリーダー確認の代わりにはしない。

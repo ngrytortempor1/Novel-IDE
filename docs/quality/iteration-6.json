@@ -2,7 +2,7 @@
   "iteration": 6,
   "version": "0.4.2",
   "tested_at_jst": "2026-10-12",
-  "state": "Updated Windows source GUI64 passed; final package and full hosted CI in progress",
+  "state": "Native Windows source and packaged GUI64 passed; final documentation and hosted Windows packaged CI being finalized",
   "authentication": "deferred",
   "source_runtime_changes_commit": "0357db1dfda59b1ad8be184aa3c4643c0211f73f",
   "source_build_changes_commit": "a02963b11312e52f90a3c1e9302337fe60536ec3",
@@ -70,7 +70,9 @@
     "packaged_gui_windows": {
       "passed": 64,
       "failed": 0,
-      "skipped": 0
+      "skipped": 0,
+      "source_runtime": "0357db1dfda59b1ad8be184aa3c4643c0211f73f",
+      "source_base_commit": "a1d8d4d030d692c99d0da485ab458b9977f1a0a7"
     },
     "package_directory_windows": {
       "passed": 48,
@@ -80,7 +82,7 @@
     "bundled_vc_redist_authenticode": "Valid",
     "github_linux_full_pipeline": {
       "status": "passed",
-      "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38213443443",
+      "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38221250545",
       "includes": [
         "Rust/Python/Node",
         "64 source GUI tests",
@@ -111,13 +113,13 @@
   },
   "followup_ci": {
     "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38221250545",
-    "linux": "in_progress",
+    "linux": "passed",
     "windows": "in_progress",
     "previous_windows_exit_code": "0xC0000409",
     "windows_crash_cause": "Localized to fs.rmSync cleanup; asynchronous fixture cleanup passed all eight cases on hosted Windows"
   },
   "limitations": [
-    "The validated Windows unpacked directory had HANDOFF.md added after packaging; final installer/ZIP must be rebuilt and hashed",
+    "Final distribution documents are being refreshed; binary payload will be compared to the native GUI64-tested build",
     "Windows 11 manual installation/reinstallation/uninstallation and Microsoft IME acceptance not_run",
     "Word, Narrator/NVDA, and required baseline 500-scene GUI performance acceptance not_run",
     "4GiB GUI protection uses injected measurements; actual 4GiB load acceptance not_run",

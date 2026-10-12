@@ -30,9 +30,9 @@ npm run test:windows
 npm run test:e2e
 ```
 
-Linuxでは `node --test tests/*.test.mjs` と `xvfb-run -a npm run test:e2e`。GUIテストと画面性能測定は並列に動かさない。検査のコマンドは現在失敗を含むので、全件成功を前提にしない。
+Linuxでは `node --test tests/*.test.mjs` と `xvfb-run -a npm run test:e2e`。GUIテストと画面性能測定は並列に動かさない。再検査では対象commitと結果を記録し、過去の成功を流用しない。
 
-## 最優先の未解決CI
+## 初回CIの失敗と修正の履歴
 
 [run 38122252838](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38122252838)、対象commit `d7b203bbbf95030054be5e8646e1659c3a45ee00`。
 
@@ -47,7 +47,7 @@ Actions画面の失敗ステップを開くか、認証済みGitHub CLIを使え
 gh run view 38122252838 --repo ngrytortempor1/Dovel-IDE --log-failed > ci-failures.txt
 ```
 
-このクラウド環境ではログ取得先のAzure Blobホストから403が返った。GitHub APIでジョブと失敗ステップ、annotationsは読めるが、annotationsには終了コード1しか含まれず、原因はまだ確定していない。別ホストへのアクセス拒否を回避する設定変更や、資格の表示/流用は行わない。
+このクラウド環境ではログ取得先のAzure Blobホストから403が返った。GitHub APIでジョブと失敗ステップ、annotationsは読めるが、annotationsには終了コード1しか含まれず、この記録時点では原因を確定できなかった。2026-10-12に通常のWindows開発PCで全文ログを取得し、Linux Pandocの外部データ依存とWindows検査の同期削除を修正した。後続のGUI・PID再利用の修正も含む検査結果は [iteration-6](../quality/iteration-6.json) に記録する。別ホストへのアクセス拒否を回避する設定変更や、資格の表示/流用は行わない。
 
 ログからテスト名・assertion・実測値を抽出し、同じソースで最小ケースを再現する。CI固有の不足と製品の障害を区別し、製品の障害なら先に修正する。終了コードを無視したり、未知のケースをskipしたり、閾値だけ緩めたりしない。原因・修正・再検査を品質記録へ残す。
 
@@ -61,4 +61,4 @@ Linux: `npm run package:linux` → `node scripts/verify-package.mjs linux` → `
 
 ## 次の開発担当への指示文
 
-> HANDOFF.md、docs/quality/goal.json、docs/release-1.0.mdを読み、mainの未コミット変更を維持してください。認証は明示的な保留解除まで使用しません。最初にrun 38122252838の失敗ログを読み、Linux npm testとWindows test:windowsの原因を再現・修正してください。原稿のUTF-8/CRLF、IME、Undo、原子保存、版照合、レビュー後の承認、Pi権限分離を維持してください。実機で確認できない項目はnot_run/blockedとして記録し、1.0へ番号だけ変更しないでください。実施した検査と対象ソース/配布物ハッシュを記録してcommitし、通常のfast-forwardで指定の非公開リポジトリへpushしてください。
+> HANDOFF.md、docs/quality/goal.json、docs/release-1.0.mdを読み、mainの未コミット変更を維持してください。認証は明示的な保留解除まで使用しません。最新のrun 38221250545とiteration-6の結果を確認してください。初回CIの失敗は修正済みです。次はWindowsの手動受け入れ、依存/ライセンス/対応ソースと製品条件を進めてください。原稿のUTF-8/CRLF、IME、Undo、原子保存、版照合、レビュー後の承認、Pi権限分離を維持してください。実機で確認できない項目はnot_run/blockedとして記録し、1.0へ番号だけ変更しないでください。実施した検査と対象ソース/配布物ハッシュを記録してcommitし、通常のfast-forwardで指定の非公開リポジトリへpushしてください。
