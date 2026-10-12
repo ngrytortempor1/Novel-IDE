@@ -167,6 +167,15 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
   const editor = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const disposed = useRef(p.onDispose);
   disposed.current = p.onDispose;
+  useEffect(() => {
+    const ed = editor.current;
+    const model = ed?.getModel();
+    if (!ed || !model || model.uri.toString() !== p.path) return;
+    // The React wrapper calls setValue for every controlled-value update while
+    // read-only, even when the approved model edit already has the same text.
+    // Synchronize through model edits so approval/recovery never clears Undo.
+    if (model.getValue() !== p.value) adapter(ed).replaceAllUndoable(p.value);
+  }, [p.path, p.value]);
   useEffect(
     () => () => {
       const ed = editor.current;
@@ -210,7 +219,7 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
       path={p.path}
       language="markdown"
       theme={p.theme === "dark" ? "novel-dark" : "vs"}
-      value={p.value}
+      defaultValue={p.value}
       keepCurrentModel
       saveViewState={false}
       onChange={(v) => {
@@ -254,8 +263,16 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
           if (uri && state) viewStates.set(uri, state);
         });
         restore();
-        if (p.eol === "CRLF")
-          ed.getModel()?.setEOL(monaco.editor.EndOfLineSequence.CRLF);
+        const setEol = () =>
+          ed
+            .getModel()
+            ?.setEOL(
+              latest.current.eol === "CRLF"
+                ? monaco.editor.EndOfLineSequence.CRLF
+                : monaco.editor.EndOfLineSequence.LF,
+            );
+        ed.onDidChangeModel(setEol);
+        setEol();
         ed.onDidFocusEditorText(p.onFocus);
         engine.current = adapter(ed);
         p.onReady(engine.current);

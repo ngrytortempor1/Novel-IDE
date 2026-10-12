@@ -69,8 +69,13 @@ async function create() {
 }
 async function crash() {
   const proc = desktop.process();
-  const exited = new Promise((resolve) => proc.once("exit", resolve));
-  proc.kill("SIGKILL");
+  const mainPid = await desktop.evaluate(() => process.pid);
+  // A Windows process can emit exit while inherited pipes/handles are still
+  // closing. Relaunch the same profile only after process resources close.
+  const exited = new Promise((resolve) => proc.once("close", resolve));
+  // Playwright uses a cmd.exe launcher on Windows. Killing that wrapper leaves
+  // Electron alive and holding the profile lock; crash the real Main process.
+  process.kill(mainPid, "SIGKILL");
   await exited;
 }
 async function review() {
