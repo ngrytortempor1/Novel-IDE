@@ -81,7 +81,13 @@ class ConverterLifetimeTests(unittest.TestCase):
         for pid in self.owned_pids:
             while time.monotonic() < deadline:
                 status = pathlib.Path(f'/proc/{pid}/stat')
-                if not status.exists() or status.read_text().split(') ', 1)[1].startswith('Z'):
+            try:
+                process_state = status.read_text().split(') ', 1)[1]
+            except FileNotFoundError:
+                # The expected process exit can remove /proc/<pid>/stat
+                # between an existence check and the read itself.
+                break
+            if process_state.startswith('Z'):
                     break
                 time.sleep(.02)
             else:
