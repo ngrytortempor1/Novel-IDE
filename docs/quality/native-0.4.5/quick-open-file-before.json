@@ -1,0 +1,139 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\playwright.config.ts",
+    "rootDir": "C:/Users/fumih/Documents/小説/Dovel-IDE/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "quiet": false,
+    "projects": [
+      {
+        "outputDir": "C:/Users/fumih/Documents/小説/Dovel-IDE/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/fumih/Documents/小説/Dovel-IDE/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "shard": null,
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.56.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "search-focus.spec.ts",
+      "file": "search-focus.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 31413,
+                  "error": {
+                    "message": "TimeoutError: locator.focus: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'コマンドを検索、文書を開く', exact: true })\u001b[22m\n",
+                    "stack": "TimeoutError: locator.focus: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'コマンドを検索、文書を開く', exact: true })\u001b[22m\n\n    at C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\tests\\e2e\\search-focus.spec.ts:204:10",
+                    "location": {
+                      "file": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\tests\\e2e\\search-focus.spec.ts",
+                      "column": 10,
+                      "line": 204
+                    },
+                    "snippet": "  202 |       await f.page.getByRole(\"button\", {\n  203 |         name: \"コマンドを検索、文書を開く\", exact: true,\n> 204 |       }).focus();\n      |          ^\n  205 |       await f.page.keyboard.press(\"Control+p\");\n  206 |       await expect(f.page.getByLabel(\"コマンドパレット\")).toBeFocused();\n  207 |       await f.page.keyboard.insertText(node.title);"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\tests\\e2e\\search-focus.spec.ts",
+                        "column": 10,
+                        "line": 204
+                      },
+                      "message": "TimeoutError: locator.focus: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'コマンドを検索、文書を開く', exact: true })\u001b[22m\n\n\n  202 |       await f.page.getByRole(\"button\", {\n  203 |         name: \"コマンドを検索、文書を開く\", exact: true,\n> 204 |       }).focus();\n      |          ^\n  205 |       await f.page.keyboard.press(\"Control+p\");\n  206 |       await expect(f.page.getByLabel(\"コマンドパレット\")).toBeFocused();\n  207 |       await f.page.keyboard.insertText(node.title);\n    at C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\tests\\e2e\\search-focus.spec.ts:204:10"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": "(node:37272) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.\n"
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-10-13T08:58:06.700Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\test-results\\search-focus-Quick-Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\tests\\e2e\\search-focus.spec.ts",
+                    "column": 10,
+                    "line": 204
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "944d3b630049dab2d4bc-d011b2568485345abdf7",
+          "file": "search-focus.spec.ts",
+          "line": 186,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-10-13T08:58:06.120Z",
+    "duration": 32024.854,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

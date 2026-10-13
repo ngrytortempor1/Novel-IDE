@@ -15,6 +15,9 @@ const output = path.resolve(
 if (fs.existsSync(output)) throw Error("Choose a fresh report");
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "novel-native-keyboard-"));
 const control = path.join(root, "control.json");
+const theme = args.includes("--light") ? "light" : "dark";
+const narrow = args.includes("--narrow");
+const openScene = args.includes("--open-scene");
 const report = {
   status: "preparing",
   started_at: new Date().toISOString(),
@@ -26,13 +29,14 @@ const report = {
   projects: [],
   checkpoints: [],
   renderer_errors: [],
+  preparation: { theme, narrow, open_scene: openScene },
 };
 const checkpoint = () => {
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output + ".pending", JSON.stringify(report, null, 2) + "\n");
   fs.renameSync(output + ".pending", output);
 };
-let desktop, page;
+let desktop, page, blockedFile;
 try {
   desktop = await electron.launch({
     executablePath: process.env.NOVEL_TEST_EXECUTABLE,
@@ -81,17 +85,25 @@ try {
   }
   await call("settings.set", {
     active_project: report.projects[0].id,
-    tabs: [],
-    active: "",
+    tabs: openScene
+      ? [{ id: report.projects[0].node.id, project_id: report.projects[0].id }]
+      : [],
+    active: openScene ? report.projects[0].node.id : "",
     aiVisible: false,
     bottom: false,
-    theme: "dark",
+    theme,
     panel: "explorer",
   });
+  if (narrow)
+    await desktop.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].setSize(1000, 680),
+    );
   await page.reload();
   await expect(page.getByLabel("作品を切替")).toHaveValue(
     report.projects[0].id,
   );
+  if (openScene)
+    await expect(page.locator(".editor-pane textarea.inputarea")).toBeAttached();
   await page.evaluate(() => {
     window.__nativeKeyboard = [];
     for (const type of ["keydown", "focusin", "click"])
@@ -139,16 +151,44 @@ try {
     if (command?.id && !seen.has(command.id)) {
       seen.add(command.id);
       if (command.command === "finish") break;
+      if (["block-save", "restore-save"].includes(command.command)) {
+        const file = path.resolve(
+          root,
+          "workspace/projects",
+          report.projects[0].id,
+          report.projects[0].node.path,
+        );
+        if (!file.startsWith(root + path.sep)) throw Error("Fixture path escaped");
+        if (command.command === "block-save") {
+          if (blockedFile) throw Error("Save already blocked");
+          fs.renameSync(file, file + ".native-backup");
+          fs.mkdirSync(file);
+          blockedFile = file;
+        } else {
+          if (blockedFile !== file) throw Error("No blocked fixture save");
+          fs.rmdirSync(file);
+          fs.renameSync(file + ".native-backup", file);
+          blockedFile = undefined;
+        }
+        deadline = Date.now() + 60 * 60_000;
+        console.log(JSON.stringify({ fixture_fault: command.command }));
+        continue;
+      }
       if (command.command !== "snapshot") throw Error("Use snapshot or finish");
       const state = await page.evaluate(() => ({
         title: document.title,
         theme: document.documentElement.dataset.theme,
         viewport: { width: innerWidth, height: innerHeight },
         active_label: document.activeElement?.getAttribute("aria-label"),
+        active_tag: document.activeElement?.tagName,
+        active_class: document.activeElement?.className,
         active_text: document.activeElement?.textContent?.slice(0, 120),
-        dialog: document
-          .querySelector('[role="dialog"]')
-          ?.getAttribute("aria-label"),
+        dialog: document.querySelector('dialog[open], [aria-modal="true"]')
+          ?.textContent?.slice(0, 160),
+        focused_inside_dialog: document
+          .querySelector('dialog[open], [aria-modal="true"]')
+          ?.contains(document.activeElement),
+        notification: document.querySelector(".notification")?.textContent,
         saved_state: document.querySelector(".saved-state")?.textContent,
         events: window.__nativeKeyboard,
       }));
@@ -160,11 +200,14 @@ try {
           project.id,
           project.node.path,
         );
-        const content = fs.readFileSync(p);
+        const content = fs.readFileSync(
+          p === blockedFile ? p + ".native-backup" : p,
+        );
         manuscripts.push({
           project_id: project.id,
           content: content.toString("utf8"),
           sha256: createHash("sha256").update(content).digest("hex"),
+          save_blocked: p === blockedFile,
         });
       }
       report.checkpoints.push({
@@ -185,6 +228,21 @@ try {
   report.failure = e.stack || String(e);
   process.exitCode = 1;
 } finally {
+  // Restore only this controller's deliberately empty fault directory.
+  // Preserve its backup if unexpected contents prevent restoration.
+  if (blockedFile) {
+    try {
+      if (!blockedFile.startsWith(root + path.sep))
+        throw Error("Fixture path escaped at close");
+      fs.rmdirSync(blockedFile);
+      fs.renameSync(blockedFile + ".native-backup", blockedFile);
+      report.fixture_fault_restored_at_close = true;
+    } catch (e) {
+      report.status = "failed";
+      report.failure = e.stack || String(e);
+      process.exitCode = 1;
+    }
+  }
   await desktop?.close().catch(() => {});
   report.finished_at = new Date().toISOString();
   checkpoint();

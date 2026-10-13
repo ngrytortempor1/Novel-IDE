@@ -1,0 +1,30 @@
+{
+  "recorded_at": "2026-10-13T09:25:25.313Z",
+  "status": "Source protected GUI15 passed; packaged check pending",
+  "requirement": "UI-004 document-name Quick Open and keyboard editing",
+  "trigger": "Native Quick Open selection from BODY returned to BODY; source regression from command button selected scene but restored invoker instead of editor",
+  "before": "quick-open-file-before-ready.json",
+  "after": "quick-open-file-protected.json",
+  "first_harness_failure": "quick-open-file-before.json: selector used exact accessible name but wider viewport adds shortcut caption; corrected name-prefix match without changing focus/content assertions",
+  "failed_initial_fix": "quick-open-file-after.json: full URI did not match adapter URI path; corrected to exact document ID path",
+  "intermediate_after": "quick-open-file-after-path.json",
+  "change": "One pending focus request for explicit palette navigation; after dialog dismissal focus only the chosen ready model; lazy onReady also consumes it; modal/snippet/memory guards prevent stealing focus",
+  "verified": [
+    "Already-open and first lazy editor both focus selected file",
+    "Select two document names and edit correct scene",
+    "Exact CRLF saved content and Undo return each target to baseline",
+    "Other document unchanged; prior search focus and custom-key restart still pass",
+    "Existing dialog and memory-protection regressions pass"
+  ],
+  "source_checks": {
+    "build": "passed",
+    "typecheck": "passed",
+    "protected_gui": 15,
+    "failed": 0
+  },
+  "renderer_sha256": "8ffa28b092a029dcedc528addc6657cb332de47324fcff1ea370d0a3381c704e",
+  "limits": [
+    "Native prior flow belongs to1e3704b ASAR; no claim of native validation for new focus fix until rechecked",
+    "Final full GUI suite now71; personal1.0 audit incomplete"
+  ]
+}

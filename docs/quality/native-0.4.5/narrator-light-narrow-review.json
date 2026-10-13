@@ -1,0 +1,39 @@
+{
+  "recorded_at": "2026-10-13T09:05:00.031Z",
+  "status": "Native light/narrow flow and named dark checks passed; scoped followups remain; personal1.0 incomplete",
+  "observation": "keyboard-narrator-light-narrow.json",
+  "candidate_asar_sha256": "b77003f87288c3ba4e2dade2024a9af3a2ed9c1d6eb585de3a2a4e2ef62e1950",
+  "version": "0.4.5",
+  "fixture_root": "C:\\Users\\fumih\\AppData\\Local\\Temp\\novel-native-keyboard-4BP5NS",
+  "renderer_errors": 0,
+  "window_size": "Prepared1000x680; recorded client984x615",
+  "observed": [
+    "Native help Tab/ShiftTab remain on close button; actual Narrator button speech captured; Escape returns into editor",
+    "Actual native CtrlS failure retains buffer and original CRLF file; automatic saved-state failure speech captured in light and dark",
+    "Light repair CtrlS stores appended text and automatic saved-state success speech captured",
+    "Light native search result speech captured; Enter moves into scene; keyboard navigates to export and generates one-page PDF",
+    "Light automatic PDF-loaded speech captured; dark regeneration and rendered PDF observed",
+    "Dark native Undo/save returns baseline; Redo/save restores first append; later dark fault/repair stores both appends; untouched second project remains exact baseline"
+  ],
+  "verification": {
+    "trusted_keydowns": 111,
+    "checkpoint_count": 18,
+    "final_document_sha256": [
+      "771cd478d0a3ac440f23da7c1704fa95fcdd4de7d8351f173645335ceb854a08",
+      "2d8dfed89c1772dd427a3344819e93a1b7ebf68d38db07207ca5cb4dfc7098ef"
+    ],
+    "fixture_disk_reread": "passed"
+  },
+  "speech_directory": "narrator-light-narrow",
+  "source_for_commands": "https://support.microsoft.com/en-us/accessibility/windows/narrator/appendix-b-narrator-keyboard-commands-and-touch-gestures",
+  "followups": [
+    "Quick Open selection focus defect reproduced; source fix protectedGUI15 passed; current packaged/native fix checks pending",
+    "F1 from editor showed Monaco command popup for first screenshot; settled help and return worked; do not label this as persistent modal failure",
+    "Dark PDF-loaded and saved-state success automatic-copy attempts did not match expected text; no automatic speech claim for those attempts",
+    "CtrlM Tab mode had reset after editor/focus-mode changes; attempted Tab inserted a tab, undone natively before final exact file check",
+    "Final1.0 full candidate and requirement audit pending",
+    "Next dark notification run can capture Narrator speech recap with InsertAltX, since last-phrase copying alone missed overwritten automatic messages"
+  ],
+  "lifecycle": "Controller finished normally; runner34988/Main37172/Narrator41612 later observed absent; no live native UI alongside GUI regressions",
+  "input_method": "Native sky clipboard insertion for Japanese strings; this is not a new real-IME acceptance result"
+}

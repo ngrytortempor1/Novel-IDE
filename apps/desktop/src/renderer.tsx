@@ -310,7 +310,8 @@ function App() {
     checks = useRef(new Set<string>()),
     checkErrors = useRef(new Map<string, string>()),
     lastInputAt = useRef(0),
-    jump = useRef<Record<string, number>>({});
+    jump = useRef<Record<string, number>>({}),
+    pendingEditorFocus = useRef("");
   useDialogFocus(
     memoryState?.locked && !composing.current
       ? "memory"
@@ -1378,6 +1379,7 @@ function App() {
     pane = "main",
     project = pid,
     line?: number,
+    focus = false,
   ) {
     let d = docsRef.current[id];
     if (!d) {
@@ -1388,6 +1390,7 @@ function App() {
       d = { ...res, id, pid: project, dirty: false, saving: false };
       updateDocs((prev) => ({ ...prev, [id]: d }));
     }
+    if (focus) pendingEditorFocus.current = `/${id}.md`;
     setTabs((prev) => (prev.includes(id) ? prev : [...prev, id]));
     if (pane === "secondary") {
       setSecondary(id);
@@ -1517,6 +1520,29 @@ function App() {
   useEffect(() => {
     document.title = windowTitle;
   }, [windowTitle]);
+  function focusRequestedEditor(ed?: EditorEngine) {
+    if (
+      !ed ||
+      ed.path !== pendingEditorFocus.current ||
+      !ready ||
+      palette ||
+      modal ||
+      snippetEditorOpen ||
+      memoryLocked.current
+    )
+      return;
+    pendingEditorFocus.current = "";
+    ed.focus();
+  }
+  useEffect(() => {
+    if (palette || !pendingEditorFocus.current) return;
+    // Dialog dismissal restores its invoker first; explicit file navigation
+    // then focuses the chosen model, including an already-open document.
+    const frame = requestAnimationFrame(() =>
+      focusRequestedEditor(editorRefs.current.main),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [active, palette, modal, snippetEditorOpen, ready, memoryState?.locked]);
   function toggleFocus() {
     if (!active) return;
     setFocusPane("main");
@@ -2372,6 +2398,8 @@ function App() {
                 (memoryLocked.current && !composing.current),
             );
             if (jump.current[pane]) ed.jump(jump.current[pane]);
+            // A first Quick Open may still be loading the lazy editor runtime.
+            if (pane === "main") focusRequestedEditor(ed);
           }}
           onFocus={() => setFocusPane(pane)}
           onDispose={(ed) => {
@@ -2540,7 +2568,7 @@ function App() {
                 id: n.id,
                 name: n.title,
                 key: n.kind,
-                run: () => safe(() => openNode(n.id)),
+                run: () => safe(() => openNode(n.id, "main", pid, undefined, true)),
               }));
   const memoryProtection = memoryState?.locked
     ? createPortal(
