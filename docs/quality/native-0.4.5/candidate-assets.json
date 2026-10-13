@@ -1,7 +1,7 @@
 {
   "version": "0.4.5",
   "recorded_at": "2026-10-13T09:43:49.006Z",
-  "status": "Current0.4.5 Quick Open file-focus fix: package51 and changed GUI6 passed; source protectedGUI15. Full71/performance and final personal1.0 audit remain.",
+  "status": "Current0.4.5 built from92f811d: package content51 and full packaged GUI73 passed (0 failed/skipped/flaky). New settings/find-replace and cross-project GUI cases passed. Personal1.0 audit and final local artifact pending. Automated passing cases need no additional manual/native real-case measurement per user.",
   "source_base_commit": "92f811d4be6eb537056ddfd44e70be12cd21c021",
   "package_checks": 51,
   "assets": [
@@ -27,5 +27,13 @@
   "previous_candidate": "candidate-assets-search-keybinding.json",
   "old_0_4_5_folder": "release/win-unpacked-0.4.5-pre-tab-drag",
   "old_tab_drag_folder": "release/win-unpacked-0.4.5-pre-search-keybinding",
-  "old_search_keybinding_folder": "release/win-unpacked-0.4.5-pre-quick-open-file-focus"
+  "old_search_keybinding_folder": "release/win-unpacked-0.4.5-pre-quick-open-file-focus",
+  "full_gui": {
+    "passed": 73,
+    "failed": 0,
+    "skipped": 0,
+    "flaky": 0,
+    "report": "docs/quality/native-0.4.5/gui-packaged-final-audit.json",
+    "recorded_at_utc": "2026-10-13T10:14:16.614Z"
+  }
 }

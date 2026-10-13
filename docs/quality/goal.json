@@ -3,7 +3,7 @@
   "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
   "authentication": "deferred",
   "git_publish": "published_private_github_0.4.2",
-  "phase": "Local0.4.5 Quick Open file focus repaired; native light/narrow/dark named evidence saved; personal1.0 incomplete",
+  "phase": "Handoff prepared; packaged GUI73 passed; personal1.0 audit/final artifact pending",
   "iterations": [
     {
       "iteration": 1,
@@ -128,9 +128,8 @@
     }
   ],
   "next_candidates": [
-    "Remaining requirement/security/scenario evidence review and named subcriteria",
-    "New Quick Open native focus and dark success/PDF speech recap; first-frame F1 popup is observational, not a confirmed persistent failure",
-    "Final1.0 candidate fullGUI71/performance/content checks"
+    "Review remaining requirement/security/scenario evidence and uncovered subcriteria using test bodies and actual results; passing automated cases require no duplicate manual/native measurement",
+    "Build the final local1.0 candidate after scoped audit, preserve0.4.5, and run artifact content checks plus appropriate automated GUI/performance checks"
   ],
   "overnight_report": "docs/quality/overnight-iteration-1.json",
   "continuation": {
@@ -138,7 +137,7 @@
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
     "state": "active; personal_1.0_not_complete",
-    "current_work": "Current0.4.5 built from92f811d: package51, packaged search/drag GUI6, source protectedGUI15 passed. Earlier native flow belongs to1e3704b ASAR and scoped light/narrow/dark observations. Final71/performance and audit pending. Native session66382, runner34988/Main37172/Narrator41612 ended; source95212/build84140/package13263 completed; synthetic fixture preserved No distribution; formal auth deferred.",
+    "current_work": "Current0.4.5 built from92f811d: package content51 and full packaged GUI73 passed (0 failed/skipped/flaky). New settings/find-replace and cross-project GUI cases passed. Personal1.0 audit and final local artifact pending. Automated passing cases need no additional manual/native real-case measurement per user.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   },
   "github": {
@@ -154,5 +153,12 @@
   "original_request": "6時間の自律的なUI・品質改善",
   "original_started_at": "2026-10-10T13:23:56Z",
   "original_deadline": "2026-10-10T19:23:56Z",
-  "distribution": "Personal use; no new Release"
+  "distribution": "Personal use; no new Release",
+  "acceptance_policy": {
+    "recorded_at_utc": "2026-10-13T10:14:16.614Z",
+    "user_instruction": "そういうテストはテストコード書いて通ったら実ケース計測は不要です",
+    "acceptance": "Passing test code is sufficient for the cases it verifies; no additional native/manual real-case measurement is required for those cases.",
+    "scope": "Personal local1.0; no distribution; formal AI authentication deferred",
+    "evidence_integrity": "Keep historical native observations and failed harness reports with their original scope. Do not label unobserved native behavior passed."
+  }
 }

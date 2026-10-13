@@ -19,11 +19,13 @@
     },
     "packaged_gui": {
       "status": "passed",
-      "passed": 67,
+      "passed": 73,
       "failed": 0,
       "skipped": 0,
-      "evidence": "native-0.4.5/gui-packaged.json",
-      "note": "Pre-tab-guard search-focus candidate; not a fresh full suite on current ASAR"
+      "flaky": 0,
+      "evidence": "native-0.4.5/gui-packaged-final-audit.json",
+      "source_runtime_commit": "92f811d4be6eb537056ddfd44e70be12cd21c021",
+      "app_asar_sha256": "332eba6a01190a9d8c4e657f9460424deb92cc7713bdd029ad1df0beae6027a0"
     },
     "large_soak_before_fix": {
       "status": "failed",
@@ -80,7 +82,7 @@
       "note": "Pre-tab-guard search-focus candidate; recheck on final1.0 artifact"
     },
     "native_keyboard_screen_reader": {
-      "status": "Native light/narrow flow and named dark checks passed; scoped followups remain; personal1.0 incomplete",
+      "status": "Historical scoped native evidence retained; no duplicate manual verification required for cases proved by passing test code",
       "review": "native-0.4.5/narrator-light-narrow-review.json"
     },
     "source_gui_search_fix": {
@@ -101,20 +103,30 @@
     "quick_open_file_focus": {
       "status": "Source protectedGUI15 and current packaged GUI6 passed",
       "review": "native-0.4.5/quick-open-file-review.json"
+    },
+    "editor_controls": {
+      "status": "passed",
+      "review": "native-0.4.5/editor-controls-review.json"
     }
   },
   "can_continue_here": [
-    "Remaining requirement/security/scenario evidence review and named subcriteria",
-    "New Quick Open native focus and dark success/PDF speech recap; first-frame F1 popup is observational, not a confirmed persistent failure",
-    "Final1.0 candidate fullGUI71/performance/content checks"
+    "Review remaining requirement/security/scenario evidence and uncovered subcriteria using test bodies and actual results; passing automated cases require no duplicate manual/native measurement",
+    "Build the final local1.0 candidate after scoped audit, preserve0.4.5, and run artifact content checks plus appropriate automated GUI/performance checks"
   ],
   "deferred_or_out_of_scope": [
     "Formal AI credentials and real model acceptance",
     "Public distribution, installer lifecycle, signing and publisher decisions"
   ],
   "previous_snapshot": "handoff-status-0.4.1.json",
-  "recorded_at_utc": "2026-10-13T09:43:49.006Z",
-  "test_processes": "Native session66382, runner34988/Main37172/Narrator41612 ended; source95212/build84140/package13263 completed; synthetic fixture preserved",
-  "source_runtime": "Current0.4.5 built from92f811d: package51, packaged search/drag GUI6, source protectedGUI15 passed. Earlier native flow belongs to1e3704b ASAR and scoped light/narrow/dark observations. Final71/performance and audit pending.",
-  "current_iteration": "iteration-10.json"
+  "recorded_at_utc": "2026-10-13T10:14:16.614Z",
+  "test_processes": "Full packaged GUI run started2026-10-13T10:09:30.405Z and completed in220613.367ms; observed runner30128/npx39152 and last test app36352/children absent. Native session66382 previously ended.",
+  "source_runtime": "Current0.4.5 built from92f811d: package content51 and full packaged GUI73 passed (0 failed/skipped/flaky). New settings/find-replace and cross-project GUI cases passed. Personal1.0 audit and final local artifact pending. Automated passing cases need no additional manual/native real-case measurement per user.",
+  "current_iteration": "iteration-10.json",
+  "acceptance_policy": {
+    "recorded_at_utc": "2026-10-13T10:14:16.614Z",
+    "user_instruction": "そういうテストはテストコード書いて通ったら実ケース計測は不要です",
+    "acceptance": "Passing test code is sufficient for the cases it verifies; no additional native/manual real-case measurement is required for those cases.",
+    "scope": "Personal local1.0; no distribution; formal AI authentication deferred",
+    "evidence_integrity": "Keep historical native observations and failed harness reports with their original scope. Do not label unobserved native behavior passed."
+  }
 }

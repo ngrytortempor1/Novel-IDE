@@ -32,9 +32,8 @@
     "native_reader_partial": "native-0.4.4/narrator-partial-review.json"
   },
   "remaining": [
-    "Remaining requirement/security/scenario evidence review and named subcriteria",
-    "New Quick Open native focus and dark success/PDF speech recap; first-frame F1 popup is observational, not a confirmed persistent failure",
-    "Final1.0 candidate fullGUI71/performance/content checks"
+    "Review remaining requirement/security/scenario evidence and uncovered subcriteria using test bodies and actual results; passing automated cases require no duplicate manual/native measurement",
+    "Build the final local1.0 candidate after scoped audit, preserve0.4.5, and run artifact content checks plus appropriate automated GUI/performance checks"
   ],
   "distribution": "No new Release or distribution",
   "authentication": "Deferred by user",
@@ -63,5 +62,23 @@
   },
   "latest_fix": "native-0.4.5/quick-open-file-review.json",
   "latest_requirement_review": "native-0.4.5/acceptance-source-review.json",
-  "latest_native_review": "native-0.4.5/narrator-light-narrow-review.json"
+  "latest_native_review": "native-0.4.5/narrator-light-narrow-review.json",
+  "acceptance_policy": {
+    "recorded_at_utc": "2026-10-13T10:14:16.614Z",
+    "user_instruction": "そういうテストはテストコード書いて通ったら実ケース計測は不要です",
+    "acceptance": "Passing test code is sufficient for the cases it verifies; no additional native/manual real-case measurement is required for those cases.",
+    "scope": "Personal local1.0; no distribution; formal AI authentication deferred",
+    "evidence_integrity": "Keep historical native observations and failed harness reports with their original scope. Do not label unobserved native behavior passed."
+  },
+  "latest_editor_controls_review": "native-0.4.5/editor-controls-review.json",
+  "current_packaged_gui": {
+    "status": "passed",
+    "passed": 73,
+    "failed": 0,
+    "skipped": 0,
+    "flaky": 0,
+    "evidence": "native-0.4.5/gui-packaged-final-audit.json",
+    "source_runtime_commit": "92f811d4be6eb537056ddfd44e70be12cd21c021",
+    "app_asar_sha256": "332eba6a01190a9d8c4e657f9460424deb92cc7713bdd029ad1df0beae6027a0"
+  }
 }

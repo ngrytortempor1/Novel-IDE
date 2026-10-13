@@ -88,7 +88,7 @@
         "Quick Open / ワークスペース横断検索",
         "シーン名・文書名・本文から対象へ移動できる"
       ],
-      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "status": "inspected_source_and_passing_automated_evidence; final1.0_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
@@ -99,10 +99,15 @@
           "report": "docs/quality/native-0.4.5/quick-open-file-review.json",
           "test": "tests/e2e/search-focus.spec.ts",
           "result": "Same and different document name selection, warm/cold editor focus, correct CRLF typing/save/Undo passed in source and package"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/editor-controls-review.json",
+          "test": "tests/e2e/editor-controls.spec.ts",
+          "result": "passed on current0.4.5 candidate; fullGUI73 passed"
         }
       ],
       "unverified_subcriteria": [
-        "Cross-project search UI jump evidence and final1.0 candidate audit"
+        "Final1.0 candidate audit"
       ]
     },
     {
@@ -114,16 +119,21 @@
         "レイアウト、テーマ、文字サイズ、ショートカット設定の保存",
         "再起動後に設定を復元できる"
       ],
-      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "status": "inspected_source_and_passing_automated_evidence; final1.0_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
           "entry": "UI-005",
           "result": "Custom search shortcut restart loss reproduced and fixed; theme/3-pane and keyboard width restart assertions inspected"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/editor-controls-review.json",
+          "test": "tests/e2e/editor-controls.spec.ts",
+          "result": "passed on current0.4.5 candidate; fullGUI73 passed"
         }
       ],
       "unverified_subcriteria": [
-        "Explicit font size and other shortcut settings restoration evidence"
+        "Final1.0 candidate audit"
       ]
     },
     {
@@ -168,7 +178,7 @@
         "UTF-8 Markdown の編集・保存",
         "日本語を含む原稿が欠落なく再読込できる"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -208,16 +218,21 @@
         "行番号、折返し、検索置換、見出しジャンプ、文字数計測",
         "設定を変更し即時反映できる"
       ],
-      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "status": "inspected_source_and_passing_automated_evidence; final1.0_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
           "entry": "ED-003",
           "result": "Immediate editor options use font/lineNumbers/wrap; Unicode counter tests and heading jump/fence exclusion/narrow bounds assertions inspected"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/editor-controls-review.json",
+          "test": "tests/e2e/editor-controls.spec.ts",
+          "result": "passed on current0.4.5 candidate; fullGUI73 passed"
         }
       ],
       "unverified_subcriteria": [
-        "Direct find/replace and immediate line-number/wrap/font-change GUI evidence"
+        "Final1.0 candidate audit"
       ]
     },
     {
@@ -304,7 +319,7 @@
         "作品・部・章・シーンの論理階層を管理",
         "ツリー上で作成・移動・削除できる"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -326,7 +341,7 @@
         "シーンの安定ID、タイトル、順序、状態、メモを管理",
         "並べ替え後も参照リンクが壊れない"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -368,7 +383,7 @@
         "作品・資料横断全文検索",
         "ヒット箇所へジャンプできる"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "inspected_source_and_passing_automated_evidence; final1.0_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -377,7 +392,15 @@
           ],
           "result": "passed",
           "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/editor-controls-review.json",
+          "test": "tests/e2e/editor-controls.spec.ts",
+          "result": "passed on current0.4.5 candidate; fullGUI73 passed"
         }
+      ],
+      "unverified_subcriteria": [
+        "Final1.0 candidate audit"
       ]
     },
     {
@@ -389,7 +412,7 @@
         "資料の相対リンクと添付画像を扱う",
         "プロジェクト移動後もリンクが解決する"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -481,7 +504,7 @@
         "原子置換または同等の破損防止策",
         "強制終了時に保存済みファイルが部分書込みで破損しない"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -503,7 +526,7 @@
         "履歴スナップショットと復元",
         "誤変更から旧版へ戻せる"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -524,7 +547,7 @@
         "外部エディタとのファイル変更検知",
         "競合時は上書きせず選択肢を表示する"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -545,7 +568,7 @@
         "ワークスペース全体のバックアップと復元",
         "別の端末／作業環境で再度開ける"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -567,7 +590,7 @@
         "Gitとの任意連携",
         "Gitなしでも全編集機能が動作する"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -588,7 +611,7 @@
         "シーン、章、指定範囲、作品全体を出力",
         "既定の章順序・選択順で結合される"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -611,7 +634,7 @@
         "DOCX 出力",
         "Word等で見出し・本文スタイルを編集できる"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -638,7 +661,7 @@
         "PDF 出力",
         "日本語が文字化けせず、ページ組版される"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -660,7 +683,7 @@
         "Export Presetを保存・再利用",
         "出力対象、テンプレート、用紙・余白等を再適用できる"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -682,7 +705,7 @@
         "テンプレート／スタイル指定",
         "DOCXの `reference.docx` と PDF用組版設定を指定できる"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -704,7 +727,7 @@
         "日本語改行・空行・段落・場面区切りを保全",
         "ゴールデン原稿の段落意味が出力で維持される"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -725,7 +748,7 @@
         "表紙、章見出し、改ページ、ページ番号を設定",
         "テンプレートに従った成果物を生成できる"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -747,7 +770,7 @@
         "出力ジョブの進捗、失敗原因、再実行",
         "失敗ログがUIから確認でき、元原稿は無変更"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -791,7 +814,7 @@
         "画像、相対パス、内部リンクを検証",
         "参照が壊れた場合は明示的エラー／警告を表示"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -813,7 +836,7 @@
         "一括出力、EPUB・HTML、プリセットの共有",
         "拡張アダプターで追加可能"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -888,7 +911,7 @@
         "`propose_edit` による差分提案",
         "変更前後をレビュー表示できる"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -910,7 +933,7 @@
         "`apply_edit` はユーザー承認を経て Core が実行",
         "未承認の本文変更が行われない"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -987,7 +1010,7 @@
         "長編用の検索・要約・コンテキスト管理",
         "必要資料を選び、全作品一括送信を避ける"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1127,7 +1150,7 @@
       "criteria": [
         "サンプルPluginを Core 改変なしで追加・削除できる"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1152,7 +1175,7 @@
       "criteria": [
         "無効な API バージョンと権限外操作を拒否する"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1193,7 +1216,7 @@
       "criteria": [
         "Pluginが宣言外のファイルを読めず、失敗が記録される"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1214,7 +1237,7 @@
       "criteria": [
         "Plugin開発SDK、Manifest検証、テストハーネスを提供"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1237,7 +1260,7 @@
         "大規模作品",
         "100万日本語文字規模、数百シーンの作品を扱える"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1294,7 +1317,7 @@
         "信頼性",
         "予期せぬ停止で最後に保存成功した版を失わない"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1352,7 +1375,7 @@
         "移植性",
         "プロジェクトを別端末へ移動できる"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1399,7 +1422,7 @@
         "診断",
         "ログには秘密情報・本文全文を既定で含めず、障害原因を追跡可能"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1420,7 +1443,7 @@
         "再現性",
         "同一入力＋同一プリセット＋同一変換エンジンで意図した出力を再現する"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1441,7 +1464,7 @@
         "新規作品を作り3章・5シーンを書く",
         "保存・再起動で本文と順序が保持"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1486,7 +1509,7 @@
         "章の順序を変更して出力",
         "DOCX/PDFが更新後の順序となる"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1507,7 +1530,7 @@
         "reference.docxを使いDOCX出力",
         "Wordスタイルが適用される"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1527,7 +1550,7 @@
       "criteria": [
         "用紙・余白・章区切りを確認できる"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1549,7 +1572,7 @@
         "AIにシーン修正を依頼",
         "差分提案だけで、承認前は正本不変"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1606,7 +1629,7 @@
         "オフラインで原稿出力",
         "基本DOCX/PDF生成が成功する"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1627,7 +1650,7 @@
         "プロジェクトを別環境へ移す",
         "Markdownと作品構成が復元される"
       ],
-      "status": "reviewed_automated_backend_evidence; final_ui_or_native_audit_pending",
+      "status": "reviewed_automated_backend_evidence; final_scope_audit_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.4/core-checks.json",
@@ -1685,9 +1708,11 @@
     },
     {
       "name": "出力と支援技術",
-      "criteria": "WordでのDOCX確認、基準実機での性能、スクリーンリーダー確認。自動検査だけでは完了にしない",
+      "criteria": "適切なテストコードで検証して合格したケースは追加の実ケース計測不要。元の実機観測は歴史的な証拠として範囲を保持する。",
       "status": "pending_evidence_review",
-      "evidence": []
+      "evidence": [],
+      "original_criteria": "WordでのDOCX確認、基準実機での性能、スクリーンリーダー確認。自動検査だけでは完了にしない",
+      "user_scope_override": "2026-10-13 acceptance_policy"
     },
     {
       "name": "依存と公開準備",
@@ -1787,9 +1812,8 @@
     }
   ],
   "known_remaining": [
-    "Remaining requirement/security/scenario evidence review and named subcriteria",
-    "New Quick Open native focus and dark success/PDF speech recap; first-frame F1 popup is observational, not a confirmed persistent failure",
-    "Final1.0 candidate fullGUI71/performance/content checks"
+    "Review remaining requirement/security/scenario evidence and uncovered subcriteria using test bodies and actual results; passing automated cases require no duplicate manual/native measurement",
+    "Build the final local1.0 candidate after scoped audit, preserve0.4.5, and run artifact content checks plus appropriate automated GUI/performance checks"
   ],
   "review_note": "A matching test name alone is not evidence. Review test bodies and actual pass/skip/failure outputs; retain explicitly deferred or subsequent scope instead of treating it as passed.",
   "design_decisions": [
@@ -2051,7 +2075,7 @@
       "redo",
       "finish"
     ],
-    "pending_test": "New search-focus runtime change and final artifact still need scoped verification; Narrator acceptance partial",
+    "pending_test": "Current0.4.5 full packaged GUI73 passed; final1.0 artifact audit pending. Do not repeat manual/native cases already proved by passing test code.",
     "evidence": "native-0.4.4/memory-native-ime-verified.json"
   },
   "gui_review_progress": {
@@ -2074,9 +2098,18 @@
       "apps/desktop/src/main.ts",
       "services/pi-host/host.ts",
       "apps/desktop/src/pi-harness.ts",
-      "apps/desktop/src/dialog-focus.ts"
+      "apps/desktop/src/dialog-focus.ts",
+      "tests/e2e/editor-controls.spec.ts"
     ],
     "completion_claim": false,
-    "latest_review": "docs/quality/native-0.4.5/acceptance-source-review.json"
+    "latest_review": "docs/quality/native-0.4.5/acceptance-source-review.json",
+    "latest_automated_result": "docs/quality/native-0.4.5/gui-packaged-final-audit.json"
+  },
+  "acceptance_policy": {
+    "recorded_at_utc": "2026-10-13T10:14:16.614Z",
+    "user_instruction": "そういうテストはテストコード書いて通ったら実ケース計測は不要です",
+    "acceptance": "Passing test code is sufficient for the cases it verifies; no additional native/manual real-case measurement is required for those cases.",
+    "scope": "Personal local1.0; no distribution; formal AI authentication deferred",
+    "evidence_integrity": "Keep historical native observations and failed harness reports with their original scope. Do not label unobserved native behavior passed."
   }
 }
