@@ -2,7 +2,7 @@
   "request": "個人利用の1.0まで進めてください",
   "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
   "authentication": "deferred",
-  "git_publish": "published_private_github_0.4.2",
+  "git_publish": "private_github_personal1.0_uploaded",
   "phase": "Personal local1.0 completed and verified",
   "iterations": [
     {
@@ -139,18 +139,18 @@
   },
   "github": {
     "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
-    "release": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.2",
+    "release": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.0.0",
     "working_copy": "Windows native main checkout; local absolute path intentionally omitted from shared evidence",
     "branch": "main",
     "history": "Large converter/font files migrated to Git LFS; original commit mapping is in docs/quality/github-lfs-commit-map.csv in the published repository.",
     "previous_working_copy": "/workspace/novel-ide-github-0.4.1",
-    "delivery_report": "docs/quality/github-delivery-0.4.2.json"
+    "delivery_report": "docs/quality/github-delivery-1.0.0.json"
   },
   "handoff": "docs/handoff/latest.md",
   "original_request": "6時間の自律的なUI・品質改善",
   "original_started_at": "2026-10-10T13:23:56Z",
   "original_deadline": "2026-10-10T19:23:56Z",
-  "distribution": "Personal use; no new Release",
+  "distribution": "Personal use; private GitHub storage authorized2026-10-14; public distribution remains unrequested",
   "acceptance_policy": {
     "recorded_at_utc": "2026-10-13T10:14:16.614Z",
     "user_instruction": "そういうテストはテストコード書いて通ったら実ケース計測は不要です",

@@ -1,5 +1,7 @@
 # Novel IDE 個人利用1.0 引き継ぎ
 
+2026-10-14: 完成した個人利用1.0.0を利用者依頼で[非公開GitHub Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.0.0)へ保存。ZIP全769ファイルと添付5ファイルのダウンロード後ハッシュを照合。[配信記録](docs/quality/github-delivery-1.0.0.json)。今回の非公開保存依頼が旧Release保留方針を更新する。公開配布と正式AI認証は保留。以下の完成時記録は履歴として保持。
+
 ## 最新の状態（2026-10-13）
 
 **個人利用1.0.0は完成・検証済みです。最新状態は [docs/handoff/latest.md](docs/handoff/latest.md)。** Windows本体は `release/win-unpacked/Novel IDE.exe`、ビルド元a08f366。内容照合53件・全GUI75件・Rust19件・Core Python73件（適用外11件）・Node66件が成功。起動p95 1.396秒・入力11.88ms・検索結果表示330.8msで元の基準内。[最終監査](docs/quality/personal-1.0-audit.json)。

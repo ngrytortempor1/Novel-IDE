@@ -1,5 +1,7 @@
 # Novel IDE
 
+完成品の個人利用1.0.0は[非公開GitHub Release v1.0.0](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.0.0)から取得できます。2026-10-14の利用者依頼でZIPと起動手順・ハッシュを保存し、再取得して照合済みです。[配信記録](docs/quality/github-delivery-1.0.0.json)。後から追加したChatGPT認証準備はmainのソースにあり、この1.0.0本体には含めていません。
+
 個人利用向け **1.0.0が完成しました**。手元のWindows11 x64で使用するローカル版です。配布せず、正式AI認証は保留しています。 内容照合53件・本体GUI75件・Rust19件・Core Python73件（適用外11件）・Node66件が成功。[最終監査](docs/quality/personal-1.0-audit.json)と[成果物の識別](docs/quality/personal-1.0/candidate-assets.json)を保存しました。既存0.4.2 Releaseは履歴です。
 
 開発の引き継ぎ、停止理由、Windows実機確認と結果様式は **[HANDOFF.md](HANDOFF.md)** を参照してください。

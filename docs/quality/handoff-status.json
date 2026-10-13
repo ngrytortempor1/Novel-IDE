@@ -4,7 +4,7 @@
   "entrypoint": "HANDOFF.md",
   "latest_handoff": "docs/handoff/latest.md",
   "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
-  "scope": "Personal local use; no new Release or distribution",
+  "scope": "Personal local use; private GitHub storage authorized2026-10-14; no public distribution",
   "authentication": "deferred by user",
   "checks": {
     "source_gui_diff_fix": {
@@ -123,5 +123,7 @@
     "scope": "Personal local1.0; no distribution; formal AI authentication deferred",
     "evidence_integrity": "Keep historical native observations and failed harness reports with their original scope. Do not label unobserved native behavior passed."
   },
-  "completion_report": "docs/quality/personal-1.0/completion-audit.json"
+  "completion_report": "docs/quality/personal-1.0/completion-audit.json",
+  "github_delivery": "docs/quality/github-delivery-1.0.0.json",
+  "private_release_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.0.0"
 }

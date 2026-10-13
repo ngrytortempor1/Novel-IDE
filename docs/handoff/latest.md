@@ -1,5 +1,7 @@
 # 引継ぎ — 個人利用1.0.0完成（2026-10-13）
 
+2026-10-14、利用者依頼で完成品を[非公開GitHub Release v1.0.0](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.0.0)へ保存。Windows ZIP／起動手順／SHA-256／識別／ZIP照合の5添付を再取得して全ハッシュ一致。[配信記録](../quality/github-delivery-1.0.0.json)。ソースmainも取得済み作業をpushし、Releaseタグは完成時のed37059。本体の実行コードはa08f366で、後からmainへ追加したChatGPT認証準備はZIPには含めていない。今回の非公開保存依頼を旧「新規Releaseなし」方針より優先した。公開範囲は変更していない。
+
 完成後の追加依頼: Sign in with ChatGPTの[導入準備](../chatgpt-integration.md)をソースへ追加。Main側の接続窓口と状態管理、単体5件・ソースGUI1件を検証済み。公式SDK・実ログイン・推論は未導入。起動中の下記1.0.0本体は変更せず、追加準備コードはまだそのASARに含めていない。次の実導入では接続部を組み込んで新版の本体を検証する。
 
 個人利用1.0.0が完成し、現在のWindows11 x64本体で検証済みです。配布せず、正式AI認証は保留。旧引継ぎの未完了／native再確認の残件より本書と最終監査を優先してください。
