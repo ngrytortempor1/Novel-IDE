@@ -1,0 +1,44 @@
+{
+  "recorded_at_utc": "2026-10-13T12:35:32.624Z",
+  "request": "sign in with ChatGPTを導入できるようにだけしてほしいです",
+  "scope": "Main-side integration preparation only; no official SDK/OAuth login/credentials/model traffic. Running packaged1.0 unchanged.",
+  "sources": [
+    {
+      "file": "apps/desktop/src/chatgpt-auth.ts",
+      "sha256": "5b790089811e21db8d46efc6917ff7d782d69bbbad149a7bbcd18776dd30b003"
+    },
+    {
+      "file": "apps/desktop/src/main.ts",
+      "sha256": "000ea8f8b85e726b2d381c6e89dc32b9bff83afeb7ab7e0c57e7a70954866476"
+    },
+    {
+      "file": "scripts/build.mjs",
+      "sha256": "7053c78b69161c6fda18acb83b77e109441fed040d11872e0b094b586f553cef"
+    }
+  ],
+  "checks": {
+    "typescript": "passed",
+    "build": "passed",
+    "unit": {
+      "passed": 5,
+      "failed": 0,
+      "test": "tests/chatgpt-auth.test.mjs"
+    },
+    "source_gui": {
+      "passed": 1,
+      "failed": 0,
+      "report": "docs/quality/chatgpt-preparation-source.json"
+    }
+  },
+  "official_docs": [
+    "https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt",
+    "https://developers.openai.com/siwc/token-sharing-open-source/sign-in",
+    "https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions"
+  ],
+  "remaining_for_actual_signin": [
+    "Install/pin the official DevKit and implement Main-only connector mapping verified sessions and safe credential storage",
+    "Wire explicit user login/account UI and SDK cancellation/revocation",
+    "Implement ChatGPT-plan Responses adapter separately if model execution is desired",
+    "Build and validate a new local artifact; do not overwrite the running sealed1.0"
+  ]
+}

@@ -30,6 +30,7 @@ import {
 } from "../../../services/pi-host/checkpoint";
 import { manifestSchema as pluginSchema } from "../../../packages/plugin-sdk/src/index";
 import { relativeWithin } from "./path-security";
+import { ChatGPTAuth } from "./chatgpt-auth";
 import { MemoryGuard, type MemorySample } from "./memory-guard";
 import {
   writeMemoryDiagnostic,
@@ -71,6 +72,9 @@ let win: BrowserWindow,
   switching = false,
   closing = false;
 let token = "";
+// Only a trusted Main-side official SDK wrapper may supply this connector.
+// Preparation does not install a connector, open OAuth, or read credentials.
+const chatgptAuth = new ChatGPTAuth();
 let piBusy = false;
 let piGeneration = 0;
 export const piHarness = new PiHarness();
@@ -148,6 +152,9 @@ const memoryAllowedRPC = new Set([
   "plugin.failure",
 ]);
 const memoryAllowedSystem = new Set([
+  "auth.chatgpt.status",
+  "auth.chatgpt.cancel",
+  "auth.chatgpt.signout",
   "memory.status",
   "memory.retry",
   "memory.open-logs",
@@ -2092,8 +2099,25 @@ app.whenReady().then(async () => {
             safeStorage.isEncryptionAvailable() &&
             (process.platform !== "linux" ||
               safeStorage.getSelectedStorageBackend() !== "basic_text"),
-          siwc: "deferred",
+          siwc: "prepared",
+          chatgpt: chatgptAuth.status(),
         };
+      case "auth.chatgpt.status":
+        z.object({}).strict().parse(p);
+        return chatgptAuth.status();
+      case "auth.chatgpt.signin":
+        z.object({}).strict().parse(p);
+        return chatgptAuth.signIn();
+      case "auth.chatgpt.cancel":
+        z.object({}).strict().parse(p);
+        return chatgptAuth.cancel();
+      case "auth.chatgpt.signout":
+        z.object({}).strict().parse(p);
+        if (chatgptAuth.status().connectorInstalled) {
+          stopPi("CANCELLED: ChatGPTからサインアウトしました");
+          if (core) await rpc("ai.revoke");
+        }
+        return chatgptAuth.signOut();
       case "auth.set": {
         z.string().min(1).max(4096).parse(p.key);
         if (
