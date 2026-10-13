@@ -26,12 +26,23 @@
         "タブ、分割エディタ、ドラッグ移動、複数ファイル表示",
         "2文書と資料を同時表示できる"
       ],
-      "status": "pending_evidence_review",
-      "evidence": [],
-      "review_note": "Inspected workbench 3-pane/restart assertions and renderer native tab reorder/pane-drop handlers. No existing GUI drag assertion found in workbench/quality; actual tab reorder/pane-drop evidence remains needed before broad UI-002 completion.",
-      "unverified_subcriteria": [
-        "Tab drag reorder and drag into a second pane with text/Undo preserved"
-      ]
+      "status": "inspected GUI evidence; final candidate audit pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/tab-drag-after-ready.json",
+          "test": "tests/e2e/tab-drag.spec.ts",
+          "result": "passed on source runtime fix",
+          "scope": "Three synthetic documents, actual browser drag; full Unicode/CRLF save and Undo/Redo/restart checks"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/tab-drag-packaged.json",
+          "test": "tests/e2e/tab-drag.spec.ts",
+          "result": "passed on current packaged1988eb8 candidate",
+          "scope": "Reorder, self-drop, pane transfer, Unicode/CRLF, Undo/Redo and restart"
+        }
+      ],
+      "review_note": "3-pane/restart and actual browser tab drag inspected; source and current package targeted test passed. Final1.0 audit still pending.",
+      "unverified_subcriteria": []
     },
     {
       "id": "UI-003",
@@ -125,8 +136,14 @@
         "日本語 IME 変換中の入力、Undo、補完の整合性",
         "変換確定前に不要な操作を発火しない"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected nativeIME and regression evidence; final candidate audit pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/memory-native-ime-verified.json",
+          "result": "passed",
+          "scope": "Real Windows IME under4.23GiB RSS, trusted native key/update sequence and no JS composition dispatch; explicit release, save/Undo/Redo/restart; one IME configuration and synthetic CRLF document"
+        }
+      ]
     },
     {
       "id": "ED-003",

@@ -1,8 +1,8 @@
 {
   "version": "0.4.5",
-  "state": "development_active; personal1.0_not_complete",
+  "state": "handoff_saved; personal1.0_not_complete",
   "entrypoint": "HANDOFF.md",
-  "latest_handoff": "docs/handoff/restart-2026-10-13.md",
+  "latest_handoff": "docs/handoff/latest.md",
   "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
   "scope": "Personal local use; no new Release or distribution",
   "authentication": "deferred by user",
@@ -22,7 +22,8 @@
       "passed": 67,
       "failed": 0,
       "skipped": 0,
-      "evidence": "native-0.4.5/gui-packaged.json"
+      "evidence": "native-0.4.5/gui-packaged.json",
+      "note": "Pre-tab-guard search-focus candidate; not a fresh full suite on current ASAR"
     },
     "large_soak_before_fix": {
       "status": "failed",
@@ -75,31 +76,38 @@
       "input_p95_ms": 12.23,
       "search_display_p95_ms": 325.5,
       "evidence": "native-0.4.5/benchmark-rendered-packaged.json",
-      "conditions": "Same original gates/methodology; no live native helper during measurement, confirmed after asynchronous reset shutdown"
+      "conditions": "Same original gates/methodology; no live native helper during measurement, confirmed after asynchronous reset shutdown",
+      "note": "Pre-tab-guard search-focus candidate; recheck on final1.0 artifact"
     },
     "native_keyboard_screen_reader": {
-      "status": "partial; focus defect found; acceptance incomplete",
-      "review": "native-0.4.4/narrator-partial-review.json"
+      "status": "partial native evidence; screen-reader acceptance incomplete",
+      "review": "native-0.4.5/narrator-fixed-review.json"
     },
     "source_gui_search_fix": {
       "passed": 67,
       "failed": 0,
       "evidence": "native-0.4.5/gui-source-search-fix.json",
       "note": "Before version-only bump/help shortcut row; packagedGUI includes final rows"
+    },
+    "tab_drag": {
+      "status": "passed source and current packaged target",
+      "passed_each": 1,
+      "review": "native-0.4.5/tab-drag-review.json"
     }
   },
   "can_continue_here": [
-    "Actual fixed-candidate Narrator search/export/dialogs/themes/narrow acceptance",
-    "Tab drag reorder/pane transfer evidence forUI-002",
-    "Final personal-use requirement and verified1.0 artifact audit"
+    "Remaining native Narrator speech/dialogs/light/narrow acceptance",
+    "Final personal-use requirement audit",
+    "Verified local1.0 artifact, fullGUI68 and performance"
   ],
   "deferred_or_out_of_scope": [
     "Formal AI credentials and real model acceptance",
     "Public distribution, installer lifecycle, signing and publisher decisions"
   ],
   "previous_snapshot": "handoff-status-0.4.1.json",
-  "recorded_at_utc": "2026-10-13T05:24:47.162Z",
-  "test_processes": "all stopped",
-  "source_runtime": "Current0.4.5 local candidate built from67de836 and verified; no live tests",
-  "current_iteration": "iteration-10.json"
+  "recorded_at_utc": "2026-10-13T06:44:01.681Z",
+  "test_processes": "Native runner41416/Main33592/Narrator40368 absent; session24752 completed normally; synthetic fixture preserved",
+  "source_runtime": "Current0.4.5 built from1988eb8; package51 and source/packaged drag target1 passed; fullGUI67/performance belong to earlier search-focus candidate",
+  "current_iteration": "iteration-10.json",
+  "goal_service_observed_state": "blocked; read-only observation, not changed during handoff"
 }

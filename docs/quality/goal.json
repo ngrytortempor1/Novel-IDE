@@ -3,7 +3,7 @@
   "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
   "authentication": "deferred",
   "git_publish": "published_private_github_0.4.2",
-  "phase": "Iteration10: search focus fix; local0.4.5 candidate preparation; personal1.0 incomplete",
+  "phase": "Local0.4.5 tab-drag fix and partial Narrator flow; handoff saved; personal1.0 incomplete",
   "iterations": [
     {
       "iteration": 1,
@@ -128,18 +128,19 @@
     }
   ],
   "next_candidates": [
-    "Actual fixed-candidate Narrator search/export/dialogs/themes/narrow acceptance",
-    "Tab drag reorder/pane transfer evidence forUI-002",
-    "Final personal-use requirement and verified1.0 artifact audit"
+    "Remaining native Narrator speech/dialogs/light/narrow acceptance",
+    "Final personal-use requirement audit",
+    "Verified local1.0 artifact, fullGUI68 and performance"
   ],
   "overnight_report": "docs/quality/overnight-iteration-1.json",
   "continuation": {
     "request": "個人利用の1.0まで進めてください",
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
-    "state": "active; personal_1.0_not_complete",
-    "current_work": "0.4.5 candidate built from67de836; sourceGUI67, package51, packagedGUI67 and performance startup1476ms/input12.23ms/search display325.5ms passed. Earlier4.4 actual IME+RSS4.23GiB full save/Undo/Redo/restart and1hour3272 cycles passed. Native Narrator partial flow drove search-focus fix; full fixed-candidate flow still needed. UI-002 inspected3pane/restart and tab drop code, actual drag evidence missing. No live test app or controller; native helper root35748/child37632 ended asynchronously after node_repl reset; do not use stalehandles. No distribution/auth. Currentexe release/win-unpacked/Novel IDE.exe; previous4.4 release/win-unpacked-0.4.4-pre-search-focus.",
-    "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
+    "state": "handoff_saved; personal_1.0_not_complete",
+    "current_work": "Current0.4.5 built from1988eb8; package51 and source/packaged drag target1 passed; fullGUI67/performance belong to earlier search-focus candidate. Native runner41416/Main33592/Narrator40368 absent; session24752 completed normally; synthetic fixture preserved. See docs/handoff/latest.md for remaining work and scoped earlier IME/soak/performance evidence. No distribution/auth.",
+    "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation.",
+    "goal_service_observed_state": "blocked; read-only observation, not changed during handoff"
   },
   "github": {
     "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
@@ -150,7 +151,7 @@
     "previous_working_copy": "/workspace/novel-ide-github-0.4.1",
     "delivery_report": "docs/quality/github-delivery-0.4.2.json"
   },
-  "handoff": "HANDOFF.md",
+  "handoff": "docs/handoff/latest.md",
   "original_request": "6時間の自律的なUI・品質改善",
   "original_started_at": "2026-10-10T13:23:56Z",
   "original_deadline": "2026-10-10T19:23:56Z",

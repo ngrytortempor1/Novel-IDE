@@ -1,19 +1,19 @@
 {
   "version": "0.4.5",
-  "recorded_at": "2026-10-13T05:09:33.501Z",
-  "status": "Local candidate; package51 and packagedGUI67 passed; not distributed",
-  "source_base_commit": "67de83652579f21f2174d4d1dfac3aeb9bf4fd9a",
+  "recorded_at": "2026-10-13T05:42:20.608Z",
+  "status": "Current0.4.5 includes tab self-drop guard; package51 and changed drag target1 passed; earlier unchanged GUI67 evidence is scoped to pre-tab-guard candidate",
+  "source_base_commit": "1988eb8",
   "package_checks": 51,
   "assets": [
     {
       "file": "Novel IDE.exe",
       "bytes": 246327296,
-      "sha256": "b794f719d0bc5c8dced3afdee54e59bbd9ba70a305d5ab3d1cfa0716e38da5f3"
+      "sha256": "b973f0c227b24386ad3a4437d88158eee45614c4ebe1258b8ee60ca20bbf21bc"
     },
     {
       "file": "resources/app.asar",
-      "bytes": 205772492,
-      "sha256": "3f8baf520442cbe0b123ae8ef0e3810bf5f45428b23c42bf0d00b7977cc5d6bf"
+      "bytes": 205772542,
+      "sha256": "07f4b2d567b1f26b99b4768c9f4c138423b83adf001765b9848356598e71b16c"
     },
     {
       "file": "resources/bin/novel-core.exe",
@@ -23,5 +23,7 @@
   ],
   "old_0_4_4_folder": "release/win-unpacked-0.4.4-pre-search-focus",
   "distribution": "No new Release/installer/ZIP",
-  "packaged_gui_passed": 67
+  "changed_gui_target_passed": 1,
+  "previous_candidate": "candidate-assets-search-focus.json",
+  "old_0_4_5_folder": "release/win-unpacked-0.4.5-pre-tab-drag"
 }

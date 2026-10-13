@@ -1,7 +1,7 @@
 {
   "date": "2026-10-13T05:38:46.696Z",
   "application_version": "0.4.5 development candidate",
-  "status": "Source drag regression passed; repackaged target check pending",
+  "status": "Source and current packaged drag regression passed",
   "requirement": "UI-002 tab drag and multi-pane editor",
   "before": "Packaged0.4.5 self-drop changed order from[人物資料,第一場面,第二場面] to[第一場面,人物資料,第二場面]; tab-drag-before.json",
   "change": "Return original tabs on self-drop, missing source or target; preserve normal reorder path",
@@ -15,5 +15,6 @@
   ],
   "harness_repair": "First after-fix attempt reached restart but queried allTextContents while the launch was navigating; trace showed Execution context was destroyed. Added a visible-tab readiness wait, kept all assertions and timeouts. Failed attempt retained as tab-drag-after.json.",
   "evidence": "tab-drag-after-ready.json",
-  "current_package": "Current packaged folder remains previous0.4.5 until rebuilding; do not claim its target check passed"
+  "current_package": "Rebuilt from1988eb8; previous4.5 preserved in pre-tab-drag archive",
+  "packaged_evidence": "tab-drag-packaged.json"
 }
