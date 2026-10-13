@@ -47,6 +47,7 @@ export function normalizeWorkbenchSettings(raw: unknown): Record<string, any> {
             "save",
             "palette",
             "quick",
+            "search",
             "sidebar",
             "bottom",
             "split",

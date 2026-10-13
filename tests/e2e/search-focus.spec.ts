@@ -112,3 +112,60 @@ test("全文検索ショートカットとパレットの検索コマンドは�
     await fs.promises.rm(f.root, { recursive: true, force: true });
   }
 });
+
+test("変更した全文検索ショートカットを再起動後も使え、検索入力が原稿へ入らない", async () => {
+  const f = await fixture();
+  let restarted: typeof f.desktop | undefined;
+  try {
+    await f.page.getByRole("button", { name: "設定", exact: true }).click();
+    await f.page.getByLabel("search", { exact: true }).fill("Ctrl+Alt+f");
+    await expect
+      .poll(() =>
+        f.page.evaluate(async () =>
+          (await (window as any).novel.call("settings.get")).keybindings?.search,
+        ),
+      )
+      .toBe("Ctrl+Alt+f");
+    await f.desktop.close();
+    restarted = await electron.launch({
+      executablePath: process.env.NOVEL_TEST_EXECUTABLE,
+      args: process.env.NOVEL_TEST_EXECUTABLE
+        ? ["--disable-gpu"]
+        : [".", "--disable-gpu"],
+      env: {
+        ...process.env,
+        NOVEL_USER_DATA: path.join(f.root, "user"),
+        NOVEL_WORKSPACE: path.join(f.root, "workspace"),
+      },
+    });
+    const page = await restarted.firstWindow();
+    page.on("pageerror", (e) => f.errors.push(e.stack || e.message));
+    await expect(page.getByLabel("search", { exact: true })).toHaveValue(
+      "Ctrl+Alt+f",
+    );
+    const editor = page.locator(".editor-pane textarea.inputarea").first();
+    await expect(editor).toBeAttached();
+    await editor.focus();
+    await page.keyboard.press("Control+Alt+f");
+    const search = page.getByRole("textbox", { name: "全文検索" });
+    await expect(search).toBeFocused();
+    await page.keyboard.insertText("本文だけの検索語");
+    await expect(page.locator(".search-hit")).toHaveCount(1);
+    const node = await page.evaluate(async () => {
+      const project = (await (window as any).novel.call("workspace.list"))[0];
+      const structure = await (window as any).novel.call("project.structure", {
+        project_id: project.id,
+      });
+      return (window as any).novel.call("document.read", {
+        project_id: project.id,
+        node_id: structure.nodes.find((n: any) => n.title === "第一場面").id,
+      });
+    });
+    expect(node.content).toBe(baseline);
+    expect(f.errors).toEqual([]);
+  } finally {
+    await restarted?.close();
+    await f.desktop.close();
+    await fs.promises.rm(f.root, { recursive: true, force: true });
+  }
+});
