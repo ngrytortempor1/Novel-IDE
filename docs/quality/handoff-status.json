@@ -31,7 +31,15 @@
       "evidence": "native-0.4.3/soak-large-before-diff-fix.json"
     },
     "large_soak_after_fix": {
-      "status": "not_run"
+      "status": "running",
+      "exec_session_id": 76001,
+      "runner_pid": 12972,
+      "output_directory": ".quality-soak/large-hour-diff-fix-20261013",
+      "deadline": "2026-10-13T03:55:42.023Z",
+      "fixture_root": "C:\\Users\\fumih\\AppData\\Local\\Temp\\novel-quality-soak-E7Iery",
+      "source_commit": "8dff10a",
+      "application_version": "0.4.4",
+      "note": "Poll this exact live session/process. Do not restart solely because a wait expires. Keep native keyboard UI tests separate from the running CDP soak."
     }
   },
   "can_continue_here": [

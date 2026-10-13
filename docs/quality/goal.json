@@ -133,7 +133,7 @@
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
     "state": "active; personal_1.0_not_complete",
-    "current_work": "Diff lifecycle fix, source GUI65, packaged GUI65 and package directory50 passed. Next run dedicated large-workspace soak, native keyboard/Narrator and combined real 4GiB/native IME. Formal AI auth deferred; no new Release.",
+    "current_work": "Diff lifecycle fix, source GUI65, packaged GUI65 and package directory50 passed. Fixed packaged 0.4.4 large-workspace one-hour soak is live: Node12972, exec session76001, .quality-soak/large-hour-diff-fix-20261013. Verify that exact live process/session before restarting. Native keyboard/Narrator and combined real 4GiB/native IME follow the soak; keep real-key UI automation separate from CDP operations. Formal AI auth deferred; no new Release. Personal-use 1.0 remains incomplete.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   },
   "github": {
