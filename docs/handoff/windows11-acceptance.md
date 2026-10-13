@@ -48,7 +48,7 @@ Remove-Item Env:NOVEL_USER_DATA,Env:NOVEL_WORKSPACE
 
 ソースからbuildを済ませたWindows開発環境では、`node scripts/memory-ui-loop.mjs docs/quality/memory-windows-native.json` で人工原稿＋構成ボードの反復と入力応答を測定できる。配布版を測る場合は、`NOVEL_TEST_EXECUTABLE` を配布EXEの絶対パスへ設定する。測定用Coreを含め同じソース/ビルドを用意し、普段の作品は使用しない。
 
-このスクリプトのデータセットは約100万UTF-16単位の長文、1000付箋・2000接続・300イベントで、W12の500シーン起動試験とは別。`scripts/benchmark-ui.mjs` をWindowsにも対応させた。`node scripts/benchmark-ui.mjs docs/quality/benchmark-ui-current.json` で500シーン/100万字・起動5回・入力50回・検索IPC20回を測定する。配布版は同じ `NOVEL_TEST_EXECUTABLE` を設定する。入力はCDP送信から次フレームまでの往復を含み、検索は結果描画を含まない。OSキャッシュを消したコールド起動、実IME、長時間soakは測定しない。[開発PCの結果](../quality/native-0.4.2/benchmark-500-scenes.json)を基準機のW12合格へ読み替えない。
+このスクリプトのデータセットは約100万UTF-16単位の長文、1000付箋・2000接続・300イベントで、W12の500シーン起動試験とは別。`node scripts/benchmark-ui.mjs docs/quality/benchmark-ui-current.json` で500シーン/100万日本語文字＋改行・起動5回・入力50回・検索IPC20回と結果表示20回を測定する。配布版は同じ `NOVEL_TEST_EXECUTABLE` を設定する。入力はCDP送信から次フレームまでの往復を含む。結果表示は入力イベントから250msの待ち時間・Core処理・500件の結果DOM・先頭結果の可視性・2回のanimation frameまでを含み、毎回別の検索語と行番号を確認する。物理ディスプレイの表示時刻、OSキャッシュを消したコールド起動、実IME、長時間soakは測定しない。[0.4.3のソース版](../quality/native-0.4.3/benchmark-500-scenes-rendered-source.json)と[実行用フォルダー版](../quality/native-0.4.3/benchmark-500-scenes-rendered-packaged.json)は個人利用PCで合格。[0.4.2の開発PC結果](../quality/native-0.4.2/benchmark-500-scenes.json)は履歴として保持し、別の基準機の合格へ読み替えない。
 
 ## 認証に関係する確認
 

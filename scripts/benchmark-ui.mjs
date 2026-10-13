@@ -9,6 +9,13 @@ import { performance } from "node:perf_hooks";
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "novel-benchmark-"));
 const workspace = path.join(root, "workspace");
 const output = process.argv[2] || "docs/quality/benchmark-ui-current.json";
+// Each query has its own line, so old results cannot satisfy the next sample.
+const queries = [..."あいうえおかきくけこさしすせそたちつてと"].map(
+  (letter) => `検索確認${letter}終`,
+);
+const sceneContent = queries
+  .map((query) => query + "あいうえおかきくけこ".repeat(10).slice(query.length))
+  .join("\n");
 const binary = path.resolve(
   "target/release",
   process.platform === "win32" ? "novel-core.exe" : "novel-core",
@@ -73,7 +80,7 @@ try {
       project_id: project.id,
       title: `場面${i}`,
       kind: "scene",
-      content: "あいうえおかきくけこ".repeat(200),
+      content: sceneContent,
     });
     first ||= n;
   }
@@ -89,7 +96,9 @@ try {
   await stopCore();
   const startups = [],
     inputTimes = [],
-    searchTimes = [];
+    searchTimes = [],
+    renderedSearchTimes = [];
+  const pageErrors = [];
   let uiEnvironment;
   for (let i = 0; i < 5; i++) {
     const start = performance.now();
@@ -106,6 +115,9 @@ try {
       },
     });
     const page = await desktop.firstWindow();
+    page.on("pageerror", (error) =>
+      pageErrors.push(error.stack || error.message),
+    );
     await page
       .locator(".editor-pane .monaco-editor textarea.inputarea")
       .waitFor();
@@ -139,28 +151,113 @@ try {
           }),
         { projectId: project.id, nodeId: first.id },
       );
-      if (
-        saved.content !==
-        "あいうえおかきくけこ".repeat(200) + "字".repeat(50)
-      )
+      if (saved.content !== sceneContent + "字".repeat(50))
         throw new Error(
           `Benchmark input mismatch: length=${saved.content.length}, head=${saved.content.slice(0, 12)}, tail=${saved.content.slice(-12)}`,
         );
       for (let n = 0; n < 20; n++) {
         const begin = performance.now();
         const hits = await page.evaluate(
-          (projectId) =>
+          ({ projectId, query }) =>
             window.novel.call("search", {
               project_id: projectId,
-              query: "あいうえお",
+              query,
             }),
-          project.id,
+          { projectId: project.id, query: queries[n] },
         );
         searchTimes.push(performance.now() - begin);
-        if (hits.length !== 500)
+        if (
+          hits.length !== 500 ||
+          hits.some(
+            (hit) => hit.line !== n + 1 || !hit.preview.includes(queries[n]),
+          ) ||
+          new Set(hits.map((hit) => hit.node_id)).size !== 500
+        )
           throw new Error(
             `Expected 500 search results, received ${hits.length}`,
           );
+      }
+      await page.getByRole("button", { name: "検索", exact: true }).click();
+      const searchBox = page.getByRole("textbox", { name: "全文検索" });
+      for (const [index, query] of queries.entries()) {
+        await page.evaluate(
+          ({ query, line }) => {
+            const input = document.querySelector(
+              'input[aria-label="全文検索"]',
+            );
+            const panel = input.closest(".panel-content");
+            window.__novelBenchmarkSearch = new Promise((resolve, reject) => {
+              let start,
+                checking = false;
+              const cleanup = () => {
+                observer.disconnect();
+                input.removeEventListener("input", onInput, true);
+                clearTimeout(timer);
+              };
+              const ready = () => {
+                const hits = [...panel.querySelectorAll(".search-hit")];
+                if (
+                  input.value !== query ||
+                  panel.querySelector("p.muted")?.textContent !==
+                    "500件の一致" ||
+                  hits.length !== 500 ||
+                  hits.some(
+                    (hit) =>
+                      !hit.querySelector("span")?.textContent.includes(query) ||
+                      !hit
+                        .querySelector("strong")
+                        ?.textContent.endsWith(` : ${line}`),
+                  )
+                )
+                  return false;
+                const bounds = hits[0].getBoundingClientRect();
+                return (
+                  bounds.width > 0 &&
+                  bounds.height > 0 &&
+                  bounds.top < innerHeight &&
+                  bounds.bottom > 0 &&
+                  bounds.left < innerWidth &&
+                  bounds.right > 0
+                );
+              };
+              const check = () => {
+                if (start === undefined || checking || !ready()) return;
+                checking = true;
+                // Two callbacks give Chromium a paint opportunity after the DOM commit.
+                requestAnimationFrame(() =>
+                  requestAnimationFrame(() => {
+                    checking = false;
+                    if (!ready()) return;
+                    cleanup();
+                    resolve(performance.now() - start);
+                  }),
+                );
+              };
+              const observer = new MutationObserver(check);
+              const onInput = () => {
+                if (input.value === query && start === undefined) {
+                  start = performance.now();
+                  check();
+                }
+              };
+              const timer = setTimeout(() => {
+                cleanup();
+                reject(new Error(`Search results did not render: ${query}`));
+              }, 10000);
+              observer.observe(panel, {
+                childList: true,
+                subtree: true,
+                characterData: true,
+              });
+              input.addEventListener("input", onInput, true);
+            });
+          },
+          { query, line: index + 1 },
+        );
+        await searchBox.fill(query);
+        renderedSearchTimes.push(
+          await page.evaluate(() => window.__novelBenchmarkSearch),
+        );
       }
       uiEnvironment = await page.evaluate(() => ({
         viewport: {
@@ -194,6 +291,15 @@ try {
     benchmark_script_sha256: sha("scripts/benchmark-ui.mjs"),
     packaged: Boolean(process.env.NOVEL_TEST_EXECUTABLE),
     core_sha256: sha(binary),
+    running_core_sha256: sha(
+      process.env.NOVEL_TEST_EXECUTABLE
+        ? path.join(
+            path.dirname(process.env.NOVEL_TEST_EXECUTABLE),
+            "resources/bin",
+            path.basename(binary),
+          )
+        : binary,
+    ),
     packaged_app_asar_sha256: process.env.NOVEL_TEST_EXECUTABLE
       ? sha(
           path.join(
@@ -213,19 +319,30 @@ try {
       gpu_disabled: true,
     },
     baseline_machine_acceptance:
+      process.env.NOVEL_BENCHMARK_MACHINE_ROLE ||
       "not_run; development machine is not a declared reference machine",
     methodology:
-      "Five repeated launches after fixture creation; OS cache is not cleared. Input timing includes CDP/Playwright round-trip to the next animation frame; search timing includes UI-to-Core IPC, not search-result rendering. No Microsoft IME input or long-duration soak is measured.",
+      "Five repeated launches after fixture creation; OS cache is not cleared. Input timing includes CDP/Playwright round-trip to the next animation frame. IPC search and rendered search are measured separately with 20 distinct queries. Rendered search starts at the input event and includes the 250ms debounce, Core IPC, all 500 matching result DOM nodes, visibility of the first result and two animation frames after commit. Animation frames provide a paint opportunity, not a physical-display timestamp. No Microsoft IME input or long-duration soak is measured.",
   };
-  data.ui_dataset = "500 scenes / 1,000,000 Japanese characters";
+  data.ui_dataset =
+    "500 scenes / 1,000,000 Japanese characters plus 9,500 line breaks; 50 typed characters added";
+  data.scene_characters = sceneContent.length;
+  data.japanese_characters_before_input =
+    sceneContent.replaceAll("\n", "").length * 500;
   data.warm_start_ms = startups.map((n) => Math.round(n));
   data.warm_start_p95_ms = Math.round(p95(startups));
   data.input_to_next_frame_p95_ms = Number(p95(inputTimes).toFixed(2));
   data.input_samples = 50;
   data.search_samples = 20;
   data.search_p95_ms = Number(p95(searchTimes).toFixed(2));
+  data.search_input_to_render_p95_ms = Number(
+    p95(renderedSearchTimes).toFixed(2),
+  );
   data.input_to_next_frame_ms = inputTimes;
   data.search_ms = searchTimes;
+  data.search_input_to_render_ms = renderedSearchTimes;
+  data.search_queries = queries;
+  data.page_errors = pageErrors;
   fs.writeFileSync(output, JSON.stringify(data, null, 2) + "\n");
   console.log(
     JSON.stringify({
@@ -233,12 +350,15 @@ try {
       warm_start_p95_ms: data.warm_start_p95_ms,
       input_p95_ms: data.input_to_next_frame_p95_ms,
       search_p95_ms: data.search_p95_ms,
+      search_input_to_render_p95_ms: data.search_input_to_render_p95_ms,
     }),
   );
   if (
     data.warm_start_p95_ms >= 5000 ||
     data.input_to_next_frame_p95_ms >= 50 ||
-    data.search_p95_ms >= 2000
+    data.search_p95_ms >= 2000 ||
+    data.search_input_to_render_p95_ms >= 2000 ||
+    pageErrors.length > 0
   )
     process.exitCode = 1;
 } finally {
