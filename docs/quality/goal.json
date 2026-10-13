@@ -3,7 +3,7 @@
   "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
   "authentication": "deferred",
   "git_publish": "published_private_github_0.4.2",
-  "phase": "Local0.4.5 tab-drag fix and partial Narrator flow; handoff saved; personal1.0 incomplete",
+  "phase": "0.4.5 search-shortcut restoration repaired and repackaged;21 scoped acceptance reviews; personal1.0 incomplete",
   "iterations": [
     {
       "iteration": 1,
@@ -128,19 +128,19 @@
     }
   ],
   "next_candidates": [
-    "Remaining native Narrator speech/dialogs/light/narrow acceptance",
-    "Final personal-use requirement audit",
-    "Verified local1.0 artifact, fullGUI68 and performance"
+    "Remaining native Narrator notifications/dialog return/light/narrow acceptance",
+    "Named UI/adapter/security/scenario subcriteria review in acceptance-source-review.json; remaining pending_evidence_review items",
+    "Current final candidate fullGUI69 and performance",
+    "Final requirement-by-requirement personal1.0 artifact audit"
   ],
   "overnight_report": "docs/quality/overnight-iteration-1.json",
   "continuation": {
     "request": "個人利用の1.0まで進めてください",
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
-    "state": "handoff_saved; personal_1.0_not_complete",
-    "current_work": "Current0.4.5 built from1988eb8; package51 and source/packaged drag target1 passed; fullGUI67/performance belong to earlier search-focus candidate. Native runner41416/Main33592/Narrator40368 absent; session24752 completed normally; synthetic fixture preserved. See docs/handoff/latest.md for remaining work and scoped earlier IME/soak/performance evidence. No distribution/auth.",
-    "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation.",
-    "goal_service_observed_state": "blocked; read-only observation, not changed during handoff"
+    "state": "active; personal_1.0_not_complete",
+    "current_work": "Current0.4.5 rebuilt from1e3704b: package51 and search/drag GUI4 passed; source searchGUI3, runtime8, build/typecheck passed. Earlier GUI67/performance and native evidence retain original scope. No distribution or formal auth. Remaining work in personal-1.0-audit.json and docs/handoff/latest.md.",
+    "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   },
   "github": {
     "repository": "https://github.com/ngrytortempor1/Dovel-IDE",

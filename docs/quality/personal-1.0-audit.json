@@ -1,7 +1,7 @@
 {
   "objective": "個人利用の1.0まで進めてください",
   "status": "preliminary_review; not an acceptance declaration",
-  "application_under_review": "0.4.5 candidate",
+  "application_under_review": "0.4.5 development candidate with search-shortcut restoration fix; final1.0 artifact pending",
   "scope": "Personal use on current Windows PC; formal AI auth deferred; no new Release/distribution",
   "requirements_source_sha256": "78d7a6b88c759b6cc91992afeecaa1d5f6672bca008d2de552de061dce966b2e",
   "requirements": [
@@ -14,8 +14,17 @@
         "Activity Bar / Explorer / Editor / Bottom Panel / Secondary Sidebar / Status Bar を持つ",
         "パネルの表示切替ができる"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "UI-001",
+          "result": "Workbench panels and first edit/export/search flow inspected"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Final candidate full GUI"
+      ]
     },
     {
       "id": "UI-002",
@@ -53,9 +62,18 @@
         "コマンドパレットとキーボードショートカット",
         "主要操作をマウスなしで実行できる"
       ],
-      "status": "pending_evidence_review",
-      "evidence": [],
-      "review_note": "Actual Narrator/native keys achieved project selection/edit/save, but QuickOpen body-search focus defect was found. Fixed source target2/GUI67 passed; actual fixed-candidate search/export/dialog/theme/narrow flow remains pending."
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "UI-003",
+          "result": "Keyboard handler, help Escape return, trapped snippet Tab, keyboard panel widths, native main workflow inspected"
+        }
+      ],
+      "review_note": "Actual Narrator/native keys achieved project selection/edit/save, but QuickOpen body-search focus defect was found. Fixed source target2/GUI67 passed; actual fixed-candidate search/export/dialog/theme/narrow flow remains pending.",
+      "unverified_subcriteria": [
+        "Native dialog return, light and narrow workflow"
+      ]
     },
     {
       "id": "UI-004",
@@ -66,8 +84,17 @@
         "Quick Open / ワークスペース横断検索",
         "シーン名・文書名・本文から対象へ移動できる"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "UI-004",
+          "result": "Quick Open body-search dismissal and palette full-text command verified in current source target3"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Explicit target-by-document-name/scene-name navigation coverage review"
+      ]
     },
     {
       "id": "UI-005",
@@ -78,8 +105,17 @@
         "レイアウト、テーマ、文字サイズ、ショートカット設定の保存",
         "再起動後に設定を復元できる"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "UI-005",
+          "result": "Custom search shortcut restart loss reproduced and fixed; theme/3-pane and keyboard width restart assertions inspected"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Explicit font size and other shortcut settings restoration evidence"
+      ]
     },
     {
       "id": "UI-006",
@@ -90,8 +126,17 @@
         "Markdownプレビュー、PDFプレビュー、差分ビュー",
         "編集とプレビューを並べて確認できる"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "UI-006",
+          "result": "600-heading Markdown preview, sanitizer and editor return assertions inspected; PDF native view and diff lifecycle evidence retained"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Final candidate regression; P1 scope"
+      ]
     },
     {
       "id": "UI-007",
@@ -154,8 +199,17 @@
         "行番号、折返し、検索置換、見出しジャンプ、文字数計測",
         "設定を変更し即時反映できる"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "ED-003",
+          "result": "Immediate editor options use font/lineNumbers/wrap; Unicode counter tests and heading jump/fence exclusion/narrow bounds assertions inspected"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Direct find/replace and immediate line-number/wrap/font-change GUI evidence"
+      ]
     },
     {
       "id": "ED-004",
@@ -166,8 +220,17 @@
         "スニペット登録・展開、プレースホルダー、タブ移動",
         "ユーザー定義スニペットを文書へ挿入できる"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "ED-004",
+          "result": "User definition, mirrored placeholder typing, Tab final stop, saved content and favorite restart assertions inspected"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Final candidate full GUI"
+      ]
     },
     {
       "id": "ED-005",
@@ -178,8 +241,17 @@
         "章・シーン単位の Markdown 編集",
         "他章の操作で編集中の内容を失わない"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "ED-005",
+          "result": "Unsaved text survives creating another scene; returning and Undo remove just the new edit; successful explicit save asserted"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Final candidate full GUI"
+      ]
     },
     {
       "id": "ED-006",
@@ -202,8 +274,17 @@
         "ワークスペース内で複数作品を管理",
         "作品を開く・切替できる"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "WS-001",
+          "result": "Actual native selection of night project from two projects and independent saved hashes recorded"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Final candidate flow"
+      ]
     },
     {
       "id": "WS-002",
@@ -257,8 +338,17 @@
         "人物設定、世界観、用語集、参考メモを Markdown とメタデータで管理",
         "本文と並べて閲覧できる"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "WS-004",
+          "result": "Character document opened in third reference pane; three editors and restart persistence asserted"
+        }
+      ],
+      "unverified_subcriteria": [
+        "World/glossary/note UI creation evidence review"
+      ]
     },
     {
       "id": "WS-005",
@@ -336,8 +426,17 @@
         "編集中の自動保存",
         "入力停止後の既定時間以内に保存を開始し、成功時のみ「保存済み」を表示"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "ST-001",
+          "result": "Debounced save delay2000ms and success-only state rendering inspected; Japanese autosave disk content asserted"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Final candidate regression; measured save-start deadline not directly asserted by existing GUI test"
+      ]
     },
     {
       "id": "ST-002",
@@ -348,8 +447,17 @@
         "明示保存、未保存状態表示、終了前の未処理警告",
         "保存失敗を正常保存と表示しない"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "ST-002",
+          "result": "Real synthetic disk failure shows unsaved error, holds content, stops repeating writes; close warning and manual save recovery asserted; external conflict quit/copy flow inspected"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Final candidate full GUI"
+      ]
     },
     {
       "id": "ST-003",
@@ -649,8 +757,17 @@
         "生成後のPDFプレビューと成果物を開く操作",
         "アプリ内プレビューで表示できる"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "EX-009",
+          "result": "Actual generated Typst PDF preview observed; workbench GUI also asserts completion and PDF frame"
+        }
+      ],
+      "unverified_subcriteria": [
+        "External artifact-open operation evidence review"
+      ]
     },
     {
       "id": "EX-010",
@@ -815,8 +932,17 @@
         "AIが停止・未認証・オフラインでも原稿編集は可能",
         "AI非依存で作品を開き保存できる"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "AI-007",
+          "result": "Mock-provider stop followed by edit/save flow and isolated WASM failure save prove editor independence for automated conditions"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Final candidate full GUI; formal auth remains deferred"
+      ]
     },
     {
       "id": "AI-008",
@@ -827,8 +953,17 @@
         "セッション中断、キャンセル、ログ表示",
         "途中停止や失敗に復旧経路がある"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "AI-008",
+          "result": "Local provider failure emits one terminal error; subsequent mock run and save succeed; context-switch test forbids old manuscript retransmission"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Final candidate full GUI"
+      ]
     },
     {
       "id": "AI-009",
@@ -872,8 +1007,17 @@
         "プロバイダー非依存の Auth / Model Adapter",
         "アプリ本体を特定認証に依存させない"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "adapter_code_reviewed; real_credentials_acceptance_deferred_by_user",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "AU-001",
+          "result": "Main separates provider routing from Core; Host registers mock/local/OpenAI model adapters with fresh in-memory model/credential stores"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Actual authenticated provider acceptance deferred by user"
+      ]
     },
     {
       "id": "AU-002",
@@ -908,8 +1052,17 @@
         "認証情報をOSの安全なストレージへ保存",
         "Renderer やログに平文トークンを流さない"
       ],
-      "status": "real_credentials_and_provider_acceptance_deferred_by_user; adapter_code_review_pending",
-      "evidence": []
+      "status": "adapter_code_reviewed; real_credentials_acceptance_deferred_by_user",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "AU-004",
+          "result": "safeStorage encrypt/decrypt restricted to Main; refuses unavailable encryption/Linuxbasic_text; preload has no credential read API; auth.status returns booleans; Host environment allowlist excludes inherited credentials; nonmock provider error text sanitized"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Actual secret storage/provider acceptance deferred; no credentials acquired during review"
+      ]
     },
     {
       "id": "AU-005",
@@ -920,8 +1073,17 @@
         "サインアウト、権限失効、期限切れ、制限時の処理",
         "無限リトライせず明示エラーを返す"
       ],
-      "status": "real_credentials_and_provider_acceptance_deferred_by_user; adapter_code_review_pending",
-      "evidence": []
+      "status": "adapter_code_reviewed; real_credentials_acceptance_deferred_by_user",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "AU-005",
+          "result": "Signout stops Host, removes encrypted file and revokes Core scope; Host SDK and provider retry counts0; local503/two-request assertions and continued save inspected"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Actual expiration/revocation/rate-limit acceptance deferred"
+      ]
     },
     {
       "id": "AU-006",
@@ -932,8 +1094,17 @@
         "代替接続方式を抽象化",
         "許可された API key / ローカルモデル等を候補にする"
       ],
-      "status": "real_credentials_and_provider_acceptance_deferred_by_user; adapter_code_review_pending",
-      "evidence": []
+      "status": "adapter_code_reviewed; real_credentials_acceptance_deferred_by_user",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "AU-006",
+          "result": "Local adapter permits only unauthenticated HTTP loopback; actual synthetic local endpoint failure/scope-switch tests inspected"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Actual API-key/local-model quality acceptance deferred"
+      ]
     },
     {
       "id": "PL-001",
@@ -989,8 +1160,17 @@
       "criteria": [
         "Pluginの例外・クラッシュ後も原稿を保存可能"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "PL-003",
+          "result": "WASM crash UI reportsPLUGIN_CRASH, diagnostic operation/code recorded, editor remains writable and Core saved text asserted"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Final candidate full GUI"
+      ]
     },
     {
       "id": "PL-004",
@@ -1181,8 +1361,17 @@
         "アクセシビリティ",
         "キーボード主体で執筆と出力を完結できる"
       ],
-      "status": "pending_evidence_review",
-      "evidence": []
+      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "NFR-010",
+          "result": "Native dark project/edit/save/search/PDF flow partially observed; automated dialog/key navigation assertions inspected"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Native state/error speech, dialog return, light and narrow flow remain"
+      ]
     },
     {
       "id": "NFR-011",
@@ -1581,10 +1770,10 @@
     }
   ],
   "known_remaining": [
-    "Dedicated large-workspace soak is live; inspect final status and 500-document/restart checks",
-    "Native keyboard/Narrator across themes and narrow window",
-    "Native Microsoft IME with real RSS 4GiB",
-    "Current-candidate performance and final 1.0 artifact identification"
+    "Remaining native Narrator notifications/dialog return/light/narrow acceptance",
+    "Named UI/adapter/security/scenario subcriteria review in acceptance-source-review.json; remaining pending_evidence_review items",
+    "Current final candidate fullGUI69 and performance",
+    "Final requirement-by-requirement personal1.0 artifact audit"
   ],
   "review_note": "A matching test name alone is not evidence. Review test bodies and actual pass/skip/failure outputs; retain explicitly deferred or subsequent scope instead of treating it as passed.",
   "design_decisions": [
@@ -1853,8 +2042,25 @@
     "inspected_sources": [
       "tests/e2e/workbench.spec.ts first flow, export,3-pane/restart and IPC/WASM sections",
       "tests/e2e/quality.spec.ts focus,dialogs,width/restart,tab navigation",
-      "apps/desktop/src/renderer.tsx tab drop/pane drop and search/focus lifecycle"
+      "apps/desktop/src/renderer.tsx tab drop/pane drop and search/focus lifecycle",
+      "apps/desktop/src/renderer.tsx",
+      "tests/e2e/workbench.spec.ts",
+      "tests/e2e/quality.spec.ts",
+      "tests/e2e/search-focus.spec.ts",
+      "apps/desktop/src/workbench-settings.ts",
+      "tests/e2e/memory-ui.spec.ts",
+      "apps/desktop/src/editor-runtime.tsx",
+      "tests/e2e/pi-harness.spec.ts",
+      "apps/desktop/src/snippets.ts",
+      "tests/e2e/snippets.spec.ts",
+      "tests/e2e/stability.spec.ts",
+      "apps/desktop/src/plugin-host.ts",
+      "apps/desktop/src/main.ts",
+      "services/pi-host/host.ts",
+      "apps/desktop/src/pi-harness.ts",
+      "apps/desktop/src/dialog-focus.ts"
     ],
-    "completion_claim": false
+    "completion_claim": false,
+    "latest_review": "docs/quality/native-0.4.5/acceptance-source-review.json"
   }
 }
