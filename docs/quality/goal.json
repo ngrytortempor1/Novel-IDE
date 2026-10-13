@@ -133,7 +133,7 @@
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
     "state": "active; personal_1.0_not_complete",
-    "current_work": "Diff lifecycle fix, source GUI65, packaged GUI65 and package directory50 passed. Fixed packaged 0.4.4 large-workspace one-hour soak is live: Node12972, exec session76001, .quality-soak/large-hour-diff-fix-20261013. Verify that exact live process/session before restarting. Native keyboard/Narrator and combined real 4GiB/native IME follow the soak; keep real-key UI automation separate from CDP operations. Formal AI auth deferred; no new Release. Personal-use 1.0 remains incomplete.",
+    "current_work": "0.4.4 diff fix, source/packaged GUI65, package50, Rust18, Python72+11 existing skips, Node66, Clippy, audit0 and resource24 equivalence passed. One-hour soak remains live on Node12972/session76001 until 12:55 JST. Native IME+RSS controller is prepared but not run: scripts/memory-native-ime.mjs, documented command stages in docs/handoff/windows11-acceptance.md. Requirements85/decisions22/security8/prohibitions8/gates10 are catalogued in personal-1.0-audit.json; 39 backend requirements have inspected automated evidence, final native/UI acceptance remains pending. After soak terminal status and final all-500/restart checks, proceed with actual IME+RSS and Narrator/keyboard and current-candidate performance. No new Release; formal AI auth deferred.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   },
   "github": {

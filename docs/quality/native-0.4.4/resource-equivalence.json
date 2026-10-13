@@ -1,0 +1,130 @@
+{
+  "application_version": "0.4.4",
+  "checked_at_jst": "2026-10-13T12:19:04.384078+09:00",
+  "status": "passed",
+  "scope": "Every source tool binary/font/license/runtime file, template and plugin is byte-identical in current packaged resources",
+  "compared_files": 24,
+  "files": [
+    {
+      "file": "tools/bin/pandoc.exe",
+      "bytes": 214639616,
+      "sha256": "427bb7e2bc02dc480bbf5e793c557f0ee0467dc11a1af2ab815c8a3646299b48"
+    },
+    {
+      "file": "tools/bin/typst.exe",
+      "bytes": 47201280,
+      "sha256": "4be4c43bf162c2df12f6091a573b2307cee7aabd40e239c64d5ccc719f63ecbd"
+    },
+    {
+      "file": "tools/fonts/NotoSerifCJK-Regular.ttc",
+      "bytes": 26411360,
+      "sha256": "5d9c31a059600193c9d7968a998bde886ccdc77e934006ad243b41794c496a7d"
+    },
+    {
+      "file": "tools/licenses/GPL-2.0.txt",
+      "bytes": 18322,
+      "sha256": "498d32907f132c2cd7d3ae269f304aed87156293f63e724b83d9f62ed787d55a"
+    },
+    {
+      "file": "tools/licenses/GPL-3.0.txt",
+      "bytes": 35823,
+      "sha256": "230184f60bae2feaf244f10a8bac053c8ff33a183bcc365b4d8b876d2b7f4809"
+    },
+    {
+      "file": "tools/licenses/Noto-CJK.txt",
+      "bytes": 15039,
+      "sha256": "2d92b7b894e6ec96f24e884b5e0a5ebe4031003039d9dd9d1d2cea4c31bda99d"
+    },
+    {
+      "file": "tools/licenses/Pandoc-Windows-COPYING.rtf",
+      "bytes": 20519,
+      "sha256": "62aa58edf2fbc409c51cad98720ff1b28e64b532531f02c8e82bbc5a3c09b108"
+    },
+    {
+      "file": "tools/licenses/Pandoc-Windows-COPYRIGHT.txt",
+      "bytes": 8490,
+      "sha256": "1db3d8a8cc46114bcacbc3fea44a24b9e13c92c8132932b743f89ec4408ca8be"
+    },
+    {
+      "file": "tools/licenses/Pandoc.txt",
+      "bytes": 1618,
+      "sha256": "753c3f71f5548bff2a310443984d0ea5f52eb0f9b477c36e4d62755e95387cf7"
+    },
+    {
+      "file": "tools/licenses/Pi-1.1.0.provenance.json",
+      "bytes": 470,
+      "sha256": "c1036113c46a4ba0b1e1d60bce480d2312862dcc40459419ece97154deb638dc"
+    },
+    {
+      "file": "tools/licenses/Pi-1.1.0.txt",
+      "bytes": 1069,
+      "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+    },
+    {
+      "file": "tools/licenses/Pi.txt",
+      "bytes": 1089,
+      "sha256": "1bcbe9200876d3a558807adfd6cedc3f35632fda17d4f29f8bc81fe1f4a23005"
+    },
+    {
+      "file": "tools/licenses/Typst-NOTICE.txt",
+      "bytes": 5178,
+      "sha256": "11db88c7ad380e8b222837ee8a2a3478539fa0fe5757953fc7e1f20b4e39efde"
+    },
+    {
+      "file": "tools/licenses/Typst.txt",
+      "bytes": 9899,
+      "sha256": "20fe7b00e904ed690e3b9fd6073784d3fc428141dbd10b81c01fd143d0797f58"
+    },
+    {
+      "file": "tools/runtime/vc_redist.x64.exe",
+      "bytes": 25635768,
+      "sha256": "cc0ff0eb1dc3f5188ae6300faef32bf5beeba4bdd6e8e445a9184072096b713b"
+    },
+    {
+      "file": "templates/export/novel.typ",
+      "bytes": 257,
+      "sha256": "615738d0a679212898862d66c5c7b49763d206c1734166f1031186692fdaef16"
+    },
+    {
+      "file": "templates/export/reference.docx",
+      "bytes": 10216,
+      "sha256": "9452ecec482050392e39c41451973bfb1897f1385c0c9e661303f0683bc066ee"
+    },
+    {
+      "file": "plugins/novel.crash/manifest.json",
+      "bytes": 328,
+      "sha256": "b61efb7565aa6ee32412165f77e2376c78133d54658fa84422d432c01936e93f"
+    },
+    {
+      "file": "plugins/novel.crash/plugin.wasm",
+      "bytes": 37,
+      "sha256": "3d02ed928cb526a2d05bc5675f29c349a3344be8e59c58d64203e009d0818900"
+    },
+    {
+      "file": "plugins/novel.outline/manifest.json",
+      "bytes": 1219,
+      "sha256": "6c417d1b217cf4a9e9c72d11b267844deabc3993f3fd01788eb53aeb42b3fe72"
+    },
+    {
+      "file": "plugins/novel.outline/plugin.wasm",
+      "bytes": 86,
+      "sha256": "f8cc396e90c84ebef5b6613869e6cc369264c72b9f63d3a9085e590e3be643f3"
+    },
+    {
+      "file": "plugins/novel.outline/plugin.wat",
+      "bytes": 485,
+      "sha256": "9f353a1abab073b89b51833f0aa9f30f75c8da2e26a7410265f82ab545457caa"
+    },
+    {
+      "file": "plugins/novel.timeline/manifest.json",
+      "bytes": 636,
+      "sha256": "999ad0567a1c6c95f3545e8b7bb066539a181c8a380a5ca82134b95a3b737d3f"
+    },
+    {
+      "file": "plugins/novel.timeline/plugin.wasm",
+      "bytes": 36,
+      "sha256": "32e9891ae7d3cedff10d21cea1ae3a989d4fb5424b89b9c2f93328535cf30af7"
+    }
+  ],
+  "limits": "Does not certify a native Word preset, Microsoft IME or screen reader by itself"
+}

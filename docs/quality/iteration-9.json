@@ -52,6 +52,31 @@
     },
     "combined_native_ime_real_4gib": {
       "status": "not_run"
+    },
+    "native_cli_core": {
+      "rust_passed": 18,
+      "python_passed": 72,
+      "python_skipped": 11,
+      "node_passed": 66,
+      "clippy": "passed",
+      "evidence": "native-0.4.4/core-checks.json"
+    },
+    "plugin_uninstall": {
+      "status": "passed",
+      "evidence": "native-0.4.4/plugin-uninstall-check.json",
+      "scope": "Core registry uninstall/revoke/reinstall preserves manuscript"
+    },
+    "dependency_audit": {
+      "vulnerabilities": 0,
+      "evidence": "native-0.4.4/dependency-audit.json"
+    },
+    "packaged_resource_equivalence": {
+      "matched_files": 24,
+      "evidence": "native-0.4.4/resource-equivalence.json"
+    },
+    "native_ime_controller_preparation": {
+      "status": "syntax_checked; not_run",
+      "file": "scripts/memory-native-ime.mjs"
     }
   },
   "artifacts": "native-0.4.4/candidate-assets.json",
@@ -74,5 +99,6 @@
     "Actual keyboard and Narrator acceptance across themes and narrow window",
     "Actual 4GiB pressure with pending Microsoft IME",
     "Final personal-use requirements and packaged artifact audit"
-  ]
+  ],
+  "personal_1_0_audit": "personal-1.0-audit.json; preliminary evidence review, not an acceptance declaration"
 }
