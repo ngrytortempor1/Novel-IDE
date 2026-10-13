@@ -1,28 +1,48 @@
 {
-  "recorded_at_jst": "2026-10-11T17:08:33.094469+09:00",
-  "version": "0.4.1",
-  "state": "handoff_prepared; product_1.0_not_complete",
+  "recorded_at_jst": "2026-10-13T11:52:53.341140+09:00",
+  "version": "0.4.4",
+  "state": "development_active; personal_1.0_not_complete",
   "entrypoint": "HANDOFF.md",
+  "latest_handoff": "docs/handoff/restart-2026-10-13.md",
   "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
-  "auth": "deferred by user",
-  "can_continue_here": [
-    "CI cause investigation and code/test fixes",
-    "Offline editor/UI/stability improvements",
-    "Dependency and license investigation",
-    "Windows build and GitHub-hosted automated checks using existing connection"
-  ],
-  "needs_other_environment_or_owner": [
-    "Native Windows 11 IME/DPAPI/installer lifecycle and reference hardware",
-    "Word and screen-reader checks",
-    "App authentication deferral lifted and official credentials/permissions",
-    "Publisher/product-license/signing/update/support decisions"
-  ],
-  "ci": {
-    "run": 38122252838,
-    "overall": "failure",
-    "linux": "npm test failed",
-    "windows": "npm run test:windows failed after build/typecheck/clippy/npm test/platform/runtime/self-care/memory passed",
-    "full_log_access": "Cloud log host returned 403; annotations expose exit code only. Cause unconfirmed; local developer/browser can collect full logs."
+  "scope": "Personal local use; no new Release or distribution",
+  "authentication": "deferred by user",
+  "checks": {
+    "source_gui_diff_fix": {
+      "passed": 65,
+      "failed": 0,
+      "evidence": "native-0.4.3/gui-source-diff-fix.json",
+      "note": "Diff fix tested before version-only 0.4.4 bump"
+    },
+    "package_directory": {
+      "passed": 50,
+      "evidence": "package-win32-0.4.4.json"
+    },
+    "packaged_gui": {
+      "status": "passed",
+      "passed": 65,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "native-0.4.4/gui-packaged.json"
+    },
+    "large_soak_before_fix": {
+      "status": "failed",
+      "cycles": 191,
+      "evidence": "native-0.4.3/soak-large-before-diff-fix.json"
+    },
+    "large_soak_after_fix": {
+      "status": "not_run"
+    }
   },
-  "scope_note": "Requirements §4.7 separates formal AI auth from editor release. Auth deferral does not prohibit offline development. Release scope still requires owner confirmation."
+  "can_continue_here": [
+    "Package GUI validation and dedicated large-workspace soak",
+    "Native keyboard and Narrator speech-recap acceptance",
+    "Combined real RSS 4GiB load and native Microsoft IME",
+    "Personal-use 1.0 requirements and artifact audit"
+  ],
+  "deferred_or_out_of_scope": [
+    "Formal AI credentials and real model acceptance",
+    "Public distribution, installer lifecycle, signing and publisher decisions"
+  ],
+  "previous_snapshot": "handoff-status-0.4.1.json"
 }

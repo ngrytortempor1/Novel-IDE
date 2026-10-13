@@ -1,11 +1,9 @@
 {
-  "request": "6時間の自律的なUI・品質改善",
-  "started_at": "2026-10-10T13:23:56Z",
-  "deadline": "2026-10-10T19:23:56Z",
-  "repository": "/workspace/novel-ide-github-0.4.1",
+  "request": "個人利用の1.0まで進めてください",
+  "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
   "authentication": "deferred",
   "git_publish": "published_private_github_0.4.2",
-  "phase": "Iteration 7: dependency vulnerabilities eliminated and native source validated; packaging and full CI in progress",
+  "phase": "Iteration 9: fix diff lifecycle; validate personal-use 0.4.4; 1.0 incomplete",
   "iterations": [
     {
       "iteration": 1,
@@ -110,21 +108,32 @@
       "version": "0.4.3",
       "report": "docs/quality/iteration-7.json",
       "state": "in_progress"
+    },
+    {
+      "iteration": 8,
+      "version": "0.4.3",
+      "state": "scoped_performance_passed",
+      "report": "docs/quality/iteration-8.json"
+    },
+    {
+      "iteration": 9,
+      "version": "0.4.4",
+      "state": "in_progress"
     }
   ],
   "next_candidates": [
-    "Windows 11・Word・スクリーンリーダー・基準実機でHANDOFFの受け入れを実施",
-    "依存修正/置換・ライセンス原文/対応ソース調査を継続",
-    "利用者が保留解除した後に正式認証と実モデル検証",
-    "公開者/製品範囲/署名/更新/サポート条件の確定"
+    "Package GUI validation and dedicated large-workspace soak",
+    "Native keyboard and Narrator speech-recap acceptance",
+    "Combined real RSS 4GiB load and native Microsoft IME",
+    "Personal-use 1.0 requirements and artifact audit"
   ],
   "overnight_report": "docs/quality/overnight-iteration-1.json",
   "continuation": {
-    "request": "追加指示なしでver1.0に向けて改善を続ける",
+    "request": "個人利用の1.0まで進めてください",
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
-    "state": "iteration_7_packaging_validation",
-    "current_work": "Current Pi namespace/1.1 SDK, safe ZIP and build dependencies updated; npm audit all zero. Native source and packaged GUI64 passed, Pi10 including ambient/policy isolation and ZIP4 passed. Builder 7zip resolver updated and lock regenerated with CI npm11.19; latest full CI38231618629 live. Next finish CI/final 0.4.3 delivery, investigate isolated Word output (WinWord executable16.0.20430.20146 found), real memory-load acceptance, corresponding source and remaining license/product/manual gates. Formal AI auth remains deferred.",
+    "state": "active; personal_1.0_not_complete",
+    "current_work": "Diff lifecycle fix, source GUI65, packaged GUI65 and package directory50 passed. Next run dedicated large-workspace soak, native keyboard/Narrator and combined real 4GiB/native IME. Formal AI auth deferred; no new Release.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   },
   "github": {
@@ -136,5 +145,9 @@
     "previous_working_copy": "/workspace/novel-ide-github-0.4.1",
     "delivery_report": "docs/quality/github-delivery-0.4.2.json"
   },
-  "handoff": "HANDOFF.md"
+  "handoff": "HANDOFF.md",
+  "original_request": "6時間の自律的なUI・品質改善",
+  "original_started_at": "2026-10-10T13:23:56Z",
+  "original_deadline": "2026-10-10T19:23:56Z",
+  "distribution": "Personal use; no new Release"
 }

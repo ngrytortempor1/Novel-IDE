@@ -1,0 +1,70 @@
+{
+  "iteration": 9,
+  "date_jst": "2026-10-13",
+  "version": "0.4.4",
+  "state": "Diff lifecycle fix validated; large soak and native acceptance pending; personal 1.0 incomplete",
+  "source_base_commit": "c306ab08d56a443c208ef9ce01b52433ee7ed546",
+  "distribution": "Personal use; no new Release or installer",
+  "authentication": "Formal AI authentication remains deferred",
+  "failure": {
+    "application_version": "0.4.3",
+    "large_workspace_cycles": 191,
+    "renderer_exception": "no diff result available",
+    "evidence": "native-0.4.3/soak-large-before-diff-fix.json",
+    "context": "Narrator and another synthetic UI fixture were also open; next soak is isolated from other UI automation",
+    "manuscript_loss": "not observed; saved-content and Undo/Redo checks passed through preceding cycles"
+  },
+  "change": "Explicitly own and dispose the Monaco diff view model before detaching and disposing original/modified text models; do not suppress worker errors",
+  "checks": {
+    "typecheck": "passed",
+    "build_windows": "passed",
+    "source_gui": {
+      "passed": 65,
+      "failed": 0,
+      "skipped": 0,
+      "includes": "100 history-diff open/close operations at CPU throttle4 plus saved-content and Undo/Redo verification",
+      "evidence": "native-0.4.3/gui-source-diff-fix.json",
+      "note": "Runtime diff fix checked before version-only 0.4.4 bump"
+    },
+    "package_directory": {
+      "passed": 50,
+      "evidence": "package-win32-0.4.4.json"
+    },
+    "package_gui": {
+      "passed": 65,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "native-0.4.4/gui-packaged.json"
+    },
+    "large_soak_after_fix": {
+      "status": "not_run"
+    },
+    "native_keyboard_screen_reader": {
+      "status": "not_run"
+    },
+    "combined_native_ime_real_4gib": {
+      "status": "not_run"
+    }
+  },
+  "artifacts": "native-0.4.4/candidate-assets.json",
+  "harness": {
+    "dataset": "500 scenes / 1,000,000 UTF-16 units, 1000 cards, 2000 links, 300 events",
+    "operations": [
+      "Unicode append/save, exact content comparison, Undo/Redo across all Monaco groups",
+      "Document switch and preserved Undo/Redo",
+      "At most twelve active tabs, saved-tab close/reopen",
+      "Board and timeline pagination",
+      "History-diff mount/close",
+      "All-500-document hash comparison and same-profile restart with three document checks"
+    ],
+    "explicit_gc": "every 60 cycles; checkpoint recorded separately",
+    "duration": "Measured after fixture creation and application startup",
+    "output": "A fresh output directory per run; preserve fixture and prior results"
+  },
+  "remaining": [
+    "Dedicated large-workspace sustained operation on fixed candidate",
+    "Actual keyboard and Narrator acceptance across themes and narrow window",
+    "Actual 4GiB pressure with pending Microsoft IME",
+    "Final personal-use requirements and packaged artifact audit"
+  ]
+}

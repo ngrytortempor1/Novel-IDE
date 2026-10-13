@@ -318,9 +318,14 @@ export function DiffEditor(p: DiffEditorProps) {
     );
     models.current = { original, modified };
     editor.current = ed;
-    ed.setModel(models.current);
+    // Own the computation as well as its text models. Monaco releases the
+    // implicit view model on a later timer when setModel(null) is called;
+    // removing text first can make an in-flight worker return no diff result.
+    const viewModel = ed.createViewModel(models.current);
+    ed.setModel(viewModel);
     p.onMount?.(ed, monaco);
     return () => {
+      viewModel.dispose();
       ed.setModel(null);
       ed.dispose();
       original.dispose();
