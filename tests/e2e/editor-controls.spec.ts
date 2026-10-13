@@ -20,6 +20,7 @@ async function fixture() {
   );
   await expect(page.getByRole("button", { name: "新しい作品をはじめる" })).toBeVisible();
   return {
+    get app() { return desktop; },
     get page() { return page; }, root, errors, call,
     async restart() { await desktop.close(); desktop = await launch(); page = await desktop.firstWindow(); observe(); },
     async close() { await desktop.close(); await fs.promises.rm(root, { recursive: true, force: true }); },
@@ -95,6 +96,107 @@ test("表示設定を即時反映して再起動し、検索置換・Unicode文�
   } catch (e) {
     await f.page.screenshot({ path: test.info().outputPath("failure.png") }).catch(() => {});
     throw e;
+  } finally { await f.close(); }
+});
+
+test("人物・世界観・用語・メモを画面で作り、並列編集とAI停止後の検索・出力・成果物操作を保持する", async () => {
+  const f = await fixture();
+  try {
+    const project = await f.call("project.create", { name: "資料と本文の受け入れ" });
+    const scene = await f.call("node.create", { project_id: project.id, kind: "scene", title: "本文の場面", content: "本文の保存版。\r\n" });
+    await f.call("settings.set", { active_project: project.id, tabs: [{ id: scene.id, project_id: project.id }], active: scene.id, panel: "explorer", bottom: false, aiVisible: true });
+    await f.page.reload();
+    const pane = (name: string) => f.page.locator(`.editor-pane[data-pane="${name}"]`);
+    const input = (name: string) => pane(name).locator("textarea.inputarea");
+    await expect(input("main")).toBeAttached();
+    await f.page.getByRole("button", { name: "AIを停止", exact: true }).click();
+    const documents: any[] = [];
+    for (const [kind, title, content] of [
+      ["character", "人物の資料", "司書の人物設定。\r\n"],
+      ["world", "世界観の資料", "海辺の図書館。\r\n"],
+      ["term", "用語の資料", "夜灯：図書館の合言葉。\r\n"],
+      ["note", "参考メモ", "引用元を確認する。\r\n"],
+    ]) {
+      await f.page.getByRole("button", { name: "シーンを追加", exact: true }).click();
+      const modal = f.page.getByRole("dialog");
+      await modal.getByLabel("タイトル", { exact: true }).fill(title);
+      await modal.getByRole("combobox", { name: /^種類/ }).selectOption(kind);
+      await modal.getByRole("button", { name: "追加", exact: true }).click();
+      await expect(pane("main").locator(".breadcrumbs")).toContainText(title);
+      await input("main").focus();
+      await f.page.keyboard.insertText(content);
+      await f.page.keyboard.press("Control+s");
+      const node = (await f.call("project.structure", { project_id: project.id })).nodes.find((n: any) => n.title === title);
+      expect(node.kind).toBe(kind);
+      await expect.poll(async () => (await f.call("document.read", { project_id: project.id, node_id: node.id })).content).toBe(content.replace(/\r\n/g, "\n"));
+      documents.push({ ...node, content: content.replace(/\r\n/g, "\n") });
+    }
+    await f.page.getByRole("tab", { name: "本文の場面", exact: true }).click();
+    await f.page.getByRole("button", { name: "人物の資料", exact: true }).click({ modifiers: ["Shift"] });
+    await expect(pane("reference")).toBeVisible();
+    await expect(pane("main").locator(".breadcrumbs")).toContainText("本文の場面");
+    await expect(pane("reference").locator(".breadcrumbs")).toContainText("人物の資料");
+    await input("main").focus();
+    await f.page.keyboard.press("Control+End");
+    await f.page.keyboard.insertText("本文への追記。");
+    await f.page.keyboard.press("Control+s");
+    await input("reference").focus();
+    await f.page.keyboard.press("Control+End");
+    await f.page.keyboard.insertText("人物への追記。");
+    await f.page.keyboard.press("Control+s");
+    await expect.poll(async () => (await f.call("document.read", { project_id: project.id, node_id: scene.id })).content).toBe("本文の保存版。\r\n本文への追記。");
+    await expect.poll(async () => (await f.call("document.read", { project_id: project.id, node_id: documents[0].id })).content).toBe(documents[0].content + "人物への追記。");
+    for (const node of documents.slice(1)) expect((await f.call("document.read", { project_id: project.id, node_id: node.id })).content).toBe(node.content);
+    await input("main").focus();
+    await f.page.keyboard.press("Control+Shift+f");
+    await f.page.getByLabel("全文検索", { exact: true }).fill("夜灯");
+    await expect(f.page.locator(".search-hit")).toHaveCount(1);
+    await expect(f.page.locator(".search-hit")).toContainText("用語の資料");
+    await f.page.getByRole("button", { name: "出力", exact: true }).click();
+    await f.page.getByRole("button", { name: "原稿を書き出す", exact: true }).click();
+    await expect(f.page.locator(".job-state").first()).toHaveText("生成完了", { timeout: 30_000 });
+    await expect(f.page.getByTitle("PDFプレビュー")).toBeVisible();
+    // Observe the native shell boundary without launching another application.
+    await f.app.evaluate(({ shell }) => {
+      (globalThis as any).__openedArtifact = "";
+      shell.openPath = async (file: string) => { (globalThis as any).__openedArtifact = file; return ""; };
+    });
+    await f.page.locator(".job").first().getByRole("button", { name: "開く", exact: true }).click();
+    const opened = await f.app.evaluate(() => (globalThis as any).__openedArtifact as string);
+    expect(path.extname(opened)).toBe(".pdf");
+    expect(path.relative(path.join(f.root, "workspace"), opened)).not.toMatch(/^\.\.|^[A-Za-z]:/);
+    expect(fs.readFileSync(opened).subarray(0, 5).toString()).toBe("%PDF-");
+    expect((await f.call("document.read", { project_id: project.id, node_id: scene.id })).content).toBe("本文の保存版。\r\n本文への追記。");
+    expect(f.errors).toEqual([]);
+  } finally { await f.close(); }
+});
+
+test("自動保存は入力停止後2秒で開始し、開始前の原稿と保存成功表示を区別する", async () => {
+  const f = await fixture();
+  try {
+    const project = await f.call("project.create", { name: "自動保存の時計検証" });
+    const scene = await f.call("node.create", { project_id: project.id, kind: "scene", title: "保存時刻の原稿", content: "保存成功版。\r\n" });
+    await f.call("settings.set", { active_project: project.id, tabs: [{ id: scene.id, project_id: project.id }], active: scene.id, panel: "explorer", aiVisible: false });
+    await f.page.reload();
+    const editor = f.page.locator('.editor-pane[data-pane="main"] textarea.inputarea');
+    await expect(editor).toBeAttached();
+    await editor.focus();
+    await f.page.keyboard.press("Control+End");
+    // Playwright1.56 stubs Performance entries to [], but Monaco needs its
+    // native marks/measures. Control scheduling while retaining that timeline.
+    await f.page.evaluate(() => { (window as any).__nativePerformance = window.performance; });
+    await f.page.clock.install();
+    await f.page.evaluate(() => { Object.defineProperty(window, "performance", { value: (window as any).__nativePerformance, configurable: true }); });
+    await f.page.clock.pauseAt(new Date(await f.page.evaluate(() => Date.now()) + 100));
+    await f.page.keyboard.insertText("自動保存の追記。");
+    await expect(f.page.locator(".saved-state")).toContainText("未保存");
+    await f.page.clock.runFor(1999);
+    expect((await f.call("document.read", { project_id: project.id, node_id: scene.id })).content).toBe("保存成功版。\r\n");
+    await expect(f.page.locator(".saved-state")).not.toContainText("保存済み");
+    await f.page.clock.runFor(1);
+    await expect.poll(async () => (await f.call("document.read", { project_id: project.id, node_id: scene.id })).content).toBe("保存成功版。\r\n自動保存の追記。");
+    await expect(f.page.locator(".saved-state")).toHaveText("✓ 保存済み");
+    expect(f.errors).toEqual([]);
   } finally { await f.close(); }
 });
 

@@ -103,4 +103,53 @@ mod tests {
         }
         assert!(proposed_text("abc", &json!({"after":"other","patches":[]})).is_err());
     }
+    #[test]
+    fn generated_unicode_edits_roundtrip_and_reject_out_of_bounds() {
+        // Reproducible property coverage, independent of UTF-8 byte offsets.
+        let alphabet = ['　', '𠮷', '🐈', 'e', '\u{301}', '\r', '\n', '「', '」', 'a'];
+        let mut seed = 0x5a17_b49du32;
+        let mut choose = |limit: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 17;
+            seed ^= seed << 5;
+            seed as usize % limit
+        };
+        for _ in 0..512 {
+            let count = choose(65);
+            let original: Vec<char> = (0..count)
+                .map(|_| alphabet[choose(alphabet.len())])
+                .collect();
+            let before: String = original.iter().collect();
+            let start = choose(count + 1);
+            let end = start + choose(count - start + 1);
+            let replacement_len = choose(17);
+            let replacement: String = (0..replacement_len)
+                .map(|_| alphabet[choose(alphabet.len())])
+                .collect();
+            let edited = proposed_text(
+                &before,
+                &json!({"patches":[{"start":start,"end":end,"text":replacement}]}),
+            )
+            .unwrap();
+            let expected: String = original[..start]
+                .iter()
+                .copied()
+                .chain(replacement.chars())
+                .chain(original[end..].iter().copied())
+                .collect();
+            assert_eq!(edited, expected);
+            let removed: String = original[start..end].iter().collect();
+            let restored = proposed_text(
+                &edited,
+                &json!({"patches":[{"start":start,"end":start+replacement_len,"text":removed}]}),
+            )
+            .unwrap();
+            assert_eq!(restored, before);
+            assert!(proposed_text(
+                &before,
+                &json!({"patches":[{"start":0,"end":count+1,"text":""}]}),
+            )
+            .is_err());
+        }
+    }
 }

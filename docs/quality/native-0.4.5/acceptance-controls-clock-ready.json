@@ -1,0 +1,172 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\playwright.config.ts",
+    "rootDir": "C:/Users/fumih/Documents/小説/Dovel-IDE/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "quiet": false,
+    "projects": [
+      {
+        "outputDir": "C:/Users/fumih/Documents/小説/Dovel-IDE/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/fumih/Documents/小説/Dovel-IDE/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "shard": null,
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.56.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "editor-controls.spec.ts",
+      "file": "editor-controls.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "人物・世界観・用語・メモを画面で作り、並列編集とAI停止後の検索・出力・成果物操作を保持する",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3267,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": "(node:41740) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.\n"
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-10-13T10:21:48.061Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "accbf72a01d3a7f62322-64cecc7b9962ecb2c1c2",
+          "file": "editor-controls.spec.ts",
+          "line": 194,
+          "column": 1
+        },
+        {
+          "title": "自動保存は入力停止後2秒で開始し、開始前の原稿と保存成功表示を区別する",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 1130,
+                  "error": {
+                    "message": "Error: clock.runFor: TypeError: Cannot read properties of undefined (reading 'duration')\n    at v (file:///C:/Users/fumih/Documents/%E5%B0%8F%E8%AA%AC/Dovel-IDE/release/win-unpacked/resources/app.asar/dist/renderer/assets/editor-runtime-ppBtjutY.js:54:20895)\n    at _ (file:///C:/Users/fumih/Documents/%E5%B0%8F%E8%AA%AC/Dovel-IDE/release/win-unpacked/resources/app.asar/dist/renderer/assets/editor-runtime-ppBtjutY.js:54:20768)\n    at ClockController._callFirstTimer (<anonymous>:252:20)\n    at ClockController._runTo (<anonymous>:110:33)\n    at async ClockController.runFor (<anonymous>:102:5)\n    at async <anonymous>:316:30",
+                    "stack": "Error: clock.runFor: TypeError: Cannot read properties of undefined (reading 'duration')\n    at v (file:///C:/Users/fumih/Documents/%E5%B0%8F%E8%AA%AC/Dovel-IDE/release/win-unpacked/resources/app.asar/dist/renderer/assets/editor-runtime-ppBtjutY.js:54:20895)\n    at _ (file:///C:/Users/fumih/Documents/%E5%B0%8F%E8%AA%AC/Dovel-IDE/release/win-unpacked/resources/app.asar/dist/renderer/assets/editor-runtime-ppBtjutY.js:54:20768)\n    at ClockController._callFirstTimer (<anonymous>:252:20)\n    at ClockController._runTo (<anonymous>:110:33)\n    at async ClockController.runFor (<anonymous>:102:5)\n    at async <anonymous>:316:30\n    at v (C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\release\\win-unpacked\\resources\\app.asar\\dist\\renderer\\assets\\editor-runtime-ppBtjutY.js:54:20895)\n    at _ (C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\release\\win-unpacked\\resources\\app.asar\\dist\\renderer\\assets\\editor-runtime-ppBtjutY.js:54:20768)\n    at ClockController._callFirstTimer (<anonymous>:252:20)\n    at ClockController._runTo (<anonymous>:110:33)\n    at async ClockController.runFor (<anonymous>:102:5)\n    at async <anonymous>:316:30\n    at C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\tests\\e2e\\editor-controls.spec.ts:190:24",
+                    "location": {
+                      "file": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\release\\win-unpacked\\resources\\app.asar\\dist\\renderer\\assets\\editor-runtime-ppBtjutY.js",
+                      "column": 20895,
+                      "line": 54
+                    }
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\release\\win-unpacked\\resources\\app.asar\\dist\\renderer\\assets\\editor-runtime-ppBtjutY.js",
+                        "column": 20895,
+                        "line": 54
+                      },
+                      "message": "Error: clock.runFor: TypeError: Cannot read properties of undefined (reading 'duration')\n    at v (file:///C:/Users/fumih/Documents/%E5%B0%8F%E8%AA%AC/Dovel-IDE/release/win-unpacked/resources/app.asar/dist/renderer/assets/editor-runtime-ppBtjutY.js:54:20895)\n    at _ (file:///C:/Users/fumih/Documents/%E5%B0%8F%E8%AA%AC/Dovel-IDE/release/win-unpacked/resources/app.asar/dist/renderer/assets/editor-runtime-ppBtjutY.js:54:20768)\n    at ClockController._callFirstTimer (<anonymous>:252:20)\n    at ClockController._runTo (<anonymous>:110:33)\n    at async ClockController.runFor (<anonymous>:102:5)\n    at async <anonymous>:316:30\n    at v (C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\release\\win-unpacked\\resources\\app.asar\\dist\\renderer\\assets\\editor-runtime-ppBtjutY.js:54:20895)\n    at _ (C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\release\\win-unpacked\\resources\\app.asar\\dist\\renderer\\assets\\editor-runtime-ppBtjutY.js:54:20768)\n    at ClockController._callFirstTimer (<anonymous>:252:20)\n    at ClockController._runTo (<anonymous>:110:33)\n    at async ClockController.runFor (<anonymous>:102:5)\n    at async <anonymous>:316:30\n    at C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\tests\\e2e\\editor-controls.spec.ts:190:24"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-10-13T10:21:51.338Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\test-results\\editor-controls-自動保存は入力停止後2秒で開始し、開始前の原稿と保存成功表示を区別する\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\release\\win-unpacked\\resources\\app.asar\\dist\\renderer\\assets\\editor-runtime-ppBtjutY.js",
+                    "column": 20895,
+                    "line": 54
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "accbf72a01d3a7f62322-44634d838795ef091b28",
+          "file": "editor-controls.spec.ts",
+          "line": 338,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-10-13T10:21:47.466Z",
+    "duration": 5032.794,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}
