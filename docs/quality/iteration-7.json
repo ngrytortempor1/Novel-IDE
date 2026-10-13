@@ -2,7 +2,7 @@
   "iteration": 7,
   "version": "0.4.3",
   "date_jst": "2026-10-12",
-  "state": "Native DOCX fix, scoped Word acceptance, bounded source/packaged real-RSS checks and final packaged GUI passed; updated hosted Windows validation still in progress",
+  "state": "Dependency migration, native Word/IME, source/packaged bounded real-RSS load, rebuilt GUI and full Linux/Windows CI passed; personal-use 1.0 acceptance remains incomplete",
   "source_base_before_changes": "b08f8dac1587e40744d93c7259c06caf5d7688f8",
   "authentication": "deferred",
   "changes": [
@@ -94,11 +94,21 @@
       "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38237643944",
       "source_commit": "8cca1bfaddf53b581c11be958c49cffc74e5211e",
       "linux": "passed",
-      "windows": "in_progress"
+      "windows": "passed",
+      "evidence": "ci-0.4.3.json"
     },
     "pandoc_corresponding_source_review": {
       "state": "top-level source collected; full gate still open",
       "evidence": "pandoc-source-review.json"
+    },
+    "microsoft_ime_native": {
+      "status": "passed",
+      "tested_dates_jst": [
+        "2026-10-12",
+        "2026-10-13"
+      ],
+      "profile": "Microsoft IME imjptip.dll 10.0.26100.9278, isolated synthetic workspace",
+      "evidence": "native-0.4.3/ime-validation.json"
     }
   },
   "remaining_license_texts": [
@@ -114,7 +124,7 @@
     }
   ],
   "limits": [
-    "Native installation/reinstallation/uninstallation and manual Microsoft IME not_run",
+    "Native installer lifecycle not_run; real Microsoft IME passed for recorded profile; combined native IME + real 4GiB pressure not_run",
     "Narrator/NVDA and declared reference-machine acceptance not_run; Word acceptance is limited to the recorded synthetic preset",
     "Corresponding GPL source, publisher/product license/signing/update/support decisions remain",
     "Formal AI credentials and real model verification remain deferred",
@@ -133,5 +143,23 @@
     "executable_exists": true,
     "file_product_version": "16.0.20430.20146",
     "acceptance": "passed for synthetic A5 preset"
+  },
+  "distribution_decision": {
+    "date_jst": "2026-10-12",
+    "user_statement": "配布はしません",
+    "scope": "Personal local use; no new Release delivery, public distribution, commercial terms or signing work",
+    "remaining_functional_gates": [
+      "Real Microsoft IME",
+      "Keyboard/screen-reader accessibility",
+      "Measured performance including visible search results and sustained operation"
+    ],
+    "authentication": "Formal AI authentication remains deferred"
+  },
+  "handoff": {
+    "date_jst": "2026-10-13",
+    "reason": "User reported response-stream disconnection and request-processing error; agent error cause not diagnosed",
+    "document": "../handoff/restart-2026-10-13.md",
+    "goal_observed_status": "blocked",
+    "application_fixture": "Normal close/restart/save hash checked; fixture exited"
   }
 }

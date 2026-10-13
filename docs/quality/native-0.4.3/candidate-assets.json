@@ -23,5 +23,6 @@
     "Installation/removal, real Microsoft IME and accessibility not_run",
     "Latest Windows hosted CI still in progress at recording time",
     "GPL corresponding source, two license texts and publisher/product decisions remain"
-  ]
+  ],
+  "snapshot_note": "Identity and limits at candidate build on 2026-10-12. Later CI/IME and user no-distribution decision are recorded in iteration-7.json and restart-2026-10-13.md; candidate has not been rebuilt with those documentation updates."
 }

@@ -9,7 +9,7 @@
     "ram_gib": 61.58,
     "storage": "",
     "dpi": "",
-    "ime_version": "",
+    "ime_version": "Microsoft IME imjptip.dll 10.0.26100.9278",
     "word_version": "16.0.20430.20146",
     "screen_reader_version": "",
     "node_version": "24.19.0",
@@ -42,11 +42,13 @@
     },
     {
       "id": "W03",
-      "status": "not_run",
-      "steps": "",
-      "expected": "",
-      "actual": "",
-      "evidence": [],
+      "status": "passed",
+      "steps": "Real native roman-key IME conversion/candidates, save/completion/command during composition, document switch, Undo/Redo, self-care automatic deferral, normal close/restart",
+      "expected": "Do not persist unconfirmed text or lose committed Unicode/CRLF; preserve Undo/Redo and defer automatic repair while composing",
+      "actual": "Recorded profile passed; native IME shortcut transformations and limits are explicit. Actual 4GiB plus active native IME remains a separate combined-case gate.",
+      "evidence": [
+        "native-0.4.3/ime-validation.json"
+      ],
       "blocker": ""
     },
     {

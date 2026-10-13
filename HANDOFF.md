@@ -1,16 +1,28 @@
 # Novel IDE 0.4.3開発版 → 1.0 引き継ぎ
 
-## 0.4.3向けの依存改善（2026-10-12・検証中）
+## ストリーム切断後の再開（2026-10-13）
+
+現在の状態、検証の範囲、実行環境、次の作業、新しいチャットへ渡す依頼文は **[再開用引き継ぎ](docs/handoff/restart-2026-10-13.md)** にまとめた。利用者からチャットの「応答ストリーム切断＋リクエスト処理エラー」が報告されたため保存したもので、1.0完成の報告ではない。検査アプリは正常終了済み。
+
+Microsoft IMEの実キー入力・候補選択・未確定中の保存抑制・文書切替・Undo/Redo・自己改善の延期・再起動後の本文/CRLF保持を、隔離した人工作品で確認した。[実IMEの条件と証拠](docs/quality/native-0.4.3/ime-validation.json)。性能の画面描画を含む確認、キーボード/読み上げ、通常の長時間操作、実4GiBと実IMEの組合せは残る。配布は行わず、正式AI認証は保留する。
+
+## 利用者の最新指定（2026-10-12）
+
+「配布はしません」と指定された。手元で使う1.0として開発を続け、新しいRelease配信、発行者・署名・商用配布条件の準備は止める。既存Releaseや配布向けの記録は履歴。編集・保存・出力・実IME・キーボード/読み上げ・実機性能の検証は続ける。正式AI認証の保留も継続する。
+
+DOCX修正の [CI 38237643944](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38237643944) はLinux/Windows両方で全工程が成功した。[CI結果](docs/quality/ci-0.4.3.json)。
+
+## 0.4.3向けの依存改善（2026-10-12〜13）
 
 Piの現行パッケージ名 `@earendil-works` の1.1.0へ移行した。旧名の最新版確認だけでは修正版を発見できなかった前の記録を訂正する。ZIP展開とビルド依存も更新し、npmのproduction/devを含む監査指摘0件、Piハーネス10件、ZIP境界4件、Windows専用8件、ソースGUI64件が成功。[CI 38231618629](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38231618629) はLinux/Windows両方でソース・配布GUI各64件を含む全工程が成功。[第7段階](docs/quality/iteration-7.json)と[監査](docs/quality/dependency-audit-0.4.3.json)。正式認証は保留。ライセンス本文の残件、GPL対応ソース、手動受け入れと製品条件は未完了。現在の検証版Releaseは0.4.2で、既存成果物を差し替えていない。
 
-Windows 11のMicrosoft Wordで人工のA5原稿を検査し、既定DOCXが互換モードになり、別名保存で形式更新の警告が出る問題を再現した。既定出力へ互換モード15を設定し、利用者の参照テンプレートは保持するよう修正。Wordで警告なしの表示・追記・再保存と4ページのPDF照合が成功した。[実機Wordの範囲と証拠](docs/quality/native-0.4.3/word-validation.json)。WordのMS明朝/MSゴシックへのフォント代替とPDFエンジンによる図配置等の差は記録済み。1プリセットの検査で、全テンプレートの保証ではない。このDOCX修正は上記CIより後で、最新の配布物と全CIを再検査する。
+Windows 11のMicrosoft Wordで人工のA5原稿を検査し、既定DOCXが互換モードになり、別名保存で形式更新の警告が出る問題を再現した。既定出力へ互換モード15を設定し、利用者の参照テンプレートは保持するよう修正。Wordで警告なしの表示・追記・再保存と4ページのPDF照合が成功した。[実機Wordの範囲と証拠](docs/quality/native-0.4.3/word-validation.json)。WordのMS明朝/MSゴシックへのフォント代替とPDFエンジンによる図配置等の差は記録済み。1プリセットの検査で、全テンプレートの保証ではない。このDOCX修正を含む後続CIとローカル候補の再検査も成功した。詳細は再開用引き継ぎを参照。
 
 同日のWindows実機ソース版で、検査用バッファを実際に確保し、ネイティブRSS約4.18GiBで入力停止・原因ログ・整理・更新要求拒否を確認した。バッファの明示解放後、完全な3.5GiB以下計測を2回待って再開し、保存済み本文とUndo/Redoを保持。[実測資料](docs/quality/native-0.4.3/memory-real-load.json)。監視値や閾値の注入はない。通常の作品での増加、任意バッファの自動解放、長時間soak、実IMEの保証へ読み替えない。
 
-ビルド元 `3e501d6` の0.4.3候補を作り直し、Windows配布フォルダー照合49件、配布GUI64件が成功。配布版でも実RSS約4.22GiBで同じ保護・明示解放後の2回計測・Undo/Redoを確認した。[候補成果物の識別](docs/quality/native-0.4.3/candidate-assets.json)、[配布実負荷](docs/quality/native-0.4.3/memory-real-load-packaged.json)、[Windows受け入れの範囲](docs/quality/results-native-0.4.3.json)。新しいReleaseは未配信。DOCX修正の[CI 38237643944](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38237643944)はLinux全工程成功、Windowsの後続工程が進行中。Pandocの同版・固定commitの上位ソースを取得・照合したが、組込依存と対応ソース提供のゲートは未完了。[調査](docs/quality/pandoc-source-review.json)。
+ビルド元 `3e501d6` の0.4.3候補を作り直し、Windows配布フォルダー照合49件、配布GUI64件が成功。配布版でも実RSS約4.22GiBで同じ保護・明示解放後の2回計測・Undo/Redoを確認した。[候補成果物の識別](docs/quality/native-0.4.3/candidate-assets.json)、[配布実負荷](docs/quality/native-0.4.3/memory-real-load-packaged.json)、[Windows受け入れの範囲](docs/quality/results-native-0.4.3.json)。新しいReleaseは未配信。DOCX修正の[CI 38237643944](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38237643944)はLinux/Windows両方の全工程が成功。Pandocの同版・固定commitの上位ソースを取得・照合したが、組込依存と対応ソース提供のゲートは未完了。[調査](docs/quality/pandoc-source-review.json)。
 
-## 2026-10-12 の引き継ぎ着手
+## 2026-10-12 の引き継ぎ着手（0.4.2の履歴）
 
 Windows 11 の開発PCへ main を取得し、既存GitHub接続で初回CIの全文ログを取得した。正式AI認証の保留は継続する。改善版は **0.4.2** とし、0.4.1 のタグ・Releaseを変更していない。
 
@@ -27,7 +39,7 @@ Windows 11 の開発PCへ main を取得し、既存GitHub接続で初回CIの�
 - 素早いUndoを遅れた画面同期が上書きする競合は、入力前の同期へ変更。Windowsの4並列取消では、全件の停止完了を確認してから検査用ファイルを削除する。
 - WindowsのPID再利用で古い親子関係が別のアプリを子孫として数える問題を修正。作成時刻を検査し、監視対象の実体を固定する。4GiB/3.5GiBの条件は変更しない。再現用の回帰検査を加え、Rust18件・メモリ13件・修正後GUI64件が成功。
 
-最新のCIは [run 38224064278](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38224064278)。修正後のWindowsソースGUI64件と、1000×680・CPU4倍抑制でのボード5件が成功。[第6段階の記録](docs/quality/iteration-6.json)、[Windows受け入れ結果](docs/quality/results-native-0.4.2.json)、[実機の画面と自動検査資料](docs/quality/native-0.4.2) を保存した。PID再利用の修正を含むWindows実機の最終配布GUI64件と、Linux/Windows両方の全CI工程が成功。0.4.2を非公開の[検証版Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.2)へ添付し、5成果物を再取得して全ハッシュを照合した。[配信記録](docs/quality/github-delivery-0.4.2.json)にソースと識別を記録。Windowsの500シーン/100万字測定は起動p95 1.519秒・入力13.6ms・検索IPC82.36ms。長文/ボードの12観測点ではRSS最大約534MiB、Renderer例外0件。開発PCの結果であり、基準機の受け入れ・実負荷4GiB・長時間soakとは区別する。次は手動受け入れと依存/ライセンス/対応ソース、公開者の製品条件を進める。以下は0.4.1時点の履歴であり、新しい版の受け入れ結果と混同しない。
+0.4.2時点の最終CIは [run 38224064278](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38224064278)。修正後のWindowsソースGUI64件と、1000×680・CPU4倍抑制でのボード5件が成功。[第6段階の記録](docs/quality/iteration-6.json)、[Windows受け入れ結果](docs/quality/results-native-0.4.2.json)、[実機の画面と自動検査資料](docs/quality/native-0.4.2) を保存した。PID再利用の修正を含むWindows実機の最終配布GUI64件と、Linux/Windows両方の全CI工程が成功。0.4.2を非公開の[検証版Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.2)へ添付し、5成果物を再取得して全ハッシュを照合した。[配信記録](docs/quality/github-delivery-0.4.2.json)にソースと識別を記録。Windowsの500シーン/100万字測定は起動p95 1.519秒・入力13.6ms・検索IPC82.36ms。長文/ボードの12観測点ではRSS最大約534MiB、Renderer例外0件。開発PCの結果であり、基準機の受け入れ・実負荷4GiB・長時間soakとは区別する。次は手動受け入れと依存/ライセンス/対応ソース、公開者の製品条件を進める。以下は0.4.1時点の履歴であり、新しい版の受け入れ結果と混同しない。
 
 2026-10-11（日本時間）。開発・配信先は [ngrytortempor1/Dovel-IDE](https://github.com/ngrytortempor1/Dovel-IDE)、作業ブランチは `main`。検証版は [v0.4.1 Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.1)。非公開リポジトリなのでアクセス権のあるGitHubアカウントを使う。
 
