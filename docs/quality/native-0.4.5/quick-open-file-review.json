@@ -1,6 +1,6 @@
 {
   "recorded_at": "2026-10-13T09:25:25.313Z",
-  "status": "Source protected GUI15 passed; packaged check pending",
+  "status": "Source protectedGUI15 and current packaged GUI6 passed",
   "requirement": "UI-004 document-name Quick Open and keyboard editing",
   "trigger": "Native Quick Open selection from BODY returned to BODY; source regression from command button selected scene but restored invoker instead of editor",
   "before": "quick-open-file-before-ready.json",
@@ -26,5 +26,12 @@
   "limits": [
     "Native prior flow belongs to1e3704b ASAR; no claim of native validation for new focus fix until rechecked",
     "Final full GUI suite now71; personal1.0 audit incomplete"
-  ]
+  ],
+  "packaged": {
+    "report": "quick-open-file-packaged.json",
+    "passed": 6,
+    "package_checks": 51,
+    "source_base_commit": "92f811d4be6eb537056ddfd44e70be12cd21c021",
+    "asar_sha256": "332eba6a01190a9d8c4e657f9460424deb92cc7713bdd029ad1df0beae6027a0"
+  }
 }

@@ -1,7 +1,7 @@
 {
   "objective": "個人利用の1.0まで進めてください",
   "status": "preliminary_review; not an acceptance declaration",
-  "application_under_review": "0.4.5 development candidate with search-shortcut restoration fix; final1.0 artifact pending",
+  "application_under_review": "0.4.5 built from92f811d; final1.0 pending",
   "scope": "Personal use on current Windows PC; formal AI auth deferred; no new Release/distribution",
   "requirements_source_sha256": "78d7a6b88c759b6cc91992afeecaa1d5f6672bca008d2de552de061dce966b2e",
   "requirements": [
@@ -62,17 +62,21 @@
         "コマンドパレットとキーボードショートカット",
         "主要操作をマウスなしで実行できる"
       ],
-      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "status": "inspected_scoped_native_evidence; final_candidate_and_named_followups_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
           "entry": "UI-003",
           "result": "Keyboard handler, help Escape return, trapped snippet Tab, keyboard panel widths, native main workflow inspected"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/narrator-light-narrow-review.json",
+          "result": "Inspected18 checkpoints,111 trusted keydowns, native speech files and independent final two-document hashes; exact named scope only"
         }
       ],
       "review_note": "Actual Narrator/native keys achieved project selection/edit/save, but QuickOpen body-search focus defect was found. Fixed source target2/GUI67 passed; actual fixed-candidate search/export/dialog/theme/narrow flow remains pending.",
       "unverified_subcriteria": [
-        "Native dialog return, light and narrow workflow"
+        "Final1.0 candidate; new Quick Open native focus; dark success/PDF automatic speech copy was unconfirmed, next use speech recap"
       ]
     },
     {
@@ -90,10 +94,15 @@
           "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
           "entry": "UI-004",
           "result": "Quick Open body-search dismissal and palette full-text command verified in current source target3"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/quick-open-file-review.json",
+          "test": "tests/e2e/search-focus.spec.ts",
+          "result": "Same and different document name selection, warm/cold editor focus, correct CRLF typing/save/Undo passed in source and package"
         }
       ],
       "unverified_subcriteria": [
-        "Explicit target-by-document-name/scene-name navigation coverage review"
+        "Cross-project search UI jump evidence and final1.0 candidate audit"
       ]
     },
     {
@@ -447,16 +456,20 @@
         "明示保存、未保存状態表示、終了前の未処理警告",
         "保存失敗を正常保存と表示しない"
       ],
-      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "status": "inspected_scoped_native_evidence; final_candidate_and_named_followups_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
           "entry": "ST-002",
           "result": "Real synthetic disk failure shows unsaved error, holds content, stops repeating writes; close warning and manual save recovery asserted; external conflict quit/copy flow inspected"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/narrator-light-narrow-review.json",
+          "result": "Inspected18 checkpoints,111 trusted keydowns, native speech files and independent final two-document hashes; exact named scope only"
         }
       ],
       "unverified_subcriteria": [
-        "Final candidate full GUI"
+        "Final1.0 candidate; new Quick Open native focus; dark success/PDF automatic speech copy was unconfirmed, next use speech recap"
       ]
     },
     {
@@ -1361,16 +1374,20 @@
         "アクセシビリティ",
         "キーボード主体で執筆と出力を完結できる"
       ],
-      "status": "inspected_source_and_scoped_evidence; named_subcriteria_or_final_candidate_pending",
+      "status": "inspected_scoped_native_evidence; final_candidate_and_named_followups_pending",
       "evidence": [
         {
           "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
           "entry": "NFR-010",
           "result": "Native dark project/edit/save/search/PDF flow partially observed; automated dialog/key navigation assertions inspected"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/narrator-light-narrow-review.json",
+          "result": "Inspected18 checkpoints,111 trusted keydowns, native speech files and independent final two-document hashes; exact named scope only"
         }
       ],
       "unverified_subcriteria": [
-        "Native state/error speech, dialog return, light and narrow flow remain"
+        "Final1.0 candidate; new Quick Open native focus; dark success/PDF automatic speech copy was unconfirmed, next use speech recap"
       ]
     },
     {
@@ -1770,10 +1787,9 @@
     }
   ],
   "known_remaining": [
-    "Remaining native Narrator notifications/dialog return/light/narrow acceptance",
-    "Named UI/adapter/security/scenario subcriteria review in acceptance-source-review.json; remaining pending_evidence_review items",
-    "Current final candidate fullGUI69 and performance",
-    "Final requirement-by-requirement personal1.0 artifact audit"
+    "Remaining requirement/security/scenario evidence review and named subcriteria",
+    "New Quick Open native focus and dark success/PDF speech recap; first-frame F1 popup is observational, not a confirmed persistent failure",
+    "Final1.0 candidate fullGUI71/performance/content checks"
   ],
   "review_note": "A matching test name alone is not evidence. Review test bodies and actual pass/skip/failure outputs; retain explicitly deferred or subsequent scope instead of treating it as passed.",
   "design_decisions": [

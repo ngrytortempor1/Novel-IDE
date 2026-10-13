@@ -27,7 +27,7 @@
   "speech_directory": "narrator-light-narrow",
   "source_for_commands": "https://support.microsoft.com/en-us/accessibility/windows/narrator/appendix-b-narrator-keyboard-commands-and-touch-gestures",
   "followups": [
-    "Quick Open selection focus defect reproduced; source fix protectedGUI15 passed; current packaged/native fix checks pending",
+    "Quick Open selection focus defect fixed; source protectedGUI15 and current package GUI6 passed; new native focus recheck still pending",
     "F1 from editor showed Monaco command popup for first screenshot; settled help and return worked; do not label this as persistent modal failure",
     "Dark PDF-loaded and saved-state success automatic-copy attempts did not match expected text; no automatic speech claim for those attempts",
     "CtrlM Tab mode had reset after editor/focus-mode changes; attempted Tab inserted a tab, undone natively before final exact file check",

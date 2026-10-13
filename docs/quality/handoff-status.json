@@ -80,8 +80,8 @@
       "note": "Pre-tab-guard search-focus candidate; recheck on final1.0 artifact"
     },
     "native_keyboard_screen_reader": {
-      "status": "partial native evidence; screen-reader acceptance incomplete",
-      "review": "native-0.4.5/narrator-fixed-review.json"
+      "status": "Native light/narrow flow and named dark checks passed; scoped followups remain; personal1.0 incomplete",
+      "review": "native-0.4.5/narrator-light-narrow-review.json"
     },
     "source_gui_search_fix": {
       "passed": 67,
@@ -97,21 +97,24 @@
     "search_shortcut_restore": {
       "status": "passed source and packaged regression",
       "review": "native-0.4.5/search-keybinding-review.json"
+    },
+    "quick_open_file_focus": {
+      "status": "Source protectedGUI15 and current packaged GUI6 passed",
+      "review": "native-0.4.5/quick-open-file-review.json"
     }
   },
   "can_continue_here": [
-    "Remaining native Narrator notifications/dialog return/light/narrow acceptance",
-    "Named UI/adapter/security/scenario subcriteria review in acceptance-source-review.json; remaining pending_evidence_review items",
-    "Current final candidate fullGUI69 and performance",
-    "Final requirement-by-requirement personal1.0 artifact audit"
+    "Remaining requirement/security/scenario evidence review and named subcriteria",
+    "New Quick Open native focus and dark success/PDF speech recap; first-frame F1 popup is observational, not a confirmed persistent failure",
+    "Final1.0 candidate fullGUI71/performance/content checks"
   ],
   "deferred_or_out_of_scope": [
     "Formal AI credentials and real model acceptance",
     "Public distribution, installer lifecycle, signing and publisher decisions"
   ],
   "previous_snapshot": "handoff-status-0.4.1.json",
-  "recorded_at_utc": "2026-10-13T08:28:39.115Z",
-  "test_processes": "Build session32326 and GUI session75003 completed successfully; no ongoing native session",
-  "source_runtime": "Current0.4.5 rebuilt from1e3704b: package51 and search/drag GUI4 passed; source searchGUI3, runtime8, build/typecheck passed. Earlier GUI67/performance and native evidence retain original scope.",
+  "recorded_at_utc": "2026-10-13T09:43:49.006Z",
+  "test_processes": "Native session66382, runner34988/Main37172/Narrator41612 ended; source95212/build84140/package13263 completed; synthetic fixture preserved",
+  "source_runtime": "Current0.4.5 built from92f811d: package51, packaged search/drag GUI6, source protectedGUI15 passed. Earlier native flow belongs to1e3704b ASAR and scoped light/narrow/dark observations. Final71/performance and audit pending.",
   "current_iteration": "iteration-10.json"
 }

@@ -2,7 +2,7 @@
   "iteration": 10,
   "date_jst": "2026-10-13",
   "version": "0.4.5",
-  "status": "Current local0.4.5 from1e3704b: package51 and search/dragGUI4 passed; source searchGUI3/runtime8; previous fullGUI67 and performance remain scoped earlier evidence; native/full audit pending",
+  "status": "Current0.4.5 built from92f811d: package51, packaged search/drag GUI6, source protectedGUI15 passed. Earlier native flow belongs to1e3704b ASAR and scoped light/narrow/dark observations. Final71/performance and audit pending.",
   "source_base_commit": "a8401c171a7e0d280d255734033f7d6ee4b2818c",
   "change": "Explicit focus handoff to full-text search after Quick Open dismissal; configurable CtrlShiftF and full-text-search palette command",
   "trigger": "Native Narrator keyboard flow reached full-text search but dialog restoration focused prior Monaco instead of search input",
@@ -32,9 +32,9 @@
     "native_reader_partial": "native-0.4.4/narrator-partial-review.json"
   },
   "remaining": [
-    "Named requirement subcriteria and remaining evidence review",
-    "Native Narrator state/error speech, dialog return, light/narrow acceptance",
-    "Final local1.0 artifact fullGUI69, performance and content checks"
+    "Remaining requirement/security/scenario evidence review and named subcriteria",
+    "New Quick Open native focus and dark success/PDF speech recap; first-frame F1 popup is observational, not a confirmed persistent failure",
+    "Final1.0 candidate fullGUI71/performance/content checks"
   ],
   "distribution": "No new Release or distribution",
   "authentication": "Deferred by user",
@@ -61,6 +61,7 @@
     "conditions": "Same original gates/methodology; no live native helper during measurement, confirmed after asynchronous reset shutdown",
     "scope": "Earlier search-focus candidate67de836, not current ASAR"
   },
-  "latest_fix": "native-0.4.5/search-keybinding-review.json",
-  "latest_requirement_review": "native-0.4.5/acceptance-source-review.json"
+  "latest_fix": "native-0.4.5/quick-open-file-review.json",
+  "latest_requirement_review": "native-0.4.5/acceptance-source-review.json",
+  "latest_native_review": "native-0.4.5/narrator-light-narrow-review.json"
 }
