@@ -8,8 +8,13 @@ import path from "node:path";
 // The controller never generates composition events or injects memory frames.
 // Native Windows keyboard input must be supplied separately while it waits.
 const args = process.argv.slice(2);
+const probeOnly = args.includes("--probe-ime");
 if (!args.includes("--run")) throw new Error("Explicit --run required");
-if (args.some((a) => a !== "--run" && !a.startsWith("--output=")))
+if (
+  args.some(
+    (a) => a !== "--run" && a !== "--probe-ime" && !a.startsWith("--output="),
+  )
+)
   throw new Error("Use --run --output=fresh-report.json");
 if (
   process.platform !== "win32" ||
@@ -55,6 +60,9 @@ const report = {
   methodology:
     "Native composition through Windows SendInput, observed trusted browser events and OS candidate UI; bounded page-touched Main Buffers; unchanged native monitor and 4GiB/3.5GiB thresholds",
   expected_suffix: suffix,
+  experiment: probeOnly
+    ? "IME event provenance probe; no RSS load and no acceptance claim"
+    : "combined native IME and real RSS load",
   allocation: {
     chunk_bytes: 256 * 1024 ** 2,
     max_bytes: 4 * 1024 ** 3,
@@ -72,6 +80,7 @@ const report = {
   ],
 };
 let desktop, page, manuscript, projectId, nodeId;
+class ProbeComplete extends Error {}
 const checkpoint = () => {
   fs.mkdirSync(path.dirname(output), { recursive: true });
   const pending = output + ".pending";
@@ -235,6 +244,11 @@ try {
             data: e.data,
             key: e.key,
             code: e.code,
+            keyCode: e.keyCode,
+            origin_stack:
+              type.startsWith("composition") && !e.isTrusted
+                ? new Error("Untrusted composition event origin").stack
+                : undefined,
             ctrl: e.ctrlKey,
             isComposing: e.isComposing,
             active_label: document.activeElement?.getAttribute("aria-label"),
@@ -267,6 +281,12 @@ try {
       expected_suffix: suffix,
     }),
   );
+  if (probeOnly) {
+    await waitCommand("probe");
+    report.probe_ime = await ime();
+    report.status = "probe_observed; not_an_acceptance_result";
+    throw new ProbeComplete();
+  }
   await waitCommand("load");
   report.before_load_ime = await ime();
   expect(report.before_load_ime.composing).toBe(true);
@@ -428,12 +448,14 @@ try {
   await page.screenshot({ path: output.replace(/\.json$/, "-restart.png") });
   report.status = "passed";
 } catch (e) {
-  report.status = "failed";
-  report.failure = e.stack || String(e);
-  process.exitCode = 1;
-  await page
-    ?.screenshot({ path: output.replace(/\.json$/, "-failure.png") })
-    .catch(() => {});
+  if (!(e instanceof ProbeComplete)) {
+    report.status = "failed";
+    report.failure = e.stack || String(e);
+    process.exitCode = 1;
+    await page
+      ?.screenshot({ path: output.replace(/\.json$/, "-failure.png") })
+      .catch(() => {});
+  }
 } finally {
   await releaseBuffers().catch(() => {});
   await desktop?.close().catch(() => {});

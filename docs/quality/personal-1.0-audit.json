@@ -1812,7 +1812,7 @@
   },
   "controller_preparation": {
     "file": "scripts/memory-native-ime.mjs",
-    "status": "syntax_checked; native acceptance not_run",
+    "status": "combined_run_failed_assertion; event provenance unresolved; no acceptance",
     "native_events": "Must observe trusted composition start/update/end from the real OS IME; controller never sends composition events",
     "memory": "Allocate page-touched Main Buffers up to 4GiB; read real monitor frames and fixed thresholds; explicit release",
     "operator_commands": [
@@ -1824,6 +1824,7 @@
       "redo",
       "finish"
     ],
-    "pending_test": "Run only after current CDP soak process/session is terminal"
+    "pending_test": "Soak and all native runners are terminal. Investigate origin stack/keyCode with --probe-ime using a fresh report, then complete actual IME+RSS sequence.",
+    "evidence": "native-0.4.4/handoff-checkpoint.json"
   }
 }

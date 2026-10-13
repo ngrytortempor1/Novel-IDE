@@ -1,0 +1,48 @@
+{
+  "recorded_at": "2026-10-13T04:18:53.773Z",
+  "purpose": "User-requested handoff; personal 1.0 incomplete",
+  "application_version": "0.4.4",
+  "source_before_handoff": "a2afebd5ec7610eb5beb721ba2032e505a455a9b",
+  "distribution": "No new Release or distribution",
+  "authentication": "Deferred by user",
+  "soak": {
+    "status": "completed",
+    "cycles": 3272,
+    "independently_reverified_manuscripts": 500,
+    "evidence": "soak-large-hour.json"
+  },
+  "native_combined": {
+    "status": "failed; partial observations only",
+    "evidence": "memory-native-ime.json",
+    "failure": "Untrusted compositionend assertion; event origin unresolved",
+    "completed_checks": {
+      "unconfirmed_text_not_saved": true,
+      "real_threshold_with_pending_ime": true,
+      "cleanup_deferred_during_pending_ime": true,
+      "incident_excludes_manuscript_and_fixture_path": true,
+      "mutation_rejected_while_locked": true
+    },
+    "post_failure_manuscript": {
+      "sha256": "7887db770ccb2e5d8588e2db362b411d31eb982043f99444a4a71d6df148a936",
+      "matches_baseline_plus_confirmed_suffix": true,
+      "crlf_retained": true
+    },
+    "remaining": "Origin provenance, key identity, confirmed-save/low-memory-resume/native Undo/Redo/restart acceptance"
+  },
+  "probe": {
+    "status": "stopped before native input for handoff; no acceptance evidence",
+    "raw_status": "probe_observed; not_an_acceptance_result",
+    "finished_at": "2026-10-13T04:15:17.971Z",
+    "native_events": 0,
+    "allocated_bytes": 0,
+    "evidence": "ime-event-probe.json"
+  },
+  "processes": "Runner/Main identities checked after normal close; no retained test app or controller",
+  "remaining": [
+    "Resolve native IME event origin and native key code observations",
+    "Complete combined actual IME and RSS test",
+    "Narrator/keyboard across themes and narrow window",
+    "Current candidate performance",
+    "Final personal-use requirements audit and verified local 1.0 artifact"
+  ]
+}

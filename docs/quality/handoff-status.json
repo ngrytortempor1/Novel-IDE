@@ -1,7 +1,6 @@
 {
-  "recorded_at_jst": "2026-10-13T11:52:53.341140+09:00",
   "version": "0.4.4",
-  "state": "development_active; personal_1.0_not_complete",
+  "state": "handoff_saved; personal_1.0_not_complete",
   "entrypoint": "HANDOFF.md",
   "latest_handoff": "docs/handoff/restart-2026-10-13.md",
   "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
@@ -31,26 +30,42 @@
       "evidence": "native-0.4.3/soak-large-before-diff-fix.json"
     },
     "large_soak_after_fix": {
-      "status": "running",
-      "exec_session_id": 76001,
-      "runner_pid": 12972,
-      "output_directory": ".quality-soak/large-hour-diff-fix-20261013",
-      "deadline": "2026-10-13T03:55:42.023Z",
-      "fixture_root": "C:\\Users\\fumih\\AppData\\Local\\Temp\\novel-quality-soak-E7Iery",
-      "source_commit": "8dff10a",
-      "application_version": "0.4.4",
-      "note": "Poll this exact live session/process. Do not restart solely because a wait expires. Keep native keyboard UI tests separate from the running CDP soak."
+      "status": "passed",
+      "cycles": 3272,
+      "operation_duration_ms": 3601081,
+      "verified_manuscripts": 500,
+      "restart_documents": 3,
+      "renderer_errors": 0,
+      "peak_native_rss_bytes": 1066373120,
+      "evidence": "native-0.4.4/soak-large-hour.json"
+    },
+    "combined_native_ime_real_4gib": {
+      "status": "failed; partial observations; acceptance incomplete",
+      "evidence": "native-0.4.4/memory-native-ime.json",
+      "peak_native_rss_bytes": 4503707648,
+      "completed_checks": {
+        "unconfirmed_text_not_saved": true,
+        "real_threshold_with_pending_ime": true,
+        "cleanup_deferred_during_pending_ime": true,
+        "incident_excludes_manuscript_and_fixture_path": true,
+        "mutation_rejected_while_locked": true
+      },
+      "failure": "compositionend.isTrusted was false; origin unresolved",
+      "checkpoint": "native-0.4.4/handoff-checkpoint.json"
     }
   },
   "can_continue_here": [
-    "Package GUI validation and dedicated large-workspace soak",
-    "Native keyboard and Narrator speech-recap acceptance",
-    "Combined real RSS 4GiB load and native Microsoft IME",
-    "Personal-use 1.0 requirements and artifact audit"
+    "Resolve native IME event origin and native key code observations",
+    "Complete combined actual IME and RSS test",
+    "Narrator/keyboard across themes and narrow window",
+    "Current candidate performance",
+    "Final personal-use requirements audit and verified local 1.0 artifact"
   ],
   "deferred_or_out_of_scope": [
     "Formal AI credentials and real model acceptance",
     "Public distribution, installer lifecycle, signing and publisher decisions"
   ],
-  "previous_snapshot": "handoff-status-0.4.1.json"
+  "previous_snapshot": "handoff-status-0.4.1.json",
+  "recorded_at_utc": "2026-10-13T04:18:53.773Z",
+  "test_processes": "all stopped"
 }

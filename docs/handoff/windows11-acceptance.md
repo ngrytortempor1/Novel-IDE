@@ -52,11 +52,13 @@ Remove-Item Env:NOVEL_USER_DATA,Env:NOVEL_WORKSPACE
 
 ## 実Microsoft IMEと実4GiBの同時検査
 
+2026-10-13の0.4.4実検査は、実IME中の停止・整理延期・更新拒否まで確認しましたが、確定イベントの `isTrusted=false` の判定で停止し、全体は未合格です。発生元と実キーの空 `code` を調べる必要があります。[調査地点と再開手順](restart-2026-10-13.md)、[失敗記録](../quality/native-0.4.4/memory-native-ime.json)。`--probe-ime` は負荷なしでイベントとuntrusted発生元stackを観測できます。引き継ぎ時の最初のプローブは実キー操作前に終了したため、実IMEの証拠にはなりません。
+
 `scripts/memory-native-ime.mjs` は専用の短いCRLF原稿と新しい設定で起動する対話型コントローラです。Windows/RAM24GiB以上・開始時空き12GiB以上が必要です。新しい報告ファイルを指定し、既存の長時間検査や別のCDPキー操作が終了したことを実プロセス/セッションで確認してから起動します。
 
 ```powershell
 $env:NOVEL_TEST_EXECUTABLE = Join-Path (Get-Location) 'release\win-unpacked\Novel IDE.exe'
-node scripts/memory-native-ime.mjs --run --output=docs/quality/native-0.4.4/memory-native-ime.json
+node scripts/memory-native-ime.mjs --run --output=docs/quality/native-0.4.4/memory-native-ime-next.json
 ```
 
 標準出力と報告JSONに、専用プロファイル、Main PID、control.jsonの絶対パス、待機中の段階を表示します。UIの入力は `computer-use` の実キーで行い、イベントの注入や監視値の差し替えはしません。コントローラは実イベントを観測し、`isTrusted` のあるcompositionと、実RSS・固定閾値を検査します。以下の各操作後、control.jsonへ新しいUUIDの `id` と対応する `command` を原子的に保存します。ファイルだけで稼働を判断せず、実セッション/プロセスを照合してください。
