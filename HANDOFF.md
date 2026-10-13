@@ -1,10 +1,10 @@
-# Novel IDE 0.4.5開発版 → 個人利用1.0 引き継ぎ
+# Novel IDE 個人利用1.0 引き継ぎ
 
 ## 最新の状態（2026-10-13）
 
-**最新の再開手順は [docs/handoff/latest.md](docs/handoff/latest.md)。** 現在は92f811d由来の個人利用0.4.5。内容照合51件・全GUI73件が成功。1.0は未完成で、残りは要件の最終監査と最終ローカル本体の作成・検証。配布なし・正式AI認証保留。
+**個人利用1.0.0は完成・検証済みです。最新状態は [docs/handoff/latest.md](docs/handoff/latest.md)。** Windows本体は `release/win-unpacked/Novel IDE.exe`、ビルド元a08f366。内容照合53件・全GUI75件・Rust19件・Core Python73件（適用外11件）・Node66件が成功。起動p95 1.396秒・入力11.88ms・検索結果表示330.8msで元の基準内。[最終監査](docs/quality/personal-1.0-audit.json)。
 
-**利用者の最新指定:「そういうテストはテストコード書いて通ったら実ケース計測は不要です」。** 合格済みケースの追加実機操作・手動計測は完成条件にしない。以下のNarrator再確認等の旧残件は履歴で、この指定と最新資料を優先する。過去の未観測項目を実機合格へ変更しない。
+**利用者の最新指定:「そういうテストはテストコード書いて通ったら実ケース計測は不要です」。** 合格済みケースの追加実機操作・手動計測は完成条件にしません。配布なし・正式AI認証保留。旧0.4.5を `release/win-unpacked-0.4.5-pre-personal-1.0` に保管。以下の開発版・未完了・Narrator再確認等の記述は段階別の履歴で、本節と最新資料を優先します。
 
 個人利用1.0は未完成。配布なし・正式AI認証保留。0.4.4で1時間3272サイクル・500原稿/再起動3文書の一致、実IME＋実RSS4.23GiBの停止/延期/確定/再開/実Undo・Redo/再起動保持が成功した。[長時間検査](docs/quality/native-0.4.4/soak-large-hour.json)、[実IME＋RSS](docs/quality/native-0.4.4/memory-native-ime-verified.json)。Chromium152の確定イベントは信頼属性を立てない経路を通るため、実キー/変換更新の連続性とJS送信なしで検査器を訂正した。[発生元レビュー](docs/quality/native-0.4.4/ime-provenance-review.json)。
 

@@ -1,6 +1,6 @@
 # Windows 11 x64版の起動
 
-現在は**個人利用の0.4.5開発版**です。`release\win-unpacked` フォルダーの **Novel IDE.exe** を起動します。`resources` などの付属ファイルも一緒に保持してください。新しいRelease配信は行いません。正式AI認証は保留です。1.0の受け入れはまだ完了していません。
+現在は**個人利用1.0.0**です。`release\win-unpacked` フォルダーの **Novel IDE.exe** を起動します。`resources` などの付属ファイルも一緒に保持してください。内容照合53件・本体GUI75件とCore／補助検査が成功。[最終監査](quality/personal-1.0-audit.json)と[成果物の識別](quality/personal-1.0/candidate-assets.json)を保存しました。新しいRelease配信は行いません。正式AI認証は保留です。
 
 ## 過去の0.4.3 Setup / ZIP
 

@@ -1,6 +1,6 @@
 # Novel IDE
 
-現在は **個人利用の0.4.4開発版** です。手元の1.0を目指して改善・検証を進めています。新しいRelease配信は行わず、正式AI認証は保留しています。1.0の受け入れは未完了です。既存の非公開 [0.4.2 Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.2) は履歴として保持します。
+個人利用向け **1.0.0が完成しました**。手元のWindows11 x64で使用するローカル版です。配布せず、正式AI認証は保留しています。 内容照合53件・本体GUI75件・Rust19件・Core Python73件（適用外11件）・Node66件が成功。[最終監査](docs/quality/personal-1.0-audit.json)と[成果物の識別](docs/quality/personal-1.0/candidate-assets.json)を保存しました。既存0.4.2 Releaseは履歴です。
 
 開発の引き継ぎ、停止理由、Windows実機確認と結果様式は **[HANDOFF.md](HANDOFF.md)** を参照してください。
 
@@ -9,7 +9,7 @@
 
 ## 起動
 
-手元のWindows 11 x64版は `release/win-unpacked/Novel IDE.exe` を起動します。フォルダー内の付属ファイルも保持してください。[Windowsの起動手順](docs/windows11.md)にPDF用ランタイムと検証範囲を記載しています。認証の必要な作業は保留のままです。古い0.4.3は `release/win-unpacked-0.4.3-pre-diff-fix` に保管しています。
+個人利用1.0.0のWindows11 x64版は `release/win-unpacked/Novel IDE.exe` を起動します。フォルダー内の付属ファイルも保持してください。[Windowsの起動手順](docs/windows11.md)にPDF用ランタイムと検証範囲を記載しています。認証の必要な作業は保留のままです。以前の0.4.5は `release/win-unpacked-0.4.5-pre-personal-1.0` に保管しています。
 
 この作業環境では、依存関係と出力エンジンを準備済みです。
 

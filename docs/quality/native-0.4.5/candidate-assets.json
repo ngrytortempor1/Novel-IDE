@@ -35,5 +35,7 @@
     "flaky": 0,
     "report": "docs/quality/native-0.4.5/gui-packaged-final-audit.json",
     "recorded_at_utc": "2026-10-13T10:14:16.614Z"
-  }
+  },
+  "superseded_by": "docs/quality/personal-1.0/candidate-assets.json",
+  "retained_folder": "release/win-unpacked-0.4.5-pre-personal-1.0"
 }

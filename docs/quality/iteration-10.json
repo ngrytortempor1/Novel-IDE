@@ -31,10 +31,7 @@
     "performance": "native-0.4.4/performance-review.json",
     "native_reader_partial": "native-0.4.4/narrator-partial-review.json"
   },
-  "remaining": [
-    "Review remaining requirement/security/scenario evidence and uncovered subcriteria using test bodies and actual results; passing automated cases require no duplicate manual/native measurement",
-    "Build the final local1.0 candidate after scoped audit, preserve0.4.5, and run artifact content checks plus appropriate automated GUI/performance checks"
-  ],
+  "remaining": [],
   "distribution": "No new Release or distribution",
   "authentication": "Deferred by user",
   "package_directory": {
@@ -73,12 +70,13 @@
   "latest_editor_controls_review": "native-0.4.5/editor-controls-review.json",
   "current_packaged_gui": {
     "status": "passed",
-    "passed": 73,
+    "passed": 75,
     "failed": 0,
     "skipped": 0,
     "flaky": 0,
-    "evidence": "native-0.4.5/gui-packaged-final-audit.json",
-    "source_runtime_commit": "92f811d4be6eb537056ddfd44e70be12cd21c021",
-    "app_asar_sha256": "332eba6a01190a9d8c4e657f9460424deb92cc7713bdd029ad1df0beae6027a0"
-  }
+    "evidence": "personal-1.0/gui-packaged.json"
+  },
+  "state": "completed_personal1.0_scope",
+  "final_version": "1.0.0",
+  "completion_report": "docs/quality/personal-1.0/completion-audit.json"
 }

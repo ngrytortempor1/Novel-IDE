@@ -1,6 +1,6 @@
 {
-  "version": "0.4.5",
-  "state": "development_active; personal1.0_not_complete",
+  "version": "1.0.0",
+  "state": "personal_local1.0_complete",
   "entrypoint": "HANDOFF.md",
   "latest_handoff": "docs/handoff/latest.md",
   "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
@@ -14,18 +14,16 @@
       "note": "Diff fix tested before version-only 0.4.4 bump"
     },
     "package_directory": {
-      "passed": 51,
-      "evidence": "package-win32-0.4.5.json"
+      "passed": 53,
+      "evidence": "package-win32-1.0.0.json"
     },
     "packaged_gui": {
       "status": "passed",
-      "passed": 73,
+      "passed": 75,
       "failed": 0,
       "skipped": 0,
       "flaky": 0,
-      "evidence": "native-0.4.5/gui-packaged-final-audit.json",
-      "source_runtime_commit": "92f811d4be6eb537056ddfd44e70be12cd21c021",
-      "app_asar_sha256": "332eba6a01190a9d8c4e657f9460424deb92cc7713bdd029ad1df0beae6027a0"
+      "evidence": "personal-1.0/gui-packaged.json"
     },
     "large_soak_before_fix": {
       "status": "failed",
@@ -74,12 +72,11 @@
     },
     "current_performance": {
       "status": "passed",
-      "startup_p95_ms": 1476,
-      "input_p95_ms": 12.23,
-      "search_display_p95_ms": 325.5,
-      "evidence": "native-0.4.5/benchmark-rendered-packaged.json",
-      "conditions": "Same original gates/methodology; no live native helper during measurement, confirmed after asynchronous reset shutdown",
-      "note": "Pre-tab-guard search-focus candidate; recheck on final1.0 artifact"
+      "startup_p95_ms": 1396,
+      "input_p95_ms": 11.88,
+      "search_display_p95_ms": 330.8,
+      "evidence": "personal-1.0/benchmark-packaged.json",
+      "conditions": "Five repeated launches after fixture creation; OS cache is not cleared. Input timing includes CDP/Playwright round-trip to the next animation frame. IPC search and rendered search are measured separately with 20 distinct queries. Rendered search starts at the input event and includes the 250ms debounce, Core IPC, all 500 matching result DOM nodes, visibility of the first result and two animation frames after commit. Animation frames provide a paint opportunity, not a physical-display timestamp. No Microsoft IME input or long-duration soak is measured."
     },
     "native_keyboard_screen_reader": {
       "status": "Historical scoped native evidence retained; no duplicate manual verification required for cases proved by passing test code",
@@ -109,18 +106,15 @@
       "review": "native-0.4.5/editor-controls-review.json"
     }
   },
-  "can_continue_here": [
-    "Review remaining requirement/security/scenario evidence and uncovered subcriteria using test bodies and actual results; passing automated cases require no duplicate manual/native measurement",
-    "Build the final local1.0 candidate after scoped audit, preserve0.4.5, and run artifact content checks plus appropriate automated GUI/performance checks"
-  ],
+  "can_continue_here": [],
   "deferred_or_out_of_scope": [
     "Formal AI credentials and real model acceptance",
     "Public distribution, installer lifecycle, signing and publisher decisions"
   ],
   "previous_snapshot": "handoff-status-0.4.1.json",
-  "recorded_at_utc": "2026-10-13T10:14:16.614Z",
-  "test_processes": "Full packaged GUI run started2026-10-13T10:09:30.405Z and completed in220613.367ms; observed runner30128/npx39152 and last test app36352/children absent. Native session66382 previously ended.",
-  "source_runtime": "Current0.4.5 built from92f811d: package content51 and full packaged GUI73 passed (0 failed/skipped/flaky). New settings/find-replace and cross-project GUI cases passed. Personal1.0 audit and final local artifact pending. Automated passing cases need no additional manual/native real-case measurement per user.",
+  "recorded_at_utc": "2026-10-13T10:40:02.156Z",
+  "test_processes": "Final package build, backend/Node, packagedGUI75 and packaged benchmark commands completed normally; synthetic temporary fixtures cleaned by tests.",
+  "source_runtime": "Personal local1.0 complete: Windows folder artifact built froma08f366, package53/fullGUI75/Rust19/Python73(+11 applicable skips)/Node66 passed. Automated performance startup1396ms/input11.88ms/search display330.8ms on current personal PC. No distribution; formal authentication deferred. Passing test code requires no extra real-case measurement.",
   "current_iteration": "iteration-10.json",
   "acceptance_policy": {
     "recorded_at_utc": "2026-10-13T10:14:16.614Z",
@@ -128,5 +122,6 @@
     "acceptance": "Passing test code is sufficient for the cases it verifies; no additional native/manual real-case measurement is required for those cases.",
     "scope": "Personal local1.0; no distribution; formal AI authentication deferred",
     "evidence_integrity": "Keep historical native observations and failed harness reports with their original scope. Do not label unobserved native behavior passed."
-  }
+  },
+  "completion_report": "docs/quality/personal-1.0/completion-audit.json"
 }

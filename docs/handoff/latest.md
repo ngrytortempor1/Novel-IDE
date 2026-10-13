@@ -1,55 +1,43 @@
-# 引継ぎ — 2026-10-13
+# 引継ぎ — 個人利用1.0.0完成（2026-10-13）
 
-現在は個人利用向け0.4.5開発版。1.0は未完成。配布しない。正式AI認証は保留。本書を旧引継ぎ・段階別の履歴より優先する。
+個人利用1.0.0が完成し、現在のWindows11 x64本体で検証済みです。配布せず、正式AI認証は保留。旧引継ぎの未完了／native再確認の残件より本書と最終監査を優先してください。
 
-## 利用者の最新方針
+## 起動と識別
 
-「そういうテストはテストコード書いて通ったら実ケース計測は不要です」。条件をテストコードで検証して合格したケースには、追加の実機操作・手動計測を完成条件として課さない。Quick Open修正後のnative再確認や、合格済みケースのNarrator反復を次の必須作業にしない。未検証の条件は適切なテストで埋め、過去の実機観測・失敗記録は元の範囲のまま保持する。
+- 作業場所: C:\Users\fumih\Documents\小説\Dovel-IDE、main。今回pushしていません。
+- 起動: C:\Users\fumih\Documents\小説\Dovel-IDE\release\win-unpacked\Novel IDE.exe。resources等も一緒に保持してください。
+- ビルド元: a08f366804f14d63f1205a9953abfe62adaa8d47。後続コミットは検査結果・完成記録の保存です。
+- app.asar SHA-256: 4639ec43ca9e00e5d77d2d3063eba0412d69955b1fa623a2085bafd2fa753b35。
+- Core SHA-256: 6be13bdb4c3e95f7608b28748c0428266410343ad8300b4ba1f828d60a126ef2。
+- 旧0.4.5: release/win-unpacked-0.4.5-pre-personal-1.0。他の旧候補も保持。
+- [成果物の識別と全チェック](../quality/personal-1.0/candidate-assets.json)、[完成監査](../quality/personal-1.0/completion-audit.json)。
 
-## 現在の場所と本体
+## 利用者の方針と完成範囲
 
-- リポジトリ: C:\Users\fumih\Documents\小説\Dovel-IDE、ブランチmain。今回pushしていない。再開時にgit status/logを確認する。
-- 本体: release/win-unpacked/Novel IDE.exe。版0.4.5、実行コードのビルド元92f811d4be6eb537056ddfd44e70be12cd21c021。後続コミットはテスト・記録の更新。[識別](../quality/native-0.4.5/candidate-assets.json)。
-- app.asar SHA-256: 332eba6a01190a9d8c4e657f9460424deb92cc7713bdd029ad1df0beae6027a0。
-- 旧候補はrelease/win-unpacked-0.4.5-pre-quick-open-file-focus等に保管。既存Setup／ZIP／Releaseは差し替えていない。
-- 利用者の実原稿は変更していない。検査はNOVEL_WORKSPACE／NOVEL_USER_DATAで人工の作品・設定へ隔離。
-- 通常PATHのNode22ではなく、C:\Users\fumih\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin のNode24.19を使用する。
+「そういうテストはテストコード書いて通ったら実ケース計測は不要です」。条件をテストコードで検証して合格したケースは追加の実機操作・手動計測を必要としません。合格したケースのNarrator／Quick Openのnative反復を必須残件に戻さないでください。過去の未観測項目を実機合格と表示することもしません。
 
-## 今回までの結果
+[85要件・22決定・10ゲート・8セキュリティ不変条件・8禁止事項の最終監査](../quality/personal-1.0-audit.json)で、現在の個人利用に必要な条件を実装・テスト本体・最終成果物の結果に対応付けました。正式AI資格／実プロバイダー受け入れ、公開配布／署名／導入削除／発行者・対応ソース準備は利用者指定で対象外・保留。原文で初期版以降とされたP1/P2の高度な拡張、任意LibreOffice、クラウド、完全な縦書き・ルビや任意Word書式の無損失往復は後続範囲のままです。
 
-現在の本体で全GUI73件が成功。失敗・skip・flakyは各0。開始2026-10-13T10:09:30.405Z、約221秒。[全結果](../quality/native-0.4.5/gui-packaged-final-audit.json)。内容照合51件も成功済み。GUI画像／accessibility結果は[今回の保存先](../quality/native-0.4.5/package-checks-final-audit)へコピーし、過去のルート画像は復元した。
+## 最終本体での検証
 
-追加テストはtests/e2e/editor-controls.spec.tsの2件。[レビュー](../quality/native-0.4.5/editor-controls-review.json)。
+| 検査 | 結果・証拠 |
+|---|---|
+| パッケージ内容 | 53件合格。[照合](../quality/package-win32-1.0.0.json) |
+| GUI | 75件合格、失敗・skip・flaky各0。[結果](../quality/personal-1.0/gui-packaged.json) |
+| Rust | 19件合格。Unicode編集／逆編集／範囲外拒否の生成512ケースを含む |
+| Core Python | 84件中73件合格、Linux専用・任意LibreOffice等11件skip、失敗0 |
+| Node | 66件合格。Windows Job Object／junction／Host検査を含む。[Core／Node記録](../quality/personal-1.0/core-checks.json) |
+| 型・静的検査 | npm run check、cargo clippy --workspace --all-targets -- -D warnings 合格 |
+| 自動性能検査 | 500シーン・100万字。起動p95 1396ms、入力11.88ms、検索表示330.8ms。元の5秒／50ms／2秒の基準内。[結果と方法](../quality/personal-1.0/benchmark-packaged.json) |
 
-1. 文字サイズのCSS即時反映、折返し・行番号・テーマ・保存キーの変更と再起動保持。Monaco検索置換、Unicode文字数、CRLF本文の完全一致、Undo後の保存。
-2. 作品内／全作品の検索結果切替、別作品のヒットへキーボードで移動、対象だけの編集・保存・Undo、複数作品タブの再起動保持。
+追加した直接検証は表示設定・検索置換・Unicode文字数／Undo・作品横断検索・人物／世界観／用語／メモの画面作成・左右独立編集・AI停止後の検索／PDF出力・成果物を開く操作・2秒の自動保存です。[範囲と検査器修正](../quality/personal-1.0/pre-candidate-controls-review.json)。自動保存はテスト時計、成果物Openは実PDF＋OS shell境界のspyで検証しました。外部PDFアプリの実機起動を合格とする結果ではありません。
 
-初回は作品横断ケース成功、設定ケースはテーマ選択の検査器セレクタで失敗。2回目もbutton/selectの曖昧一致で失敗し、comboboxを明示して成功。製品コードや検証条件は変更していない。失敗レポート2件も保持した。
+## 過去の証拠を保持
 
-これまでに検索フォーカス、タブ自己drop、検索ショートカット復元、Quick Open文書選択後の編集フォーカスを修正。各回帰を含め今回の全73件が成功した。
+0.4.4の1時間3272サイクル／500原稿照合と、実IME＋実RSS約4.23GiBの保護／確定／再開／Undo／Redo／再起動保持は履歴として保持。実Narratorの観測は前候補の部分確認、Wordは1プリセットの範囲です。詳細と失敗結果は各版のquality資料に残しています。最終1.0本体の結果と混同しないでください。
 
-## 過去の実機証拠と範囲
+利用者の実原稿は変更していません。人工の作品・プロファイルへ隔離して検査し、全検査プロセスは正常終了しました。GUI画像／accessibility結果はpersonal-1.0/package-checksに保存。Setup／ZIP／Releaseの差し替え・新規配信はありません。
 
-- 0.4.4で1時間3272サイクル、500原稿・約100万UTF-16単位、1000付箋／2000接続／300出来事の照合。[結果](../quality/native-0.4.4/soak-large-hour.json)。60サイクルごとの明示GCを含む。
-- 0.4.4で実IME＋実RSS約4.23GiB、保護中の未確定保存抑制／整理延期／確定保持、解放後の再開、Undo／Redo／再起動CRLF保持。[結果](../quality/native-0.4.4/memory-native-ime-verified.json)。Chromium152の確定イベント信頼属性は[発生元レビュー](../quality/native-0.4.4/ime-provenance-review.json)で解決済み。
-- 旧0.4.5候補の性能は起動p95 1476ms、入力12.23ms、検索表示325.5ms。[結果](../quality/native-0.4.5/benchmark-rendered-packaged.json)。現在のASAR／最終1.0の新規測定ではない。
-- 前候補1e3704bの実Narratorで明るい狭い画面のヘルプ復帰、保存失敗／成功、検索、PDF完了などを部分確認。[範囲](../quality/native-0.4.5/narrator-light-narrow-review.json)。暗い画面の成功／PDF自動発話は未観測のまま保持し、実機合格を作らない。最新方針により自動検証済みケースの追加実機測定は必須ではない。
-- Wordの実機確認は1プリセットの範囲。[証拠](../quality/native-0.4.3/word-validation.json)。全テンプレートの保証とはしない。
+## 次に作業する場合
 
-## 次の担当が行うこと
-
-1. [個人利用監査](../quality/personal-1.0-audit.json)と要件原文を読み、残る要件・設計決定・セキュリティ不変条件・禁止事項を実装／テスト本体／実際の結果で照合する。85要件・22決定などの整理は完成宣言ではない。今回の2件でUI-004／UI-005／ED-003／WS-005の直接検証不足を埋めた。
-2. 未カバー条件だけ適切なテストで補う。合格したケースの手動再現・実ケース計測は不要。正式AI認証と実モデル送信は保留、公開配布条件と原文の後続P1/P2は個人利用範囲に合わせて記録する。
-3. 条件を満たしたら旧0.4.5を保管し、1.0.0のローカル本体を作る。node scripts/package.mjs --win --dir-onlyで配信せず作成し、node scripts/verify-package.mjs win32と最終成果物の適切な自動GUI／性能検査を実施。版番号だけで完成にしない。最終パスとハッシュを渡す。
-
-## 再開・検査上の注意
-
-- 現在の全GUIランナーと最後の検査アプリは終了を確認。native runner／Narratorも前段階で終了済み。古いPIDやUIハンドルは再利用しない。
-- native／Narrator／CDP GUI／性能検査を同時実行しない。UIAヘルパーで入力遅延が生じた[調査](../quality/native-0.4.4/performance-review.json)を保持。性能検査は自動スクリプトで行い、閾値を合格のために緩めない。
-- 自動テストの模擬IME／メモリ値を「実IME／実RSSの観測」と表示しない。追加の実ケース計測は利用者の方針に従う。
-- ビルドの生成差分は確認し、既知の生成ファイルだけ戻す。文書・テスト更新だけで現在のapp.asarは再ビルドしていない。
-- 本体へHANDOFF.md／docsを同期した。今回新しいRelease・pushはしていない。
-
-## 次のチャットへ渡す依頼文
-
-> C:\Users\fumih\Documents\小説\Dovel-IDE\docs\handoff\latest.mdとHANDOFF.mdを読んで引き継いでください。個人利用の1.0まで進めてください。配布しません。正式AI認証は保留です。テストコードで条件を検証して通ったケースは追加の実ケース計測不要です。現在は92f811d由来の0.4.5本体で、内容照合51件・全GUI73件が成功しています。残る要件監査と必要な未カバー条件のテストを進め、最終1.0のローカル本体を作成・検証してください。未検証の項目を合格にしないでください。
+現在の完成範囲に必須の残作業はありません。新しい依頼が来たら、本書・最終監査・git status/logを確認して1.0.0を基準にしてください。NodeはC:\Users\fumih\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\binの24.19を使用します。性能検査とnative／GUI操作を同時実行しないでください。旧版の未完了文面だけを根拠に完成済みケースをやり直さないでください。
