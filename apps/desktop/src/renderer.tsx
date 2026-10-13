@@ -3715,6 +3715,12 @@ function App() {
                   onDrop={(e) => {
                     const from = e.dataTransfer.getData("novel-tab");
                     setTabs((prev) => {
+                      if (
+                        from === id ||
+                        !prev.includes(from) ||
+                        !prev.includes(id)
+                      )
+                        return prev;
                       const next = prev.filter((t) => t !== from);
                       next.splice(next.indexOf(id), 0, from);
                       return next;

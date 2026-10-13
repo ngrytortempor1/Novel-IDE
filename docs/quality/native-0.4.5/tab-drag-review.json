@@ -1,0 +1,19 @@
+{
+  "date": "2026-10-13T05:38:46.696Z",
+  "application_version": "0.4.5 development candidate",
+  "status": "Source drag regression passed; repackaged target check pending",
+  "requirement": "UI-002 tab drag and multi-pane editor",
+  "before": "Packaged0.4.5 self-drop changed order from[人物資料,第一場面,第二場面] to[第一場面,人物資料,第二場面]; tab-drag-before.json",
+  "change": "Return original tabs on self-drop, missing source or target; preserve normal reorder path",
+  "test": "tests/e2e/tab-drag.spec.ts",
+  "validated": [
+    "Real browser drag reorders three tabs",
+    "Dragging first tab back inside itself is a no-op",
+    "Drag manuscript into second pane and preserve Unicode/CRLF text",
+    "Undo and Redo in destination pane preserve original group and persisted text",
+    "Settings and same-profile restart preserve tab order and destination content"
+  ],
+  "harness_repair": "First after-fix attempt reached restart but queried allTextContents while the launch was navigating; trace showed Execution context was destroyed. Added a visible-tab readiness wait, kept all assertions and timeouts. Failed attempt retained as tab-drag-after.json.",
+  "evidence": "tab-drag-after-ready.json",
+  "current_package": "Current packaged folder remains previous0.4.5 until rebuilding; do not claim its target check passed"
+}

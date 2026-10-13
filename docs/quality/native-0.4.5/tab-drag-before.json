@@ -1,0 +1,139 @@
+{
+  "config": {
+    "configFile": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\playwright.config.ts",
+    "rootDir": "C:/Users/fumih/Documents/小説/Dovel-IDE/tests/e2e",
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "quiet": false,
+    "projects": [
+      {
+        "outputDir": "C:/Users/fumih/Documents/小説/Dovel-IDE/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "C:/Users/fumih/Documents/小説/Dovel-IDE/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "shard": null,
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.56.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "tab-drag.spec.ts",
+      "file": "tab-drag.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "タブを並べ替え、自分自身へ戻し、別ペインへ移しても本文とUndo・再起動後の順序を保つ",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 6037,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 1\u001b[39m\n\n\u001b[2m  Array [\u001b[22m\n\u001b[32m-   \"人物資料\",\u001b[39m\n\u001b[2m    \"第一場面\",\u001b[22m\n\u001b[31m+   \"人物資料\",\u001b[39m\n\u001b[2m    \"第二場面\",\u001b[22m\n\u001b[2m  ]\u001b[22m\n\nCall Log:\n- Timeout 5000ms exceeded while waiting on the predicate",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 1\u001b[39m\n\n\u001b[2m  Array [\u001b[22m\n\u001b[32m-   \"人物資料\",\u001b[39m\n\u001b[2m    \"第一場面\",\u001b[22m\n\u001b[31m+   \"人物資料\",\u001b[39m\n\u001b[2m    \"第二場面\",\u001b[22m\n\u001b[2m  ]\u001b[22m\n\nCall Log:\n- Timeout 5000ms exceeded while waiting on the predicate\n    at C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\tests\\e2e\\tab-drag.spec.ts:98:5",
+                    "location": {
+                      "file": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\tests\\e2e\\tab-drag.spec.ts",
+                      "column": 5,
+                      "line": 98
+                    },
+                    "snippet": "   96 |       targetPosition: { x: bounds!.width - 10, y: 10 },\n   97 |     });\n>  98 |     await expect.poll(titles).toEqual([\"人物資料\", \"第一場面\", \"第二場面\"]);\n      |     ^\n   99 |     await tab(\"第一場面\").dragTo(\n  100 |       page.locator('.editor-pane[data-pane=\"secondary\"] .breadcrumbs'),\n  101 |     );"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\tests\\e2e\\tab-drag.spec.ts",
+                        "column": 5,
+                        "line": 98
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoEqual\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // deep equality\u001b[22m\n\n\u001b[32m- Expected  - 1\u001b[39m\n\u001b[31m+ Received  + 1\u001b[39m\n\n\u001b[2m  Array [\u001b[22m\n\u001b[32m-   \"人物資料\",\u001b[39m\n\u001b[2m    \"第一場面\",\u001b[22m\n\u001b[31m+   \"人物資料\",\u001b[39m\n\u001b[2m    \"第二場面\",\u001b[22m\n\u001b[2m  ]\u001b[22m\n\nCall Log:\n- Timeout 5000ms exceeded while waiting on the predicate\n\n   96 |       targetPosition: { x: bounds!.width - 10, y: 10 },\n   97 |     });\n>  98 |     await expect.poll(titles).toEqual([\"人物資料\", \"第一場面\", \"第二場面\"]);\n      |     ^\n   99 |     await tab(\"第一場面\").dragTo(\n  100 |       page.locator('.editor-pane[data-pane=\"secondary\"] .breadcrumbs'),\n  101 |     );\n    at C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\tests\\e2e\\tab-drag.spec.ts:98:5"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "text": "(node:39764) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.\n"
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-10-13T05:27:32.896Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\test-results\\tab-drag-タブを並べ替え、自分自身へ戻し、別ペインへ移しても本文とUndo・再起動後の順序を保つ\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\tests\\e2e\\tab-drag.spec.ts",
+                    "column": 5,
+                    "line": 98
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "88bb0a51f4eca733c267-afaba5a1ac731cda7323",
+          "file": "tab-drag.spec.ts",
+          "line": 5,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-10-13T05:27:32.319Z",
+    "duration": 6645.715999999999,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}
