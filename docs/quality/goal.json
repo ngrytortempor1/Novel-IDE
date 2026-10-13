@@ -128,10 +128,9 @@
     }
   ],
   "next_candidates": [
-    "Build and validate local0.4.5 package and packagedGUI67",
-    "Actual Narrator search/export, dialogs, themes and narrow window on fixed candidate",
-    "Current candidate performance",
-    "Final personal-use requirements and verified1.0 artifact"
+    "Actual fixed-candidate Narrator search/export/dialogs/themes/narrow acceptance",
+    "Tab drag reorder/pane transfer evidence forUI-002",
+    "Final personal-use requirement and verified1.0 artifact audit"
   ],
   "overnight_report": "docs/quality/overnight-iteration-1.json",
   "continuation": {
@@ -139,7 +138,7 @@
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
     "state": "active; personal_1.0_not_complete",
-    "current_work": "Source search-focus regression reproduced and fixed: target2 and fullGUI67 passed on runtime fix before version-only0.4.5 bump/help search row. New candidate not yet packaged. Earlier0.4.4 IME+RSS4.23GiB all stages and isolated performance passed. Native Narrator remains partial; actual flow found and drove this focus fix. No live test app/controller/Narrator remains. Next local0.4.5 package checks, native acceptance, current-performance and full requirement audit. No new Release or formal auth.",
+    "current_work": "0.4.5 candidate built from67de836; sourceGUI67, package51, packagedGUI67 and performance startup1476ms/input12.23ms/search display325.5ms passed. Earlier4.4 actual IME+RSS4.23GiB full save/Undo/Redo/restart and1hour3272 cycles passed. Native Narrator partial flow drove search-focus fix; full fixed-candidate flow still needed. UI-002 inspected3pane/restart and tab drop code, actual drag evidence missing. No live test app or controller; native helper root35748/child37632 ended asynchronously after node_repl reset; do not use stalehandles. No distribution/auth. Currentexe release/win-unpacked/Novel IDE.exe; previous4.4 release/win-unpacked-0.4.4-pre-search-focus.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   },
   "github": {

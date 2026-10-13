@@ -1,6 +1,6 @@
 {
   "version": "0.4.5",
-  "state": "development_active; candidate_preparation; personal1.0_not_complete",
+  "state": "development_active; personal1.0_not_complete",
   "entrypoint": "HANDOFF.md",
   "latest_handoff": "docs/handoff/restart-2026-10-13.md",
   "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
@@ -14,15 +14,15 @@
       "note": "Diff fix tested before version-only 0.4.4 bump"
     },
     "package_directory": {
-      "passed": 50,
-      "evidence": "package-win32-0.4.4.json"
+      "passed": 51,
+      "evidence": "package-win32-0.4.5.json"
     },
     "packaged_gui": {
       "status": "passed",
-      "passed": 65,
+      "passed": 67,
       "failed": 0,
       "skipped": 0,
-      "evidence": "native-0.4.4/gui-packaged.json"
+      "evidence": "native-0.4.5/gui-packaged.json"
     },
     "large_soak_before_fix": {
       "status": "failed",
@@ -70,27 +70,36 @@
       "limits": "Synthetic short CRLF manuscript on one Windows/Microsoft IME profile; explicit buffer release; browser native end has false trust flag, accepted from inspected Chromium route and trusted native key/update, no JS composition dispatch"
     },
     "current_performance": {
-      "status": "passed in isolated conditions before search-focus source change",
-      "review": "native-0.4.4/performance-review.json"
+      "status": "passed",
+      "startup_p95_ms": 1476,
+      "input_p95_ms": 12.23,
+      "search_display_p95_ms": 325.5,
+      "evidence": "native-0.4.5/benchmark-rendered-packaged.json",
+      "conditions": "Same original gates/methodology; no live native helper during measurement, confirmed after asynchronous reset shutdown"
     },
     "native_keyboard_screen_reader": {
       "status": "partial; focus defect found; acceptance incomplete",
       "review": "native-0.4.4/narrator-partial-review.json"
+    },
+    "source_gui_search_fix": {
+      "passed": 67,
+      "failed": 0,
+      "evidence": "native-0.4.5/gui-source-search-fix.json",
+      "note": "Before version-only bump/help shortcut row; packagedGUI includes final rows"
     }
   },
   "can_continue_here": [
-    "Build and validate local0.4.5 package and packagedGUI67",
-    "Actual Narrator search/export, dialogs, themes and narrow window on fixed candidate",
-    "Current candidate performance",
-    "Final personal-use requirements and verified1.0 artifact"
+    "Actual fixed-candidate Narrator search/export/dialogs/themes/narrow acceptance",
+    "Tab drag reorder/pane transfer evidence forUI-002",
+    "Final personal-use requirement and verified1.0 artifact audit"
   ],
   "deferred_or_out_of_scope": [
     "Formal AI credentials and real model acceptance",
     "Public distribution, installer lifecycle, signing and publisher decisions"
   ],
   "previous_snapshot": "handoff-status-0.4.1.json",
-  "recorded_at_utc": "2026-10-13T05:00:43.511Z",
+  "recorded_at_utc": "2026-10-13T05:24:47.162Z",
   "test_processes": "all stopped",
-  "source_runtime": "Search-focus fix target2/sourceGUI67 passed before version-only bump/help row; package remains4.4 until rebuilding",
+  "source_runtime": "Current0.4.5 local candidate built from67de836 and verified; no live tests",
   "current_iteration": "iteration-10.json"
 }

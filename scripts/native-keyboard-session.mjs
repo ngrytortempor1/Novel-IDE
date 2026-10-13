@@ -54,6 +54,13 @@ try {
   report.application_version = await desktop.evaluate(({ app }) =>
     app.getVersion(),
   );
+  report.packaged = Boolean(process.env.NOVEL_TEST_EXECUTABLE);
+  if (process.env.NOVEL_TEST_EXECUTABLE) {
+    const dir = path.dirname(process.env.NOVEL_TEST_EXECUTABLE);
+    report.app_asar_sha256 = createHash("sha256")
+      .update(fs.readFileSync(path.join(dir, "resources/app.asar")))
+      .digest("hex");
+  }
   const call = (method, params = {}) =>
     page.evaluate(({ method, params }) => window.novel.call(method, params), {
       method,
@@ -101,6 +108,7 @@ try {
             ctrl: e.ctrlKey,
             alt: e.altKey,
             shift: e.shiftKey,
+            detail: e.detail,
             target:
               e.target.getAttribute?.("aria-label") ||
               e.target.textContent?.slice(0, 100),

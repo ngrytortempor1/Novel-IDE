@@ -1,7 +1,7 @@
 {
   "objective": "個人利用の1.0まで進めてください",
   "status": "preliminary_review; not an acceptance declaration",
-  "application_under_review": "0.4.4",
+  "application_under_review": "0.4.5 candidate",
   "scope": "Personal use on current Windows PC; formal AI auth deferred; no new Release/distribution",
   "requirements_source_sha256": "78d7a6b88c759b6cc91992afeecaa1d5f6672bca008d2de552de061dce966b2e",
   "requirements": [
@@ -27,7 +27,11 @@
         "2文書と資料を同時表示できる"
       ],
       "status": "pending_evidence_review",
-      "evidence": []
+      "evidence": [],
+      "review_note": "Inspected workbench 3-pane/restart assertions and renderer native tab reorder/pane-drop handlers. No existing GUI drag assertion found in workbench/quality; actual tab reorder/pane-drop evidence remains needed before broad UI-002 completion.",
+      "unverified_subcriteria": [
+        "Tab drag reorder and drag into a second pane with text/Undo preserved"
+      ]
     },
     {
       "id": "UI-003",
@@ -39,7 +43,8 @@
         "主要操作をマウスなしで実行できる"
       ],
       "status": "pending_evidence_review",
-      "evidence": []
+      "evidence": [],
+      "review_note": "Actual Narrator/native keys achieved project selection/edit/save, but QuickOpen body-search focus defect was found. Fixed source target2/GUI67 passed; actual fixed-candidate search/export/dialog/theme/narrow flow remains pending."
     },
     {
       "id": "UI-004",
@@ -1826,5 +1831,13 @@
     ],
     "pending_test": "New search-focus runtime change and final artifact still need scoped verification; Narrator acceptance partial",
     "evidence": "native-0.4.4/memory-native-ime-verified.json"
+  },
+  "gui_review_progress": {
+    "inspected_sources": [
+      "tests/e2e/workbench.spec.ts first flow, export,3-pane/restart and IPC/WASM sections",
+      "tests/e2e/quality.spec.ts focus,dialogs,width/restart,tab navigation",
+      "apps/desktop/src/renderer.tsx tab drop/pane drop and search/focus lifecycle"
+    ],
+    "completion_claim": false
   }
 }
