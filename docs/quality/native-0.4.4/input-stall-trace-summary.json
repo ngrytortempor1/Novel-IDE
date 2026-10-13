@@ -1,0 +1,202 @@
+{
+  "purpose": "Native timeline analysis of periodic input stalls; trace affects timing and is diagnostic only",
+  "captured_at": "2026-10-13T04:38:20.139Z",
+  "raw_trace": {
+    "retained_local_path": ".quality-soak/ime-source-review/benchmark-rendered-trace-input-trace.json",
+    "bytes": 179502257,
+    "sha256": "4fd3a31292971b8ff3dde1704f39e54fc4ac05dbf2d77ef87ff026e331ea569a",
+    "events": 1396691,
+    "duration_ms": 2465.761
+  },
+  "largest_totals": [
+    {
+      "name": "ProxyMain::BeginMainFrame",
+      "count": 194,
+      "total_us": 310872,
+      "max_us": 8028
+    },
+    {
+      "name": "FunctionCall",
+      "count": 1308,
+      "total_us": 210225,
+      "max_us": 5767
+    },
+    {
+      "name": "EventDispatch",
+      "count": 252,
+      "total_us": 149219,
+      "max_us": 7235
+    },
+    {
+      "name": "WebFrameWidgetImpl::UpdateLifecycle",
+      "count": 194,
+      "total_us": 142158,
+      "max_us": 2963
+    },
+    {
+      "name": "WebFrameWidgetImpl::BeginMainFrame",
+      "count": 194,
+      "total_us": 123993,
+      "max_us": 4227
+    },
+    {
+      "name": "Paint",
+      "count": 148,
+      "total_us": 115059,
+      "max_us": 1193
+    },
+    {
+      "name": "GetPropertyValue",
+      "count": 96694,
+      "total_us": 98820,
+      "max_us": 134
+    },
+    {
+      "name": "LocalFrameView::RunPaintLifecyclePhase",
+      "count": 194,
+      "total_us": 95414,
+      "max_us": 1846
+    },
+    {
+      "name": "Blink.Animate.UpdateTime",
+      "count": 194,
+      "total_us": 84430,
+      "max_us": 3428
+    },
+    {
+      "name": "AsyncTask Run",
+      "count": 407,
+      "total_us": 84004,
+      "max_us": 3355
+    },
+    {
+      "name": "PageAnimator::serviceScriptedAnimations",
+      "count": 194,
+      "total_us": 83914,
+      "max_us": 3425
+    },
+    {
+      "name": "GetPatternProvider",
+      "count": 81059,
+      "total_us": 82642,
+      "max_us": 59
+    },
+    {
+      "name": "FrameRequestCallbackCollection::ExecuteFrameCallbacks",
+      "count": 194,
+      "total_us": 77557,
+      "max_us": 3359
+    },
+    {
+      "name": "FireAnimationFrame",
+      "count": 244,
+      "total_us": 77263,
+      "max_us": 3357
+    },
+    {
+      "name": "LocalFrameView::UpdateStyleAndLayout",
+      "count": 2333,
+      "total_us": 68392,
+      "max_us": 748
+    },
+    {
+      "name": "Blink.Paint.UpdateTime",
+      "count": 194,
+      "total_us": 65277,
+      "max_us": 1249
+    },
+    {
+      "name": "Document::UpdateStyleAndLayout",
+      "count": 3541,
+      "total_us": 61308,
+      "max_us": 750
+    },
+    {
+      "name": "PrePaint",
+      "count": 288,
+      "total_us": 59395,
+      "max_us": 871
+    },
+    {
+      "name": "Blink.ForcedStyleAndLayout.UpdateTime",
+      "count": 3541,
+      "total_us": 58418,
+      "max_us": 750
+    },
+    {
+      "name": "LocalFrameView::RunCompositingInputsLifecyclePhase",
+      "count": 288,
+      "total_us": 51917,
+      "max_us": 811
+    }
+  ],
+  "input_to_next_frame_ms": [
+    32.577400000000125,
+    15.39429999999993,
+    14.476300000000265,
+    106.9359000000004,
+    11.278299999999945,
+    10.380799999998999,
+    11.049699999999575,
+    20.883599999999205,
+    8.785200000000259,
+    11.80119999999988,
+    10.262699999999313,
+    98.61799999999857,
+    10.000899999999092,
+    9.253600000000006,
+    7.775599999999031,
+    17.64010000000053,
+    14.975400000001173,
+    7.715799999999945,
+    10.835100000000239,
+    11.776599999999235,
+    100.72379999999976,
+    10.170500000000175,
+    8.325699999999415,
+    16.826600000000326,
+    17.523400000000038,
+    10.674600000000282,
+    8.39850000000115,
+    102.25560000000041,
+    11.03729999999996,
+    8.90979999999945,
+    7.179299999999785,
+    16.372600000000602,
+    16.31790000000001,
+    8.758899999998903,
+    10.01890000000094,
+    6.656699999999546,
+    99.36549999999988,
+    11.425999999999476,
+    7.013199999999415,
+    10.737500000001091,
+    22.295200000000477,
+    8.134500000000116,
+    9.998799999999392,
+    7.769099999999526,
+    9.810900000000402,
+    101.46370000000024,
+    10.663299999998344,
+    7.4483000000000175,
+    15.539199999999255,
+    11.625599999999395
+  ],
+  "ui_automation_requests": [
+    {
+      "name": "GetPropertyValue",
+      "count": 96694,
+      "total_us": 98820,
+      "max_us": 134
+    },
+    {
+      "name": "GetPatternProvider",
+      "count": 81059,
+      "total_us": 82642,
+      "max_us": 59
+    }
+  ],
+  "observed_helper": "codex-computer-use PID3636 remained live after node_repl kernel reset; the reset did not end the shared helper",
+  "limits": "Trace and CPU profile do not identify the caller of individual UIA requests. The comparison after resetting the owned UI session tests interference; do not erase earlier failures.",
+  "comparison": "benchmark-after-ui-session-reset.json still fails with53.67ms; cannot claim helper isolation from this reset"
+}

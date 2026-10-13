@@ -128,6 +128,48 @@ try {
         .locator(".editor-pane .monaco-editor textarea.inputarea")
         .focus();
       const session = await page.context().newCDPSession(page);
+      const profileInput = process.env.NOVEL_BENCHMARK_PROFILE === "1";
+      const traceInput = process.env.NOVEL_BENCHMARK_TRACE === "1";
+      const traceEvents = [];
+      const traceCounts = new Map();
+      let traceEventCount = 0;
+      const traceDone = traceInput
+        ? new Promise((resolve) => {
+            session.on("Tracing.dataCollected", ({ value }) => {
+              traceEventCount += value.length;
+              for (const event of value)
+                traceCounts.set(
+                  event.name,
+                  (traceCounts.get(event.name) || 0) + 1,
+                );
+              const available = Math.max(0, 50000 - traceEvents.length);
+              if (available) traceEvents.push(...value.slice(0, available));
+            });
+            session.once("Tracing.tracingComplete", resolve);
+          })
+        : undefined;
+      if (traceInput)
+        await session.send("Tracing.start", {
+          categories: "devtools.timeline,blink,cc,accessibility,input",
+          transferMode: "ReportEvents",
+        });
+      if (profileInput) {
+        await session.send("Profiler.enable");
+        await session.send("Profiler.start");
+        await page.evaluate(() => {
+          window.__novelInputLongTasks = [];
+          window.__novelInputObserver = new PerformanceObserver((list) => {
+            window.__novelInputLongTasks.push(
+              ...list.getEntries().map((e) => ({
+                name: e.name,
+                start: e.startTime,
+                duration: e.duration,
+              })),
+            );
+          });
+          window.__novelInputObserver.observe({ entryTypes: ["longtask"] });
+        });
+      }
       await page.keyboard.press("Control+End");
       for (let n = 0; n < 50; n++) {
         const begin = performance.now();
@@ -139,6 +181,39 @@ try {
             ),
         );
         inputTimes.push(performance.now() - begin);
+      }
+      if (profileInput) {
+        const { profile } = await session.send("Profiler.stop");
+        const longTasks = await page.evaluate(() => {
+          window.__novelInputObserver.disconnect();
+          return window.__novelInputLongTasks;
+        });
+        fs.writeFileSync(
+          output.replace(/\.json$/, "-input-profile.json"),
+          JSON.stringify({
+            purpose:
+              "Diagnose input stalls; original timing and gates unchanged",
+            profile,
+            renderer_long_tasks: longTasks,
+            input_to_next_frame_ms: inputTimes,
+          }),
+        );
+      }
+      if (traceInput) {
+        await session.send("Tracing.end");
+        await traceDone;
+        fs.writeFileSync(
+          output.replace(/\.json$/, "-input-trace.json"),
+          JSON.stringify({
+            purpose:
+              "Diagnose native input/render stalls; original gates unchanged",
+            traceEvents,
+            trace_event_count: traceEventCount,
+            trace_event_counts: Object.fromEntries(traceCounts),
+            trace_events_truncated: traceEventCount > traceEvents.length,
+            input_to_next_frame_ms: inputTimes,
+          }),
+        );
       }
       await expect(page.locator(".saved-state")).toHaveText("✓ 保存済み", {
         timeout: 10000,

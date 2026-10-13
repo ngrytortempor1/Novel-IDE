@@ -1,0 +1,2131 @@
+{
+  "application_version": "0.4.4",
+  "source_base_commit": "a8401c171a7e0d280d255734033f7d6ee4b2818c",
+  "controller_script_sha256": "3ff95f27c27b993687e6e3ae54b8f8f74400e2d4f2727fcb29fcd6cbfb861b38",
+  "status": "passed",
+  "started_at": "2026-10-13T04:25:03.992Z",
+  "fixture_root": "C:\\Users\\fumih\\AppData\\Local\\Temp\\novel-native-ime-rss-xFaEPC",
+  "control_file": "C:\\Users\\fumih\\AppData\\Local\\Temp\\novel-native-ime-rss-xFaEPC\\control.json",
+  "runner_pid": 34516,
+  "environment": {
+    "os": "Windows_NT",
+    "release": "10.0.26300",
+    "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+    "ram_bytes": 66124611584,
+    "initial_available_bytes": 43778093056,
+    "gpu_disabled": true
+  },
+  "methodology": "Native composition through Windows SendInput, observed trusted browser events and OS candidate UI; bounded page-touched Main Buffers; unchanged native monitor and 4GiB/3.5GiB thresholds",
+  "expected_suffix": "テスト",
+  "experiment": "combined native IME and real RSS load",
+  "allocation": {
+    "chunk_bytes": 268435456,
+    "max_bytes": 4294967296,
+    "actual_bytes": 4026531840,
+    "release": "Explicit release of test-owned Main Buffers"
+  },
+  "samples": [
+    {
+      "stage": "baseline",
+      "time": 1791865614268,
+      "complete": true,
+      "total_bytes": 468578304,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Tab",
+          "resident_bytes": 165797888
+        },
+        {
+          "role": "Main",
+          "resident_bytes": 150061056
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78626816
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49410048
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "allocating",
+      "time": 1791865615277,
+      "complete": true,
+      "total_bytes": 737255424,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 419000320
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 165535744
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78626816
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49410048
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "allocating",
+      "time": 1791865616286,
+      "complete": true,
+      "total_bytes": 1009315840,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 689754112
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 166940672
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78528512
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49410048
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "allocating",
+      "time": 1791865617294,
+      "complete": true,
+      "total_bytes": 1278152704,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 958472192
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 166961152
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78626816
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49410048
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "allocating",
+      "time": 1791865618302,
+      "complete": true,
+      "total_bytes": 1546645504,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 1226952704
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 166973440
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78626816
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49410048
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "allocating",
+      "time": 1791865619311,
+      "complete": true,
+      "total_bytes": 1814126592,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 1495461888
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 165945344
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78626816
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49410048
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "allocating",
+      "time": 1791865620320,
+      "complete": true,
+      "total_bytes": 2083569664,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 1763778560
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 167079936
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78618624
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49410048
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "allocating",
+      "time": 1791865621329,
+      "complete": true,
+      "total_bytes": 2352275456,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 2032414720
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 167149568
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78618624
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49410048
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "allocating",
+      "time": 1791865622337,
+      "complete": true,
+      "total_bytes": 2620801024,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 2300936192
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 167153664
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78618624
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49410048
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "allocating",
+      "time": 1791865623345,
+      "complete": true,
+      "total_bytes": 2889379840,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 2569506816
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 167161856
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78618624
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49410048
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "allocating",
+      "time": 1791865624354,
+      "complete": true,
+      "total_bytes": 3156463616,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 2837848064
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 165883904
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78639104
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49410048
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "allocating",
+      "time": 1791865625362,
+      "complete": true,
+      "total_bytes": 3425361920,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 3106590720
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 165941248
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78737408
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49410048
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "allocating",
+      "time": 1791865626370,
+      "complete": true,
+      "total_bytes": 3693969408,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 3375194112
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 165945344
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78737408
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49410048
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "allocating",
+      "time": 1791865627378,
+      "complete": true,
+      "total_bytes": 3962744832,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 3643641856
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 166260736
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78725120
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49434624
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "allocating",
+      "time": 1791865628386,
+      "complete": true,
+      "total_bytes": 4229967872,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 3911901184
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 165363712
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78585856
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49434624
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "allocating",
+      "time": 1791865629395,
+      "complete": true,
+      "total_bytes": 4499046400,
+      "locked": true,
+      "phase": "logging",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 4180381696
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 165855232
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 78692352
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49434624
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4956160
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "committed_still_locked",
+      "time": 1791865642507,
+      "complete": true,
+      "total_bytes": 4540035072,
+      "locked": true,
+      "phase": "blocked",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 4180348928
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 193617920
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 91963392
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49418240
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4960256
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "after_explicit_release",
+      "time": 1791865656625,
+      "complete": true,
+      "total_bytes": 4524257280,
+      "locked": true,
+      "phase": "blocked",
+      "processes": [
+        {
+          "role": "Main",
+          "resident_bytes": 4180582400
+        },
+        {
+          "role": "Tab",
+          "resident_bytes": 184455168
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 85114880
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49418240
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4960256
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "after_explicit_release",
+      "time": 1791865657634,
+      "complete": true,
+      "total_bytes": 498110464,
+      "locked": true,
+      "phase": "blocked",
+      "processes": [
+        {
+          "role": "Tab",
+          "resident_bytes": 184315904
+        },
+        {
+          "role": "Main",
+          "resident_bytes": 154402816
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 85286912
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49418240
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4960256
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    },
+    {
+      "stage": "after_explicit_release",
+      "time": 1791865658642,
+      "complete": true,
+      "total_bytes": 499195904,
+      "locked": false,
+      "phase": "monitoring",
+      "processes": [
+        {
+          "role": "Tab",
+          "resident_bytes": 184823808
+        },
+        {
+          "role": "Main",
+          "resident_bytes": 154980352
+        },
+        {
+          "role": "GPU",
+          "resident_bytes": 85286912
+        },
+        {
+          "role": "Utility",
+          "resident_bytes": 49418240
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7815168
+        },
+        {
+          "role": "Converter/child",
+          "resident_bytes": 7770112
+        },
+        {
+          "role": "Core",
+          "resident_bytes": 4960256
+        },
+        {
+          "role": "Memory monitor",
+          "resident_bytes": 4141056
+        }
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "id": "acc01390-6c01-4945-96db-adf4f5b04204",
+      "command": "load",
+      "time": "2026-10-13T04:26:54.698Z"
+    },
+    {
+      "id": "cee25277-df32-4807-b47f-0cf10f6db083",
+      "command": "commit",
+      "time": "2026-10-13T04:27:23.050Z"
+    },
+    {
+      "id": "362ee1d6-98a4-4643-909c-baaf7fdeb3c6",
+      "command": "release",
+      "time": "2026-10-13T04:27:36.747Z"
+    },
+    {
+      "id": "3e9263b7-756d-4759-b315-8ccb96c56b41",
+      "command": "saved",
+      "time": "2026-10-13T04:28:05.896Z"
+    },
+    {
+      "id": "f749225b-edad-41b0-9ba0-fcae5fa6e34f",
+      "command": "undo",
+      "time": "2026-10-13T04:28:26.840Z"
+    },
+    {
+      "id": "500ad00e-6312-4ce4-99ab-4369ad8dd194",
+      "command": "redo",
+      "time": "2026-10-13T04:28:49.230Z"
+    },
+    {
+      "id": "58beafa2-f168-4032-b3ad-dd9fbd7c82a8",
+      "command": "finish",
+      "time": "2026-10-13T04:29:05.794Z"
+    }
+  ],
+  "renderer_errors": [],
+  "checks": {
+    "unconfirmed_text_not_saved": true,
+    "real_threshold_with_pending_ime": true,
+    "cleanup_deferred_during_pending_ime": true,
+    "incident_excludes_manuscript_and_fixture_path": true,
+    "mutation_rejected_while_locked": true,
+    "committed_text_retained_while_locked": true,
+    "cleanup_after_commit": true,
+    "complete_low_samples_before_resume": [
+      {
+        "time": 1791865657634,
+        "locked": true
+      },
+      {
+        "time": 1791865658642,
+        "locked": false
+      }
+    ],
+    "saved_after_resume": true,
+    "native_undo_after_resume": true,
+    "native_redo_after_resume": true,
+    "restart_unicode_crlf_hash": true
+  },
+  "limits": [
+    "One Windows machine and installed Microsoft IME profile, synthetic short CRLF manuscript",
+    "Bounded artificial buffers, not an OS allocation limit or ordinary growth",
+    "DOM event evidence is supplemented by native screenshots; no injected CompositionEvent is accepted"
+  ],
+  "app_main_pid": 28228,
+  "runtime_versions": {
+    "node": "24.21.0",
+    "acorn": "8.18.0",
+    "ada": "4.0.0",
+    "amaro": "1.1.11",
+    "ares": "1.34.8",
+    "brotli": "1.2.0",
+    "cldr": "48.0",
+    "icu": "78.2",
+    "llhttp": "9.4.3",
+    "merve": "1.2.2",
+    "modules": "149",
+    "napi": "10",
+    "nbytes": "0.1.4",
+    "ncrypto": "0.0.1",
+    "nghttp2": "1.70.0",
+    "nghttp3": "",
+    "ngtcp2": "",
+    "openssl": "0.0.0",
+    "simdjson": "4.6.7",
+    "simdutf": "7.7.0",
+    "sqlite": "3.53.4",
+    "tz": "2026d",
+    "undici": "7.29.1",
+    "unicode": "17.0",
+    "uv": "1.52.1",
+    "uvwasi": "0.0.23",
+    "v8": "15.2.124.28-electron.0",
+    "zlib": "1.3.2.1-motley",
+    "zstd": "1.6.0",
+    "electron": "44.7.0",
+    "chrome": "152.0.7977.130"
+  },
+  "project_id": "aff799c1-75f8-4686-aaad-1ae9054a99ae",
+  "node_id": "5f1b3e10-446d-4207-96df-e4f4a0c33061",
+  "baseline_sha256": "33eb37d42a23c257d112d59d22c4895563ea4cf8527a6744795ae5d0a40b694d",
+  "packaged": true,
+  "app_asar_sha256": "4b88c32ca84ed276a3a65ac71b81836dec2487c465d87dca4a56e264b446cd8e",
+  "running_core_sha256": "bb062ab2bfc323cd882ea5c64237a5661e645f5f0af55b5ea7bf159bc7c48aef",
+  "before_load_ime": {
+    "composing": true,
+    "events": [
+      {
+        "type": "focusin",
+        "time": 27657,
+        "trusted": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 33316,
+        "trusted": true,
+        "key": "t",
+        "code": "",
+        "keyCode": 84,
+        "ctrl": false,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 43762.69999998808,
+        "trusted": true,
+        "key": "e",
+        "code": "",
+        "keyCode": 69,
+        "ctrl": false,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 55107.29999998212,
+        "trusted": true,
+        "key": "Control",
+        "code": "",
+        "keyCode": 17,
+        "ctrl": true,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 55108.09999999404,
+        "trusted": true,
+        "key": "z",
+        "code": "",
+        "keyCode": 90,
+        "ctrl": true,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 60093.09999999404,
+        "trusted": true,
+        "key": "Alt",
+        "code": "",
+        "keyCode": 18,
+        "ctrl": false,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 66103.89999997616,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionstart",
+        "time": 66104.19999998808,
+        "trusted": true,
+        "data": "",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 66105.69999998808,
+        "trusted": true,
+        "data": "ｔ",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 70530.5,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 70533.5,
+        "trusted": true,
+        "data": "て",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 75695.59999999404,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 75699.09999999404,
+        "trusted": true,
+        "data": "てｓ",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 83465.19999998808,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 83467.79999998212,
+        "trusted": true,
+        "data": "てす",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 87966.59999999404,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 87969.19999998808,
+        "trusted": true,
+        "data": "てすｔ",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 92763.39999997616,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 92766,
+        "trusted": true,
+        "data": "てすと",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 100488,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 100492,
+        "trusted": true,
+        "data": "テスト",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 109471.39999997616,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": true,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 109475.5,
+        "trusted": true,
+        "key": "Control",
+        "code": "",
+        "keyCode": 17,
+        "ctrl": true,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 109475.69999998808,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": true,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 109477.29999998212,
+        "trusted": true,
+        "data": "テスト",
+        "active_label": "Editor content"
+      }
+    ],
+    "script_composition_dispatches": []
+  },
+  "while_locked_ime": {
+    "composing": true,
+    "events": [
+      {
+        "type": "focusin",
+        "time": 27657,
+        "trusted": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 33316,
+        "trusted": true,
+        "key": "t",
+        "code": "",
+        "keyCode": 84,
+        "ctrl": false,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 43762.69999998808,
+        "trusted": true,
+        "key": "e",
+        "code": "",
+        "keyCode": 69,
+        "ctrl": false,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 55107.29999998212,
+        "trusted": true,
+        "key": "Control",
+        "code": "",
+        "keyCode": 17,
+        "ctrl": true,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 55108.09999999404,
+        "trusted": true,
+        "key": "z",
+        "code": "",
+        "keyCode": 90,
+        "ctrl": true,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 60093.09999999404,
+        "trusted": true,
+        "key": "Alt",
+        "code": "",
+        "keyCode": 18,
+        "ctrl": false,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 66103.89999997616,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionstart",
+        "time": 66104.19999998808,
+        "trusted": true,
+        "data": "",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 66105.69999998808,
+        "trusted": true,
+        "data": "ｔ",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 70530.5,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 70533.5,
+        "trusted": true,
+        "data": "て",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 75695.59999999404,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 75699.09999999404,
+        "trusted": true,
+        "data": "てｓ",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 83465.19999998808,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 83467.79999998212,
+        "trusted": true,
+        "data": "てす",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 87966.59999999404,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 87969.19999998808,
+        "trusted": true,
+        "data": "てすｔ",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 92763.39999997616,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 92766,
+        "trusted": true,
+        "data": "てすと",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 100488,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 100492,
+        "trusted": true,
+        "data": "テスト",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 109471.39999997616,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": true,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 109475.5,
+        "trusted": true,
+        "key": "Control",
+        "code": "",
+        "keyCode": 17,
+        "ctrl": true,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 109475.69999998808,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": true,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 109477.29999998212,
+        "trusted": true,
+        "data": "テスト",
+        "active_label": "Editor content"
+      }
+    ],
+    "script_composition_dispatches": []
+  },
+  "after_commit_ime": {
+    "composing": false,
+    "events": [
+      {
+        "type": "focusin",
+        "time": 27657,
+        "trusted": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 33316,
+        "trusted": true,
+        "key": "t",
+        "code": "",
+        "keyCode": 84,
+        "ctrl": false,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 43762.69999998808,
+        "trusted": true,
+        "key": "e",
+        "code": "",
+        "keyCode": 69,
+        "ctrl": false,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 55107.29999998212,
+        "trusted": true,
+        "key": "Control",
+        "code": "",
+        "keyCode": 17,
+        "ctrl": true,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 55108.09999999404,
+        "trusted": true,
+        "key": "z",
+        "code": "",
+        "keyCode": 90,
+        "ctrl": true,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 60093.09999999404,
+        "trusted": true,
+        "key": "Alt",
+        "code": "",
+        "keyCode": 18,
+        "ctrl": false,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 66103.89999997616,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionstart",
+        "time": 66104.19999998808,
+        "trusted": true,
+        "data": "",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 66105.69999998808,
+        "trusted": true,
+        "data": "ｔ",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 70530.5,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 70533.5,
+        "trusted": true,
+        "data": "て",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 75695.59999999404,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 75699.09999999404,
+        "trusted": true,
+        "data": "てｓ",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 83465.19999998808,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 83467.79999998212,
+        "trusted": true,
+        "data": "てす",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 87966.59999999404,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 87969.19999998808,
+        "trusted": true,
+        "data": "てすｔ",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 92763.39999997616,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 92766,
+        "trusted": true,
+        "data": "てすと",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 100488,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 100492,
+        "trusted": true,
+        "data": "テスト",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 109471.39999997616,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": true,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 109475.5,
+        "trusted": true,
+        "key": "Control",
+        "code": "",
+        "keyCode": 17,
+        "ctrl": true,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 109475.69999998808,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": true,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 109477.29999998212,
+        "trusted": true,
+        "data": "テスト",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 137744.29999998212,
+        "trusted": true,
+        "key": "Process",
+        "code": "",
+        "keyCode": 229,
+        "ctrl": false,
+        "isComposing": true,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionupdate",
+        "time": 137747.09999999404,
+        "trusted": true,
+        "data": "テスト",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "compositionend",
+        "time": 137748.89999997616,
+        "trusted": false,
+        "data": "テスト",
+        "origin_stack": "Error: Untrusted composition event origin\n    at HTMLDocument.eval (eval at evaluate (:290:30), <anonymous>:42:19)",
+        "active_label": "Editor content"
+      },
+      {
+        "type": "focusin",
+        "time": 137754.79999998212,
+        "trusted": true,
+        "active_label": null
+      }
+    ],
+    "script_composition_dispatches": []
+  },
+  "commit_provenance": {
+    "end_is_trusted": false,
+    "native_commit_key": {
+      "type": "keydown",
+      "time": 137744.29999998212,
+      "trusted": true,
+      "key": "Process",
+      "code": "",
+      "keyCode": 229,
+      "ctrl": false,
+      "isComposing": true,
+      "active_label": "Editor content"
+    },
+    "script_composition_dispatches": 0,
+    "rationale": "Chromium152 native compositionend is queued without SetTrusted; validate trusted native key/update, OS UI and no JS composition dispatch instead",
+    "review": "docs/quality/native-0.4.4/ime-provenance-review.json"
+  },
+  "final_ime_events": [
+    {
+      "type": "focusin",
+      "time": 27657,
+      "trusted": true,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 33316,
+      "trusted": true,
+      "key": "t",
+      "code": "",
+      "keyCode": 84,
+      "ctrl": false,
+      "isComposing": false,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 43762.69999998808,
+      "trusted": true,
+      "key": "e",
+      "code": "",
+      "keyCode": 69,
+      "ctrl": false,
+      "isComposing": false,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 55107.29999998212,
+      "trusted": true,
+      "key": "Control",
+      "code": "",
+      "keyCode": 17,
+      "ctrl": true,
+      "isComposing": false,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 55108.09999999404,
+      "trusted": true,
+      "key": "z",
+      "code": "",
+      "keyCode": 90,
+      "ctrl": true,
+      "isComposing": false,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 60093.09999999404,
+      "trusted": true,
+      "key": "Alt",
+      "code": "",
+      "keyCode": 18,
+      "ctrl": false,
+      "isComposing": false,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 66103.89999997616,
+      "trusted": true,
+      "key": "Process",
+      "code": "",
+      "keyCode": 229,
+      "ctrl": false,
+      "isComposing": false,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "compositionstart",
+      "time": 66104.19999998808,
+      "trusted": true,
+      "data": "",
+      "active_label": "Editor content"
+    },
+    {
+      "type": "compositionupdate",
+      "time": 66105.69999998808,
+      "trusted": true,
+      "data": "ｔ",
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 70530.5,
+      "trusted": true,
+      "key": "Process",
+      "code": "",
+      "keyCode": 229,
+      "ctrl": false,
+      "isComposing": true,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "compositionupdate",
+      "time": 70533.5,
+      "trusted": true,
+      "data": "て",
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 75695.59999999404,
+      "trusted": true,
+      "key": "Process",
+      "code": "",
+      "keyCode": 229,
+      "ctrl": false,
+      "isComposing": true,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "compositionupdate",
+      "time": 75699.09999999404,
+      "trusted": true,
+      "data": "てｓ",
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 83465.19999998808,
+      "trusted": true,
+      "key": "Process",
+      "code": "",
+      "keyCode": 229,
+      "ctrl": false,
+      "isComposing": true,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "compositionupdate",
+      "time": 83467.79999998212,
+      "trusted": true,
+      "data": "てす",
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 87966.59999999404,
+      "trusted": true,
+      "key": "Process",
+      "code": "",
+      "keyCode": 229,
+      "ctrl": false,
+      "isComposing": true,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "compositionupdate",
+      "time": 87969.19999998808,
+      "trusted": true,
+      "data": "てすｔ",
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 92763.39999997616,
+      "trusted": true,
+      "key": "Process",
+      "code": "",
+      "keyCode": 229,
+      "ctrl": false,
+      "isComposing": true,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "compositionupdate",
+      "time": 92766,
+      "trusted": true,
+      "data": "てすと",
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 100488,
+      "trusted": true,
+      "key": "Process",
+      "code": "",
+      "keyCode": 229,
+      "ctrl": false,
+      "isComposing": true,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "compositionupdate",
+      "time": 100492,
+      "trusted": true,
+      "data": "テスト",
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 109471.39999997616,
+      "trusted": true,
+      "key": "Process",
+      "code": "",
+      "keyCode": 229,
+      "ctrl": true,
+      "isComposing": true,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 109475.5,
+      "trusted": true,
+      "key": "Control",
+      "code": "",
+      "keyCode": 17,
+      "ctrl": true,
+      "isComposing": true,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 109475.69999998808,
+      "trusted": true,
+      "key": "Process",
+      "code": "",
+      "keyCode": 229,
+      "ctrl": true,
+      "isComposing": true,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "compositionupdate",
+      "time": 109477.29999998212,
+      "trusted": true,
+      "data": "テスト",
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 137744.29999998212,
+      "trusted": true,
+      "key": "Process",
+      "code": "",
+      "keyCode": 229,
+      "ctrl": false,
+      "isComposing": true,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "compositionupdate",
+      "time": 137747.09999999404,
+      "trusted": true,
+      "data": "テスト",
+      "active_label": "Editor content"
+    },
+    {
+      "type": "compositionend",
+      "time": 137748.89999997616,
+      "trusted": false,
+      "data": "テスト",
+      "origin_stack": "Error: Untrusted composition event origin\n    at HTMLDocument.eval (eval at evaluate (:290:30), <anonymous>:42:19)",
+      "active_label": "Editor content"
+    },
+    {
+      "type": "focusin",
+      "time": 137754.79999998212,
+      "trusted": true,
+      "active_label": null
+    },
+    {
+      "type": "focusin",
+      "time": 154210.19999998808,
+      "trusted": true,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 180668.69999998808,
+      "trusted": true,
+      "key": "Control",
+      "code": "",
+      "keyCode": 17,
+      "ctrl": true,
+      "isComposing": false,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 180669.59999999404,
+      "trusted": true,
+      "key": "s",
+      "code": "",
+      "keyCode": 83,
+      "ctrl": true,
+      "isComposing": false,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 193163.5,
+      "trusted": true,
+      "key": "Control",
+      "code": "",
+      "keyCode": 17,
+      "ctrl": true,
+      "isComposing": false,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 193165,
+      "trusted": true,
+      "key": "z",
+      "code": "",
+      "keyCode": 90,
+      "ctrl": true,
+      "isComposing": false,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 201526.69999998808,
+      "trusted": true,
+      "key": "Control",
+      "code": "",
+      "keyCode": 17,
+      "ctrl": true,
+      "isComposing": false,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 201527.69999998808,
+      "trusted": true,
+      "key": "s",
+      "code": "",
+      "keyCode": 83,
+      "ctrl": true,
+      "isComposing": false,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 214133,
+      "trusted": true,
+      "key": "Control",
+      "code": "",
+      "keyCode": 17,
+      "ctrl": true,
+      "isComposing": false,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 214134,
+      "trusted": true,
+      "key": "y",
+      "code": "",
+      "keyCode": 89,
+      "ctrl": true,
+      "isComposing": false,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 223892.69999998808,
+      "trusted": true,
+      "key": "Control",
+      "code": "",
+      "keyCode": 17,
+      "ctrl": true,
+      "isComposing": false,
+      "active_label": "Editor content"
+    },
+    {
+      "type": "keydown",
+      "time": 223893.69999998808,
+      "trusted": true,
+      "key": "s",
+      "code": "",
+      "keyCode": 83,
+      "ctrl": true,
+      "isComposing": false,
+      "active_label": "Editor content"
+    }
+  ],
+  "final_manuscript_sha256": "7887db770ccb2e5d8588e2db362b411d31eb982043f99444a4a71d6df148a936",
+  "finished_at": "2026-10-13T04:29:06.943Z",
+  "peak_native_rss_bytes": 4540035072
+}

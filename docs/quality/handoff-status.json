@@ -1,6 +1,6 @@
 {
-  "version": "0.4.4",
-  "state": "handoff_saved; personal_1.0_not_complete",
+  "version": "0.4.5",
+  "state": "development_active; candidate_preparation; personal1.0_not_complete",
   "entrypoint": "HANDOFF.md",
   "latest_handoff": "docs/handoff/restart-2026-10-13.md",
   "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
@@ -40,32 +40,57 @@
       "evidence": "native-0.4.4/soak-large-hour.json"
     },
     "combined_native_ime_real_4gib": {
-      "status": "failed; partial observations; acceptance incomplete",
-      "evidence": "native-0.4.4/memory-native-ime.json",
-      "peak_native_rss_bytes": 4503707648,
+      "status": "passed",
+      "evidence": "native-0.4.4/memory-native-ime-verified.json",
+      "peak_native_rss_bytes": 4540035072,
       "completed_checks": {
         "unconfirmed_text_not_saved": true,
         "real_threshold_with_pending_ime": true,
         "cleanup_deferred_during_pending_ime": true,
         "incident_excludes_manuscript_and_fixture_path": true,
-        "mutation_rejected_while_locked": true
+        "mutation_rejected_while_locked": true,
+        "committed_text_retained_while_locked": true,
+        "cleanup_after_commit": true,
+        "complete_low_samples_before_resume": [
+          {
+            "time": 1791865657634,
+            "locked": true
+          },
+          {
+            "time": 1791865658642,
+            "locked": false
+          }
+        ],
+        "saved_after_resume": true,
+        "native_undo_after_resume": true,
+        "native_redo_after_resume": true,
+        "restart_unicode_crlf_hash": true
       },
-      "failure": "compositionend.isTrusted was false; origin unresolved",
-      "checkpoint": "native-0.4.4/handoff-checkpoint.json"
+      "provenance_review": "native-0.4.4/ime-provenance-review.json",
+      "limits": "Synthetic short CRLF manuscript on one Windows/Microsoft IME profile; explicit buffer release; browser native end has false trust flag, accepted from inspected Chromium route and trusted native key/update, no JS composition dispatch"
+    },
+    "current_performance": {
+      "status": "passed in isolated conditions before search-focus source change",
+      "review": "native-0.4.4/performance-review.json"
+    },
+    "native_keyboard_screen_reader": {
+      "status": "partial; focus defect found; acceptance incomplete",
+      "review": "native-0.4.4/narrator-partial-review.json"
     }
   },
   "can_continue_here": [
-    "Resolve native IME event origin and native key code observations",
-    "Complete combined actual IME and RSS test",
-    "Narrator/keyboard across themes and narrow window",
+    "Build and validate local0.4.5 package and packagedGUI67",
+    "Actual Narrator search/export, dialogs, themes and narrow window on fixed candidate",
     "Current candidate performance",
-    "Final personal-use requirements audit and verified local 1.0 artifact"
+    "Final personal-use requirements and verified1.0 artifact"
   ],
   "deferred_or_out_of_scope": [
     "Formal AI credentials and real model acceptance",
     "Public distribution, installer lifecycle, signing and publisher decisions"
   ],
   "previous_snapshot": "handoff-status-0.4.1.json",
-  "recorded_at_utc": "2026-10-13T04:18:53.773Z",
-  "test_processes": "all stopped"
+  "recorded_at_utc": "2026-10-13T05:00:43.511Z",
+  "test_processes": "all stopped",
+  "source_runtime": "Search-focus fix target2/sourceGUI67 passed before version-only bump/help row; package remains4.4 until rebuilding",
+  "current_iteration": "iteration-10.json"
 }

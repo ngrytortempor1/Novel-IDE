@@ -1,0 +1,42 @@
+{
+  "iteration": 10,
+  "date_jst": "2026-10-13",
+  "version": "0.4.5",
+  "status": "Source search-focus fix GUI67 passed before version-only bump; local package and native recheck pending; personal1.0 incomplete",
+  "source_base_commit": "a8401c171a7e0d280d255734033f7d6ee4b2818c",
+  "change": "Explicit focus handoff to full-text search after Quick Open dismissal; configurable CtrlShiftF and full-text-search palette command",
+  "trigger": "Native Narrator keyboard flow reached full-text search but dialog restoration focused prior Monaco instead of search input",
+  "regression": {
+    "before": {
+      "expected": 0,
+      "failed": 1,
+      "evidence": "native-0.4.4/search-focus-before.json"
+    },
+    "target_after": {
+      "passed": 2,
+      "failed": 0,
+      "evidence": "native-0.4.4/search-focus-after.json"
+    },
+    "source_gui": {
+      "passed": 67,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "native-0.4.5/gui-source-search-fix.json",
+      "scope": "Runtime focus fix tested before version-only0.4.5 bump and help shortcut-row addition"
+    }
+  },
+  "earlier_acceptance": {
+    "version": "0.4.4",
+    "native_ime_real_rss": "native-0.4.4/memory-native-ime-verified.json",
+    "performance": "native-0.4.4/performance-review.json",
+    "native_reader_partial": "native-0.4.4/narrator-partial-review.json"
+  },
+  "remaining": [
+    "Build and validate local0.4.5 directory and packagedGUI",
+    "Native Narrator search/export, dialogs, themes and narrow window on fixed candidate",
+    "Current-candidate performance",
+    "Final personal-use requirements and verified1.0 artifact"
+  ],
+  "distribution": "No new Release or distribution",
+  "authentication": "Deferred by user"
+}

@@ -155,6 +155,7 @@ const keyDefaults = {
   save: "Ctrl+s",
   palette: "Ctrl+Shift+p",
   quick: "Ctrl+p",
+  search: "Ctrl+Shift+f",
   sidebar: "Ctrl+b",
   bottom: "Ctrl+j",
   split: "Ctrl+\\",
@@ -1529,10 +1530,29 @@ function App() {
     setFocusMode(false);
     setter((value) => (focusMode ? true : !value));
   }
+  function openWorkspaceSearch(query?: string) {
+    if (query !== undefined) setQuery(query);
+    setFocusMode(false);
+    setPanel("search");
+    setSidebar(true);
+    // Palette dismissal restores its invoking control during layout effects.
+    // An explicit navigation must then hand focus to the destination input.
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLInputElement>('input[aria-label="全文検索"]')
+        ?.focus(),
+    );
+  }
   useEffect(() => {
     if (ready && !active) setFocusMode(false);
   }, [ready, active]);
   const commands = [
+    {
+      id: "search",
+      name: "全文検索を開く",
+      key: keybindings.search,
+      run: () => openWorkspaceSearch(),
+    },
     {
       id: "focus",
       name: focusMode ? "集中モードを終了" : "集中モードで執筆",
@@ -4495,9 +4515,7 @@ function App() {
               {!paletteItems.length && palette === "file" && (
                 <button
                   onClick={() => {
-                    setQuery(paletteQuery);
-                    setPanel("search");
-                    setSidebar(true);
+                    openWorkspaceSearch(paletteQuery);
                     setPalette("");
                   }}
                 >
@@ -4701,6 +4719,7 @@ function App() {
                 <dl className="shortcut-list">
                   {[
                     ["文書を開く", keybindings.quick],
+                    ["全文検索", keybindings.search],
                     ["コマンドを検索", keybindings.palette],
                     ["保存", keybindings.save],
                     ["集中モード", keybindings.focus],

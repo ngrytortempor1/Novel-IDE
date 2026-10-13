@@ -2,7 +2,7 @@
   "iteration": 9,
   "date_jst": "2026-10-13",
   "version": "0.4.4",
-  "state": "Diff fix and one-hour soak passed; combined native IME failed assertion; personal 1.0 incomplete",
+  "state": "Diff fix, hour soak, combined native IME/RSS and isolated current4.4 performance passed; new search-focus fix and remaining native audit underway",
   "source_base_commit": "c306ab08d56a443c208ef9ce01b52433ee7ed546",
   "distribution": "Personal use; no new Release or installer",
   "authentication": "Formal AI authentication remains deferred",
@@ -47,21 +47,38 @@
       "evidence": "native-0.4.4/soak-large-hour.json"
     },
     "native_keyboard_screen_reader": {
-      "status": "not_run"
+      "status": "partial; focus defect found; acceptance incomplete",
+      "review": "native-0.4.4/narrator-partial-review.json"
     },
     "combined_native_ime_real_4gib": {
-      "status": "failed; partial observations; acceptance incomplete",
-      "evidence": "native-0.4.4/memory-native-ime.json",
-      "peak_native_rss_bytes": 4503707648,
+      "status": "passed",
+      "evidence": "native-0.4.4/memory-native-ime-verified.json",
+      "peak_native_rss_bytes": 4540035072,
       "completed_checks": {
         "unconfirmed_text_not_saved": true,
         "real_threshold_with_pending_ime": true,
         "cleanup_deferred_during_pending_ime": true,
         "incident_excludes_manuscript_and_fixture_path": true,
-        "mutation_rejected_while_locked": true
+        "mutation_rejected_while_locked": true,
+        "committed_text_retained_while_locked": true,
+        "cleanup_after_commit": true,
+        "complete_low_samples_before_resume": [
+          {
+            "time": 1791865657634,
+            "locked": true
+          },
+          {
+            "time": 1791865658642,
+            "locked": false
+          }
+        ],
+        "saved_after_resume": true,
+        "native_undo_after_resume": true,
+        "native_redo_after_resume": true,
+        "restart_unicode_crlf_hash": true
       },
-      "failure": "compositionend.isTrusted was false; origin unresolved",
-      "checkpoint": "native-0.4.4/handoff-checkpoint.json"
+      "provenance_review": "native-0.4.4/ime-provenance-review.json",
+      "limits": "Synthetic short CRLF manuscript on one Windows/Microsoft IME profile; explicit buffer release; browser native end has false trust flag, accepted from inspected Chromium route and trusted native key/update, no JS composition dispatch"
     },
     "native_cli_core": {
       "rust_passed": 18,
@@ -87,6 +104,10 @@
     "native_ime_controller_preparation": {
       "status": "syntax_checked; combined run failed; provenance probe added but stopped before native input",
       "file": "scripts/memory-native-ime.mjs"
+    },
+    "current_performance": {
+      "status": "passed in isolated conditions before search-focus source change",
+      "review": "native-0.4.4/performance-review.json"
     }
   },
   "artifacts": "native-0.4.4/candidate-assets.json",
@@ -105,10 +126,8 @@
     "output": "A fresh output directory per run; preserve fixture and prior results"
   },
   "remaining": [
-    "Resolve native IME event origin and native key code observations",
-    "Complete combined actual IME and RSS test",
+    "Investigate current 0.4.4 input latency p95 above50ms",
     "Narrator/keyboard across themes and narrow window",
-    "Current candidate performance",
     "Final personal-use requirements audit and verified local 1.0 artifact"
   ],
   "personal_1_0_audit": "personal-1.0-audit.json; preliminary evidence review, not an acceptance declaration"

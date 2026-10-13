@@ -1,0 +1,34 @@
+{
+  "status": "passed under isolated development-PC conditions",
+  "application_version": "0.4.4",
+  "source_evidence": "benchmark-isolated-source.json",
+  "packaged_evidence": "benchmark-isolated-packaged.json",
+  "methodology": "Original 500-scene/1m Japanese dataset, 5 startups,50 inputs,20 searches; unchanged input/CDP-to-next-frame and search input-to-DOM/2rAF gates",
+  "source": {
+    "startup_p95_ms": 1383,
+    "input_p95_ms": 11.89,
+    "search_display_p95_ms": 329.2
+  },
+  "packaged": {
+    "startup_p95_ms": 1480,
+    "input_p95_ms": 11.78,
+    "search_display_p95_ms": 326.8
+  },
+  "investigation": {
+    "initial_failures": [
+      "benchmark-rendered-source.json",
+      "benchmark-rendered-packaged.json"
+    ],
+    "profile": "benchmark-rendered-profile-input-profile.json",
+    "native_trace_summary": "input-stall-trace-summary.json",
+    "reset_only": "benchmark-after-ui-session-reset.json still failed53.67ms; helper remained live",
+    "isolation": "After ending the owned native automation helper PID3636 (matching name and observed13:20 start), package and source pass. No app source, thresholds or accessibility feature changed between failure and isolated measurement.",
+    "inference": "Heavy UIA interrogation from active automation affected timing; renderer has no JS long tasks. Stop/pass comparison supports interference, but trace does not identify individual UIA caller."
+  },
+  "limits": [
+    "Development PC, GPU disabled, OS cache not cleared",
+    "Helper-active failures retained, not relabeled passed",
+    "The later search-focus runtime change requires a new-candidate check",
+    "Physical-display scanout and real Narrator-under-load performance not measured"
+  ]
+}

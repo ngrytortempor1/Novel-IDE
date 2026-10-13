@@ -3,7 +3,7 @@
   "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
   "authentication": "deferred",
   "git_publish": "published_private_github_0.4.2",
-  "phase": "Iteration 9: fix diff lifecycle; validate personal-use 0.4.4; 1.0 incomplete",
+  "phase": "Iteration10: search focus fix; local0.4.5 candidate preparation; personal1.0 incomplete",
   "iterations": [
     {
       "iteration": 1,
@@ -119,22 +119,27 @@
       "iteration": 9,
       "version": "0.4.4",
       "state": "in_progress"
+    },
+    {
+      "iteration": 10,
+      "version": "0.4.5",
+      "state": "in_progress",
+      "report": "docs/quality/iteration-10.json"
     }
   ],
   "next_candidates": [
-    "Resolve native IME event origin and native key code observations",
-    "Complete combined actual IME and RSS test",
-    "Narrator/keyboard across themes and narrow window",
+    "Build and validate local0.4.5 package and packagedGUI67",
+    "Actual Narrator search/export, dialogs, themes and narrow window on fixed candidate",
     "Current candidate performance",
-    "Final personal-use requirements audit and verified local 1.0 artifact"
+    "Final personal-use requirements and verified1.0 artifact"
   ],
   "overnight_report": "docs/quality/overnight-iteration-1.json",
   "continuation": {
     "request": "個人利用の1.0まで進めてください",
     "authentication": "deferred",
     "release_conditions": "docs/release-1.0.md",
-    "state": "active goal; user-requested handoff saved; personal_1.0_not_complete",
-    "current_work": "0.4.4 source/packaged GUI65, package50, Rust18, Python72+11 existing skips, Node66, Clippy, audit0 and resource24 equivalence passed. One-hour packaged soak passed 3272 cycles, final500 and restart3 verified. Actual IME plus native RSS4.19GiB confirmed lock/deferred cleanup/mutation rejection; run FAILED compositionend trusted assertion, origin unresolved. Saved manuscript retained confirmed suffix; native save/Undo/Redo/restart acceptance incomplete. Controller now records keyCode and untrusted origin stack and has load-free --probe-ime. Probe ended before native input for requested handoff; events empty. All test apps/controllers stopped. Next: provenance, native IME+RSS, Narrator/keyboard, current performance, final requirements and local1.0 artifact. No new Release; formal AI auth deferred. See docs/handoff/restart-2026-10-13.md.",
+    "state": "active; personal_1.0_not_complete",
+    "current_work": "Source search-focus regression reproduced and fixed: target2 and fullGUI67 passed on runtime fix before version-only0.4.5 bump/help search row. New candidate not yet packaged. Earlier0.4.4 IME+RSS4.23GiB all stages and isolated performance passed. Native Narrator remains partial; actual flow found and drove this focus fix. No live test app/controller/Narrator remains. Next local0.4.5 package checks, native acceptance, current-performance and full requirement audit. No new Release or formal auth.",
     "outside_session_execution": "No guarantee of unattended source development outside an active session; next work is recorded for continuation."
   },
   "github": {

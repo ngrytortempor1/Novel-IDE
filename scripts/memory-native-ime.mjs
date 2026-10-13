@@ -187,6 +187,7 @@ async function launch() {
     report.renderer_errors.push(e.stack || e.message),
   );
   report.app_main_pid = await desktop.evaluate(() => process.pid);
+  report.runtime_versions = await desktop.evaluate(() => process.versions);
 }
 try {
   checkpoint();
@@ -223,7 +224,23 @@ try {
   ).toBeVisible();
   await expect(page.locator(".editor-pane textarea.inputarea")).toBeAttached();
   await page.evaluate(() => {
-    window.__nativeIMEObservation = { composing: false, events: [] };
+    window.__nativeIMEObservation = {
+      composing: false,
+      events: [],
+      script_composition_dispatches: [],
+    };
+    // Observe JS dispatch without altering any event or generating composition.
+    // Chromium's native end uses ScopedEventQueue and keeps isTrusted=false.
+    const originalDispatch = EventTarget.prototype.dispatchEvent;
+    EventTarget.prototype.dispatchEvent = function (event) {
+      if (event.type.startsWith("composition"))
+        window.__nativeIMEObservation.script_composition_dispatches.push({
+          type: event.type,
+          time: performance.now(),
+          stack: new Error("Script composition dispatch").stack,
+        });
+      return Reflect.apply(originalDispatch, this, [event]);
+    };
     for (const type of [
       "compositionstart",
       "compositionupdate",
@@ -367,11 +384,39 @@ try {
   await waitCommand("commit");
   report.after_commit_ime = await ime();
   expect(report.after_commit_ime.composing).toBe(false);
+  expect(report.after_commit_ime.script_composition_dispatches).toEqual([]);
+  const end = report.after_commit_ime.events.findLast(
+    (e) => e.type === "compositionend" && e.data === suffix,
+  );
+  expect(end).toBeDefined();
+  const nativeCommitKey = report.after_commit_ime.events.findLast(
+    (e) =>
+      e.type === "keydown" &&
+      e.trusted &&
+      e.isComposing &&
+      e.keyCode === 229 &&
+      e.time <= end.time &&
+      end.time - e.time < 1000,
+  );
+  expect(nativeCommitKey).toBeDefined();
   expect(
     report.after_commit_ime.events.some(
-      (e) => e.type === "compositionend" && e.trusted && e.data === suffix,
+      (e) =>
+        e.type === "compositionupdate" &&
+        e.trusted &&
+        e.data === suffix &&
+        e.time >= nativeCommitKey.time &&
+        e.time <= end.time,
     ),
   ).toBe(true);
+  report.commit_provenance = {
+    end_is_trusted: end.trusted,
+    native_commit_key: nativeCommitKey,
+    script_composition_dispatches: 0,
+    rationale:
+      "Chromium152 native compositionend is queued without SetTrusted; validate trusted native key/update, OS UI and no JS composition dispatch instead",
+    review: "docs/quality/native-0.4.4/ime-provenance-review.json",
+  };
   await expect(page.locator(".view-lines").first()).toContainText(suffix);
   expect(fs.readFileSync(manuscript, "utf8")).toBe(baseline);
   report.checks.committed_text_retained_while_locked = true;
@@ -398,7 +443,7 @@ try {
   expect(low[0].locked).toBe(true);
   report.checks.complete_low_samples_before_resume = low;
   const keyCheckpoint = async () => (await ime()).events.at(-1)?.time || 0;
-  const requireKey = async (after, code) => {
+  const requireKey = async (after, key, keyCode) => {
     expect(
       (await ime()).events.some(
         (e) =>
@@ -406,27 +451,28 @@ try {
           e.time > after &&
           e.trusted &&
           e.ctrl &&
-          e.code === code,
+          e.key.toLowerCase() === key &&
+          e.keyCode === keyCode,
       ),
     ).toBe(true);
   };
   const beforeSaved = await keyCheckpoint();
   await waitCommand("saved");
-  await requireKey(beforeSaved, "KeyS");
+  await requireKey(beforeSaved, "s", 83);
   await expect
     .poll(() => fs.readFileSync(manuscript, "utf8"))
     .toBe(baseline + suffix);
   report.checks.saved_after_resume = true;
   const beforeUndo = await keyCheckpoint();
   await waitCommand("undo");
-  await requireKey(beforeUndo, "KeyZ");
-  await requireKey(beforeUndo, "KeyS");
+  await requireKey(beforeUndo, "z", 90);
+  await requireKey(beforeUndo, "s", 83);
   await expect.poll(() => fs.readFileSync(manuscript, "utf8")).toBe(baseline);
   report.checks.native_undo_after_resume = true;
   const beforeRedo = await keyCheckpoint();
   await waitCommand("redo");
-  await requireKey(beforeRedo, "KeyY");
-  await requireKey(beforeRedo, "KeyS");
+  await requireKey(beforeRedo, "y", 89);
+  await requireKey(beforeRedo, "s", 83);
   await expect
     .poll(() => fs.readFileSync(manuscript, "utf8"))
     .toBe(baseline + suffix);
