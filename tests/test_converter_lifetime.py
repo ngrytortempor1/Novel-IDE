@@ -83,8 +83,8 @@ class ConverterLifetimeTests(unittest.TestCase):
                 status = pathlib.Path(f'/proc/{pid}/stat')
                 try:
                     process_state = status.read_text().split(') ', 1)[1]
-                except FileNotFoundError:
-                    # Expected exit can remove /proc/<pid>/stat before the read.
+                except (FileNotFoundError, ProcessLookupError):
+                    # Exit may remove the entry or reap the task after opening it.
                     break
                 if process_state.startswith('Z'):
                     break
