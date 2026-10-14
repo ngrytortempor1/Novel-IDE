@@ -4,7 +4,9 @@ import os from "node:os";
 import path from "node:path";
 
 test("履歴の比較を計算中に繰り返し閉じても例外や本文・Undoの消失がない", async () => {
-  test.setTimeout(180_000);
+  // Keep all 100 cycles and 4x CPU throttling. The overall workload allowance
+  // includes slower hosted Windows runners; individual operations stay bounded.
+  test.setTimeout(300_000);
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "novel-diff-lifecycle-"));
   const desktop = await electron.launch({
     executablePath: process.env.NOVEL_TEST_EXECUTABLE,

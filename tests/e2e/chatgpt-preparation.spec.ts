@@ -2,6 +2,7 @@ import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import { waitForStartupSettings } from "./startup-settings";
 
 test("ChatGPT接続部は操作前に認証・送信を開始せず、原稿編集と保存を維持する", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "novel-chatgpt-preparation-"));
@@ -18,6 +19,7 @@ test("ChatGPT接続部は操作前に認証・送信を開始せず、原稿編�
     const system = (action: string, params = {}) => page.evaluate(({ action, params }) => (window as any).novel.system(action, params), { action, params });
     const call = (method: string, params = {}) => page.evaluate(({ method, params }) => (window as any).novel.call(method, params), { method, params });
     await expect(page.getByRole("button", { name: "新しい作品をはじめる" })).toBeVisible();
+    await waitForStartupSettings(page);
     const status = await system("auth.chatgpt.status");
     expect(status).toEqual({ prepared: true, connectorInstalled: true, busy: false, connected: false, planUsageEnabled: false, account: null });
     expect((await system("auth.status")).siwc).toBe("available");

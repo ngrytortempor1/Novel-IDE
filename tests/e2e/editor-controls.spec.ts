@@ -2,6 +2,7 @@ import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { waitForStartupSettings } from "./startup-settings";
 
 async function fixture() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "novel-editor-controls-"));
@@ -19,6 +20,7 @@ async function fixture() {
     ({ method, params }) => (window as any).novel.call(method, params), { method, params },
   );
   await expect(page.getByRole("button", { name: "新しい作品をはじめる" })).toBeVisible();
+  await waitForStartupSettings(page);
   return {
     get app() { return desktop; },
     get page() { return page; }, root, errors, call,
@@ -162,7 +164,11 @@ test("人物・世界観・用語・メモを画面で作り、並列編集とAI
       shell.openPath = async (file: string) => { (globalThis as any).__openedArtifact = file; return ""; };
     });
     await f.page.locator(".job").first().getByRole("button", { name: "開く", exact: true }).click();
-    await expect.poll(() => f.app.evaluate(() => (globalThis as any).__openedArtifact as string)).toMatch(/\.pdf$/);
+    await expect.poll(async () => {
+      const opened = await f.app.evaluate(() => (globalThis as any).__openedArtifact as string);
+      const errors = await f.page.locator(".notification.error").allTextContents();
+      return opened || (errors.length ? `Broker error: ${errors.join(" ")}` : "");
+    }).toMatch(/\.pdf$/);
     const opened = await f.app.evaluate(() => (globalThis as any).__openedArtifact as string);
     expect(path.extname(opened)).toBe(".pdf");
     expect(path.relative(path.join(f.root, "workspace"), opened)).not.toMatch(/^\.\.|^[A-Za-z]:/);

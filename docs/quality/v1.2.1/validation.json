@@ -10,8 +10,9 @@
     "python_core": { "passed": 83, "skipped": 11, "total": 94 },
     "node": { "passed": 93 },
     "chatgpt_sdk_auth": { "passed": 66, "skipped": 1, "reason": "Windows directory fsync" },
-    "packaged_affected_gui": { "passed": 6 },
-    "windows_package": { "passed": 67, "zip_files_matching_stage": 863, "installer_files_matching_stage": 864 },
+    "packaged_affected_gui": { "passed": 16 },
+    "source_gui_ci_startup_fixtures": { "passed": 7 },
+    "windows_package": { "passed": 67, "zip_files_matching_stage": 866, "installer_files_matching_stage": 867 },
     "source_gui_full_before_final_retrieval_changes": { "passed": 82 },
     "source_gui_final_affected_paths": { "passed": 19 },
     "real_inference": { "completed_cases": 4, "source": "real-ai-validation.json", "scope": "Different models and progressive candidates; earlier failed or partial attempts retained" },
@@ -24,7 +25,8 @@
     "Real retrieval exceeded the conversation budget. Search bounding, source histories, remaining budgets and whole retrieval-group compaction were added and tested.",
     "Initial GitHub CI could not install because optional Windows signing dependencies were missing from the lockfile. Completed those entries and passed a fresh install with the CI npm version.",
     "Linux headless CI has no secure OS vault. Kept production credential guards and used ephemeral authenticated test encryption only for synthetic OAuth UI fixtures. Empty disconnected profiles now allow offline inspection/signout without requiring a vault; existing credentials and new login still require encryption.",
-    "The scene/knowledge GUI check queried Core before its asynchronous save finished. It now observes the saved card before checking persisted data, without relaxing waits."
+    "The scene/knowledge GUI check queried Core before its asynchronous save finished. It now observes the saved card before checking persisted data, without relaxing waits.",
+    "Cold Windows fixtures now await the initial renderer settings save before seeding Core settings. The second synthetic AI response uses the existing first-response 30-second allowance. The 100-cycle 4x-CPU diff stress workload retains all iterations and individual operation bounds, with a 300-second overall allowance for the slower hosted runner."
   ],
   "limitations": [
     "GPT-6 Sol returned only a partially correct ending in a separate run. GPT-5.6 Sol completed the ending correctly. No general or per-model accuracy guarantee.",

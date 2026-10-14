@@ -483,6 +483,7 @@ test("実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・�
             (event: any) => event.event === "ai" && event.data.type === "done",
           ),
         ),
+        { timeout: 30_000 },
       )
       .toBe(true);
     const last = await app.evaluate(() =>
