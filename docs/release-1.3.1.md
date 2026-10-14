@@ -27,7 +27,7 @@ Windows 11 x64向け。Strata.mdの設計から、初回検出、保守的な初
 
 ## Windows 11検証
 
-[最終検証記録](quality/v1.3.1/source-validation.json)を保存。ソース画面90項目（画像の保存エラー後、該当6項目を再検証して成功）、Node123項目、Python110項目中99成功/11対象外、Rust43項目が成功。Windows配布版の一回の全画面検証91項目が成功。[実行記録](quality/v1.3.1/packaged-e2e.txt)。内容照合84項目、ZIP954ファイル/インストーラー955ファイルのSHA-256が作成元と一致。同梱文書は作成時のスナップショットなので、最終証拠は別添のverification.jsonと最新のPR側へ保存する。GitHubのクリーン環境で見つかった任意の開発用依存5件のロック欠落も修正し、npm 11.19のci事前検査が通った。
+[最終検証記録](quality/v1.3.1/source-validation.json)を保存。以前のソース画面90項目（画像の保存エラー後、該当6項目を再検証して成功）、Node123項目、Python110項目中99成功/11対象外、Rust43項目が成功。Windows配布版の一回の全画面検証91項目が成功。[実行記録](quality/v1.3.1/packaged-e2e.txt)。内容照合84項目、ZIP954ファイル/インストーラー955ファイルのSHA-256が作成元と一致。同梱文書は作成時のスナップショットなので、最終証拠は別添のverification.jsonと最新のPR側へ保存する。GitHubのクリーン環境で見つかった任意の開発用依存5件のロック欠落も修正し、npm 11.19のci事前検査が通った。
 
 合成原稿を128回取得する反復比較の一例は、保持量8区間の中央値73.2ms、16区間11.4ms。同じ内容hash、保持容量内、逆順の再確認を満たした。fixture準備とcold warm-upも保存する。これはその合成取得処理の結果であり、長編全体や入力/描画の速度を示すものではない。
 
@@ -40,3 +40,7 @@ GitHubの画面検証で、Windowsの8.3短縮名による出力境界の誤判�
 長い入力で画面の活動報告が途絶えた時に、以前の待機状態で校正を開始できる隙間を修正。新鮮な報告がない時の開始拒否、校正workerの終了確認、設定の不採用と原稿の保持を実処理の試験で確認した。これは別端末の一時保存失敗の原因を断定する修正ではない。PRの画面検証ではWindowsの完成フォルダーを用い、圧縮を省いてもソース/完成版の全画面検査を維持する。push/手動の配布物作成と、正式ZIP/インストーラーの別途の内容照合は継続する。
 
 正式な動作確認は利用者指定のWindows 11。最新の完成版全91項目と修正した関連4項目が成功。GitHubの追加検証はソース90成功、完成版88成功/2失敗で、検証側の待機・終了処理を修正し再検証を進める。その追加検証を完了済みとは扱わない。
+
+## 正式版への統合と配信
+
+[PR #4](https://github.com/ngrytortempor1/Dovel-IDE/pull/4)をmainへマージし、1.2/1.2.2/1.3のcommitを含むことを確認した。[最終GitHub検証](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38652234830)はソース90成功、完成版88成功/2失敗。修正後のWindows 11の正式な確認は全91件と関連4件が成功。GitHubの追加再検証は進行中であり、成功済みとして扱わない。v1.3.1 tagはmerge commit `3b6b370119c75c9bdb114a203c50fe40acca7287`に一致し、[正式版Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.3.1)をLatestへ設定した。ZIP/Setup/blockmap/verification/manifestの5件を再取得し、すべてのサイズ・SHA-256・GitHub digest・manifestを照合。[配信記録](quality/v1.3.1/github-delivery.json)。同梱の文書は作成時点の記録であり、最終記録は別添と本リポジトリに保存する。

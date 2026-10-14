@@ -1,5 +1,7 @@
 # Novel IDE
 
+[Ver1.3.1 Windows正式版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.3.1)を公開し、mainへ統合しました。Windows 11で配布版の全画面91項目が成功。ZIPとインストーラーを添付しています。
+
 Windows版を **Ver1.3.1**へ更新。Strata.mdの設計から初回の機種検出、合成原稿での短い反復比較、設定の原子保存と復帰、電源・負荷に合わせた処理受付を追加しました。1.3までの執筆機能と正式ChatGPT接続を含みます。[変更と検証](docs/release-1.3.1.md)。計測済みの原稿取得と、表示・組版などの未計測項目を区別しています。Windows 11 x64向けで、未署名です。以下の各版の記録は履歴です。
 
 **[1.1までの全機能とコードの詳細](docs/features-and-code-1.1.md)** — 作品管理、執筆・保存・復旧、構成・資料、出力、Pi、ChatGPT接続、WASM拡張、メモリ保護について、操作・処理の流れ・担当関数・実コードの抜粋をまとめています。

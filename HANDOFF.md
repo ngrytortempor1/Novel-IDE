@@ -1,3 +1,11 @@
+# Novel IDE Ver1.3.1 正式版 引き継ぎ
+
+[Ver1.3.1 Windows正式版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.3.1)を非公開GitHubに掲載し、mainへ統合済み。1.1の正式ChatGPT接続、1.2の文脈・日本語組版、Algorithm.md、Report.mdの執筆機能/Piハーネス、Strata.mdの必要限度の端末設定を含む。[変更と範囲](docs/release-1.3.1.md)、[配信照合](docs/quality/v1.3.1/github-delivery.json)。
+
+Windows 11の配布版全画面91項目・内容84項目が成功。GitHubの追加検証はソース90成功、完成版88成功/2失敗。待機と後片付けの検証を修正し、Windows 11の完成版で関連4件が成功。追加再検証は進行中であり、成功したとは表示しない。Node123・Rust43・Python99成功/11対象外。ZIP954/インストーラー955ファイルの内容照合、添付5件の再取得と全SHA-256・GitHub digest・manifestの照合が完了した。正式tagはmainのmerge commit `3b6b370119c75c9bdb114a203c50fe40acca7287`。
+
+軽い自動校正は保存済み原稿の取得が対象。他の速度は未計測と表示する。未署名で、インストール/削除の全操作は未検証。Linux版は作成しない。同梱文書は作成時のスナップショットで、最終結果は別添verification.jsonと配信照合に保存。実AI・全編組版は1.3時点の検証範囲を参照する。以下は以前の履歴。
+
 # Novel IDE Ver1.2.2 引き継ぎ
 
 最新の作業は **1.2.2候補**。Algorithm.mdのA01〜A18を実装した。新旧のエラー・順序・Unicode・権限／上限を保持する比較検査を追加し、Windows 11でソースGUI82件が成功。[実装・実測・検証](docs/release-1.2.2.md)。Node102件、Rust26件、Core Python83件成功／11件適用外、認証SDK66件成功／1件Windows適用外。以下は以前の履歴。

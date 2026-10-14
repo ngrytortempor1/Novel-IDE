@@ -1,3 +1,11 @@
+# 引継ぎ — Ver1.3.1正式版（2026-10-15）
+
+[Ver1.3.1 Windows正式版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.3.1)を非公開GitHubに掲載し、mainへ統合済み。1.1の正式ChatGPT接続、1.2の文脈・日本語組版、Algorithm.md、Report.mdの執筆機能/Piハーネス、Strata.mdの必要限度の端末設定を含む。[変更と範囲](../release-1.3.1.md)、[配信照合](../quality/v1.3.1/github-delivery.json)。
+
+Windows 11の配布版全画面91項目・内容84項目が成功。GitHubの追加検証はソース90成功、完成版88成功/2失敗。待機と後片付けの検証を修正し、Windows 11の完成版で関連4件が成功。追加再検証は進行中であり、成功したとは表示しない。Node123・Rust43・Python99成功/11対象外。ZIP954/インストーラー955ファイルの内容照合、添付5件の再取得と全SHA-256・GitHub digest・manifestの照合が完了した。正式tagはmainのmerge commit `3b6b370119c75c9bdb114a203c50fe40acca7287`。
+
+軽い自動校正は保存済み原稿の取得が対象。他の速度は未計測と表示する。未署名で、インストール/削除の全操作は未検証。Linux版は作成しない。同梱文書は作成時のスナップショットで、最終結果は別添verification.jsonと配信照合に保存。実AI・全編組版は1.3時点の検証範囲を参照する。以下は以前の履歴。
+
 # 引継ぎ — Ver1.2.2（2026-10-14）
 
 最新の作業は[Ver1.2.2のアルゴリズム改善](../release-1.2.2.md)。Algorithm.mdの18案を実装した。Windows 11のソースGUI82件、新旧比較を含むNode102件・Rust26件が成功。以前の接続・文脈・組版機能を保持し、実測4問の再採点結果も旧処理と一致。Linux版は作成しない。以下は以前の履歴。

@@ -138,5 +138,8 @@
     "production_change": false,
     "packaged_gui_passed": 1
   },
-  "acceptance_scope": "User specified Windows 11 acceptance; local full packaged 91 and affected fixture 4 passed. Hosted Windows checks are supplementary and their outstanding result is explicit."
+  "acceptance_scope": "User specified Windows 11 acceptance; local full packaged 91 and affected fixture 4 passed. Hosted Windows checks are supplementary and their outstanding result is explicit.",
+  "main_merge_commit": "3b6b370119c75c9bdb114a203c50fe40acca7287",
+  "release_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.3.1",
+  "release_download_sha256_verified": 5
 }
