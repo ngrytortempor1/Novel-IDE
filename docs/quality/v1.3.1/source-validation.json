@@ -45,7 +45,7 @@
   "required_scope": "quick saved-range retrieval calibration; other performance groups remain explicitly unmeasured",
   "runtime_build_commit": "f1d59218ad39fd45decae80f29c5b2a928435070",
   "lock_completion_commit": "9c1362f2c27c4b1f32e5e0333ed6255684e7bf97",
-  "ci": "pending final QA cold-process timeout fix; earlier hosted checks retained",
+  "ci": "pending final source/packaged verification with detailed save-failure capture",
   "ci_recovery": {
     "failed_run": 38632546963,
     "failures": 3,
@@ -81,6 +81,20 @@
       "change": "Bounded test outer timeout 4 to 15 seconds includes process startup; production 1800 ms worker watchdog and infinite-loop timing assertion unchanged",
       "local_related_passed": 9,
       "log": "plugin-cold-start.txt",
+      "production_sources_changed": false
+    },
+    "save_state_failure": {
+      "run": 38644458920,
+      "source_gui_passed": 89,
+      "failed": 1,
+      "test": "diff-lifecycle initial save",
+      "observed": "Save failed / unsaved label; original artifact did not capture the error detail",
+      "cause": "unconfirmed; do not infer filesystem, timeout or conflict cause",
+      "local_same_case_passed": 1,
+      "local_compact_cpu_2_setup_and_cpu_4_diff_passed": 1,
+      "cycles": 100,
+      "failure_capture_added": "Recent error-status messages and Core operation/code diagnostics, without relaxing save, body or Undo assertions",
+      "extreme_cpu_16_attempt": "300 second test timeout inside native text insertion, before the save assertion; not treated as a successful or reproduced-save test",
       "production_sources_changed": false
     }
   }

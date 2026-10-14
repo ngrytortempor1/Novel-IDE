@@ -2,6 +2,7 @@ import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { observeInput } from "./failure-evidence";
 
 test("履歴の比較を計算中に繰り返し閉じても例外や本文・Undoの消失がない", async () => {
   // Keep all 100 cycles and 4x CPU throttling. The overall workload allowance
@@ -22,6 +23,7 @@ test("履歴の比較を計算中に繰り返し閉じても例外や本文・Un
   const errors: string[] = [];
   let succeeded = false;
   const page = await desktop.firstWindow();
+  await observeInput(desktop, page);
   page.on("pageerror", (e) => errors.push(e.stack || e.message));
   const call = (method: string, params: object = {}) =>
     page.evaluate(
@@ -29,6 +31,19 @@ test("履歴の比較を計算中に繰り返し閉じても例外や本文・Un
       { method, params },
     );
   try {
+    await page.evaluate(() => {
+      const target = window as any;
+      target.__saveFailureAlerts = [];
+      new MutationObserver(() => {
+        for (const node of document.querySelectorAll(".status-message[data-error='true'], .notification.error")) {
+          const text = node.textContent?.slice(0, 2000);
+          if (text && !target.__saveFailureAlerts.includes(text)) {
+            target.__saveFailureAlerts.push(text);
+            target.__saveFailureAlerts = target.__saveFailureAlerts.slice(-20);
+          }
+        }
+      }).observe(document.documentElement, { subtree: true, childList: true, characterData: true });
+    });
     await page.getByRole("button", { name: "新しい作品をはじめる" }).click();
     await page.getByLabel("作品名").fill("比較画面の寿命・人工検査");
     await page.getByRole("button", { name: "作品を作成", exact: true }).click();
@@ -114,6 +129,20 @@ test("履歴の比較を計算中に繰り返し閉じても例外や本文・Un
     await cdp.detach();
     expect(errors).toEqual([]);
     succeeded = true;
+  } catch (error) {
+    // Capture the cause, not just the saved-state label. Diagnostics omit
+    // manuscript text; this fixture contains only the synthetic test document.
+    const state = {
+      saved: await page.locator(".saved-state").allTextContents().catch(() => []),
+      alerts: await page.locator(".conflict[role='alert'], .status-message[data-error='true'], .notification.error").allTextContents().catch(() => []),
+      recentErrors: await page.evaluate(() => (window as any).__saveFailureAlerts).catch(() => []),
+      diagnostics: await call("diagnostics.list").catch((e) => String(e)),
+      rendererErrors: errors,
+    };
+    await test.info().attach("save-failure-state", {
+      body: JSON.stringify(state, null, 2), contentType: "application/json",
+    });
+    throw error;
   } finally {
     await desktop.close();
     // Keep failure fixtures; remove only this known temporary test root on success.

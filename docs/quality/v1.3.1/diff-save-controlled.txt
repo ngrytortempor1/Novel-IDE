@@ -1,0 +1,15 @@
+
+Running 1 test using 1 worker
+
+(node:25160) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25160) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 tests\e2e\diff-lifecycle.spec.ts:7:1 › 履歴の比較を計算中に繰り返し閉じても例外や本文・Undoの消失がない (55.1s)
+
+  1 passed (55.8s)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m

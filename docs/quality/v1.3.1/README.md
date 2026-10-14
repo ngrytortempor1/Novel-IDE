@@ -16,3 +16,5 @@
 別端末の残る失敗1件は、QAがTEMPの8.3名と通常名を文字列で比較したもの。両方をnative realpathで解決して境界を比較し、短縮名のTEMPを明示した配布版の関連4件が成功した。[記録](windows-short-temp-gui.txt)。本体の保存先検査は弱めていない。修正版の全画面90項目・Node121項目・ZIP941/インストーラー942ファイルの照合を保存した。
 
 別のクリーン端末ではJSON ABI往復のテスト側4秒期限を超過。Node起動を含む外側の待ち時間だけ有限の15秒とし、本体の1800ms worker監視・無限ループの3秒未満assertion・日本語JSONの完全一致を維持する。関連9件が成功。[記録](plugin-cold-start.txt)、[以前の失敗](ci-cold-process-timeout.txt)。本体は変更していない。
+
+別端末のソース検証では89件成功後、比較lifecycleの初期保存で「保存失敗・未保存」の表示が1件あった。元のtraceには原因の詳細がなく、OS/期限/競合を断定しない。[失敗](ci-save-state-failure.txt)。同じ配布版で通常条件の100回比較が成功し、入力2倍・比較4倍・1024×768でも100回と本文/Undoが成功。[通常](diff-save-recheck.txt)、[遅い条件](diff-save-controlled.txt)。一時表示のエラーとCore診断を失敗時の証拠へ追加し、成功表示・本文・Undoのassertionは維持した。16倍の入力実験は5分以内に入力が終わらず、保存の再現/成功として数えない。[期限の記録](diff-save-cpu16-timeout.txt)。本体のコードは変更していない。
