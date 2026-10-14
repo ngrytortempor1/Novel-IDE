@@ -7,6 +7,8 @@
 - 実画面で、本文/版の保持、入力による中止、遅延結果の不採用、再起動、CAS競合、unknown key拒否、Main専用configureの拒否、出力予約の返還、破損profileからの起動と明示初期化を検証した。
 - 注入したRAM/空き/不明値、電源・3窓の悪化/5分の回復、未計測/部分stale、checksum/schema、起動失敗の一回復帰、有限cacheと縮小後のqueue、未知の一時データの保持・8件枠を単体試験した。全機種の実測ではない。
 
-配布版と正式版マージの記録は最終照合後に追加する。前の1.3の[実AI・全編組版](../v1.3.0/README.md)はその版の記録であり、今回新たに推論したとは扱わない。
+[Windows配布版の実行記録](packaged-e2e.txt)：90項目を一回で成功。[内容照合](../package-win32-1.3.1.json)：84項目。ZIP935ファイル/インストーラー936ファイルのSHA-256が作成元と一致。インストール/削除の全操作は未検証、未署名。
+
+同梱文書は作成時のスナップショットで、最終記録は別添verification.jsonとPR側に保存。正式版のマージと配信の照合は完了後に記録する。前の1.3の[実AI・全編組版](../v1.3.0/README.md)はその版の記録であり、今回新たに推論したとは扱わない。
 
 再現：`npm run build`、`npm run check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace`、`node --test tests/*.test.mjs`、`PYTHONUTF8=1`でPython unittest、Playwright。配布版は`NOVEL_TEST_EXECUTABLE`へwin-unpackedの実行ファイルを指定する。

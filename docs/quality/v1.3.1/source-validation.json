@@ -1,6 +1,6 @@
 {
   "version": "1.3.1",
-  "checked_at": "2026-10-14T20:17:17.046953+00:00",
+  "checked_at": "2026-10-14T20:29:36.918221+00:00",
   "platform": "Windows 11 Home x64 10.0.26300",
   "rust": {
     "passed": 43
@@ -27,8 +27,23 @@
     },
     "note": "All product assertions preceding the image save passed. Repeated Windows UNKNOWN image save error was fixed in the QA harness by capture-to-buffer and atomic file replacement with bounded retry; all six quality tests reran successfully."
   },
-  "packaged_electron": "pending",
-  "distribution": "pending",
+  "packaged_electron": {
+    "passed": 90,
+    "failed": 0,
+    "skipped": 0,
+    "single_full_run": true,
+    "log": "packaged-e2e.txt"
+  },
+  "distribution": {
+    "package_integrity_passed": 84,
+    "zip_files_matching": 935,
+    "installer_files_matching": 936,
+    "signed": false,
+    "installer_lifecycle": "unverified"
+  },
   "hardware_calibration": "source-hardware-calibration.json",
-  "required_scope": "quick saved-range retrieval calibration; other performance groups remain explicitly unmeasured"
+  "required_scope": "quick saved-range retrieval calibration; other performance groups remain explicitly unmeasured",
+  "runtime_build_commit": "6a20c50afd4272addf8545a074525a9c8565149a",
+  "lock_completion_commit": "9c1362f2c27c4b1f32e5e0333ed6255684e7bf97",
+  "ci": "pending latest head; initial lockfile missing optional dev tools was fixed and npm 11.19 ci dry-run passed"
 }
