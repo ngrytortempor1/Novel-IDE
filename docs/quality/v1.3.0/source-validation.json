@@ -1,7 +1,7 @@
 {
   "version": "1.3.0",
   "platform": "Windows 11 Home x64 10.0.26300",
-  "checked_at": "2026-10-14T15:56:36.002612+00:00",
+  "checked_at": "2026-10-14T16:08:20.700516+00:00",
   "rust": {
     "passed": 43
   },
@@ -28,13 +28,26 @@
     },
     "note": "One PNG save failed with Windows UNKNOWN open error. Product assertions passed; all six tests in that file were rerun successfully. Other tests passed."
   },
-  "packaged_electron": "pending",
-  "package_and_archives": "pending",
+  "packaged_electron": {
+    "passed": 88,
+    "failed": 0,
+    "skipped": 0,
+    "single_full_run": true,
+    "log": "packaged-e2e.txt"
+  },
+  "package_and_archives": {
+    "integrity_passed": 77,
+    "zip_payload_files_matching": 921,
+    "installer_payload_files_matching": 922,
+    "authenticode_present": false,
+    "installer_lifecycle": "unverified"
+  },
   "real_ai": {
     "aggregate": "real-ai-validation.json",
     "includes_failed_attempts": true,
     "single_model_single_run_perfect": false
   },
   "typesetting": "typesetting.json",
-  "native_speech": "windows-speech.json"
+  "native_speech": "windows-speech.json",
+  "runtime_commit": "26733b9b2b047fbe469ddbd789a5ade66d93320d"
 }

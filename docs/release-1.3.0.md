@@ -1,6 +1,8 @@
 # Ver1.3 — Report.md の執筆機能とPiハーネスを実装
 
-2026-10-15。Windows 11 x64向け。Report.mdの調査提案を実装し、アプリの版を1.3.0へ更新した。正式ChatGPT接続、原稿のCAS保存、承認前の本文保持、4 GiBのメモリ保護を継続する。Linux版は作成しない。配布版の最終照合とGitHub掲載は検証後に記録する。
+2026-10-15。Windows 11 x64向け。Report.mdの調査提案を実装し、アプリの版を1.3.0へ更新した。正式ChatGPT接続、原稿のCAS保存、承認前の本文保持、4 GiBのメモリ保護を継続する。Linux版は作成しない。Windows配布版の全画面88項目・内容照合77項目が成功。ZIP921ファイル／インストーラー922ファイルのSHA-256が作成元と一致した。配布版は実装commit `26733b9b2b047fbe469ddbd789a5ade66d93320d` に対応し、その後の最終検証・配信記録は別添とPR側へ保存する。
+
+[非公開GitHubのWindows検証候補](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.3.0-preview.1)、[ドラフトPR #3](https://github.com/ngrytortempor1/Dovel-IDE/pull/3)、[配信照合記録](quality/v1.3.0/github-delivery.json)。添付5件を再取得し、SHA-256・GitHub digest・manifestがすべて一致。安定版1.1.0とmainを保持した。
 
 ## 執筆機能の対応
 
@@ -38,9 +40,9 @@
 
 ## Windows 11での検証
 
-ソース検証：Rust43件、Node109件、Python109件中98件成功・環境依存11件skip。追加RPCは15件。型検査と警告をエラーにするRust静的検査も成功。追加後の最終件数と配布版の結果は最終検証記録へまとめる。
+ソース検証：Rust43件、Node109件、Python109件中98件成功・環境依存11件skip。追加RPCは15件。型検査と警告をエラーにするRust静的検査も成功。[最終検証記録](quality/v1.3.0/source-validation.json)と[配布版の実行ログ](quality/v1.3.0/packaged-e2e.txt)へ保存した。
 
-実Electronの全画面検証85件が成功。その後、質問待ち／再開、架空根拠拒否、中止の実測精算と再開、3観点の独立した直列実行、AI計画と著者確認の拒否を追加検証。注釈の追従とUndo、固定版の復元／Undo／Redo、出典取り込み、Root API／Nodeの分離、禁止URL、終了と原稿の保持も検査した。ページ内移動後のフォーム保護を追加試験で発見し、文書の識別子と取り込み世代を分離して修正した。
+ソースの全画面88項目は、画像保存が一度失敗したファイルを再検証して全項目の成功を確認。Windows配布版では一回の全実行で88項目が成功。質問待ち／再開、架空根拠拒否、中止の実測精算と再開、3観点の独立した直列実行、AI計画と著者確認の拒否を追加検証。注釈の追従とUndo、固定版の復元／Undo／Redo、出典取り込み、Root API／Nodeの分離、禁止URL、終了と原稿の保持も検査した。ページ内移動後のフォーム保護を追加試験で発見し、文書の識別子と取り込み世代を分離して修正した。
 
 Windows標準のMicrosoft Haruka Desktopで公開作品の一節をWAVへ生成し、22,050 Hz・87,833 framesと単語位置を確認。別の無音WAV出力で一時停止・段落移動・本文変更・終了後の旧位置の失効を検査した。クラウド音声は使わない。
 
