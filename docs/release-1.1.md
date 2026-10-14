@@ -6,4 +6,4 @@ Sign in with ChatGPTのブラウザー認証、ChatGPTプランを使うPi、利
 
 既存の送信同意、読取対象、差分承認、保存、Undoを保持する。CRLF原稿にLFの修正案を適用すると余分な空Undoができる問題を修正した。
 
-1.0.0の完成フォルダーと非公開GitHub Releaseは保持。1.1完成時点では手元の新版として検証した。その後の利用者の「githubにあげて」により、同じ非公開リポジトリへのソースとWindows ZIPの保存を準備する。配信結果は最新の引継ぎを参照。本人アカウントへのサインインは利用者が行う。実アカウント受け入れを自動テストの合格と混同しない。
+1.0.0の完成フォルダーと非公開GitHub Releaseは保持。利用者の「githubにあげて」により、ソースとWindows ZIPを[非公開GitHub Release v1.1.0](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.1.0)へ保存した。ZIP全803ファイルを照合し、添付5ファイルの再取得ハッシュも一致。[配信記録](quality/github-delivery-1.1.0.json)。本人アカウントへのサインインは利用者が行う。実アカウント受け入れを自動テストの合格と混同しない。

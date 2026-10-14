@@ -1,5 +1,7 @@
 # 引継ぎ — 個人利用1.1.0 ChatGPT接続（2026-10-14）
 
+追加依頼「githubにあげて」を完了。[非公開GitHub Release v1.1.0](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.1.0)へ、ChatGPT接続を含む完成Windows ZIPと起動手順・識別・ZIP照合・SHA-256を保存。全803ファイルを完成フォルダーと照合し、添付5ファイルを再ダウンロードしてハッシュ一致。[配信記録](../quality/github-delivery-1.1.0.json)。ソースmainとタグもpush済み。タグのソースは4fc1a76252dbab69feea72457e310389c729356b、実装はa2820f4。旧1.0のReleaseと添付5ファイル・非公開設定を保持。
+
 最新依頼「Sign in with ChatGPTを実際に使えるように」で、以前の正式認証保留を更新した。公式DevKitによるブラウザー認証、OS暗号保存、更新・取消・失効、アカウント切替とモデル選択、Piの公開Responses接続を実装。使い方・境界・テストは[ChatGPT接続](../chatgpt-integration.md)、変更は[1.1](../release-1.1.md)。新版の本体は`release/chatgpt-1.1.0/win-unpacked/Novel IDE.exe`。旧1.0とGitHub Releaseは保持。本人ログインは利用者が行う。
 
 引き続き「テストコードが通ったら実ケース計測は不要」。今回も人工のOAuth・原稿による自動テストで検証し、本人アカウント受け入れの合格とは表示しない。1.1完成時点ではGitHubへのpushとReleaseは未実施。その後の「githubにあげて」という依頼が、1.1の非公開GitHub保存と新規Releaseの許可となる。既存1.0と公開範囲を保持し、検証済みの同じ本体をZIP化する。

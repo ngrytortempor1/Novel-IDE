@@ -1,5 +1,7 @@
 # Novel IDE 個人利用1.1 引き継ぎ
 
+2026-10-14、追加依頼「githubにあげて」により[非公開Release v1.1.0](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.1.0)へ保存済み。Windows ZIP全803ファイルを完成フォルダーと照合し、添付5ファイルを再取得して全ハッシュ一致。[配信記録](docs/quality/github-delivery-1.1.0.json)。ソースmainとタグv1.1.0をpush済み。旧1.0のRelease・5添付・公開範囲は変更していない。
+
 2026-10-14の最新依頼で、Sign in with ChatGPTを実装した。公式SDKのOAuth・安全な保存・モデル選択とPi推論を接続。最新状態は[引継ぎ](docs/handoff/latest.md)、使い方は[ChatGPT接続](docs/chatgpt-integration.md)。新版は`release/chatgpt-1.1.0/win-unpacked/Novel IDE.exe`。下記1.0の本体・GitHub Releaseを保持し、認証保留の記述は履歴として扱う。
 
 ## 以下は1.0時点の記録

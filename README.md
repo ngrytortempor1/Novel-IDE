@@ -1,5 +1,7 @@
 # Novel IDE
 
+完成した1.1.0は[非公開GitHub Release v1.1.0](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.1.0)から取得できます。Sign in with ChatGPTを含むWindows ZIP・起動手順・成果物識別・ZIP照合・SHA-256の5添付を2026-10-14の依頼で保存し、再取得して全ハッシュ一致。[配信記録](docs/quality/github-delivery-1.1.0.json)。ソースmainも更新済みで、旧1.0のReleaseは保持しています。
+
 手元の新版は **1.1.0**。Sign in with ChatGPTのログインとChatGPTプランでのPi推論を追加しました。`release/chatgpt-1.1.0/win-unpacked/Novel IDE.exe`を起動し、AI接続で「ChatGPTプラン」を選びます。[接続手順](docs/chatgpt-integration.md)。同じ利用者プロファイルで1.0が起動中なら、保存して通常終了してから1.1を開いてください。以下の1.0完成・配信記録は履歴です。
 
 完成品の個人利用1.0.0は[非公開GitHub Release v1.0.0](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.0.0)から取得できます。2026-10-14の利用者依頼でZIPと起動手順・ハッシュを保存し、再取得して照合済みです。[配信記録](docs/quality/github-delivery-1.0.0.json)。後から追加したChatGPT認証準備はmainのソースにあり、この1.0.0本体には含めていません。

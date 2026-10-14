@@ -1,5 +1,7 @@
 # 個人利用1.1.0の検証
 
+本書とcandidate-assets.jsonは本体完成時点の記録。その後の利用者依頼による非公開GitHub配信は[配信記録](../github-delivery-1.1.0.json)を参照。検証済み本体を変更せず、ZIPとソースを保存した。
+
 2026-10-14、Windows11 x64、Node24、Electron44.7.0。
 
 | 検査 | 結果 |

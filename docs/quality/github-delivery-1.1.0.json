@@ -1,0 +1,67 @@
+{
+  "version": "1.1.0",
+  "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
+  "visibility": "private",
+  "user_request_date_jst": "2026-10-14",
+  "user_request": "githubにあげて",
+  "release_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.1.0",
+  "release_id": 412249993,
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-10-14T01:27:29Z",
+  "verified_at_utc": "2026-10-14T01:28:18.997080+00:00",
+  "release_tag": "v1.1.0",
+  "release_source_commit": "4fc1a76252dbab69feea72457e310389c729356b",
+  "implementation_commit": "a2820f41cc04a4a65cc6a820c93c1a0121d0ccbe",
+  "assets": [
+    {
+      "name": "distribution-1.1.0.json",
+      "size": 1337,
+      "sha256": "d1dd8d43b3b5d3f415c4d823b5e1d025f0bb8302f096f7ff173ce17e3b9b2891",
+      "github_digest": "sha256:d1dd8d43b3b5d3f415c4d823b5e1d025f0bb8302f096f7ff173ce17e3b9b2891",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.1.0/distribution-1.1.0.json",
+      "download_verified": true
+    },
+    {
+      "name": "Novel-IDE-1.1.0-windows-x64.zip",
+      "size": 330044788,
+      "sha256": "5b77d8da754854414779db4e361d5985b2aee1955534bc7a83cc6bca0f8fe2e6",
+      "github_digest": "sha256:5b77d8da754854414779db4e361d5985b2aee1955534bc7a83cc6bca0f8fe2e6",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.1.0/Novel-IDE-1.1.0-windows-x64.zip",
+      "download_verified": true
+    },
+    {
+      "name": "README-1.1.0-ja.txt",
+      "size": 1929,
+      "sha256": "88080a45644f855ae193257513383ed58bab21d403d6721e52c008bedf0e4d27",
+      "github_digest": "sha256:88080a45644f855ae193257513383ed58bab21d403d6721e52c008bedf0e4d27",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.1.0/README-1.1.0-ja.txt",
+      "download_verified": true
+    },
+    {
+      "name": "SHA256SUMS-1.1.0.txt",
+      "size": 372,
+      "sha256": "3b7eb52ba862b32eadba72a40bd83146cfc2730950e61c0d793d8cb98c16fadd",
+      "github_digest": "sha256:3b7eb52ba862b32eadba72a40bd83146cfc2730950e61c0d793d8cb98c16fadd",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.1.0/SHA256SUMS-1.1.0.txt",
+      "download_verified": true
+    },
+    {
+      "name": "zip-verification-1.1.0.json",
+      "size": 283,
+      "sha256": "62c77b36759a1d173aaea7b6ae9eeebaa8b3a2cd1c9c4d18a739b13028b004c9",
+      "github_digest": "sha256:62c77b36759a1d173aaea7b6ae9eeebaa8b3a2cd1c9c4d18a739b13028b004c9",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.1.0/zip-verification-1.1.0.json",
+      "download_verified": true
+    }
+  ],
+  "zip_payload_files": 803,
+  "all_zip_payload_sha256_match_checked_folder": true,
+  "all_uploaded_assets_downloaded_and_sha256_verified": true,
+  "previous_releases_unchanged": true,
+  "chatgpt_integration_in_this_binary": true,
+  "human_browser_login_or_subscription_acceptance_claimed": false,
+  "signed": false,
+  "public_distribution": false,
+  "delivery_scope": "Private GitHub storage of verified personal Windows x64 portable ZIP and source; no installer or public visibility change"
+}
