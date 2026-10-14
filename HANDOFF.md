@@ -2,6 +2,8 @@
 
 最新の作業は **1.2.2候補**。Algorithm.mdのA01〜A18を実装した。新旧のエラー・順序・Unicode・権限／上限を保持する比較検査を追加し、Windows 11でソースGUI82件が成功。[実装・実測・検証](docs/release-1.2.2.md)。Node102件、Rust26件、Core Python83件成功／11件適用外、認証SDK66件成功／1件Windows適用外。以下は以前の履歴。
 
+[Ver1.2.2 Windows検証版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.2.2-preview.1)を掲載。完成版GUI82件、内容71項目、ZIP884ファイル／インストーラー885ファイルが成功し、添付5ファイルを再取得してSHA-256一致。[配信記録](docs/quality/github-delivery-1.2.2-preview.1.json)。ソースはPR #2（baseは1.2.1のPR #1）。正式版1.1と以前のReleaseを保持する。
+
 以前の1.2.1統合候補では、1.1の正式接続と後続修正を取り込み、原稿順・構成ボード・場面カードを接続した。[最新の設計・実作検証と残事項](docs/release-1.2.1.md)。実作全文出力とソースGUI82件は成功。本人認証と実推論を確認し、異なるモデル・改修段階で4問を照合した。別試行で結末の部分回答や混雑もあり、全モデルの精度を保証しない。Wordの実表示も未確認。
 
 利用者指定によりWindows 11のみを対象とし、Linux版は作成しない。最終ソースGUI82件・完成版GUI16件、完成フォルダー67項目、ZIP869ファイル・インストーラー870ファイルの照合が成功。[検証版 v1.2.1-preview.1](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.2.1-preview.1)へ添付5ファイルを掲載し、再取得後のSHA-256がすべて一致。[配信記録](docs/quality/github-delivery-1.2.1-preview.1.json)。正式版1.1とmainは保持。以下は1.1以前の履歴。

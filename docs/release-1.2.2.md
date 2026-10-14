@@ -2,6 +2,8 @@
 
 2026-10-14。1.2.1候補を基に、[Algorithm.md](../Algorithm.md) の A01〜A18 を実装したマイナー更新。Windows 11 x64を対象とし、Linux版は作成しない。1.1から統合したChatGPT接続、1.2の長編文脈・自動圧縮・日本語支援を保持する。
 
+[Windows検証版 v1.2.2-preview.1](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.2.2-preview.1)を既存の非公開GitHubへ掲載。ソース／完成版の画面検査は各82件、内容検査71項目、ZIP884ファイル／インストーラー885ファイルの照合が成功した。添付5ファイルを再取得してSHA-256一致。[配信記録](quality/github-delivery-1.2.2-preview.1.json)。タグは実装・ビルド時のコミットを指し、後から保存する配信記録は本体を変更しない。同梱資料はビルド時点の記録で、最終検査は添付verification.jsonとリポジトリーの記録を参照。
+
 ## 実装と結果同一性
 
 | 案 | 実装 | 保持する条件と検証 |

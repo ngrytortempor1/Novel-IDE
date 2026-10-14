@@ -2,6 +2,8 @@
 
 最新の作業は[Ver1.2.2のアルゴリズム改善](../release-1.2.2.md)。Algorithm.mdの18案を実装した。Windows 11のソースGUI82件、新旧比較を含むNode102件・Rust26件が成功。以前の接続・文脈・組版機能を保持し、実測4問の再採点結果も旧処理と一致。Linux版は作成しない。以下は以前の履歴。
 
+[Ver1.2.2検証版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.2.2-preview.1)を掲載し、完成版GUI82件と内容71項目、ZIP／インストーラーの全内容、添付5ファイルの再取得を確認した。[配信記録](../quality/github-delivery-1.2.2-preview.1.json)。正式版1.1と以前のReleaseを保持する。
+
 以前の作業は [Ver1.2.1の統合と実作検証](../release-1.2.1.md)。1.1の接続・後続修正と1.2の改善を統合した。本人認証と実推論は確認済み。異なるモデル・改修段階の4問で引用照合と未記載情報の不明回答を確認した。別試行の部分回答・混雑とWordの実表示を残事項として記録する。
 
 Windows 11の最終ソース82件・完成版16件が成功。[検証版 v1.2.1-preview.1](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.2.1-preview.1)の添付5ファイルを再取得してSHA-256一致。[配信記録](../quality/github-delivery-1.2.1-preview.1.json)。利用者の指定によりLinux版の作成・検証を完了条件から外した。正式版1.1とmainは保持。以下は1.1以前の履歴。
