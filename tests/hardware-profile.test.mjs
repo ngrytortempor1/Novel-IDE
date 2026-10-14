@@ -284,14 +284,129 @@ test("power/three-window pressure throttle new work; five-minute recovery does n
 });
 
 test("scratch quota retains unowned data and never starts a ninth calibration", async () => {
-  const tmp=temporary();try {
-    const parent=path.join(tmp.path,"hardware-scratch");fs.mkdirSync(parent);
-    const folders=Array.from({length:8},()=>randomUUID());
-    for(const name of folders){const folder=path.join(parent,name);fs.mkdirSync(folder);fs.writeFileSync(path.join(folder,"keep.txt"),"unowned data");}
-    const store=new HardwareProfileStore(tmp.path,machine,compatibility);
-    const calibration=new HardwareCalibration(store,{changed(){},safe(){return true;},conditions(){return "fixed";},executable:"must-not-start",worker:"must-not-start",core:"must-not-start",tools:"must-not-start"});
-    calibration.start();await calibration.settled();assert.equal(calibration.status().stage,"failed");assert.match(calibration.status().message,/LIMIT/);
-    assert.equal(store.get().profile_revision,0);assert.deepEqual(fs.readdirSync(parent).sort(),folders.sort());
-    for(const name of folders)assert.equal(fs.readFileSync(path.join(parent,name,"keep.txt"),"utf8"),"unowned data");
-  }finally{tmp.close();}
+  const tmp = temporary();
+  try {
+    const parent = path.join(tmp.path, "hardware-scratch");
+    fs.mkdirSync(parent);
+    const folders = Array.from({ length: 8 }, () => randomUUID());
+    for (const name of folders) {
+      const folder = path.join(parent, name);
+      fs.mkdirSync(folder);
+      fs.writeFileSync(path.join(folder, "keep.txt"), "unowned data");
+    }
+    const store = new HardwareProfileStore(tmp.path, machine, compatibility);
+    const calibration = new HardwareCalibration(store, {
+      changed() {},
+      safe() {
+        return true;
+      },
+      conditions() {
+        return "fixed";
+      },
+      executable: "must-not-start",
+      worker: "must-not-start",
+      core: "must-not-start",
+      tools: "must-not-start",
+    });
+    calibration.start();
+    await calibration.settled();
+    assert.equal(calibration.status().stage, "failed");
+    assert.match(calibration.status().message, /LIMIT/);
+    assert.equal(store.get().profile_revision, 0);
+    assert.deepEqual(fs.readdirSync(parent).sort(), folders.sort());
+    for (const name of folders)
+      assert.equal(
+        fs.readFileSync(path.join(parent, name, "keep.txt"), "utf8"),
+        "unowned data",
+      );
+  } finally {
+    tmp.close();
+  }
 });
+
+test("stale renderer activity cannot admit calibration; fresh idle reports restore it", () => {
+  const tmp = temporary();
+  try {
+    const store = new HardwareProfileStore(tmp.path, machine, compatibility);
+    const calibration = {
+      cancel() {},
+      status() {
+        return { running: false };
+      },
+    };
+    const runtime = new HardwareRuntime(store, calibration, () => {});
+    const now = Date.now();
+    const idle = {
+      ready: true,
+      busy: false,
+      composing: false,
+      dirty: false,
+      input_recent: false,
+    };
+    runtime.power(false);
+    assert.equal(runtime.safe(now), false);
+    runtime.report({ ...idle, input_recent: true }, now);
+    assert.equal(runtime.safe(now + 1501), true);
+    assert.equal(runtime.safe(now + 5001), false);
+    assert.equal(runtime.activityFresh(now - 1), false);
+    runtime.report(idle, now + 6000);
+    assert.equal(runtime.safe(now + 6000), true);
+    runtime.report({ ...idle, dirty: true }, now + 6001);
+    assert.equal(runtime.safe(now + 6001), false);
+  } finally {
+    tmp.close();
+  }
+});
+
+test(
+  "losing renderer heartbeat closes the calibration worker without committing",
+  { timeout: 5000 },
+  async () => {
+    const tmp = temporary();
+    const worker = path.join(tmp.path, "waiting-worker.mjs");
+    fs.writeFileSync(
+      worker,
+      'process.stdin.on("data", () => process.exit(0));',
+    );
+    const manuscript = path.join(tmp.path, "author.txt");
+    fs.writeFileSync(manuscript, "Synthetic manuscript must remain unchanged.");
+    const store = new HardwareProfileStore(tmp.path, machine, compatibility);
+    let fresh = true;
+    const calibration = new HardwareCalibration(store, {
+      changed() {},
+      safe() {
+        return true;
+      },
+      activityFresh() {
+        return fresh;
+      },
+      conditions() {
+        return "fixed";
+      },
+      executable: process.execPath,
+      worker,
+      core: "unused",
+      tools: "unused",
+    });
+    try {
+      calibration.start();
+      fresh = false;
+      await calibration.settled();
+      assert.equal(calibration.status().stage, "cancelled");
+      assert.equal(calibration.status().running, false);
+      assert.equal(store.get().profile_revision, 0);
+      assert.equal(
+        fs.readFileSync(manuscript, "utf8"),
+        "Synthetic manuscript must remain unchanged.",
+      );
+      assert.deepEqual(
+        fs.readdirSync(path.join(tmp.path, "hardware-scratch")),
+        [],
+      );
+    } finally {
+      calibration.cancel();
+      await calibration.settled();
+      tmp.close();
+    }
+  },
+);

@@ -48,7 +48,7 @@ jobs:
           sudo chmod 4755 release/linux-unpacked/chrome-sandbox
       - run: xvfb-run -a npm run test:e2e
         env:
-          NOVEL_TEST_EXECUTABLE: '${{ github.workspace }}/release/linux-unpacked/novel-ide'
+          NOVEL_TEST_EXECUTABLE: "${{ github.workspace }}/release/linux-unpacked/novel-ide"
       - uses: actions/upload-artifact@v4
         with:
           name: novel-ide-linux-x64
@@ -107,17 +107,32 @@ jobs:
           }
           exit $testExitCode
       - run: npm run test:e2e
-      - run: npm run package:win
+      - name: Package Windows desktop
+        run: |
+          # PRs exercise the unpacked Windows runtime in the full GUI suite.
+          # Pushes and manual release builds still generate ZIP and NSIS.
+          if ('${{ github.event_name }}' -eq 'pull_request') {
+            npm run package:win -- --dir-only
+          } else {
+            npm run package:win
+          }
+          exit $LASTEXITCODE
       - run: node scripts/verify-package.mjs win32
       - run: npm run test:e2e
         env:
           NOVEL_TEST_EXECUTABLE: '${{ github.workspace }}\release\win-unpacked\Novel IDE.exe'
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: novel-ide-windows-x64
           path: |
             release/Novel-IDE-*-windows-x64.zip
             release/Novel-IDE-*-windows-x64-Setup.exe
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: novel-ide-windows-package-checks
+          path: docs/quality/package-win32-*.json
       - name: Preserve Windows GUI failure evidence
         if: failure()
         uses: actions/upload-artifact@v4

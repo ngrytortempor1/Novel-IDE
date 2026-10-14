@@ -23,6 +23,7 @@ export class HardwareRuntime {
     input_recent: false,
   };
   private lastInput = Date.now();
+  private lastReport = 0;
   private battery = false;
   private powerKnown = false;
   private speedLimit = 100;
@@ -38,8 +39,16 @@ export class HardwareRuntime {
     readonly calibration: HardwareCalibration,
     private changed: () => void,
   ) {}
-  safe() {
+  activityFresh(now = Date.now()) {
     return (
+      this.lastReport > 0 &&
+      now >= this.lastReport &&
+      now - this.lastReport <= 5000
+    );
+  }
+  safe(now = Date.now()) {
+    return (
+      this.activityFresh(now) &&
       this.activity.ready &&
       !this.activity.busy &&
       !this.activity.composing &&
@@ -47,7 +56,7 @@ export class HardwareRuntime {
       this.powerKnown &&
       !this.battery &&
       this.speedLimit >= 100 &&
-      Date.now() - this.lastInput > 1500
+      now - this.lastInput > 1500
     );
   }
   conditions() {
@@ -59,11 +68,12 @@ export class HardwareRuntime {
       speed_limit: this.speedLimit,
     });
   }
-  report(value: unknown) {
+  report(value: unknown, now = Date.now()) {
     const next = hardwareActivitySchema.parse(value);
     this.activity = next;
+    this.lastReport = now;
     if (next.input_recent) {
-      this.lastInput = Date.now();
+      this.lastInput = now;
       this.calibration.cancel("入力を再開したため調整を中止しました");
     }
     if (next.busy || next.composing || next.dirty)

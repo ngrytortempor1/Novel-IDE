@@ -367,6 +367,7 @@ function createHardwareRuntime() {
   };
   const calibration = new HardwareCalibration(store, {
     changed,
+    activityFresh: () => hardwareRuntime.activityFresh(),
     safe: () =>
       !closing &&
       hardwareRuntime.safe() &&

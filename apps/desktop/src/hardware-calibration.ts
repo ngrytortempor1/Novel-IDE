@@ -101,6 +101,7 @@ const measurements = z
 type Ports = {
   changed: () => void;
   safe: () => boolean;
+  activityFresh?: () => boolean;
   conditions: () => string;
   executable: string;
   worker: string;
@@ -207,7 +208,8 @@ export class HardwareCalibration {
     );
     const baseline = this.store.effective().continuousCacheChunks;
     let bytes = "",
-      deadline: ReturnType<typeof setTimeout> | undefined;
+      deadline: ReturnType<typeof setTimeout> | undefined,
+      activityWatch: ReturnType<typeof setInterval> | undefined;
     try {
       const child = spawn(
         this.ports.executable,
@@ -245,6 +247,15 @@ export class HardwareCalibration {
         () => this.cancel("10秒の期限に達したため、設定を保持しました"),
         10000,
       );
+      activityWatch = setInterval(() => {
+        if (
+          generation === this.generation &&
+          this.ports.activityFresh?.() === false
+        )
+          this.cancel(
+            "画面の応答を確認できないため、入力と保存を優先して調整を中止しました",
+          );
+      }, 500);
       await new Promise<void>((resolve, reject) => {
         child.on("error", reject);
         child.stdout!.setEncoding("utf8");
@@ -370,6 +381,7 @@ export class HardwareCalibration {
           : "計測が完了し、保存済み原稿の読み込んだ原稿の保持量を調整しました";
     } finally {
       if (deadline) clearTimeout(deadline);
+      if (activityWatch) clearInterval(activityWatch);
       // Only this UUID directory is owned by this run. Never follow a substituted link.
       if (
         path.dirname(folder) !== path.resolve(parent) ||
