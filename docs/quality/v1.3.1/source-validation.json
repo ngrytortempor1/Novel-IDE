@@ -45,7 +45,7 @@
   "required_scope": "quick saved-range retrieval calibration; other performance groups remain explicitly unmeasured",
   "runtime_build_commit": "f1d59218ad39fd45decae80f29c5b2a928435070",
   "lock_completion_commit": "9c1362f2c27c4b1f32e5e0333ed6255684e7bf97",
-  "ci": "pending final QA path-alias comparison fix; latest hosted source run passed 89 and failed one physical-path assertion",
+  "ci": "pending final QA cold-process timeout fix; earlier hosted checks retained",
   "ci_recovery": {
     "failed_run": 38632546963,
     "failures": 3,
@@ -69,6 +69,18 @@
       "cause": "QA path.relative compared TEMP DOS 8.3 spelling with the canonical shell target; native physical-path comparison preserves the workspace-boundary assertion",
       "local_packaged_short_temp_gui_passed": 4,
       "log": "windows-short-temp-gui.txt",
+      "production_sources_changed": false
+    },
+    "cold_process_timeout": {
+      "run": 38641984023,
+      "rust_passed": 43,
+      "python_total": 110,
+      "python_skipped": 8,
+      "python_errors": 1,
+      "test": "test_JSON_ABI_roundtrip",
+      "change": "Bounded test outer timeout 4 to 15 seconds includes process startup; production 1800 ms worker watchdog and infinite-loop timing assertion unchanged",
+      "local_related_passed": 9,
+      "log": "plugin-cold-start.txt",
       "production_sources_changed": false
     }
   }

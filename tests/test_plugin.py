@@ -27,5 +27,7 @@ class SandboxTests(unittest.TestCase):
 
  def test_JSON_ABI_roundtrip(self):
   context={'context':{'content':'　日本語、引用。\n次の行','node_id':'出典'},'settings':{'compact':True}}
-  r=subprocess.run(['node',str(ROOT/'dist/plugin-host.cjs'),str(ROOT/'plugins/novel.outline/plugin.wasm'),'--input'],input=json.dumps(context),capture_output=True,text=True,timeout=4)
+  # This outer deadline includes cold Node/process startup on hosted Windows.
+  # The production worker watchdog remains 1800 ms and is tested separately.
+  r=subprocess.run(['node',str(ROOT/'dist/plugin-host.cjs'),str(ROOT/'plugins/novel.outline/plugin.wasm'),'--input'],input=json.dumps(context),capture_output=True,text=True,timeout=15)
   self.assertEqual(r.returncode,0,r.stderr);self.assertEqual(json.loads(r.stdout)['value'],context)

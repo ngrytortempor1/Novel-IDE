@@ -14,3 +14,5 @@
 再現：`npm run build`、`npm run check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace`、`node --test tests/*.test.mjs`、`PYTHONUTF8=1`でPython unittest、Playwright。配布版は`NOVEL_TEST_EXECUTABLE`へwin-unpackedの実行ファイルを指定する。
 
 別端末の残る失敗1件は、QAがTEMPの8.3名と通常名を文字列で比較したもの。両方をnative realpathで解決して境界を比較し、短縮名のTEMPを明示した配布版の関連4件が成功した。[記録](windows-short-temp-gui.txt)。本体の保存先検査は弱めていない。修正版の全画面90項目・Node121項目・ZIP941/インストーラー942ファイルの照合を保存した。
+
+別のクリーン端末ではJSON ABI往復のテスト側4秒期限を超過。Node起動を含む外側の待ち時間だけ有限の15秒とし、本体の1800ms worker監視・無限ループの3秒未満assertion・日本語JSONの完全一致を維持する。関連9件が成功。[記録](plugin-cold-start.txt)、[以前の失敗](ci-cold-process-timeout.txt)。本体は変更していない。

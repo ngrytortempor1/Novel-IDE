@@ -1,0 +1,21 @@
+windows	Run npm test	2026-10-14T21:56:56.6817460Z ERROR: test_JSON_ABI_roundtrip (test_plugin.SandboxTests.test_JSON_ABI_roundtrip)
+windows	Run npm test	2026-10-14T21:56:56.6818266Z ----------------------------------------------------------------------
+windows	Run npm test	2026-10-14T21:56:56.6819020Z Traceback (most recent call last):
+windows	Run npm test	2026-10-14T21:56:56.6821042Z   File "D:\a\Dovel-IDE\Dovel-IDE\tests\test_plugin.py", line 30, in test_JSON_ABI_roundtrip
+windows	Run npm test	2026-10-14T21:56:56.6822864Z     r=subprocess.run(['node',str(ROOT/'dist/plugin-host.cjs'),str(ROOT/'plugins/novel.outline/plugin.wasm'),'--input'],input=json.dumps(context),capture_output=True,text=True,timeout=4)
+windows	Run npm test	2026-10-14T21:56:56.6824702Z       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+windows	Run npm test	2026-10-14T21:56:56.6826502Z   File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 550, in run
+windows	Run npm test	2026-10-14T21:56:56.6827701Z     stdout, stderr = process.communicate(input, timeout=timeout)
+windows	Run npm test	2026-10-14T21:56:56.6828605Z                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+windows	Run npm test	2026-10-14T21:56:56.6829740Z   File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 1209, in communicate
+windows	Run npm test	2026-10-14T21:56:56.6831033Z     stdout, stderr = self._communicate(input, endtime, timeout)
+windows	Run npm test	2026-10-14T21:56:56.6831974Z                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+windows	Run npm test	2026-10-14T21:56:56.6833276Z   File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\subprocess.py", line 1630, in _communicate
+windows	Run npm test	2026-10-14T21:56:56.6834565Z     raise TimeoutExpired(self.args, orig_timeout)
+windows	Run npm test	2026-10-14T21:56:56.6836025Z subprocess.TimeoutExpired: Command '['node', 'D:\\a\\Dovel-IDE\\Dovel-IDE\\dist\\plugin-host.cjs', 'D:\\a\\Dovel-IDE\\Dovel-IDE\\plugins\\novel.outline\\plugin.wasm', '--input']' timed out after 4 seconds
+windows	Run npm test	2026-10-14T21:56:56.6837000Z
+windows	Run npm test	2026-10-14T21:56:56.6837448Z ----------------------------------------------------------------------
+windows	Run npm test	2026-10-14T21:56:56.6838185Z Ran 110 tests in 171.205s
+windows	Run npm test	2026-10-14T21:56:56.6838515Z
+windows	Run npm test	2026-10-14T21:56:56.6839019Z FAILED (errors=1, skipped=8)
+windows	Run npm test	2026-10-14T21:56:57.6743202Z ##[error]Process completed with exit code 1.
