@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { jsonResponse } from '../dist/errors.js';
+import { apiError, jsonResponse } from '../dist/errors.js';
 import { listModels } from '../dist/models.js';
+
+test('stream overload is retryable and excludes submitted values from diagnostics', () => {
+  const error = apiError({ error: { code: 'server_is_overloaded', message: 'private text', param: null } });
+  assert.equal(error.code, 'server_is_overloaded');
+  assert.equal(error.retryable, true);
+  assert.match(error.message, /temporarily busy/);
+  assert.doesNotMatch(JSON.stringify(error.toJSON()), /private text/);
+});
 
 function interruptedResponse(reason, status = 200) {
   let body;

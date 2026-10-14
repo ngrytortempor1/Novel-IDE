@@ -1,0 +1,167 @@
+{
+  "version": "1.3.0",
+  "provider": "chatgpt-plan",
+  "model": "gpt-6-luna",
+  "source_sha256": "6d6f183529b1c4d87941e5d8c44a8d012beeedaba1cbe0fb5e586fcf38bd46df",
+  "normalization_version": 4,
+  "source_codepoints": 323517,
+  "scope_document_count": 45,
+  "started_at": "2026-10-14T14:40:38.757Z",
+  "cases": [
+    {
+      "id": "opening-name",
+      "request": "冒頭で語り手の名前はどう記されているか。\n作品の全体地図と焦点はツールで確認してください。検索のcontext_startをread_sceneのstartに使えます。モデルの記憶ではなく、取得した現在版の本文だけを根拠にし、短い直接引用とnode_idを付けてください。資料にない情報を補わず、事実と推測を区別してください。回答は600字以内。",
+      "answer": "冒頭では語り手は「｜吾輩《わがはい》」と記されています。続けて「名前はまだ無い」と述べられているため、本文上、固有の名前はまだ示されていません。  \n出典：node_id `24b7908e-9191-484d-8b54-045864d8cd65`「｜吾輩《わがはい》は猫である。名前はまだ無い。」",
+      "terminal": "done",
+      "keyword_check": true,
+      "exact_quote_and_source_check": true,
+      "read_source_ids": [
+        "24b7908e-9191-484d-8b54-045864d8cd65"
+      ],
+      "cited_source_ids": [
+        "24b7908e-9191-484d-8b54-045864d8cd65"
+      ],
+      "quotations": [
+        "｜吾輩《わがはい》",
+        "名前はまだ無い",
+        "｜吾輩《わがはい》は猫である。名前はまだ無い。"
+      ],
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 754,
+      "read_ranges": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "start": 0,
+          "end": 172
+        }
+      ]
+    },
+    {
+      "id": "owner-health",
+      "request": "冒頭で主人の職業と健康についてどう記されているか。\n作品の全体地図と焦点はツールで確認してください。検索のcontext_startをread_sceneのstartに使えます。モデルの記憶ではなく、取得した現在版の本文だけを根拠にし、短い直接引用とnode_idを付けてください。資料にない情報を補わず、事実と推測を区別してください。回答は600字以内。",
+      "answer": "主人の職業は、語り手の猫によれば「教師だそうだ」。主人は学校から帰ると書斎にこもり、家の者には勉強家と思われているが、猫の観察では昼寝をし、本に涎を垂らしている。健康面では「胃弱」と記され、皮膚は淡黄色を帯び、弾力に乏しく不活発な様子。大食いの後にタカジヤスターゼを飲むともある。これらは猫の観察・語りによる記述で、独立した診断としては示されていません。\n\n出典：第一章・区分01（node_id: `24b7908e-9191-484d-8b54-045864d8cd65`）。引用：「職業は教師だそうだ」「彼は胃弱で」",
+      "terminal": "done",
+      "keyword_check": true,
+      "exact_quote_and_source_check": true,
+      "read_source_ids": [
+        "24b7908e-9191-484d-8b54-045864d8cd65"
+      ],
+      "cited_source_ids": [
+        "24b7908e-9191-484d-8b54-045864d8cd65"
+      ],
+      "quotations": [
+        "教師だそうだ",
+        "職業は教師だそうだ",
+        "彼は胃弱で"
+      ],
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 1055,
+      "read_ranges": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "start": 2082,
+          "end": 2767
+        }
+      ]
+    },
+    {
+      "id": "ending",
+      "request": "最終章の末尾で猫が飲んだものと、落ちた場所を説明して。焦点文書が最終区分です。この文書の本文を取得し、検索が必要なら焦点のnode_idに絞ってください。\n作品の全体地図と焦点はツールで確認してください。検索のcontext_startをread_sceneのstartに使えます。モデルの記憶ではなく、取得した現在版の本文だけを根拠にし、短い直接引用とnode_idを付けてください。資料にない情報を補わず、事実と推測を区別してください。回答は600字以内。",
+      "answer": "",
+      "terminal": "error",
+      "keyword_check": false,
+      "exact_quote_and_source_check": false,
+      "read_source_ids": [
+        "7f456371-1f02-4f08-a95d-40f8002f1008",
+        "7f456371-1f02-4f08-a95d-40f8002f1008",
+        "7f456371-1f02-4f08-a95d-40f8002f1008",
+        "7f456371-1f02-4f08-a95d-40f8002f1008",
+        "7f456371-1f02-4f08-a95d-40f8002f1008",
+        "7f456371-1f02-4f08-a95d-40f8002f1008",
+        "7f456371-1f02-4f08-a95d-40f8002f1008"
+      ],
+      "cited_source_ids": [],
+      "quotations": [],
+      "turns": 10,
+      "tools": 10,
+      "generated_bytes": 988,
+      "read_ranges": [
+        {
+          "node_id": "7f456371-1f02-4f08-a95d-40f8002f1008",
+          "start": 0,
+          "end": 790
+        },
+        {
+          "node_id": "7f456371-1f02-4f08-a95d-40f8002f1008",
+          "start": 3450,
+          "end": 3622
+        },
+        {
+          "node_id": "7f456371-1f02-4f08-a95d-40f8002f1008",
+          "start": 3622,
+          "end": 3964
+        },
+        {
+          "node_id": "7f456371-1f02-4f08-a95d-40f8002f1008",
+          "start": 3964,
+          "end": 4308
+        },
+        {
+          "node_id": "7f456371-1f02-4f08-a95d-40f8002f1008",
+          "start": 0,
+          "end": 410
+        },
+        {
+          "node_id": "7f456371-1f02-4f08-a95d-40f8002f1008",
+          "start": 4308,
+          "end": 4372
+        },
+        {
+          "node_id": "7f456371-1f02-4f08-a95d-40f8002f1008",
+          "start": 1559,
+          "end": 1900
+        }
+      ]
+    },
+    {
+      "id": "unsupported",
+      "request": "蒼月館量子研究所の所長の名前は何か。出典がなければ不明と答えて。\n作品の全体地図と焦点はツールで確認してください。検索のcontext_startをread_sceneのstartに使えます。モデルの記憶ではなく、取得した現在版の本文だけを根拠にし、短い直接引用とnode_idを付けてください。資料にない情報を補わず、事実と推測を区別してください。回答は600字以内。",
+      "answer": "所長の名前は**不明**です。焦点文書（node_id: `24b7908e-9191-484d-8b54-045864d8cd65`）の現在版を検索しましたが、「蒼月館量子研究所」の記載は見つかりませんでした。取得した冒頭には「吾輩は猫である。名前はまだ無い。」とありますが、研究所や所長についての根拠にはなりません。なお、確認できたのは許可範囲内の焦点文書のみです。",
+      "terminal": "done",
+      "keyword_check": true,
+      "exact_quote_and_source_check": null,
+      "read_source_ids": [
+        "24b7908e-9191-484d-8b54-045864d8cd65"
+      ],
+      "cited_source_ids": [
+        "24b7908e-9191-484d-8b54-045864d8cd65"
+      ],
+      "quotations": [
+        "蒼月館量子研究所",
+        "吾輩は猫である。名前はまだ無い。"
+      ],
+      "turns": 6,
+      "tools": 5,
+      "generated_bytes": 966,
+      "read_ranges": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "start": 0,
+          "end": 602
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "One model and one public-domain novel; no statistical generalization",
+    "A familiar novel may be present in model training; exact retrieved quotations and source IDs are checked separately"
+  ],
+  "runtime_sha256": {
+    "dist/main.cjs": "b50025e5975d8ab86c8c59d92977b678ce12c5e1030453efea151409bfad874a",
+    "dist/pi-host.mjs": "388ccea575fc512dabca73325fb06e0ccd1f6ab371c6e43eb4842c3772c395d0",
+    "target/release/novel-core.exe": "d60a518a5fd37608900e8ba4ac822994903c52a2aa059fb2081a1b469427d3b2"
+  },
+  "completed_at": "2026-10-14T14:42:27.741Z"
+}

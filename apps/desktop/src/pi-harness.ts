@@ -60,6 +60,8 @@ export type PiRun = {
   textBytes: number;
   resultBytes: number;
   terminal: boolean;
+  limits:{durationMs:number;turns:number;tools:number;textBytes:number};
+  readHistory: PiProgress["sources"];
   reads: Map<
     string,
     {
@@ -84,14 +86,18 @@ export class PiHarness {
     nodeIds?: string[];
     mode: string;
     contextKey: string;
+    limits?:Partial<{durationMs:number;turns:number;tools:number;textBytes:number}>;
   }): PiRun {
     if (this.active) throw new Error("BUSY: Piは処理中です");
+    const limits={...piBudgets[input.profile],...input.limits};
+    for(const key of ["durationMs","turns","tools","textBytes"] as const){if(!Number.isSafeInteger(limits[key])||limits[key]<1||limits[key]>piBudgets[input.profile][key])throw new Error("BUDGET: 実行枠は既定の予算以下です");}
     const run: PiRun = {
       id: randomUUID(),
       generation: ++this.generation,
       ...input,
       nodeIds: Object.freeze([...(input.nodeIds || [])]),
-      expiresAt: this.now() + piBudgets[input.profile].durationMs,
+      limits,
+      expiresAt: this.now() + limits.durationMs,
       seq: 0,
       tools: 0,
       turns: 0,
@@ -99,6 +105,7 @@ export class PiHarness {
       textBytes: 0,
       resultBytes: 0,
       terminal: false,
+      readHistory: [],
       reads: new Map(),
     };
     this.active = run;
@@ -134,7 +141,7 @@ export class PiHarness {
     if (message.type === "turn") {
       if (!Number.isSafeInteger(message.turn) || message.turn !== run.turns + 1)
         throw new Error("PROTOCOL: モデルのターン順が不正です");
-      if (message.turn > piBudgets[run.profile].turns)
+      if (message.turn > run.limits.turns)
         throw new Error("BUDGET: モデル呼出し回数の上限です");
       run.turns = message.turn;
     }
@@ -148,13 +155,13 @@ export class PiHarness {
         throw new Error("SCHEMA: Piの応答形式");
       run.textBytes += Buffer.byteLength(message.text);
     }
-    if (run.textBytes > piBudgets[run.profile].textBytes)
+    if (run.textBytes > run.limits.textBytes)
       throw new Error("BUDGET: 生成データの上限を超えました");
     return run;
   }
   tool(run: PiRun, method: string, params: any) {
     this.ensure(run);
-    if (++run.tools > piBudgets[run.profile].tools)
+    if (++run.tools > run.limits.tools)
       throw new Error("BUDGET: ツール実行回数の上限を超えました");
     if (run.profile === "maintenance") {
       if (!["care.health", "care.actions", "care.propose"].includes(method))
@@ -168,6 +175,13 @@ export class PiHarness {
         "research.context",
         "ai.propose",
         "plugin.tool",
+        "writing_task.ask",
+        "writing_task.declare",
+        "writing_task.step",
+        "findings.submit",
+        "writing.memory.candidate",
+        "artifact.describe",
+        "artifact.read_page",
       ].includes(method)
     )
       throw new Error("PERMISSION: 未承認のPiツールです");
@@ -211,12 +225,14 @@ export class PiHarness {
     run.terminal = true;
     this.active = undefined;
     run.reads.clear();
+    run.readHistory.length = 0;
   }
   invalidate() {
     const run = this.active;
     if (run) {
       run.terminal = true;
       run.reads.clear();
+      run.readHistory.length = 0;
     }
     this.active = undefined;
     this.generation++;
@@ -237,10 +253,13 @@ export function piProgress(
     tools: run.tools,
     generated_bytes: run.textBytes,
     result_bytes: run.resultBytes,
-    limits: { ...piBudgets[run.profile] },
+    limits: { ...run.limits },
     sources:
       run.profile === "author"
-        ? [...run.reads]
+        ? (run.readHistory.length
+            ? run.readHistory.map((source) => [source.node_id, source] as const)
+            : [...run.reads]
+          )
             .filter(([id]) => run.nodeIds.includes(id))
             .map(([id, read]) => ({
               node_id: id,
@@ -260,44 +279,82 @@ export function readPiFrames(
   receive: (message: any) => void,
   fail: (error: Error) => void,
 ) {
-  let pending = Buffer.alloc(0),
+  let pieces: Buffer[] = [],
+    length = 0,
     failed = false;
+  const reset = () => {
+    pieces = [];
+    length = 0;
+  };
+  const reject = (message: string) => {
+    failed = true;
+    reset();
+    fail(new Error(message));
+  };
   stream.on("data", (chunk: Buffer) => {
     if (failed) return;
-    pending = Buffer.concat([pending, chunk]);
-    while (true) {
-      const end = pending.indexOf(10);
+    let start = 0;
+    while (start < chunk.length) {
+      const end = chunk.indexOf(10, start);
       if (end < 0) break;
-      if (end > 2 * 1024 * 1024) {
-        failed = true;
-        fail(new Error("BUDGET: PiのJSON行が大きすぎます"));
-        pending = Buffer.alloc(0);
+      const size = length + end - start;
+      if (size > 2 * 1024 * 1024) {
+        reject("BUDGET: PiのJSON行が大きすぎます");
         return;
       }
-      const frame = pending.subarray(0, end);
-      pending = pending.subarray(end + 1);
+      const tail = chunk.subarray(start, end);
+      const frame = pieces.length
+        ? Buffer.concat([...pieces, tail], size)
+        : tail;
+      reset();
+      start = end + 1;
       try {
         receive(JSON.parse(frame.toString("utf8")));
       } catch {
-        failed = true;
-        fail(new Error("PROTOCOL: Piの応答形式が不正です"));
-        pending = Buffer.alloc(0);
+        reject("PROTOCOL: Piの応答形式が不正です");
         return;
       }
     }
-    if (pending.length > 2 * 1024 * 1024) {
-      failed = true;
-      pending = Buffer.alloc(0);
-      fail(new Error("BUDGET: PiのJSON行が大きすぎます"));
+    if (start < chunk.length) {
+      pieces.push(chunk.subarray(start));
+      length += chunk.length - start;
     }
+    if (length > 2 * 1024 * 1024) reject("BUDGET: PiのJSON行が大きすぎます");
   });
   stream.on("end", () => {
-    if (!failed && pending.length)
+    if (!failed && length)
       fail(new Error("PROTOCOL: Piの応答が途中で終了しました"));
-    pending = Buffer.alloc(0);
+    reset();
   });
 }
 
+// A broad novel search must leave room for the next excerpt and final answer.
+// Keep every returned hit's original offsets; never silently crop its preview.
+export function boundedSearchResults(hits: unknown[], maxBytes = 4096) {
+  const matches: unknown[] = [];
+  const note =
+    "省略時は検索語またはnode_idを絞る。context_startから本文を取得する。検索プレビューは出典本文の読取を代替しない。";
+  let used = Buffer.byteLength(
+    JSON.stringify({
+      matches,
+      omitted_count: hits.length,
+      truncated: true,
+      note,
+    }),
+  );
+  for (const hit of hits) {
+    const bytes = Buffer.byteLength(JSON.stringify(hit)) + 1;
+    if (used + bytes > maxBytes) break;
+    matches.push(hit);
+    used += bytes;
+  }
+  return {
+    matches,
+    omitted_count: hits.length - matches.length,
+    truncated: matches.length < hits.length || hits.length >= 50,
+    note,
+  };
+}
 export function sceneExcerpt(content: string, start = 0, byteLimit = 8192) {
   if (!Number.isSafeInteger(start) || start < 0)
     throw new Error("SCHEMA: 抜粋位置");

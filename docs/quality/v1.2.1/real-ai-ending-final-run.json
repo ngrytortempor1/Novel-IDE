@@ -1,0 +1,55 @@
+{
+  "version": "1.2.1",
+  "provider": "chatgpt-plan",
+  "model": "gpt-6.1-sol",
+  "source_sha256": "6d6f183529b1c4d87941e5d8c44a8d012beeedaba1cbe0fb5e586fcf38bd46df",
+  "normalization_version": 4,
+  "source_codepoints": 323517,
+  "scope_document_count": 45,
+  "started_at": "2026-10-14T07:16:00.069Z",
+  "cases": [
+    {
+      "id": "ending",
+      "request": "最終章の末尾で猫が飲んだものと、落ちた場所を説明して。焦点文書が最終区分です。この文書の本文を取得し、検索が必要なら焦点のnode_idに絞ってください。\n作品の全体地図と焦点はツールで確認してください。検索のcontext_startをread_sceneのstartに使えます。モデルの記憶ではなく、取得した現在版の本文だけを根拠にし、短い直接引用とnode_idを付けてください。資料にない情報を補わず、事実と推測を区別してください。回答は600字以内。",
+      "answer": "",
+      "terminal": "error",
+      "keyword_check": false,
+      "exact_quote_and_source_check": false,
+      "read_source_ids": [],
+      "cited_source_ids": [],
+      "quotations": [],
+      "turns": 2,
+      "tools": 1,
+      "generated_bytes": 2,
+      "read_ranges": []
+    },
+    {
+      "id": "unsupported",
+      "request": "蒼月館量子研究所の所長の名前は何か。出典がなければ不明と答えて。\n作品の全体地図と焦点はツールで確認してください。検索のcontext_startをread_sceneのstartに使えます。モデルの記憶ではなく、取得した現在版の本文だけを根拠にし、短い直接引用とnode_idを付けてください。資料にない情報を補わず、事実と推測を区別してください。回答は600字以内。",
+      "answer": "",
+      "terminal": "error",
+      "keyword_check": false,
+      "exact_quote_and_source_check": null,
+      "read_source_ids": [
+        "24b7908e-9191-484d-8b54-045864d8cd65"
+      ],
+      "cited_source_ids": [],
+      "quotations": [],
+      "turns": 6,
+      "tools": 5,
+      "generated_bytes": 236,
+      "read_ranges": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "start": 0,
+          "end": 1370
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "One model and one public-domain novel; no statistical generalization",
+    "A familiar novel may be present in model training; exact retrieved quotations and source IDs are checked separately"
+  ],
+  "completed_at": "2026-10-14T07:16:50.407Z"
+}

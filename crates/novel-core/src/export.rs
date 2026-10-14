@@ -7,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
         Arc, Mutex,
     },
     thread,
@@ -29,6 +29,7 @@ pub struct Jobs {
     tools: PathBuf,
     records: Arc<Mutex<HashMap<String, PathBuf>>>,
     targets: Arc<Mutex<std::collections::HashSet<PathBuf>>>,
+    concurrency: Arc<AtomicUsize>,
 }
 impl Jobs {
     pub fn new(tools: PathBuf) -> Self {
@@ -38,7 +39,19 @@ impl Jobs {
             tools,
             records: Default::default(),
             targets: Default::default(),
+            concurrency: Arc::new(AtomicUsize::new(4)),
         }
+    }
+    pub fn configure(&self, p: &Value) -> Result<Value> {
+        if p.as_object().is_none_or(|o| o.len() != 1) {
+            return Err(error("SCHEMA", "実行枠の設定形式"));
+        }
+        let limit = p["export_jobs"]
+            .as_u64()
+            .filter(|n| [1, 2, 4].contains(n))
+            .ok_or_else(|| error("SCHEMA", "出力の実行枠"))?;
+        self.concurrency.store(limit as usize, Ordering::Relaxed);
+        Ok(json!({"export_jobs":limit,"active_exports":self.cancels.lock().unwrap().len()}))
     }
     pub fn release_memory(&self) -> Value {
         let cancels = self.cancels.lock().unwrap();
@@ -201,10 +214,10 @@ impl Jobs {
         Ok(json!({"requested":true}))
     }
     pub fn submit(&self, ws: &Workspace, p: &Value) -> Result<Value> {
-        if self.cancels.lock().unwrap().len() >= 4 {
+        if self.cancels.lock().unwrap().len() >= self.concurrency.load(Ordering::Relaxed) {
             return Err(error(
                 "BUSY",
-                "出力は同時に4件までです。完了またはキャンセルしてから再試行してください",
+                "この端末の出力枠が使用中です。完了またはキャンセルしてから再試行してください",
             ));
         }
         let pid = text(p, "project_id")?;
@@ -215,6 +228,15 @@ impl Jobs {
         }
         let preset = p["preset"].clone();
         validate_preset(&preset)?;
+        if fmt == "pdf"
+            && preset["writing_mode"] == "vertical"
+            && preset["pdf_engine"] != "libreoffice"
+        {
+            return Err(error(
+                "SCHEMA",
+                "縦書きPDFはDOCX → LibreOfficeを選択してください",
+            ));
+        }
         let selected = p["node_ids"]
             .as_array()
             .map(|a| {
@@ -229,51 +251,12 @@ impl Jobs {
         if range.is_some() && p["range"]["node_id"].as_str().is_none() {
             return Err(error("SCHEMA", "範囲の文書IDが必要です"));
         }
-        for selected_id in &selected {
-            if !all.iter().any(|n| n["id"] == *selected_id) {
-                return Err(error("NOT_FOUND", "出力範囲が無効です"));
-            }
-        }
         let mut docs = vec![];
-        let mut seen = std::collections::HashSet::new();
-        fn include(n: &Value, all: &[Value], ids: &[String]) -> bool {
-            if ids.is_empty() {
-                return ["part", "chapter", "scene"].contains(&n["kind"].as_str().unwrap_or(""));
-            }
-            let mut current = n;
-            loop {
-                if ids.contains(&current["id"].as_str().unwrap_or("").to_string()) {
-                    return true;
-                }
-                let parent = current["parent"].as_str().unwrap_or("");
-                if parent.is_empty() {
-                    return false;
-                }
-                if let Some(p) = all.iter().find(|v| v["id"] == parent) {
-                    current = p;
-                } else {
-                    return false;
-                }
-            }
-        }
-        let order = if p["selection_order"].as_bool().unwrap_or(false) && !selected.is_empty() {
-            let mut ordered = vec![];
-            for sid in &selected {
-                for n in &all {
-                    if include(n, &all, std::slice::from_ref(sid))
-                        && seen.insert(n["id"].as_str().unwrap_or("").to_string())
-                    {
-                        ordered.push(n.clone());
-                    }
-                }
-            }
-            ordered
-        } else {
-            all.iter()
-                .filter(|n| include(n, &all, &selected))
-                .cloned()
-                .collect()
-        };
+        let order = selected_nodes(
+            &all,
+            &selected,
+            p["selection_order"].as_bool().unwrap_or(false),
+        )?;
         for n in order {
             let mut c = fs::read_to_string(safe(&root, n["path"].as_str().unwrap())?)
                 .map_err(|e| e.to_string())?;
@@ -402,6 +385,18 @@ impl Jobs {
 }
 
 fn validate_preset(p: &Value) -> Result<()> {
+    if p.get("writing_mode").is_some()
+        && !matches!(p["writing_mode"].as_str(), Some("horizontal" | "vertical"))
+    {
+        return Err(error("SCHEMA", "組方向は横書き・縦書きです"));
+    }
+    if p.get("line_height").is_some()
+        && !p["line_height"]
+            .as_f64()
+            .is_some_and(|v| (1.2..=2.5).contains(&v))
+    {
+        return Err(error("SCHEMA", "行の高さは1.2〜2.5です"));
+    }
     if let Some(engine) = p["pdf_engine"].as_str() {
         if !["typst", "libreoffice"].contains(&engine) {
             return Err(error("SCHEMA", "PDFエンジン"));
@@ -539,12 +534,71 @@ fn libreoffice_path() -> PathBuf {
         "libreoffice"
     })
 }
+// `all` has validated unique IDs and parent-before-child manuscript order.
+fn selected_nodes(all: &[Value], selected: &[String], selection_order: bool) -> Result<Vec<Value>> {
+    let node_ids: std::collections::HashSet<&str> =
+        all.iter().map(|n| n["id"].as_str().unwrap()).collect();
+    let mut first = HashMap::new();
+    for (i, id) in selected.iter().enumerate() {
+        if !node_ids.contains(id.as_str()) {
+            return Err(error("NOT_FOUND", "出力範囲が無効です"));
+        }
+        first.entry(id.as_str()).or_insert(i);
+    }
+    if selected.is_empty() {
+        return Ok(all
+            .iter()
+            .filter(|n| matches!(n["kind"].as_str(), Some("part" | "chapter" | "scene")))
+            .cloned()
+            .collect());
+    }
+    let mut owners: HashMap<&str, Option<usize>> = HashMap::new();
+    let mut out = Vec::new();
+    let mut buckets = if selection_order {
+        vec![Vec::new(); selected.len()]
+    } else {
+        vec![]
+    };
+    for node in all {
+        let id = node["id"].as_str().unwrap();
+        let parent = node["parent"].as_str().unwrap();
+        let own = first.get(id).copied();
+        let inherited = owners.get(parent).copied().flatten();
+        let owner = match (own, inherited) {
+            (Some(a), Some(b)) => Some(a.min(b)),
+            _ => own.or(inherited),
+        };
+        owners.insert(id, owner);
+        if let Some(i) = owner {
+            if selection_order {
+                buckets[i].push(node.clone());
+            } else {
+                out.push(node.clone());
+            }
+        }
+    }
+    if selection_order {
+        out.extend(buckets.into_iter().flatten());
+    }
+    Ok(out)
+}
+
+fn included_documents(docs: &[(Value, String)]) -> HashMap<&str, &Value> {
+    let mut included = HashMap::new();
+    for (node, _) in docs {
+        if let Some(id) = node["id"].as_str() {
+            included.entry(id).or_insert(node);
+        }
+    }
+    included
+}
+
 fn walk_blocks(
     v: &mut Value,
     root: &Path,
     base: &Path,
     work: &Path,
-    all: &[(Value, String)],
+    included: &HashMap<&str, &Value>,
     warnings: &mut Vec<String>,
 ) -> Result<()> {
     if let Some(obj) = v.as_object_mut() {
@@ -557,7 +611,7 @@ fn walk_blocks(
                     if let Some(url) = target[0].as_str() {
                         let url = url.to_string();
                         if let Some(nid) = url.strip_prefix("novel:") {
-                            if let Some((n, _)) = all.iter().find(|(n, _)| n["id"] == nid) {
+                            if let Some(n) = included.get(nid) {
                                 target[0] = json!(format!("#scene-{}", n["id"].as_str().unwrap()));
                             } else {
                                 let structure = read_json(&safe(root, ".novel/structure.json")?)?;
@@ -632,11 +686,11 @@ fn walk_blocks(
             }
         }
         for child in obj.values_mut() {
-            walk_blocks(child, root, base, work, all, warnings)?;
+            walk_blocks(child, root, base, work, included, warnings)?;
         }
     } else if let Some(a) = v.as_array_mut() {
         for child in a {
-            walk_blocks(child, root, base, work, all, warnings)?;
+            walk_blocks(child, root, base, work, included, warnings)?;
         }
     }
     Ok(())
@@ -655,6 +709,7 @@ fn convert(
     progress: &dyn Fn(u32),
 ) -> Result<Vec<String>> {
     let mut warnings = vec![];
+    let included = included_documents(docs);
     if fmt == "pdf" && p["pdf_engine"] == "libreoffice" {
         let docx = work.join("lo-input.docx");
         warnings.extend(convert(
@@ -760,11 +815,19 @@ fn convert(
                 cancel,
             )?;
             let mut ast: Value = serde_json::from_slice(&raw).map_err(|e| e.to_string())?;
+            crate::japanese::ruby_inlines(&mut ast["blocks"], fmt);
             api = ast["pandoc-api-version"].clone();
             let base = Path::new(n["path"].as_str().unwrap())
                 .parent()
                 .unwrap_or(Path::new(""));
-            walk_blocks(&mut ast["blocks"], root, base, work, docs, &mut warnings)?;
+            walk_blocks(
+                &mut ast["blocks"],
+                root,
+                base,
+                work,
+                &included,
+                &mut warnings,
+            )?;
             blocks.extend(ast["blocks"].as_array().unwrap().iter().cloned());
         }
     }
@@ -786,6 +849,7 @@ fn convert(
         let margin = p["margin_mm"].as_f64().unwrap_or(25.);
         let size = p["font_size"].as_f64().unwrap_or(11.);
         let font = p["font"].as_str().unwrap_or("Noto Serif CJK JP");
+        let leading = p["line_height"].as_f64().unwrap_or(1.8) - 1.0;
         let num = if p["page_numbers"].as_bool().unwrap_or(true) {
             "\"1\""
         } else {
@@ -794,11 +858,12 @@ fn convert(
         let header = if let Some(template) = p["pdf_template"].as_str().filter(|s| !s.is_empty()) {
             fs::read_to_string(safe(root, template)?).map_err(|e| e.to_string())?
         } else {
-            format!("#set text(font: {}, lang: \"ja\", size: {size}pt)\n#set page(paper: \"{paper}\", margin: {margin}mm, numbering: {num})\n#set par(justify: false)\n",serde_json::to_string(font).unwrap())
+            format!("#set text(font: {}, lang: \"ja\", size: {size}pt)\n#set page(paper: \"{paper}\", margin: {margin}mm, numbering: {num})\n#set par(justify: true, leading: {leading}em)\n",serde_json::to_string(font).unwrap())
         };
         let source = work.join("document.typ");
         let mut content = header.into_bytes();
         content.extend(b"\n#let horizontalrule = line(length: 70%, stroke: 0.5pt)\n#let endnote(num, contents) = [#super[#num] #contents]\n");
+        content.extend(b"#let novelruby(base, reading) = box(stack(dir: ttb, spacing: 0pt, align(center, text(size: 0.5em, reading)), align(center, base)))\n");
         content.extend(body);
         atomic(&source, &content)?;
         let fonts = tools.join("fonts");
@@ -832,6 +897,19 @@ fn convert(
             .arg(&temp);
         if fmt == "html" {
             cmd.arg("--embed-resources");
+        }
+        if matches!(fmt, "html" | "epub") {
+            let direction = if p["writing_mode"] == "vertical" {
+                "vertical-rl"
+            } else {
+                "horizontal-tb"
+            };
+            let leading = p["line_height"].as_f64().unwrap_or(1.8);
+            let css = work.join("japanese.css");
+            // The root establishes the initial scroll origin. Body-only vertical
+            // layout can place the opening of a long book outside the viewport.
+            atomic(&css, format!("html {{ writing-mode: {direction}; }} body {{ writing-mode: {direction}; margin: 1em; line-height: {leading}; line-break: strict; word-break: normal; overflow-wrap: break-word; font-family: serif; }} rt {{ font-size: 0.5em; }} ruby {{ ruby-align: center; }}").as_bytes())?;
+            cmd.arg("--css=japanese.css").args(["-M", "lang=ja"]);
         }
         if fmt == "docx" {
             if let Some(reference) = p["reference_doc"].as_str().filter(|s| !s.is_empty()) {
@@ -889,6 +967,16 @@ fn patch_docx(path: &Path, p: &Value) -> Result<()> {
             let m = (p["margin_mm"].as_f64().unwrap_or(25.) * 1440. / 25.4).round() as i32;
             s = replace_xml_tag(s, "w:pgSz", &format!("<w:pgSz w:w=\"{w}\" w:h=\"{h}\"/>"));
             s=replace_xml_tag(s,"w:pgMar",&format!("<w:pgMar w:top=\"{m}\" w:right=\"{m}\" w:bottom=\"{m}\" w:left=\"{m}\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>"));
+            let direction = if p["writing_mode"] == "vertical" {
+                "tbRl"
+            } else {
+                "lrTb"
+            };
+            s = replace_xml_tag(
+                s,
+                "w:textDirection",
+                &format!("<w:textDirection w:val=\"{direction}\"/>"),
+            );
             if page_numbers {
                 s = replace_xml_tag(
                     s,
@@ -965,6 +1053,12 @@ fn patch_docx(path: &Path, p: &Value) -> Result<()> {
                 .replace('"', "&quot;")
                 .replace('<', "&lt;");
             let size = (p["font_size"].as_f64().unwrap_or(11.) * 2.).round() as i32;
+            let line = (p["line_height"].as_f64().unwrap_or(1.8) * 240.).round() as i32;
+            if let Some(start) = s.find("<w:pPrDefault>") {
+                if let Some(end) = s[start..].find("</w:pPrDefault>") {
+                    s.replace_range(start..start+end+15, &format!(r#"<w:pPrDefault><w:pPr><w:kinsoku/><w:overflowPunct/><w:spacing w:line="{line}" w:lineRule="auto"/></w:pPr></w:pPrDefault>"#));
+                }
+            }
             if let Some(start) = s.find("<w:rPrDefault>") {
                 if let Some(end) = s[start..].find("</w:rPrDefault>") {
                     s.replace_range(start..start+end+15,&format!(r#"<w:rPrDefault><w:rPr><w:rFonts w:ascii="{font}" w:eastAsia="{font}" w:hAnsi="{font}" w:cs="{font}"/><w:sz w:val="{size}"/><w:szCs w:val="{size}"/><w:lang w:val="ja-JP" w:eastAsia="ja-JP"/></w:rPr></w:rPrDefault>"#));
@@ -1027,5 +1121,230 @@ mod tests {
             .as_str()
             .unwrap()
             .starts_with("IO:"));
+    }
+}
+
+#[cfg(test)]
+mod algorithm_tests {
+    use super::*;
+    fn legacy_selected(all: &[Value], selected: &[String], ordered: bool) -> Vec<Value> {
+        fn include(n: &Value, all: &[Value], ids: &[String]) -> bool {
+            if ids.is_empty() {
+                return matches!(n["kind"].as_str(), Some("part" | "chapter" | "scene"));
+            }
+            let mut current = n;
+            loop {
+                if ids.contains(&current["id"].as_str().unwrap().to_string()) {
+                    return true;
+                }
+                let parent = current["parent"].as_str().unwrap();
+                if parent.is_empty() {
+                    return false;
+                }
+                if let Some(p) = all.iter().find(|n| n["id"] == parent) {
+                    current = p;
+                } else {
+                    return false;
+                }
+            }
+        }
+        let mut seen = std::collections::HashSet::new();
+        if ordered && !selected.is_empty() {
+            let mut out = vec![];
+            for sid in selected {
+                for n in all {
+                    if include(n, all, std::slice::from_ref(sid))
+                        && seen.insert(n["id"].as_str().unwrap())
+                    {
+                        out.push(n.clone());
+                    }
+                }
+            }
+            out
+        } else {
+            all.iter()
+                .filter(|n| include(n, all, selected))
+                .cloned()
+                .collect()
+        }
+    }
+    #[test]
+    fn selected_ranges_preserve_empty_duplicate_child_parent_and_selected_order() {
+        for mut code in 0usize..120 {
+            let nodes:Vec<_>=(0usize..5).map(|i|{
+                let choice=code%(i+1);code/=i+1;
+                json!({"id":format!("n{i}"),"parent":if choice==i {String::new()}else{format!("n{choice}")},"order":0,"kind":if i%3==0 {"character"}else{"scene"}})
+            }).collect();
+            let all = crate::model::ordered_nodes(&nodes);
+            for len in 0..=3 {
+                for mut bits in 0usize..5usize.pow(len) {
+                    let selected: Vec<_> = (0..len)
+                        .map(|_| {
+                            let id = format!("n{}", bits % 5);
+                            bits /= 5;
+                            id
+                        })
+                        .collect();
+                    for ordered in [false, true] {
+                        assert_eq!(
+                            selected_nodes(&all, &selected, ordered).unwrap(),
+                            legacy_selected(&all, &selected, ordered)
+                        );
+                    }
+                }
+            }
+            assert_eq!(
+                selected_nodes(&all, &["absent".into()], false).unwrap_err(),
+                error("NOT_FOUND", "出力範囲が無効です")
+            );
+        }
+    }
+    fn legacy_walk_blocks(
+        v: &mut Value,
+        root: &Path,
+        base: &Path,
+        work: &Path,
+        all: &[(Value, String)],
+        warnings: &mut Vec<String>,
+    ) -> Result<()> {
+        if let Some(obj) = v.as_object_mut() {
+            if obj.get("t").and_then(Value::as_str) == Some("Image")
+                || obj.get("t").and_then(Value::as_str) == Some("Link")
+            {
+                let image = obj["t"] == "Image";
+                if let Some(c) = obj.get_mut("c").and_then(Value::as_array_mut) {
+                    if let Some(target) = c.last_mut().and_then(Value::as_array_mut) {
+                        if let Some(url) = target[0].as_str() {
+                            let url = url.to_string();
+                            if let Some(nid) = url.strip_prefix("novel:") {
+                                if let Some((n, _)) = all.iter().find(|(n, _)| n["id"] == nid) {
+                                    target[0] =
+                                        json!(format!("#scene-{}", n["id"].as_str().unwrap()));
+                                } else {
+                                    let structure =
+                                        read_json(&safe(root, ".novel/structure.json")?)?;
+                                    let reference = structure["nodes"]
+                                        .as_array()
+                                        .ok_or("SCHEMA: nodes")?
+                                        .iter()
+                                        .find(|n| n["id"] == nid)
+                                        .ok_or_else(|| {
+                                            error(
+                                                "LINK",
+                                                &format!("内部リンクの対象がありません: {nid}"),
+                                            )
+                                        })?;
+                                    let rel = text(reference, "path")?;
+                                    if !safe(root, &rel)?.is_file() {
+                                        return Err(error("LINK", "関連資料ファイルがありません"));
+                                    }
+                                    target[0] = json!(format!("../{rel}"));
+                                    warnings.push(format!(
+                                    "WARNING: 関連資料は出力範囲外です（相対リンクとして保持）: {}",
+                                    text(reference, "title")?
+                                ));
+                                }
+                            } else if url.starts_with("http:") || url.starts_with("https:") {
+                                if image {
+                                    return Err(error(
+                                        "IMAGE",
+                                        "オフライン出力にはローカル画像が必要です",
+                                    ));
+                                }
+                            } else if url.starts_with('#') {
+                            } else {
+                                let rel = base.join(url.split('#').next().unwrap_or(""));
+                                let mut parts = Vec::new();
+                                for part in rel.components() {
+                                    match part {
+                                        std::path::Component::Normal(v) => {
+                                            parts.push(v.to_string_lossy().to_string())
+                                        }
+                                        std::path::Component::ParentDir => {
+                                            if parts.pop().is_none() {
+                                                return Err(error("PATH", "参照が作品の外です"));
+                                            }
+                                        }
+                                        std::path::Component::CurDir => {}
+                                        _ => return Err(error("PATH", "絶対参照は禁止です")),
+                                    }
+                                }
+                                let normalized = parts.join("/");
+                                let path = safe(root, &normalized)?;
+                                if !path.is_file() {
+                                    return Err(error(
+                                        "LINK",
+                                        &format!("参照がありません: {normalized}"),
+                                    ));
+                                }
+                                if image {
+                                    let filename = path.file_name().unwrap().to_string_lossy();
+                                    let assetdir = work.join("assets");
+                                    fs::create_dir_all(&assetdir).map_err(|e| e.to_string())?;
+                                    let dest = assetdir.join(format!("{}-{}", id(), filename));
+                                    fs::copy(path, &dest).map_err(|e| e.to_string())?;
+                                    target[0] = json!(format!(
+                                        "assets/{}",
+                                        dest.file_name().unwrap().to_string_lossy()
+                                    ));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            for child in obj.values_mut() {
+                legacy_walk_blocks(child, root, base, work, all, warnings)?;
+            }
+        } else if let Some(a) = v.as_array_mut() {
+            for child in a {
+                legacy_walk_blocks(child, root, base, work, all, warnings)?;
+            }
+        }
+        Ok(())
+    }
+    #[test]
+    fn indexed_links_keep_first_match_warnings_errors_and_fresh_external_structure() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::create_dir(root.join(".novel")).unwrap();
+        fs::create_dir(root.join("manuscript")).unwrap();
+        fs::write(root.join("manuscript/external.md"), "本文").unwrap();
+        let docs = vec![
+            (json!({"id":"inside","title":"first"}), String::new()),
+            (json!({"id":"inside","title":"last"}), String::new()),
+        ];
+        let included = included_documents(&docs);
+        assert_eq!(included["inside"]["title"], "first");
+        for title in ["外部 初版", "外部 更新版"] {
+            fs::write(root.join(".novel/structure.json"),serde_json::to_vec(&json!({"nodes":[{"id":"external","path":"manuscript/external.md","title":title}]})).unwrap()).unwrap();
+            let ast = json!([{"t":"Link","c":[[],[],["novel:inside",""]]},{"t":"Link","c":[[],[],["novel:external",""]]},{"t":"Link","c":[[],[],["novel:absent",""]]}]);
+            let mut old = ast.clone();
+            let mut new = ast;
+            let mut old_warnings = vec![];
+            let mut warnings = vec![];
+            let expected = legacy_walk_blocks(
+                &mut old,
+                root,
+                Path::new("manuscript"),
+                root,
+                &docs,
+                &mut old_warnings,
+            );
+            assert_eq!(
+                walk_blocks(
+                    &mut new,
+                    root,
+                    Path::new("manuscript"),
+                    root,
+                    &included,
+                    &mut warnings
+                ),
+                expected
+            );
+            assert_eq!(new, old);
+            assert_eq!(warnings, old_warnings);
+            assert!(warnings[0].contains(title));
+        }
     }
 }

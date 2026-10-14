@@ -2,6 +2,7 @@ import { createServer, type Server } from "node:http";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { once } from "node:events";
 import type { ChatGPTClient } from "../../../vendor/siwc-local/src/index";
+import { apiError } from "../../../vendor/siwc-local/src/errors";
 
 // Only Pi's private pipe receives this single-run capability. OAuth credentials
 // stay in Main. No cookies, browser origins, redirects or arbitrary upstream URLs.
@@ -54,6 +55,7 @@ export function chatGPTPayload(raw: any, model: string) {
 export async function* chatGPTEvents(
   body: ReadableStream<Uint8Array>,
   signal: AbortSignal,
+  diagnose: (diagnostic: ReturnType<typeof apiError>) => void = () => {},
 ) {
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -90,6 +92,7 @@ export async function* chatGPTEvents(
             event.type,
           )
         ) {
+          diagnose(apiError(event.type === "error" ? event : event.response));
           yield failure;
           return;
         }
@@ -165,7 +168,19 @@ export class ChatGPTBridge {
           body,
           async (upstream) => {
             if (!upstream.ok || !upstream.body) {
-              // Never relay upstream diagnostics that could echo credentials or text.
+              // Only the SDK's scrubbed codes/field names reach diagnostics.
+              // Never log the raw response, submitted text or credentials.
+              const detail = await upstream.json().catch(() => undefined);
+              console.error(
+                "CHATGPT_DIAGNOSTIC",
+                JSON.stringify(
+                  apiError(
+                    detail,
+                    upstream.status,
+                    upstream.headers.get("x-request-id"),
+                  ).toJSON(),
+                ),
+              );
               response.writeHead(
                 upstream.status >= 400 ? upstream.status : 502,
                 { "content-type": "application/json" },
@@ -187,7 +202,16 @@ export class ChatGPTBridge {
               "content-type": "text/event-stream",
               "cache-control": "no-store",
             });
-            for await (const frame of chatGPTEvents(upstream.body, signal)) {
+            for await (const frame of chatGPTEvents(
+              upstream.body,
+              signal,
+              (error) => {
+                console.error(
+                  "CHATGPT_DIAGNOSTIC",
+                  JSON.stringify(error.toJSON()),
+                );
+              },
+            )) {
               signal.throwIfAborted();
               this.ensure();
               if (!response.write(frame))
@@ -199,16 +223,14 @@ export class ChatGPTBridge {
         );
       } catch {
         if (!response.headersSent)
-          response
-            .writeHead(502, { "content-type": "application/json" })
-            .end(
-              JSON.stringify({
-                error: {
-                  message:
-                    "ChatGPTの接続処理に失敗しました。再ログインや接続を確認してください。",
-                },
-              }),
-            );
+          response.writeHead(502, { "content-type": "application/json" }).end(
+            JSON.stringify({
+              error: {
+                message:
+                  "ChatGPTの接続処理に失敗しました。再ログインや接続を確認してください。",
+              },
+            }),
+          );
         else response.destroy();
       } finally {
         this.busy = false;

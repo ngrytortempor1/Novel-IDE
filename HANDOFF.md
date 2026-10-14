@@ -1,4 +1,12 @@
-# Novel IDE 個人利用1.1 引き継ぎ
+# Novel IDE Ver1.2.2 引き継ぎ
+
+最新の作業は **1.2.2候補**。Algorithm.mdのA01〜A18を実装した。新旧のエラー・順序・Unicode・権限／上限を保持する比較検査を追加し、Windows 11でソースGUI82件が成功。[実装・実測・検証](docs/release-1.2.2.md)。Node102件、Rust26件、Core Python83件成功／11件適用外、認証SDK66件成功／1件Windows適用外。以下は以前の履歴。
+
+[Ver1.2.2 Windows検証版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.2.2-preview.1)を掲載。完成版GUI82件、内容71項目、ZIP884ファイル／インストーラー885ファイルが成功し、添付5ファイルを再取得してSHA-256一致。[配信記録](docs/quality/github-delivery-1.2.2-preview.1.json)。ソースはPR #2（baseは1.2.1のPR #1）。正式版1.1と以前のReleaseを保持する。
+
+以前の1.2.1統合候補では、1.1の正式接続と後続修正を取り込み、原稿順・構成ボード・場面カードを接続した。[最新の設計・実作検証と残事項](docs/release-1.2.1.md)。実作全文出力とソースGUI82件は成功。本人認証と実推論を確認し、異なるモデル・改修段階で4問を照合した。別試行で結末の部分回答や混雑もあり、全モデルの精度を保証しない。Wordの実表示も未確認。
+
+利用者指定によりWindows 11のみを対象とし、Linux版は作成しない。最終ソースGUI82件・完成版GUI16件、完成フォルダー67項目、ZIP869ファイル・インストーラー870ファイルの照合が成功。[検証版 v1.2.1-preview.1](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.2.1-preview.1)へ添付5ファイルを掲載し、再取得後のSHA-256がすべて一致。[配信記録](docs/quality/github-delivery-1.2.1-preview.1.json)。正式版1.1とmainは保持。以下は1.1以前の履歴。
 
 2026-10-14、追加依頼「githubにあげて」により[非公開Release v1.1.0](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.1.0)へ保存済み。Windows ZIP全803ファイルを完成フォルダーと照合し、添付5ファイルを再取得して全ハッシュ一致。[配信記録](docs/quality/github-delivery-1.1.0.json)。ソースmainとタグv1.1.0をpush済み。旧1.0のRelease・5添付・公開範囲は変更していない。
 
@@ -72,6 +80,8 @@ Windows 11 の開発PCへ main を取得し、既存GitHub接続で初回CIの�
 - WindowsのPID再利用で古い親子関係が別のアプリを子孫として数える問題を修正。作成時刻を検査し、監視対象の実体を固定する。4GiB/3.5GiBの条件は変更しない。再現用の回帰検査を加え、Rust18件・メモリ13件・修正後GUI64件が成功。
 
 0.4.2時点の最終CIは [run 38224064278](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38224064278)。修正後のWindowsソースGUI64件と、1000×680・CPU4倍抑制でのボード5件が成功。[第6段階の記録](docs/quality/iteration-6.json)、[Windows受け入れ結果](docs/quality/results-native-0.4.2.json)、[実機の画面と自動検査資料](docs/quality/native-0.4.2) を保存した。PID再利用の修正を含むWindows実機の最終配布GUI64件と、Linux/Windows両方の全CI工程が成功。0.4.2を非公開の[検証版Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.2)へ添付し、5成果物を再取得して全ハッシュを照合した。[配信記録](docs/quality/github-delivery-0.4.2.json)にソースと識別を記録。Windowsの500シーン/100万字測定は起動p95 1.519秒・入力13.6ms・検索IPC82.36ms。長文/ボードの12観測点ではRSS最大約534MiB、Renderer例外0件。開発PCの結果であり、基準機の受け入れ・実負荷4GiB・長時間soakとは区別する。次は手動受け入れと依存/ライセンス/対応ソース、公開者の製品条件を進める。以下は0.4.1時点の履歴であり、新しい版の受け入れ結果と混同しない。
+
+2026-10-14追記: この候補の版は1.2.0。更新機能、長編ハーネス、自動会話圧縮、日本語の点検・ルビ・縦書きとコード分離を追加した。[操作・設計・検証範囲とGitHub掲載方針](docs/release-1.2.md)。利用者の依頼で専用ブランチ・ドラフトPR・検証版Releaseへ掲載する。作業元は0.4.1時点のecf00a4で、mainに進んだ1.1.0のChatGPT認証・後続修正との統合は未完了。以下は過去の引き継ぎ記録であり、現在のmainやこの候補の検証結果とは区別する。
 
 2026-10-11（日本時間）。開発・配信先は [ngrytortempor1/Dovel-IDE](https://github.com/ngrytortempor1/Dovel-IDE)、作業ブランチは `main`。検証版は [v0.4.1 Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.1)。非公開リポジトリなのでアクセス権のあるGitHubアカウントを使う。
 

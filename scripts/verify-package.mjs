@@ -3,6 +3,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { extractFile } from "@electron/asar";
+import { verifyTools } from "./verify-tools.mjs";
 
 const platform = process.argv[2];
 if (!["linux", "win32"].includes(platform))
@@ -56,6 +57,10 @@ for (const file of [
   "docs/recovery.md",
   "docs/release-1.0.md",
   "docs/release-1.1.md",
+  `docs/release-${pkg.version}.md`,
+  "Algorithm.md",
+  "Report.md",
+  "Strata.md",
   "docs/chatgpt-integration.md",
   "resources/licenses/siwc-local/LICENSE",
   "resources/licenses/siwc-local/UPSTREAM.md",
@@ -86,6 +91,8 @@ if (platform === "win32") {
   );
 }
 if (platform === process.platform) {
+  verifyTools(path.join(root, "resources/tools"));
+  ensure("bundled-tools:embedded-data", true);
   execFileSync(process.execPath, ["--test", "tests/converter-tools.test.mjs"], {
     stdio: "inherit",
     env: { ...process.env, NOVEL_TEST_TOOLS: path.join(root, "resources/tools") },
@@ -108,7 +115,7 @@ const report = {
   limits:
     platform === "win32"
       ? [
-          "Human browser sign-in and real ChatGPT subscription inference were not exercised",
+          "This package-integrity check does not itself perform browser sign-in or real inference; those require separate evaluation reports",
           "Installer lifecycle is outside this local directory build",
           "Unsigned validation build",
         ]

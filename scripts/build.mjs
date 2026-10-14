@@ -5,12 +5,42 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { prepareTools } from "./prepare-tools.mjs";
+import { verifyTools } from "./verify-tools.mjs";
+import { prepareSpeech } from "./prepare-speech.mjs";
+prepareSpeech();
 if (
   process.platform === "win32" ||
   process.env.NOVEL_CORE_TARGET?.includes("windows")
 )
   await prepareTools("win32-x64");
+// Cross builds prepare Windows tools but cannot execute them on the Linux host.
+if (
+  !process.env.NOVEL_CORE_TARGET?.includes("windows") ||
+  process.platform === "win32"
+)
+  verifyTools(
+    process.platform === "win32"
+      ? "resources/platforms/win32-x64"
+      : "resources",
+  );
 fs.mkdirSync("dist", { recursive: true });
+await build({
+  entryPoints: ["apps/desktop/src/hardware-calibration-worker.ts"],
+  platform: "node",
+  bundle: true,
+  format: "esm",
+  outfile: "dist/hardware-calibration-worker.mjs",
+  target: "node22",
+});
+await build({
+  entryPoints: ["apps/desktop/src/research-reader-worker.ts"],
+  platform: "node",
+  bundle: true,
+  packages: "external",
+  format: "cjs",
+  outfile: "dist/research-reader-worker.cjs",
+  target: "node24",
+});
 for (const [file, out] of [
   ["main", "main.cjs"],
   ["preload", "preload.cjs"],
@@ -25,6 +55,15 @@ for (const [file, out] of [
     outfile: `dist/${out}`,
     target: "node22",
   });
+await build({
+  entryPoints: ["apps/desktop/src/speech.ts"],
+  platform: "node",
+  bundle: true,
+  packages: "external",
+  format: "esm",
+  outfile: "dist/native-speech.mjs",
+  target: "node24",
+});
 await build({
   entryPoints: ["services/pi-host/host.ts"],
   bundle: true,
@@ -59,6 +98,16 @@ await build({
 });
 for (const name of [
   "errors",
+  "resource-registry",
+  "admission-ledger",
+  "text-cache",
+  "hardware-profile",
+  "hardware-calibration",
+  "hardware-runtime",
+  "speech-text",
+  "evidence",
+  "collection-index",
+  "markdown-scans",
   "text-metrics",
   "self-care",
   "memory-guard",
@@ -66,6 +115,8 @@ for (const name of [
   "workbench-settings",
   "pi-harness",
   "document-headings",
+  "japanese",
+  "updater",
   "chatgpt-auth",
   "chatgpt-connector",
   "chatgpt-bridge",
@@ -77,6 +128,14 @@ for (const name of [
     format: "esm",
     outfile: `dist/${name}.mjs`,
   });
+await build({
+  entryPoints: ["services/pi-host/compaction.ts"],
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  outfile: "dist/pi-compaction.mjs",
+  target: "node22",
+});
 await viteBuild();
 const cargo = spawnSync(
   process.env.CARGO ||

@@ -1,0 +1,208 @@
+{
+  "version": "1.2.2",
+  "state": "windows11_candidate_verified_with_existing_limitations",
+  "base_commit": "0b7bf0101e553bf2adfe9b1392bb6cb5dfccfbd6",
+  "requirements": {
+    "A01": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-rust.txt",
+        "core-tests.txt"
+      ]
+    },
+    "A02": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-rust.txt",
+        "core-tests.txt"
+      ]
+    },
+    "A03": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-rust.txt",
+        "core-tests.txt"
+      ]
+    },
+    "A04": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-rust.txt",
+        "core-tests.txt"
+      ]
+    },
+    "A05": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-rust.txt",
+        "core-tests.txt"
+      ]
+    },
+    "A06": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-rust.txt",
+        "core-tests.txt"
+      ]
+    },
+    "A07": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-rust.txt",
+        "core-tests.txt"
+      ]
+    },
+    "A08": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-rust.txt",
+        "core-tests.txt"
+      ]
+    },
+    "A09": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-node.txt",
+        "gui-source.txt",
+        "gui-packaged.txt"
+      ]
+    },
+    "A10": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-node.txt",
+        "gui-source.txt",
+        "gui-packaged.txt"
+      ]
+    },
+    "A11": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-node.txt",
+        "gui-source.txt",
+        "gui-packaged.txt"
+      ]
+    },
+    "A12": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-node.txt",
+        "gui-source.txt",
+        "gui-packaged.txt"
+      ]
+    },
+    "A13": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-node.txt",
+        "gui-source.txt",
+        "gui-packaged.txt"
+      ]
+    },
+    "A14": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-node.txt",
+        "gui-source.txt",
+        "gui-packaged.txt"
+      ]
+    },
+    "A15": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-node.txt",
+        "license-inventory-equivalence.json"
+      ]
+    },
+    "A16": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-node.txt",
+        "real-ai-validation.json"
+      ]
+    },
+    "A17": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-node.txt",
+        "gui-source.txt",
+        "gui-packaged.txt"
+      ]
+    },
+    "A18": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table",
+      "verified": true,
+      "evidence_files": [
+        "algorithm-node.txt",
+        "gui-source.txt",
+        "gui-packaged.txt"
+      ]
+    }
+  },
+  "platform": "Windows 11 Home x64 10.0.26300; Linux creation excluded by user request",
+  "checks": {
+    "typecheck": "passed",
+    "clippy": "passed_without_warnings",
+    "rust": 26,
+    "python": {
+      "passed": 83,
+      "skipped": 11,
+      "total": 94
+    },
+    "node": 102,
+    "auth_sdk": {
+      "passed": 66,
+      "skipped": 1
+    },
+    "source_gui": 82,
+    "quote_rescore": "all report fields equal except scored_at; existing 1.2.1 inference only",
+    "packaged_gui": 82,
+    "package_integrity": 71,
+    "zip_payload_files_matching_stage": 884,
+    "installer_payload_files_matching_stage": 885,
+    "license_inventory": "all dependency/license entries match 1.2.1"
+  },
+  "performance_evidence": "core-scaling.json; Core structure validation only",
+  "packaged_evidence_scope": "Final package/distribution and delivery receipts are generated after packaging; bundled docs are a build-time snapshot",
+  "limitations": [
+    "Unsigned candidate; existing Word/EPUB-reader/print/native installer lifecycle remain unverified",
+    "A08 preserves returned sets, not the capped Windows sampler selection order",
+    "No whole-app speed or general AI accuracy guarantee"
+  ],
+  "build_commit": "247a39cff207c11d74d6d1e14bc2e5f707be5f7c"
+}

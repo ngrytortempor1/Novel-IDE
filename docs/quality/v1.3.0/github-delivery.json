@@ -1,0 +1,56 @@
+{
+  "checked_at": "2026-10-14T16:09:54.840739+00:00",
+  "version": "1.3.0",
+  "release_tag": "v1.3.0-preview.1",
+  "release_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.3.0-preview.1",
+  "pull_request_url": "https://github.com/ngrytortempor1/Dovel-IDE/pull/3",
+  "runtime_commit": "26733b9b2b047fbe469ddbd789a5ade66d93320d",
+  "private_repository": true,
+  "prerelease": true,
+  "latest_stable_preserved": "v1.1.0",
+  "main_preserved": "6e756041ca29c103b075292160948ba1df694973",
+  "all_five_assets_download_and_github_digest_match": true,
+  "sha256_manifest_matches": true,
+  "assets": [
+    {
+      "name": "Novel-IDE-1.3.0-windows-x64-Setup.exe",
+      "bytes": 258191158,
+      "sha256": "ba220a5311b00383c068a2917d226664ece77e0772250e6495ab39cc13e16133",
+      "github_digest_matches": true,
+      "download_matches": true
+    },
+    {
+      "name": "Novel-IDE-1.3.0-windows-x64-Setup.exe.blockmap",
+      "bytes": 257368,
+      "sha256": "43c4074e45cd19574cf6748e967ba9e7987f09b6ab2ba6b9f752fb4e7ade7bac",
+      "github_digest_matches": true,
+      "download_matches": true
+    },
+    {
+      "name": "Novel-IDE-1.3.0-windows-x64.zip",
+      "bytes": 337604143,
+      "sha256": "2743fa85a9e0bb47698d9d70b4a6c0cc465e0fe1593f737dc3a1a2ef1f81aa04",
+      "github_digest_matches": true,
+      "download_matches": true
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 403,
+      "sha256": "22a178e42577af1408e0081f7f6eb8a344cac736a6d2eaf5311575bb589172c0",
+      "github_digest_matches": true,
+      "download_matches": true
+    },
+    {
+      "name": "verification.json",
+      "bytes": 10877,
+      "sha256": "bfafdfe488d57b95f687567f685c1a96cccfd50bcd4915d52b84ba42c6e5bff6",
+      "github_digest_matches": true,
+      "download_matches": true
+    }
+  ],
+  "limits": [
+    "Unsigned validation build",
+    "Installer payload was compared; install/uninstall lifecycle was not run",
+    "Actual AI records include multiple models, attempts and budget failures; not a single-model perfect-run claim"
+  ]
+}

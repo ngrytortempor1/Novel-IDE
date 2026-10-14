@@ -1,0 +1,19 @@
+{
+  "platform": "Windows 11",
+  "japanese_voices": [
+    {
+      "name": "Microsoft Haruka Desktop",
+      "culture": "ja-JP"
+    }
+  ],
+  "selected_voice": "Microsoft Haruka Desktop",
+  "frames": 87833,
+  "sample_rate": 22050,
+  "duration_seconds": 3.983356009070295,
+  "first_word_utf16": {
+    "start": 0,
+    "length": 2
+  },
+  "played_on_speakers": false,
+  "checked_at": "2026-10-14T21:01:11+0900"
+}

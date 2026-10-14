@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { firstBy } from "./collection-index";
 type Props = {
   pid: string;
   nodes: any[];
@@ -6,9 +7,18 @@ type Props = {
   safe: (fn: () => Promise<any>) => Promise<any>;
   pdf: (url: string) => void;
   planning: () => void;
+  browse: (url:string)=>void;
 };
 const api = window.novel;
-export function ResearchPanel({ pid, nodes, open, safe, pdf, planning }: Props) {
+export function ResearchPanel({
+  pid,
+  nodes,
+  open,
+  safe,
+  pdf,
+  planning,
+  browse,
+}: Props) {
   const [data, setData] = useState<any>(null),
     [tab, setTab] = useState("events"),
     [form, setForm] = useState<any>({}),
@@ -27,8 +37,8 @@ export function ResearchPanel({ pid, nodes, open, safe, pdf, planning }: Props) 
     });
     setData(saved);
   };
-  const name = (id: string) =>
-    nodes.find((n) => n.id === id)?.title || "未指定";
+  const nodeIndex = useMemo(() => firstBy(nodes, (n) => n.id), [nodes]);
+  const name = (id: string) => nodeIndex.get(id)?.title || "未指定";
   const field = (key: string, label: string, type = "text") => (
     <label>
       {label}
@@ -62,7 +72,29 @@ export function ResearchPanel({ pid, nodes, open, safe, pdf, planning }: Props) 
   if (!data) return <p>資料を読み込み中…</p>;
   const add = () =>
     safe(async () => {
-      const item = { ...form, id: crypto.randomUUID() };
+      const existingScene =
+        tab === "scene_cards" && !form.id
+          ? data.scene_cards.find((card: any) => card.node_id === form.node_id)
+          : undefined;
+      const item = {
+        ...existingScene,
+        ...form,
+        id: form.id || existingScene?.id || crypto.randomUUID(),
+      };
+      if (tab === "scene_cards" && !form.node_id)
+        throw new Error("場面カードのシーンを選択してください");
+      if (tab === "knowledge") {
+        if (!form.node_id || !form.text?.trim())
+          throw new Error("知識の出典と本文を入力してください");
+        item.kind = form.kind || "world";
+        if (item.kind === "character" && !form.character_id)
+          throw new Error("知っている人物を選択してください");
+        const doc = await api.call("document.read", {
+          project_id: pid,
+          node_id: form.node_id,
+        });
+        item.revision = doc.revision;
+      }
       if (tab === "summaries") {
         if (!form.node_id) throw new Error("要約の出典を選択してください");
         const doc = await api.call("document.read", {
@@ -75,7 +107,13 @@ export function ResearchPanel({ pid, nodes, open, safe, pdf, planning }: Props) 
         item.title = name(form.node_id);
       }
       if (tab === "sources") item.annotations = [];
-      await save({ ...data, [tab]: [...data[tab], item] });
+      await save({
+        ...data,
+        [tab]: [
+          ...data[tab].filter((prior: any) => prior.id !== item.id),
+          item,
+        ],
+      });
       setForm({});
     });
   return (
@@ -96,6 +134,8 @@ export function ResearchPanel({ pid, nodes, open, safe, pdf, planning }: Props) 
           <option value="foreshadows">伏線</option>
           <option value="sources">Web・PDF資料と注釈</option>
           <option value="summaries">章・シーンの要約</option>
+          <option value="scene_cards">場面カード・因果関係</option>
+          <option value="knowledge">世界の事実・読者と人物の知識</option>
         </select>
       </label>
       {tab === "events" && (
@@ -165,8 +205,54 @@ export function ResearchPanel({ pid, nodes, open, safe, pdf, planning }: Props) 
           </p>
         </>
       )}
+      {tab === "scene_cards" && (
+        <>
+          {choose("node_id", "カードのシーン", "scene")}
+          <button onClick={planning}>構成ボードで順序と場面カードを確認</button>
+          {choose("pov_id", "視点人物", "character")}
+          {field("title", "場面の目的")}
+          {field("conflict", "葛藤・障害")}
+          {field("turn", "変化・転換点")}
+          {field("consequence", "次の場面への結果")}
+          {field("text", "文体・執筆上の注意")}
+          <p className="muted">
+            計画・執筆・構成の検討で共有します。本文の事実と計画を区別して記録してください。
+          </p>
+        </>
+      )}
+      {tab === "knowledge" && (
+        <>
+          <label>
+            知識の分類
+            <select
+              aria-label="知識の分類"
+              value={form.kind || "world"}
+              onChange={(e) => setForm({ ...form, kind: e.target.value })}
+            >
+              <option value="world">世界の事実（設定）</option>
+              <option value="reader">読者に開示した情報</option>
+              <option value="character">人物が知っている情報</option>
+            </select>
+          </label>
+          {choose("node_id", "知識の出典・開示シーン")}
+          {form.kind === "character" &&
+            choose("character_id", "知っている人物", "character")}
+          {field("title", "知識の名前")}
+          <label>
+            知識と本文の根拠
+            <textarea
+              aria-label="知識と本文の根拠"
+              value={form.text || ""}
+              onChange={(e) => setForm({ ...form, text: e.target.value })}
+            />
+          </label>
+          <p className="muted">
+            出典の版を保存します。本文の変更後はAIの取得から外れます。人物・読者の知識は、AIで指定した焦点場面までを取得します。
+          </p>
+        </>
+      )}
       <button className="primary" onClick={add}>
-        資料項目を追加
+        {form.id ? "資料項目を更新" : "資料項目を追加"}
       </button>
       {[...data[tab]]
         .sort((a, b) =>
@@ -177,6 +263,47 @@ export function ResearchPanel({ pid, nodes, open, safe, pdf, planning }: Props) 
         .map((item: any) => (
           <article className="research-card" key={item.id}>
             <strong>{item.title || item.label || "人物関係"}</strong>
+            {tab !== "sources" && (
+              <button
+                aria-label="資料項目を編集"
+                onClick={() => setForm({ ...item })}
+              >
+                編集
+              </button>
+            )}
+            {tab === "scene_cards" && (
+              <>
+                <p>
+                  <button onClick={() => safe(() => open(item.node_id))}>
+                    {name(item.node_id)}
+                  </button>{" "}
+                  · 視点 {name(item.pov_id)}
+                </p>
+                <p>
+                  葛藤: {item.conflict} / 転換: {item.turn} / 結果:{" "}
+                  {item.consequence}
+                </p>
+                <p>{item.text}</p>
+              </>
+            )}
+            {tab === "knowledge" && (
+              <>
+                <small>
+                  {
+                    (
+                      {
+                        world: "世界の事実",
+                        reader: "読者の知識",
+                        character: "人物の知識",
+                      } as Record<string, string>
+                    )[item.kind]
+                  }{" "}
+                  · {name(item.node_id)} · 版 {item.revision?.slice(0, 8)}
+                </small>
+                {item.character_id && <p>{name(item.character_id)}</p>}
+                <p>{item.text}</p>
+              </>
+            )}
             {tab === "events" && (
               <p>
                 {item.date} ·{" "}
@@ -218,11 +345,7 @@ export function ResearchPanel({ pid, nodes, open, safe, pdf, planning }: Props) 
               <>
                 {item.url && (
                   <button
-                    onClick={() =>
-                      safe(() =>
-                        api.system("research.browse", { url: item.url }),
-                      )
-                    }
+                    onClick={() => browse(item.url)}
                   >
                     Web資料をアプリ内で開く
                   </button>

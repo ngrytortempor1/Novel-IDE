@@ -124,8 +124,8 @@ test("会話のチェックポイントを再起動後に復元し、旧ツー�
   await send("継続相談の一回目", 1);
   const progress = page.getByRole("region", { name: "Piの実行状況" });
   await expect(progress).toContainText("処理完了");
-  await expect(progress).toContainText("ツール 2/32回");
-  await expect(progress).toContainText("モデル 3/10回");
+  await expect(progress).toContainText("ツール 3/32回");
+  await expect(progress).toContainText("モデル 4/10回");
   await progress
     .getByText("読み取った原稿と版（1件）", { exact: true })
     .click();

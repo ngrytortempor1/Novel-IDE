@@ -9,6 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import axe from "axe-core";
+import { qualityImage } from "./quality-image";
 
 test.describe.configure({ mode: "serial" });
 let desktop: ElectronApplication, page: Page, dir: string;
@@ -99,11 +100,11 @@ test("初回画面の両テーマにWCAG違反がなく、ヘルプをキーボ�
   });
   await expect(start).toBeEnabled();
   await audit("welcome-dark");
-  await page.screenshot({ path: "docs/quality/welcome-dark.png" });
+  await qualityImage(page, "docs/quality/welcome-dark.png");
   await page.getByRole("button", { name: "テーマを切替", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await audit("welcome-light");
-  await page.screenshot({ path: "docs/quality/welcome-light.png" });
+  await qualityImage(page, "docs/quality/welcome-light.png");
   await start.focus();
   await page.keyboard.press("F1");
   await expect(
@@ -146,7 +147,7 @@ test("集中モードは分割・資料・パネルを保持し、切替後も�
   await expect(
     page.locator('.editor-pane[data-pane="secondary"]'),
   ).toBeHidden();
-  await page.screenshot({ path: "docs/quality/focus-mode.png" });
+  await qualityImage(page, "docs/quality/focus-mode.png");
   await page.keyboard.insertText(" 集中して一行。");
   await page.keyboard.press("Escape");
   await expect(page.locator(".app")).not.toHaveClass(/is-focused/);
@@ -170,7 +171,7 @@ test("集中モードは分割・資料・パネルを保持し、切替後も�
         ).content,
     )
     .toBe("　眠っている間にも、物語は続く。");
-  await page.screenshot({ path: "docs/quality/workbench-dark.png" });
+  await qualityImage(page, "docs/quality/workbench-dark.png");
 });
 
 test("ダイアログはTabを閉じ込め、保存せず閉じたスニペットを失わない", async () => {

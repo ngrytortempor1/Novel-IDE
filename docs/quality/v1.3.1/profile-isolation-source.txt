@@ -1,0 +1,15 @@
+
+Running 1 test using 1 worker
+
+(node:5580) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:5580) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 tests\e2e\profile-isolation.spec.ts:6:1 › 別の検証プロファイルの実セッション保存先と合成Cookieを分離する (911ms)
+
+  1 passed (1.6s)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m

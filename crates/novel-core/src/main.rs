@@ -1,19 +1,36 @@
 mod ai;
+mod annotations;
 mod backup;
 #[cfg(target_os = "linux")]
 mod converter_supervisor;
 mod export;
 mod git;
+mod japanese;
 mod limits;
+mod manuscript;
 mod memory;
+mod metadata;
+mod milestones;
 mod model;
+mod novel_context;
 mod processes;
+mod proposal_store;
 mod recovery;
+mod references;
 mod research;
+mod series;
 mod sessions;
 mod settings;
 mod snippets;
+mod source_clips;
+mod speech_dictionary;
 mod storage;
+mod task_artifacts;
+mod timeline;
+mod writing_memory;
+mod writing_progress;
+mod writing_store;
+mod writing_tasks;
 use export::Jobs;
 use model::Workspace;
 use serde_json::{json, Value};
@@ -28,11 +45,22 @@ struct Core {
     ws: Workspace,
     jobs: Jobs,
     proposals: HashMap<String, Value>,
+    proposals_loaded: bool,
     grants: HashMap<String, Vec<String>>,
     plugins: HashMap<String, Value>,
+    references: references::ReferenceIndex,
+    metadata_index: metadata::MetadataIndex,
 }
 impl Core {
+    fn load_proposals(&mut self) -> Result<()> {
+        if !self.proposals_loaded {
+            self.proposals = proposal_store::load(&self.ws)?;
+            self.proposals_loaded = true;
+        }
+        Ok(())
+    }
     fn insert_proposal(&mut self, mut proposal: Value) -> Result<Value> {
+        self.load_proposals()?;
         // Bind approval to the exact comparison the author reviewed.
         proposal["digest"] = json!(hash(
             &serde_json::to_vec(&proposal).map_err(|_| error("SCHEMA", "提案形式"))?
@@ -46,11 +74,18 @@ impl Core {
                 "未承認の提案が多すぎます。既存の提案を承認または却下してください",
             ));
         }
+        proposal_store::save(&self.ws, &proposal)?;
         self.proposals
             .insert(text(&proposal, "id")?, proposal.clone());
         Ok(proposal)
     }
     fn dispatch(&mut self, method: &str, p: &Value, actor: &str) -> Result<Value> {
+        if method == "runtime.configure" {
+            if actor != "main" {
+                return Err(error("PERMISSION", "Main専用の実行枠設定"));
+            }
+            return self.jobs.configure(p);
+        }
         if actor != "ui" {
             if actor == "pi" {
                 return self.pi(method, p);
@@ -59,10 +94,89 @@ impl Core {
             }
         }
         match method {
+            "artifact.create" => task_artifacts::create(&self.ws, p),
+            "artifact.list" => task_artifacts::list(&self.ws, p),
+            "artifact.gc" => task_artifacts::gc(&self.ws, p),
+            "artifact.describe" => task_artifacts::describe(&self.ws, p),
+            "artifact.read_page" => task_artifacts::read_page(&self.ws, p),
+            "series.create" => series::create(&self.ws, p),
+            "series.list" => series::list(&self.ws),
+            "series.read" => series::read(&self.ws, p),
+            "series.entity.get" => series::get(&self.ws, p),
+            "series.entity.update" => series::update(&self.ws, p),
+            "series.bindings" => series::bindings(&self.ws, p),
+            "series.attach" => series::attach(&self.ws, p),
+            "series.view" => series::view(&self.ws, p),
+            "series.compare" => series::compare(&self.ws, p),
+            "series.adopt" => series::adopt(&self.ws, p),
+            "series.dependencies" => series::dependencies(&self.ws, p),
+            "speech.dictionary.get" => speech_dictionary::get(&self.ws, p),
+            "speech.dictionary.set" => speech_dictionary::set(&self.ws, p),
+            "aliases.get" => references::aliases_get(&self.ws, p),
+            "aliases.update" => references::aliases_update(&self.ws, p),
+            "links.backlinks" => self.references.backlinks(&self.ws, p),
+            "mentions.query" => self.references.mentions(&self.ws, p),
+            "timeline.layout" => timeline::layout(&self.ws, p),
+            "timeline.update" => timeline::update(&self.ws, p),
+            "manuscript.index" => {
+                manuscript::validate_ids(&self.ws, p)?;
+                manuscript::index(&self.ws, p)
+            }
+            "document.read_range" => manuscript::read_range(&self.ws, p),
+            "sources.clip.create" => source_clips::create(&self.ws, p),
+            "writing_task.plan" => writing_tasks::plan(&self.ws, p),
+            "writing_task.get" => writing_tasks::get(&self.ws, p),
+            "writing_task.list" => writing_tasks::list(&self.ws, p),
+            "writing_task.update" => writing_tasks::update(&self.ws, p),
+            "writing_task.reserve" => writing_tasks::reserve(&self.ws, p),
+            "writing_task.settle" => writing_tasks::settle(&self.ws, p),
+            "writing_task.resume" => writing_tasks::resume(&self.ws, p),
+            "writing_task.ask" => writing_tasks::ask(&self.ws, p),
+            "writing_task.answer" => writing_tasks::answer(&self.ws, p),
+            "writing_task.cancel" => writing_tasks::cancel(&self.ws, p),
+            "writing_task.record" => writing_tasks::record(&self.ws, p),
+            "writing_task.declare" => writing_tasks::declare(&self.ws, p),
+            "writing_task.finish" => writing_tasks::finish(&self.ws, p),
+            "milestone.create" => milestones::create(&self.ws, p),
+            "milestone.list" => milestones::list(&self.ws, p),
+            "milestone.unpin" => milestones::unpin(&self.ws, p),
+            "milestone.gc" => milestones::gc(&self.ws, p),
+            "milestone.read" => milestones::read(&self.ws, p),
+            "milestone.restore" => milestones::restore(&self.ws, p),
+            "milestone.recover" => milestones::recover(&self.ws, p),
+            "writing.goals.get" => writing_progress::goals_get(&self.ws, p),
+            "writing.goals.set" => writing_progress::goals_set(&self.ws, p),
+            "writing.progress.query" => writing_progress::query(&self.ws, p),
+            "annotations.list" => annotations::list(&self.ws, p),
+            "annotations.upsert" => annotations::upsert(&self.ws, p),
+            "annotations.resolve" => annotations::resolve(&self.ws, p),
+            "annotations.locate" => annotations::locate(&self.ws, p),
+            "annotations.track" => annotations::track(&self.ws, p),
+            "writing.memory.list" => writing_memory::list(&self.ws, p),
+            "writing.memory.revision" => writing_memory::revision(&self.ws, p),
+            "writing.memory.preflight" => writing_memory::preflight(&self.ws, p),
+            "writing.memory.propose" => writing_memory::propose(&self.ws, p),
+            "writing.memory.decide" => writing_memory::decide(&self.ws, p),
+            "writing.memory.context" => writing_memory::context(&self.ws, p),
+            "metadata.schema.get" => metadata::get(&self.ws, p),
+            "metadata.schema.set" => metadata::schema_set(&self.ws, p),
+            "metadata.update" => metadata::update(&self.ws, p),
+            "collections.save" => metadata::save_collection(&self.ws, p),
+            "collections.query" => self.metadata_index.query(&self.ws, p),
+            "metadata.index.stats" => Ok(self.metadata_index.stats()),
+            "collections.delete" => metadata::delete_collection(&self.ws, p),
             "snippets.read" => snippets::read(&self.ws, &text(p, "project_id")?),
             "snippets.write" => snippets::write(&self.ws, p, true),
             "snippets.set" => Ok(snippets::write(&self.ws, p, false)?["data"].clone()),
-            "runtime.release_memory" if actor == "ui" => Ok(self.jobs.release_memory()),
+            "runtime.release_memory" if actor == "ui" => {
+                let mut result = self.jobs.release_memory();
+                result["released_metadata_documents"] = json!(self.metadata_index.clear());
+                result["released_reference_documents"] = json!(self.references.clear());
+                Ok(result)
+            }
+            "runtime.trim_memory" => Ok(
+                json!({"released_reference_documents":self.references.clear(),"released_metadata_documents":self.metadata_index.clear(),"cancelled":0}),
+            ),
             "ping" => Ok(json!({"api_version":"1.0.0","schema_version":1})),
             "workspace.list" => self.ws.list(),
             "project.create" => self.ws.create(&text(p, "name")?),
@@ -70,6 +184,7 @@ impl Core {
             "project.recover" => self.ws.recover(&text(p, "project_id")?),
             "node.create" => self.ws.add_node(p),
             "node.update" => self.ws.update_node(p),
+            "node.reorder" => self.ws.reorder_nodes(p),
             "node.delete" => self.ws.delete_node(p),
             "document.read" => self.ws.read(p),
             "document.check" => {
@@ -281,12 +396,28 @@ impl Core {
                 let proposal = json!({"id":propid,"project_id":p["project_id"],"node_id":p["node_id"],"revision":doc["revision"],"before":doc["content"],"after":text(p,"after")?,"reason":"DOCX取込差分。明示承認するまで正本を変更しません。","title":doc["node"]["title"],"source":"docx"});
                 self.insert_proposal(proposal)
             }
-            "ai.proposals" => Ok(json!(self.proposals.values().cloned().collect::<Vec<_>>())),
+            "ai.proposals" => {
+                self.load_proposals()?;
+                Ok(json!(self
+                    .proposals
+                    .values()
+                    .filter(|proposal| p["session_id"].is_null()
+                        || proposal["session_id"] == p["session_id"]
+                        || proposal["source"] == "docx")
+                    .cloned()
+                    .collect::<Vec<_>>()))
+            }
             "ai.reject" => {
-                self.proposals.remove(&text(p, "proposal_id")?);
+                self.load_proposals()?;
+                let id = text(p, "proposal_id")?;
+                if let Some(proposal) = self.proposals.get(&id) {
+                    proposal_store::remove(&self.ws, proposal)?;
+                }
+                self.proposals.remove(&id);
                 Ok(json!({"rejected":true}))
             }
             "ai.apply" => {
+                self.load_proposals()?;
                 if p["approved"] != true {
                     return Err(error("APPROVAL", "明示承認が必要です"));
                 }
@@ -304,15 +435,43 @@ impl Core {
                     ));
                 }
                 let mut args = prop.clone();
+                let mut checked = HashMap::new();
+                for claim in prop["claims"].as_array().into_iter().flatten() {
+                    for source in claim["sources"].as_array().into_iter().flatten() {
+                        let nid = text(source, "node_id")?;
+                        if !checked.contains_key(&nid) {
+                            let node = self.ws.node(&text(&prop, "project_id")?, &nid)?;
+                            checked.insert(
+                                nid.clone(),
+                                document_revision(
+                                    &self.ws.project(&text(&prop, "project_id")?)?,
+                                    node["path"].as_str().ok_or("SCHEMA: path")?,
+                                )?,
+                            );
+                        }
+                        if checked[&nid] != text(source, "revision")? {
+                            return Err(error(
+                                "CONFLICT",
+                                "提案の根拠が更新されています。出典を読み直して提案してください",
+                            ));
+                        }
+                    }
+                }
                 args["content"] = prop["after"].clone();
-                let result = self.ws.write(&args)?;
+                let mut result = self.ws.write(&args)?;
+                if proposal_store::remove(&self.ws, &prop).is_err() {
+                    result["proposal_cleanup_warning"]=json!("本文は適用済みですが提案記録の整理を確認できません。古い比較元からの再適用は拒否します。");
+                }
                 self.proposals.remove(&propid);
                 Ok(result)
             }
             "session.save" => sessions::write(&self.ws, p, false),
+            "session.branch" => sessions::branch(&self.ws, p),
+            "session.branch.recover" => sessions::recover_branch(&self.ws, p),
             "session.read" => sessions::read(&self.ws, p, false),
             "session.list" => sessions::list(&self.ws, p),
             "session.checkpoint.read" => sessions::read(&self.ws, p, true),
+            "session.checkpoint.revision" => sessions::checkpoint_revision(&self.ws, p),
             "session.checkpoint.write" => sessions::write(&self.ws, p, true),
             "plugin.install" => {
                 let mut m = p["manifest"].clone();
@@ -361,7 +520,50 @@ impl Core {
             .cloned()
             .ok_or_else(|| error("PERMISSION", "AIへの読取範囲が未承認です"))?;
         match method {
-            "research.context" => research::context(&self.ws, &pid, &ids),
+            "research.context" => {
+                let focus = p["focus_node_id"].as_str();
+                let mut backlinks = Vec::new();
+                if let Some(focus) = focus {
+                    if !ids.iter().any(|id| id == focus) {
+                        return Err(error("PERMISSION", "焦点は許可範囲外です"));
+                    }
+                    let ordered = self.ws.ordered(&pid)?;
+                    let cutoff = ordered
+                        .iter()
+                        .position(|n| n["id"].as_str() == Some(focus))
+                        .ok_or("NOT_FOUND: focus")?;
+                    let visible: Vec<_> = ordered
+                        .iter()
+                        .enumerate()
+                        .filter(|(i, n)| {
+                            ids.iter().any(|id| n["id"].as_str() == Some(id))
+                                && (!matches!(
+                                    n["kind"].as_str(),
+                                    Some("part" | "chapter" | "scene")
+                                ) || *i <= cutoff)
+                        })
+                        .map(|(_, n)| n["id"].clone())
+                        .collect();
+                    let related = self.references.backlinks(
+                        &self.ws,
+                        &json!({"project_id":pid,"target_id":focus,"node_ids":visible,"limit":100}),
+                    )?;
+                    backlinks = related["items"]
+                        .as_array()
+                        .ok_or("SCHEMA: backlinks")?
+                        .iter()
+                        .filter_map(|r| r["node_id"].as_str().map(str::to_owned))
+                        .collect();
+                }
+                novel_context::related(
+                    &self.ws,
+                    &pid,
+                    &ids,
+                    focus,
+                    p["query"].as_str().unwrap_or(""),
+                    &backlinks,
+                )
+            }
             "document.read" => {
                 if !ids.contains(&text(p, "node_id")?) {
                     return Err(error("PERMISSION", "対象文書は承認範囲外です"));
@@ -370,21 +572,31 @@ impl Core {
             }
             "search" => {
                 let query = text(p, "query")?;
+                if p["node_id"].is_string() && !ids.contains(&text(p, "node_id")?) {
+                    return Err(error("PERMISSION", "検索対象は許可範囲内です"));
+                }
                 let mut hits = vec![];
                 for nid in ids {
+                    if p["node_id"].is_string() && p["node_id"] != nid {
+                        continue;
+                    }
                     let d = self.ws.read(&json!({"project_id":pid,"node_id":nid}))?;
-                    for (i, line) in d["content"].as_str().unwrap().lines().enumerate() {
-                        if line.contains(&query) {
-                            hits.push(json!({"project_id":pid,"node_id":nid,"title":d["node"]["title"],"line":i+1,"preview":line.chars().take(500).collect::<String>()}));
-                            if hits.len() >= 50 {
-                                return Ok(json!(hits));
-                            }
-                        }
+                    hits.extend(model::search_hits(
+                        &pid,
+                        &d["node"],
+                        d["content"].as_str().unwrap(),
+                        &query,
+                        true,
+                        50 - hits.len(),
+                    ));
+                    if hits.len() >= 50 {
+                        break;
                     }
                 }
                 Ok(json!(hits))
             }
             "ai.propose" => {
+                self.load_proposals()?;
                 let nid = text(p, "node_id")?;
                 if !ids.contains(&nid) {
                     return Err(error("PERMISSION", "編集提案の範囲外です"));
@@ -397,8 +609,22 @@ impl Core {
                     ));
                 }
                 let propid = id();
+                if let Some(key) = p["operation_key"].as_str() {
+                    if key.len() != 64 || !key.bytes().all(|c| c.is_ascii_hexdigit()) {
+                        return Err(error("SCHEMA", "提案の操作識別子"));
+                    }
+                    if let Some(existing) = self.proposals.values().find(|v| {
+                        v["task_id"] == p["task_id"]
+                            && v["operation_key"] == key
+                            && v["project_id"] == pid
+                    }) {
+                        let mut replay = existing.clone();
+                        replay["replayed"] = json!(true);
+                        return Ok(replay);
+                    }
+                }
                 let after = ai::proposed_text(d["content"].as_str().ok_or("SCHEMA: content")?, p)?;
-                let prop = json!({"id":propid,"project_id":pid,"node_id":nid,"revision":d["revision"],"before":d["content"],"after":after,"reason":p["reason"],"title":d["node"]["title"]});
+                let prop = json!({"id":propid,"project_id":pid,"node_id":nid,"revision":d["revision"],"before":d["content"],"after":after,"reason":p["reason"],"title":d["node"]["title"],"claims":p["claims"],"session_id":p["session_id"],"task_id":p["task_id"],"operation_key":p["operation_key"]});
                 self.insert_proposal(prop)
             }
             _ => Err(error(
@@ -554,8 +780,11 @@ fn main() {
         ws: Workspace::new(&root).expect("workspace"),
         jobs: Jobs::new(tools),
         proposals: HashMap::new(),
+        proposals_loaded: false,
         grants: HashMap::new(),
         plugins: HashMap::new(),
+        references: references::ReferenceIndex::default(),
+        metadata_index: metadata::MetadataIndex::default(),
     };
     let stdin = io::stdin();
     let mut stdout = io::stdout().lock();

@@ -1,3 +1,4 @@
+import { firstBy } from "./collection-index";
 import React, {
   forwardRef,
   useEffect,
@@ -8,6 +9,7 @@ import React, {
   useState,
 } from "react";
 import { describeError } from "./errors";
+import { orderedScenes, type PlanningNode } from "./scene-planning";
 
 type Card = {
   id: string;
@@ -34,10 +36,11 @@ type Data = {
   cards: Card[];
   links: Edge[];
   events: Event[];
+  scene_cards: any[];
   [key: string]: any;
 };
 type Draft = {
-  collection: "cards" | "events" | "links";
+  collection: "cards" | "events" | "links" | "scene_cards";
   item: any;
   changed: boolean;
 };
@@ -49,11 +52,12 @@ export type PlanningHandle = {
 };
 type Props = {
   pid: string;
-  nodes: { id: string; title: string; kind: string }[];
+  nodes: PlanningNode[];
   visible: boolean;
   locked: boolean;
   close(): void;
   open(id: string): Promise<any>;
+  reorder(id: string, delta: number): Promise<void>;
 };
 const api = window.novel;
 const size = 4000,
@@ -69,7 +73,10 @@ const colors: Record<string, string> = {
 const collator = new Intl.Collator("ja", { numeric: true });
 
 export const PlanningPanel = forwardRef<PlanningHandle, Props>(
-  function PlanningPanel({ pid, nodes, visible, locked, close, open }, ref) {
+  function PlanningPanel(
+    { pid, nodes, visible, locked, close, open, reorder },
+    ref,
+  ) {
     const [data, setData] = useState<Data | null>(null),
       [draft, setDraft] = useState<Draft | null>(null);
     const [view, setView] = useState("board"),
@@ -321,6 +328,72 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
       [nodes],
     );
     const name = (id: string) => names.get(id) || "参照先が削除されています";
+    const scenes = useMemo(() => orderedScenes(nodes), [nodes]);
+    const sceneNumbers = new Map(scenes.map((node, i) => [node.id, i + 1]));
+    const sceneCardIndex = useMemo(
+      () =>
+        firstBy<any, string>(data?.scene_cards || [], (card) => card.node_id),
+      [data?.scene_cards],
+    );
+    const sceneCard = (id: string) => sceneCardIndex.get(id);
+    function selectScene(id: string) {
+      select(
+        "scene_cards",
+        sceneCard(id) || {
+          id: crypto.randomUUID(),
+          node_id: id,
+          title: "",
+          pov_id: "",
+          conflict: "",
+          turn: "",
+          consequence: "",
+          text: "",
+        },
+      );
+    }
+    async function placeScene(node: PlanningNode) {
+      if (!(await saveDraft()) || !dataRef.current || lockedRef.current) return;
+      if (dataRef.current.cards.some((c) => c.node_id === node.id)) {
+        setView("board");
+        setFilter(node.title);
+        setPage(0);
+        return;
+      }
+      const base = dataRef.current;
+      if (base.cards.length >= 1000) {
+        setStatus("ボードの上限は1000項目です");
+        return;
+      }
+      const card = {
+        id: crypto.randomUUID(),
+        kind: "node" as const,
+        title: node.title,
+        text: "",
+        color: "blue",
+        node_id: node.id,
+        x: clamp(viewport.x + 30),
+        y: clamp(viewport.y + 30),
+      };
+      if (await persist({ ...base, cards: [...base.cards, card] })) {
+        setView("board");
+        setFilter(node.title);
+        setPage(0);
+      }
+    }
+    async function moveScene(node: PlanningNode, delta: number) {
+      if (!(await saveDraft()) || lockedRef.current || composing.current)
+        return;
+      setBusy(true);
+      try {
+        await reorder(node.id, delta);
+        setStatus("原稿・構成ボード・AIのシーン順を更新しました");
+      } catch (e) {
+        setStatus(describeError(e).message);
+        setFailed(true);
+      } finally {
+        setBusy(false);
+      }
+    }
     const cards = data?.cards || [],
       edges = data?.links || [];
     const matching = useMemo(
@@ -328,11 +401,11 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
         !filter
           ? cards
           : cards.filter((c) =>
-              `${c.title}\n${c.text}\n${names.get(c.node_id) || ""}`
+              `${c.title}\n${c.text}\n${names.get(c.node_id) || ""}\n${sceneCardIndex.get(c.node_id)?.title || ""}`
                 .toLocaleLowerCase()
                 .includes(filter.toLocaleLowerCase()),
             ),
-      [cards, filter, names],
+      [cards, filter, names, sceneCardIndex],
     );
     const matchingIds = useMemo(
       () => new Set(matching.map((c) => c.id)),
@@ -550,6 +623,15 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
         <header className="planning-toolbar">
           <strong>構成ボード</strong>
           <button
+            aria-pressed={view === "sequence"}
+            onClick={() => {
+              setView("sequence");
+              setPage(0);
+            }}
+          >
+            シーン順・場面カード
+          </button>
+          <button
             aria-pressed={view === "board"}
             onClick={() => {
               setView("board");
@@ -664,7 +746,7 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
                     ノードを接続
                   </button>
                 </>
-              ) : (
+              ) : view === "timeline" ? (
                 <>
                   <button
                     disabled={busy || locked}
@@ -705,11 +787,105 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
                     </select>
                   </label>
                 </>
-              )}
+              ) : null}
             </div>
             <div className="planning-body">
               <div className="planning-workspace">
-                {!visible ? null : view === "board" ? (
+                {!visible ? null : view === "sequence" ? (
+                  <div
+                    className="planning-sequence"
+                    aria-label="原稿のシーン順"
+                  >
+                    <p>
+                      原稿ツリーと同じ順序です。場面カードはボードと資料で共有します。上・下で同じ章内の順序を変えられます。
+                    </p>
+                    {scenes
+                      .filter((node) =>
+                        `${node.title}\n${sceneCard(node.id)?.title || ""}`
+                          .toLocaleLowerCase()
+                          .includes(filter.toLocaleLowerCase()),
+                      )
+                      .slice(page * 50, page * 50 + 50)
+                      .map((node) => {
+                        const card = sceneCard(node.id);
+                        const siblings = nodes
+                          .filter((n) => n.parent === node.parent)
+                          .sort((a, b) => a.order - b.order);
+                        const index = siblings.findIndex(
+                          (n) => n.id === node.id,
+                        );
+                        return (
+                          <article key={node.id} data-scene-id={node.id}>
+                            <strong>
+                              {sceneNumbers.get(node.id)}. {node.title}
+                            </strong>
+                            <span className="muted">
+                              {node.parent ? name(node.parent) : "章未指定"}
+                            </span>
+                            <p>{card?.title || "場面の目的は未記入"}</p>
+                            {card?.pov_id && <p>視点: {name(card.pov_id)}</p>}
+                            <button
+                              disabled={busy || locked}
+                              onClick={() => selectScene(node.id)}
+                            >
+                              場面カードを編集
+                            </button>
+                            <button
+                              disabled={busy || locked}
+                              onClick={() => void placeScene(node)}
+                            >
+                              ボードに配置
+                            </button>
+                            <button
+                              disabled={busy || locked}
+                              onClick={() => void openDocument(node.id)}
+                            >
+                              原稿を開く
+                            </button>
+                            <button
+                              aria-label={`上へ ${node.title}`}
+                              disabled={busy || locked || index <= 0}
+                              onClick={() => void moveScene(node, -1)}
+                            >
+                              上へ
+                            </button>
+                            <button
+                              aria-label={`下へ ${node.title}`}
+                              disabled={
+                                busy || locked || index >= siblings.length - 1
+                              }
+                              onClick={() => void moveScene(node, 1)}
+                            >
+                              下へ
+                            </button>
+                          </article>
+                        );
+                      })}
+                    {scenes.length > 50 && (
+                      <nav>
+                        <button
+                          disabled={page === 0}
+                          onClick={() => setPage((p) => p - 1)}
+                        >
+                          前のシーン
+                        </button>
+                        <button
+                          disabled={
+                            (page + 1) * 50 >=
+                            scenes.filter((node) =>
+                              `${node.title}\n${sceneCard(node.id)?.title || ""}`
+                                .toLocaleLowerCase()
+                                .includes(filter.toLocaleLowerCase()),
+                            ).length
+                          }
+                          onClick={() => setPage((p) => p + 1)}
+                        >
+                          次のシーン
+                        </button>
+                      </nav>
+                    )}
+                  </div>
+                ) : view === "board" ? (
                   <>
                     <div
                       className="planning-canvas-scroll"
@@ -809,8 +985,12 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
                                 aria-label={`編集 ${c.title}`}
                                 onClick={() => select("cards", c)}
                               >
-                                <strong>{c.title}</strong>
-                                <p>{c.text}</p>
+                                <strong>
+                                  {sceneNumbers.has(c.node_id)
+                                    ? `${sceneNumbers.get(c.node_id)}. ${name(c.node_id)}`
+                                    : c.title}
+                                </strong>
+                                <p>{sceneCard(c.node_id)?.title || c.text}</p>
                               </button>
                               {c.node_id && (
                                 <button
@@ -819,6 +999,14 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
                                   onClick={() => void openDocument(c.node_id)}
                                 >
                                   {name(c.node_id)}
+                                </button>
+                              )}
+                              {sceneNumbers.has(c.node_id) && (
+                                <button
+                                  disabled={busy || locked}
+                                  onClick={() => selectScene(c.node_id)}
+                                >
+                                  場面カードを編集
                                 </button>
                               )}
                             </article>
@@ -918,13 +1106,57 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
                   >
                     <fieldset disabled={busy || (locked && !compositionActive)}>
                       <legend>
-                        {draft.collection === "cards"
-                          ? "付箋・ノードの編集"
-                          : draft.collection === "events"
-                            ? "出来事の編集"
-                            : "接続の編集"}
+                        {draft.collection === "scene_cards"
+                          ? "場面カードの編集"
+                          : draft.collection === "cards"
+                            ? "付箋・ノードの編集"
+                            : draft.collection === "events"
+                              ? "出来事の編集"
+                              : "接続の編集"}
                       </legend>
-                      {draft.collection === "links" ? (
+                      {draft.collection === "scene_cards" ? (
+                        <>
+                          <p>
+                            シーン {sceneNumbers.get(draft.item.node_id)}:{" "}
+                            {name(draft.item.node_id)}
+                          </p>
+                          <label>
+                            視点人物
+                            <select
+                              aria-label="場面の視点人物"
+                              value={draft.item.pov_id || ""}
+                              onChange={(e) => edit("pov_id", e.target.value)}
+                            >
+                              <option value="">未指定</option>
+                              {nodes
+                                .filter((n) => n.kind === "character")
+                                .map((n) => (
+                                  <option key={n.id} value={n.id}>
+                                    {n.title}
+                                  </option>
+                                ))}
+                            </select>
+                          </label>
+                          {[
+                            ["title", "場面の目的"],
+                            ["conflict", "場面の葛藤"],
+                            ["turn", "場面の転換"],
+                            ["consequence", "場面の結果"],
+                            ["text", "執筆上の注意"],
+                          ].map(([key, label]) => (
+                            <label key={key}>
+                              {label}
+                              <textarea
+                                aria-label={label}
+                                data-planning-field={key}
+                                maxLength={4000}
+                                value={draft.item[key] || ""}
+                                onChange={(e) => edit(key, e.target.value)}
+                              />
+                            </label>
+                          ))}
+                        </>
+                      ) : draft.collection === "links" ? (
                         <>
                           {["from", "to"].map((key) => (
                             <label key={key}>

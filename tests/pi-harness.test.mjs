@@ -12,7 +12,23 @@ import {
   piProgress,
   readPiFrames,
   sceneExcerpt,
+  boundedSearchResults,
 } from "../dist/pi-harness.mjs";
+test("広い長編検索は省略を明示し、位置を変えず次の本文取得の容量を残す", () => {
+  const hits = Array.from({ length: 50 }, (_, i) => ({
+    node_id: randomUUID(),
+    start: 1000 + i,
+    context_start: 900 + i,
+    preview: "日本語𠮷".repeat(60),
+  }));
+  const result = boundedSearchResults(hits);
+  assert.ok(Buffer.byteLength(JSON.stringify(result)) <= 4096);
+  assert.ok(result.matches.length > 0 && result.matches.length < hits.length);
+  assert.equal(result.omitted_count, hits.length - result.matches.length);
+  assert.equal(result.truncated, true);
+  assert.deepEqual(result.matches, hits.slice(0, result.matches.length));
+  assert.equal(boundedSearchResults([]).truncated, false);
+});
 import { validateCheckpoint } from "../dist/pi-checkpoint.mjs";
 const project = randomUUID(),
   node = randomUUID(),
@@ -432,4 +448,34 @@ test("進行表示は許可された読取版のメタデータだけで、保�
     title: "原稿名",
   });
   assert.deepEqual(piProgress(care).sources, []);
+});
+
+test("同じ文書を追加取得しても、進行表示には以前の出典位置を残し、提案権限は最後の読取だけに保つ", () => {
+  const harness = new PiHarness();
+  const run = harness.start(input());
+  const first = {
+    node_id: node,
+    title: "原稿",
+    revision,
+    start: 0,
+    end: 10,
+    complete: false,
+  };
+  const last = { ...first, start: 30, end: 40 };
+  run.readHistory.push(first, last);
+  run.reads.set(node, last);
+  assert.deepEqual(piProgress(run).sources, [first, last]);
+  assert.throws(
+    () =>
+      harness.proposal(run, {
+        node_id: node,
+        base_revision: revision,
+        patches: [{ start: 1, end: 2, text: "変更" }],
+      }),
+    /PERMISSION/,
+  );
+  const snapshot = piProgress(run);
+  harness.finish(run);
+  assert.deepEqual(run.readHistory, []);
+  assert.equal(snapshot.sources.length, 2);
 });

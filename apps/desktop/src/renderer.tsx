@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
+import { childrenByParent } from "./collection-index";
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
 import {
@@ -13,6 +14,9 @@ import {
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import { PiProgressMeter } from "./pi-progress";
+import { UpdatePanel } from "./update-panel";
+import { JapanesePanel } from "./japanese-panel";
+import { rubyToken, escapeRubyHtml } from "./japanese";
 import { ChatGPTPanel } from "./chatgpt-panel";
 import type { PiProgress } from "./pi-harness";
 import { DocumentOutline } from "./document-outline";
@@ -55,10 +59,16 @@ import {
 } from "lucide-react";
 import "./style.css";
 import { ResearchPanel } from "./research-panel";
+import { WritingPanel } from "./writing-panel";
+import { ResearchBrowserPanel } from "./research-browser-panel";
+import { ContinuousManuscript } from "./continuous-manuscript";
+import { AnnotationController } from "./annotation-controller";
 import { PlanningPanel, type PlanningHandle } from "./planning-panel";
 import { countNonWhitespace } from "./text-metrics";
 import { describeError } from "./errors";
 import { SelfCarePanel } from "./self-care-panel";
+import { HardwarePanel } from "./hardware-panel";
+import type { HardwareSettings } from "./hardware-profile";
 import { type CareState, type RendererHealth } from "./self-care";
 import { type MemoryState } from "./memory-guard";
 import type { CareAIState } from "./pi-harness";
@@ -92,6 +102,22 @@ declare global {
   }
 }
 const api = window.novel;
+marked.use({
+  extensions: [
+    {
+      name: "japaneseRuby",
+      level: "inline",
+      start: (source: string) => source.search(/[｜|]/u),
+      tokenizer(source: string) {
+        const token = rubyToken(source);
+        if (token) return { type: "japaneseRuby", ...token };
+      },
+      renderer(token) {
+        return `<ruby>${escapeRubyHtml(token.base)}<rt>${escapeRubyHtml(token.reading)}</rt></ruby>`;
+      },
+    },
+  ],
+});
 // Native memory samples update the parent every second. Preserve the parsed
 // document and its scroll/layout state until the actual preview HTML changes.
 const MarkdownProse = React.memo(function MarkdownProse({
@@ -202,6 +228,17 @@ function App() {
     [hits, setHits] = useState<any[]>([]),
     [searching, setSearching] = useState(false),
     [searchAll, setSearchAll] = useState(false);
+  const [hardwareSettings, setHardwareSettings] = useState<HardwareSettings>({
+    softTargetMiB: 256,
+    cacheMiB: 0,
+    reclaimIdleMs: 30000,
+    exportJobs: 1,
+    searchDebounceMs: 250,
+    previewDebounceMs: 200,
+    continuousOverscan: 1,
+    continuousCacheChunks: 0,
+    piIdleMs: 15000,
+  });
   const [startupError, setStartupError] = useState<{
     code: string;
     message: string;
@@ -224,6 +261,13 @@ function App() {
   const [careState, setCareState] = useState<CareState | null>(null);
   const [memoryState, setMemoryState] = useState<MemoryState | null>(null);
   const [planningOpen, setPlanningOpen] = useState(false);
+  const [writingOpen, setWritingOpen] = useState(false);
+  const [browserOpen, setBrowserOpen] = useState(false);
+  const [browserMounted, setBrowserMounted] = useState(false);
+  const [browserAddress, setBrowserAddress] = useState<string>();
+  const [continuousOpen, setContinuousOpen] = useState(false);
+  const [continuousIds, setContinuousIds] = useState<string[] | undefined>();
+  const [restoringSnapshot, setRestoringSnapshot] = useState(false);
   const planningRef = useRef<PlanningHandle>(null);
   const memoryLocked = useRef(false);
   function applyMemoryState(state: MemoryState) {
@@ -260,6 +304,7 @@ function App() {
     [exportRange, setExportRange] = useState(false),
     [jobs, setJobs] = useState<any[]>([]),
     [pdfUrl, setPdfUrl] = useState("");
+  const selectedIds = useMemo(() => new Set(selected), [selected]);
   const [snippetDraft, setSnippetDraft] = useState<SnippetDraft | null>(null);
   const [snippetEditorOpen, setSnippetEditorOpen] = useState(false),
     [snippetBusy, setSnippetBusy] = useState(false),
@@ -278,6 +323,7 @@ function App() {
   const [plugins, setPlugins] = useState<any[]>([]),
     [enabled, setEnabled] = useState<string[]>([]),
     [pluginResults, setPluginResults] = useState<Record<string, any>>({});
+  const enabledIds = useMemo(() => new Set(enabled), [enabled]);
   const [aiPrompt, setAiPrompt] = useState(""),
     [aiMode, setAiMode] = useState("proofread"),
     [provider, setProvider] = useState("mock"),
@@ -294,6 +340,25 @@ function App() {
     [careAnalysis, setCareAnalysis] = useState<CareAIState | null>(null);
   const [applyingProposal, setApplyingProposal] = useState<string | null>(null);
   const [aiProgress, setAiProgress] = useState<PiProgress>();
+  const [aiTaskId, setAiTaskId] = useState<string>(),
+    [aiQuestion, setAiQuestion] = useState<any>(),
+    [authorAnswer, setAuthorAnswer] = useState(""),
+    [aiFindings, setAiFindings] = useState<any[]>([]),
+    [aiCoverage, setAiCoverage] = useState<any[]>([]),
+    [steering, setSteering] = useState("");
+  const [aiMap, setAiMap] = useState<any>();
+  const [review, setReview] = useState<any>();
+  const reviewBusy = useRef(false),
+    liveProject = useRef(pid);
+  liveProject.current = pid;
+  useEffect(() => {
+    if (browserOpen) setBrowserMounted(true);
+  }, [browserOpen]);
+  useEffect(() => {
+    setReview(undefined);
+    reviewBusy.current = false;
+    setContinuousIds(undefined);
+  }, [pid]);
   const [sessionQuery, setSessionQuery] = useState(""),
     [sessionMode, setSessionMode] = useState("all");
   const aiRun = useRef<string | null>(null),
@@ -301,6 +366,11 @@ function App() {
   aiSession.current = sessionId;
   useEffect(() => {
     aiRun.current = null;
+    setAiTaskId(undefined);
+    setAiQuestion(undefined);
+    setAiFindings([]);
+    setAiCoverage([]);
+    setAiMap(undefined);
     setChatVisible(80);
     setAiProgress(undefined);
   }, [sessionId]);
@@ -313,6 +383,49 @@ function App() {
     lastInputAt = useRef(0),
     jump = useRef<Record<string, number>>({}),
     pendingEditorFocus = useRef("");
+  function enginesFor(id: string, projectId = docsRef.current[id]?.pid) {
+    return Object.values(editorRefs.current).filter(
+      (engine) =>
+        engine.path === `/${id}.md` &&
+        (!projectId || engine.projectId === projectId),
+    );
+  }
+  const [annotationController] = useState(
+    () =>
+      new AnnotationController(
+        api,
+        (id) => docsRef.current[id],
+        () => Object.values(editorRefs.current),
+      ),
+  );
+  useEffect(
+    () =>
+      api.onEvent(({ event, data }: any) => {
+        if (event === "annotations.changed")
+          void annotationController.changed(data.project_id).catch(report);
+      }),
+    [annotationController],
+  );
+  useEffect(
+    () =>
+      api.onEvent(({ event, data }: any) => {
+        if (event === "speech.range") {
+          const d = docsRef.current[data.node_id];
+          if (
+            d &&
+            !d.dirty &&
+            d.pid === data.project_id &&
+            d.revision === data.revision
+          )
+            for (const engine of enginesFor(data.node_id))
+              engine.highlightRange(data.start, data.end);
+        }
+        if (event === "speech.state" && !data.playing)
+          for (const engine of Object.values(editorRefs.current))
+            engine.clearHighlight();
+      }),
+    [],
+  );
   useDialogFocus(
     memoryState?.locked && !composing.current
       ? "memory"
@@ -428,6 +541,39 @@ function App() {
       rendererJSHeapBytes: (performance as any).memory?.usedJSHeapSize,
     };
   }
+  useEffect(() => {
+    const send = (input = false) => {
+      const health = collectCare(false, false);
+      void api
+        .system("hardware.activity", {
+          ready: health.ready,
+          busy: health.busy,
+          composing: health.composing,
+          dirty: health.unsavedDocuments > 0,
+          input_recent: input,
+        })
+        .catch(() => {});
+    };
+    const input = (e: Event) => {
+      if (
+        e.target instanceof Element &&
+        !e.target.closest('[aria-label="端末に合わせた調整"]')
+      )
+        send(true);
+    };
+    const timer = setInterval(() => send(), 1000);
+    document.addEventListener("input", input, true);
+    document.addEventListener("compositionstart", input, true);
+    document.addEventListener("keydown", input, true);
+    document.addEventListener("pointerdown", input, true);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("input", input, true);
+      document.removeEventListener("compositionstart", input, true);
+      document.removeEventListener("keydown", input, true);
+      document.removeEventListener("pointerdown", input, true);
+    };
+  }, []);
   const settings = () => ({
     panel,
     sidebar,
@@ -725,11 +871,15 @@ function App() {
         "構成ボードの未保存入力を解決してから作品を切り替えてください",
       );
     await api.system("ai.stop");
+    await api.system("speech.stop");
     setAiBusy(false);
     setChat([]);
     setProposals([]);
     setSessionId(crypto.randomUUID());
     setPid(id);
+    annotationController.clear();
+    setBrowserMounted(false);
+    setBrowserAddress(undefined);
     setSelected([]);
     setAiScope([]);
     setPdfUrl("");
@@ -752,6 +902,7 @@ function App() {
     setJobs(await api.call("export.list", { project_id: id }));
   }
   async function initialize() {
+    setHardwareSettings((await api.system("hardware.status")).settings);
     setCareState(await api.system("self-care.status"));
     setCareAnalysis(await api.system("self-care.ai-status"));
     applyMemoryState(await api.system("memory.status"));
@@ -1131,6 +1282,9 @@ function App() {
     const work = (async () => {
       locks.current.add(id);
       const content = d.content;
+      const annotationCapture = annotationController.capture(
+        enginesFor(id, d.pid)[0],
+      );
       updateDocs((prev) => ({ ...prev, [id]: { ...prev[id], saving: true } }));
       try {
         const res = await api.call("document.write", {
@@ -1138,6 +1292,7 @@ function App() {
           node_id: id,
           revision: d.revision,
           content,
+          operation_id: crypto.randomUUID(),
         });
         updateDocs((prev) => ({
           ...prev,
@@ -1149,6 +1304,14 @@ function App() {
             saveError: undefined,
           },
         }));
+        try {
+          await annotationController.saved(d, res.revision, annotationCapture);
+        } catch (e) {
+          report(
+            "本文は保存済みです。注釈の追従を確認してください：" +
+              describeError(e).message,
+          );
+        }
       } catch (e) {
         const { code, message: m } = describeError(e);
         updateDocs((prev) => ({
@@ -1270,6 +1433,8 @@ function App() {
     () =>
       api.onEvent((msg) => {
         if (msg.event === "memory-state") applyMemoryState(msg.data);
+        if (msg.event === "hardware-state")
+          setHardwareSettings(msg.data.settings);
         if (msg.event === "self-care-state") setCareState(msg.data);
         if (msg.event === "care-ai") setCareAnalysis(msg.data);
         if (msg.event === "self-care-request") {
@@ -1307,6 +1472,7 @@ function App() {
             "Coreが停止しました。編集内容を保持しています。再接続してください。",
           );
         }
+        if (msg.event === "writing.recovery.warning") report(msg.data.message);
         if (msg.event === "before-close")
           safe(async () => {
             const saved = await saveAll();
@@ -1316,6 +1482,15 @@ function App() {
             if (!saved) setModal({ type: "exit", docs: unsaved });
             else await api.system("close");
           });
+        if (
+          msg.event === "review.state" &&
+          msg.data.project_id === liveProject.current
+        ) {
+          reviewBusy.current = msg.data.busy;
+          setReview(msg.data);
+          setAiBusy(msg.data.busy);
+          if (msg.data.error) report(msg.data.error);
+        }
         if (msg.event === "ai") {
           const m = msg.data;
           if (m.profile !== "author" || m.session_id !== aiSession.current)
@@ -1325,7 +1500,28 @@ function App() {
             setAiBusy(true);
           }
           if (m.run_id !== aiRun.current) return;
+          if (m.type === "task") setAiTaskId(m.task_id);
+          if (m.type === "question") {
+            setAiTaskId(m.task_id);
+            setAiQuestion(m);
+          }
+          if (m.type === "findings") {
+            setAiFindings(m.findings);
+            setAiCoverage(m.coverage);
+          }
+          if (m.type === "coverage") setAiCoverage(m.coverage);
+          if (m.type === "context-map") setAiMap(m);
+          if (m.type === "instruction-error") report(m.message);
           if (m.type === "context-reset") setMessage(m.message);
+          if (m.type === "memory-candidate")
+            setMessage(
+              "執筆記憶の候補を保存しました。執筆管理で確定または却下してください。",
+            );
+          if (m.type === "context-compressed") {
+            setMessage(
+              `会話の文脈を自動圧縮しました（${Math.ceil(m.before_bytes / 1024)} → ${Math.ceil(m.after_bytes / 1024)} KiB）。機械的抜粋のため省略があります。表示用の履歴は保持しています。`,
+            );
+          }
           if (m.type === "progress") setAiProgress(m.progress);
           if (m.type === "text") {
             setChat((prev) => {
@@ -1346,10 +1542,16 @@ function App() {
             ]);
           }
           if (m.type === "done" || m.type === "error" || m.type === "stopped") {
-            setAiBusy(false);
+            setAiBusy(reviewBusy.current);
             if (m.type === "error") report(m.message);
             if (m.type === "done")
-              safe(async () => setProposals(await api.call("ai.proposals")));
+              safe(async () =>
+                setProposals(
+                  await api.call("ai.proposals", {
+                    session_id: aiSession.current,
+                  }),
+                ),
+              );
           }
           if (m.type === "tool-log")
             setLogs((prev) =>
@@ -1472,19 +1674,19 @@ function App() {
     }
   }
   async function reorder(n: Node, delta: number) {
-    const siblings = nodes
+    const structure = await api.call("project.structure", { project_id: pid });
+    const siblings = (structure.nodes as Node[])
       .filter((x) => x.parent === n.parent)
       .sort((a, b) => a.order - b.order);
     const index = siblings.findIndex((x) => x.id === n.id);
     const other = siblings[index + delta];
     if (!other) return;
-    const a = n.order,
-      b = other.order;
-    await api.call("node.update", { project_id: pid, node_id: n.id, order: b });
-    await api.call("node.update", {
+    [siblings[index], siblings[index + delta]] = [other, siblings[index]];
+    await api.call("node.reorder", {
       project_id: pid,
-      node_id: other.id,
-      order: a,
+      parent: n.parent,
+      revision: structure._revision,
+      node_ids: siblings.map((x) => x.id),
     });
     await refresh();
   }
@@ -1666,7 +1868,7 @@ function App() {
         }),
     },
     ...plugins
-      .filter((pl) => enabled.includes(pl.plugin_id))
+      .filter((pl) => enabledIds.has(pl.plugin_id))
       .flatMap((pl) =>
         (pl.commands || []).map((c: any) => ({
           id: c.id,
@@ -1950,9 +2152,7 @@ function App() {
   }, []);
   const availableSnippets = useMemo(() => {
     const result: Snippets = { ...writingTemplates, ...snippets };
-    for (const plugin of plugins.filter((pl) =>
-      enabled.includes(pl.plugin_id),
-    )) {
+    for (const plugin of plugins.filter((pl) => enabledIds.has(pl.plugin_id))) {
       try {
         const data = plugin.snippets || {};
         validateSnippets(data);
@@ -2074,10 +2274,13 @@ function App() {
   }
   useEffect(() => {
     if (panel === "search") {
-      const timer = setTimeout(() => safe(search), 250);
+      const timer = setTimeout(
+        () => safe(search),
+        hardwareSettings.searchDebounceMs,
+      );
       return () => clearTimeout(timer);
     }
-  }, [query, searchAll, panel, pid]);
+  }, [query, searchAll, panel, pid, hardwareSettings.searchDebounceMs]);
   async function showHistory(d: Doc) {
     const files = await api.call("history.list", {
       project_id: d.pid,
@@ -2158,7 +2361,7 @@ function App() {
     );
     return () => clearTimeout(timer);
   }, [jobs]);
-  async function sendAi() {
+  async function sendAi(reviewMode = false) {
     if (!current) return;
     if (current.pid !== pid)
       throw new Error("AIの対象作品を、原稿と同じ作品へ切り替えてください");
@@ -2167,20 +2370,36 @@ function App() {
       report("送信前に未保存の文書を解決してください");
       return;
     }
-    setModal({ type: "consent", ids });
+    setModal({ type: "consent", ids, reviewMode });
+  }
+  async function inspectEvidence(source: any) {
+    const d = await api.call("document.read_range", {
+      project_id: pid,
+      node_id: source.node_id,
+      revision: source.revision,
+      start: source.start,
+      end: source.end,
+    });
+    setModal({ type: "evidence", source, content: d.content });
   }
   async function confirmAi() {
     const ids = modal.ids;
+    const reviewMode = modal.reviewMode;
     setModal(null);
     setChat((prev) => [...prev, { role: "user", text: aiPrompt }]);
     setAiBusy(true);
     try {
-      await api.system("ai.send", {
+      await api.system(reviewMode ? "review.run" : "ai.send", {
         project_id: pid,
         session_id: sessionId,
+        ...(reviewMode
+          ? { passes: ["orthography", "perspective", "causality"] }
+          : { task_id: aiTaskId, mode: aiMode }),
         node_ids: ids,
+        ...(current && ids.includes(current.id)
+          ? { focus_node_id: current.id }
+          : {}),
         prompt: aiPrompt,
-        mode: aiMode,
         provider,
         model,
         endpoint,
@@ -2249,6 +2468,7 @@ function App() {
         e.path.includes(prop.node_id),
       );
       editor?.replaceAllUndoable(prop.after);
+      const tracked = annotationController.capture(editor);
       updateDocs((prev) => ({
         ...prev,
         [prop.node_id]: {
@@ -2260,6 +2480,17 @@ function App() {
         },
       }));
       setProposals((prev) => prev.filter((p) => p.id !== prop.id));
+      if (tracked)
+        await annotationController
+          .saved(d, result.revision, tracked)
+          .catch((error) =>
+            report(
+              "本文は適用済みです。注釈の位置を確認してください：" +
+                error.message,
+            ),
+          );
+      if (result.proposal_cleanup_warning)
+        report(result.proposal_cleanup_warning);
       setModal(null);
     } finally {
       locks.current.delete(prop.node_id);
@@ -2371,10 +2602,12 @@ function App() {
           readOnly={
             !ready ||
             (!!memoryState?.locked && !composing.current) ||
-            applyingProposal === d.id
+            applyingProposal === d.id ||
+            restoringSnapshot
           }
           value={d.content}
           onChange={(v) => {
+            void api.system("speech.stop").catch(() => {});
             lastInputAt.current = Date.now();
             const value = (v || "").replace(
               /\r?\n/g,
@@ -2394,6 +2627,7 @@ function App() {
           }}
           onReady={(ed) => {
             editorRefs.current[pane] = ed;
+            void annotationController.attach(id, ed).catch(report);
             ed.setReadOnly(
               !journalContext.current.ready ||
                 (memoryLocked.current && !composing.current),
@@ -2411,12 +2645,11 @@ function App() {
       </div>
     );
   }
+  const childNodes = useMemo(() => childrenByParent(nodes), [nodes]);
   function tree(parent = "", depth = 0): React.ReactNode {
-    const siblings = nodes
-      .filter((n) => n.parent === parent)
-      .sort((a, b) => a.order - b.order);
+    const siblings = childNodes.get(parent) || [];
     return siblings.map((n) => {
-      const has = nodes.some((x) => x.parent === n.id);
+      const has = !!childNodes.get(n.id)?.length;
       return (
         <React.Fragment key={n.id}>
           <div
@@ -2486,10 +2719,30 @@ function App() {
     });
   }
   const explorerTree = useMemo(() => tree(), [nodes, expanded, active, pid]);
+  const [previewSource, setPreviewSource] = useState({ id: "", content: "" });
+  const previewKey = current ? `${workspace}:${current.pid}:${current.id}` : "";
+  useEffect(() => {
+    if (!preview || planningOpen || !current) {
+      setPreviewSource({ id: "", content: "" });
+      return;
+    }
+    const next = { id: previewKey, content: current.content };
+    const timer = setTimeout(
+      () => setPreviewSource(next),
+      hardwareSettings.previewDebounceMs,
+    );
+    return () => clearTimeout(timer);
+  }, [
+    preview,
+    planningOpen,
+    previewKey,
+    current?.content,
+    hardwareSettings.previewDebounceMs,
+  ]);
   const markdownHTML = useMemo(() => {
     // Parsing creates large temporary DOM trees; only build a visible preview.
-    if (!preview || planningOpen) return "";
-    const html = marked.parse(current?.content || "", {
+    if (!preview || planningOpen || previewSource.id !== previewKey) return "";
+    const html = marked.parse(previewSource.content, {
       breaks: true,
     }) as string;
     const clean = DOMPurify.sanitize(html, {
@@ -2518,7 +2771,8 @@ function App() {
   }, [
     preview,
     planningOpen,
-    current?.content,
+    previewSource,
+    previewKey,
     current?.pid,
     current?.node.path,
   ]);
@@ -2569,7 +2823,8 @@ function App() {
                 id: n.id,
                 name: n.title,
                 key: n.kind,
-                run: () => safe(() => openNode(n.id, "main", pid, undefined, true)),
+                run: () =>
+                  safe(() => openNode(n.id, "main", pid, undefined, true)),
               }));
   const memoryProtection = memoryState?.locked
     ? createPortal(
@@ -2897,7 +3152,7 @@ function App() {
                   {searching ? "検索中…" : `${hits.length}件の一致`}
                 </p>
                 {plugins
-                  .filter((pl) => enabled.includes(pl.plugin_id))
+                  .filter((pl) => enabledIds.has(pl.plugin_id))
                   .flatMap((pl) =>
                     (pl.search_providers || []).map((provider: any) => (
                       <button
@@ -2970,6 +3225,16 @@ function App() {
             )}
             {panel === "export" && (
               <div className="panel-content export-form">
+                {current && (
+                  <JapanesePanel
+                    content={current.content}
+                    jump={(line) =>
+                      void safe(() =>
+                        openNode(current.id, focusPane, current.pid, line),
+                      )
+                    }
+                  />
+                )}
                 <p className="muted">
                   Markdownを正本として、提出用の原稿を生成します。
                 </p>
@@ -3009,6 +3274,39 @@ function App() {
                     value={preset.name}
                     onChange={(e) =>
                       setPreset({ ...preset, name: e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  組方向
+                  <select
+                    aria-label="組方向"
+                    value={preset.writing_mode || "horizontal"}
+                    onChange={(e) =>
+                      setPreset({ ...preset, writing_mode: e.target.value })
+                    }
+                  >
+                    <option value="horizontal">横書き</option>
+                    <option value="vertical">縦書き（DOCX・HTML・EPUB）</option>
+                  </select>
+                </label>
+                {preset.writing_mode === "vertical" && format === "pdf" && (
+                  <p className="muted">
+                    縦書きPDFは「DOCX →
+                    LibreOffice」を選択してください。TypstのPDFは横書きに対応しています。
+                  </p>
+                )}
+                <label>
+                  行の高さ（倍率）
+                  <input
+                    aria-label="行の高さ"
+                    type="number"
+                    min="1.2"
+                    max="2.5"
+                    step="0.1"
+                    value={preset.line_height || 1.8}
+                    onChange={(e) =>
+                      setPreset({ ...preset, line_height: +e.target.value })
                     }
                   />
                 </label>
@@ -3161,7 +3459,7 @@ function App() {
                       <label className="checkbox" key={n.id}>
                         <input
                           type="checkbox"
-                          checked={selected.includes(n.id)}
+                          checked={selectedIds.has(n.id)}
                           onChange={(e) =>
                             setSelected((prev) =>
                               e.target.checked
@@ -3268,7 +3566,7 @@ function App() {
                     <button
                       onClick={() =>
                         safe(async () => {
-                          if (enabled.includes(pl.plugin_id)) {
+                          if (enabledIds.has(pl.plugin_id)) {
                             await api.system("plugins.deactivate", {
                               plugin_id: pl.plugin_id,
                             });
@@ -3289,11 +3587,11 @@ function App() {
                         })
                       }
                     >
-                      {enabled.includes(pl.plugin_id)
+                      {enabledIds.has(pl.plugin_id)
                         ? "無効化"
                         : "権限を確認して有効化"}
                     </button>
-                    {enabled.includes(pl.plugin_id) && (
+                    {enabledIds.has(pl.plugin_id) && (
                       <button
                         onClick={() =>
                           safe(async () => {
@@ -3326,7 +3624,7 @@ function App() {
                     >
                       アンインストール
                     </button>
-                    {enabled.includes(pl.plugin_id) && (
+                    {enabledIds.has(pl.plugin_id) && (
                       <>
                         {Object.entries(pl.settings?.properties || {}).map(
                           ([key, spec]: [string, any]) => (
@@ -3455,7 +3753,7 @@ function App() {
                     {pluginResults[pl.plugin_id] && (
                       <pre>{JSON.stringify(pluginResults[pl.plugin_id])}</pre>
                     )}
-                    {enabled.includes(pl.plugin_id) &&
+                    {enabledIds.has(pl.plugin_id) &&
                       pl.views?.map((view: any) => (
                         <div key={view.id} className="plugin-view">
                           <h3>{view.title}</h3>
@@ -3496,6 +3794,10 @@ function App() {
                 safe={safe}
                 pdf={setPdfUrl}
                 planning={() => setPlanningOpen(true)}
+                browse={(url) => {
+                  setBrowserAddress(url);
+                  setBrowserOpen(true);
+                }}
               />
             )}
             {panel === "settings" && (
@@ -3648,6 +3950,8 @@ function App() {
                 <p className="muted">
                   編集・保存・出力にアカウントは不要です。AIの実モデルを使う場合は、接続先の設定が必要です。
                 </p>
+                <UpdatePanel safe={safe} />
+                <HardwarePanel />
                 <SelfCarePanel
                   memory={memoryState}
                   state={careState}
@@ -3714,6 +4018,10 @@ function App() {
               pid={pid}
               nodes={nodes}
               visible={planningOpen}
+              reorder={async (id, delta) => {
+                const node = nodes.find((n) => n.id === id);
+                if (node) await reorder(node, delta);
+              }}
               locked={!!memoryState?.locked}
               close={() => setPlanningOpen(false)}
               open={async (id) => {
@@ -3803,6 +4111,41 @@ function App() {
                 </div>
               ))}
             <span className="spacer" />
+            <button
+              aria-label="執筆管理"
+              title="注釈・固定版・執筆記憶・目標"
+              disabled={!pid || !ready}
+              onClick={() => {
+                setWritingOpen((v) => !v);
+                setContinuousOpen(false);
+                setBrowserOpen(false);
+              }}
+            >
+              執筆管理
+            </button>
+            <button
+              aria-label="Web資料"
+              disabled={!pid || !ready}
+              onClick={() => {
+                setBrowserOpen(true);
+                setWritingOpen(false);
+                setContinuousOpen(false);
+              }}
+            >
+              Web資料
+            </button>
+            <button
+              aria-label="通し原稿"
+              disabled={!pid || !ready}
+              onClick={() => {
+                setContinuousOpen((v) => !v);
+                setContinuousIds(undefined);
+                setWritingOpen(false);
+                setBrowserOpen(false);
+              }}
+            >
+              通し原稿
+            </button>
             <button
               title="プレビュー"
               aria-label="プレビュー"
@@ -4002,6 +4345,130 @@ function App() {
               </div>
             )}
             {split && renderEditor(secondary, "secondary")}
+            {continuousOpen && pid && (
+              <ContinuousManuscript
+                key={pid}
+                projectId={pid}
+                nodeIds={continuousIds}
+                settings={hardwareSettings}
+                open={(id) => safe(() => openNode(id))}
+                close={() => setContinuousOpen(false)}
+              />
+            )}
+            {browserMounted && pid && (
+              <ResearchBrowserPanel
+                key={pid}
+                projectId={pid}
+                initialURL={browserAddress}
+                inactive={!browserOpen}
+                hidden={
+                  !browserOpen ||
+                  !!palette ||
+                  !!modal ||
+                  snippetEditorOpen ||
+                  !!memoryState?.locked ||
+                  !ready
+                }
+                close={() => setBrowserOpen(false)}
+              />
+            )}
+            {writingOpen && pid && (
+              <WritingPanel
+                key={pid}
+                projectId={pid}
+                current={current}
+                nodes={nodes}
+                selection={() =>
+                  current
+                    ? (enginesFor(current.id)[0]?.selection() ?? null)
+                    : null
+                }
+                save={saveAll}
+                open={(id) => safe(() => openNode(id))}
+                close={() => setWritingOpen(false)}
+                restore={async (params) => {
+                  if (composing.current)
+                    throw new Error("入力を確定してから復元してください");
+                  if (!(await saveAll()))
+                    throw new Error("原稿と構成を保存してから復元してください");
+                  if (aiBusy)
+                    throw new Error("AIの処理を終了してから復元してください");
+                  setRestoringSnapshot(true);
+                  const protectedIds = Object.keys(docsRef.current);
+                  for (const id of protectedIds) {
+                    locks.current.add(id);
+                    for (const engine of enginesFor(id))
+                      engine.setReadOnly(true);
+                  }
+                  try {
+                    await api.call("milestone.restore", params);
+                    const s = await api.call("project.structure", {
+                      project_id: pid,
+                    });
+                    setNodes(s.nodes);
+                    removeTabs(
+                      protectedIds.filter(
+                        (id) => !s.nodes.some((n: Node) => n.id === id),
+                      ),
+                    );
+                    for (const id of protectedIds) {
+                      if (!s.nodes.some((n: Node) => n.id === id)) continue;
+                      const d = await api.call("document.read", {
+                        project_id: pid,
+                        node_id: id,
+                      });
+                      for (const engine of enginesFor(id))
+                        engine.replaceAllUndoable(d.content);
+                      updateDocs((prev) => ({
+                        ...prev,
+                        [id]: {
+                          ...prev[id],
+                          content: d.content,
+                          revision: d.revision,
+                          dirty: false,
+                          conflict: undefined,
+                          saveError: undefined,
+                        },
+                      }));
+                    }
+                    setMessage(
+                      "固定版を復元しました。復元前の内容は復旧記録に保持しています。",
+                    );
+                    await annotationController.changed(pid);
+                  } finally {
+                    setRestoringSnapshot(false);
+                    for (const id of protectedIds) {
+                      locks.current.delete(id);
+                      for (const engine of enginesFor(id))
+                        engine.setReadOnly(memoryLocked.current);
+                    }
+                  }
+                }}
+                resume={async (task) => {
+                  if (aiBusy)
+                    throw new Error("AIの処理を終了してから再開してください");
+                  if (!(await saveAll()))
+                    throw new Error("原稿を保存してから再開してください");
+                  setAiTaskId(task.id);
+                  setAiScope(task.scope);
+                  setAiPrompt(
+                    task.goal + "\n保存した作業を現在版で続けてください。",
+                  );
+                  setAiVisible(true);
+                  setMessage(
+                    "作業の再開を準備しました。依頼と送信範囲を確認して送信してください。",
+                  );
+                }}
+                collection={async (ids) => {
+                  if (!(await saveAll()))
+                    throw new Error("原稿を保存してください");
+                  setContinuousIds(ids);
+                  setContinuousOpen(true);
+                  setWritingOpen(false);
+                  setBrowserOpen(false);
+                }}
+              />
+            )}
             {reference && (
               <div className="reference-pane">
                 <div className="panel-heading">
@@ -4188,7 +4655,13 @@ function App() {
                 <option value="openai">OpenAI API</option>
                 <option value="chatgpt">ChatGPTプラン</option>
               </select>
-              {provider === "chatgpt" && <ChatGPTPanel model={model} onModel={setModel} disabled={!!(aiBusy || careAnalysis?.busy)} />}
+              {provider === "chatgpt" && (
+                <ChatGPTPanel
+                  model={model}
+                  onModel={setModel}
+                  disabled={!!(aiBusy || careAnalysis?.busy)}
+                />
+              )}
               {provider !== "mock" && provider !== "chatgpt" && (
                 <input
                   aria-label="モデル名"
@@ -4210,12 +4683,42 @@ function App() {
                   読取対象を選択{" "}
                   <small>{aiScope.length || Number(!!current)}文書</small>
                 </summary>
+                <button
+                  disabled={aiBusy || careAnalysis?.busy || !current}
+                  onClick={() => {
+                    const focus = current?.id;
+                    const priority = [
+                      focus,
+                      ...nodes
+                        .filter((n) =>
+                          ["character", "world", "chapter", "part"].includes(
+                            n.kind,
+                          ),
+                        )
+                        .map((n) => n.id),
+                      ...nodes.map((n) => n.id),
+                    ].filter(Boolean) as string[];
+                    setAiScope([...new Set(priority)].slice(0, 128));
+                    setMessage(
+                      "長編用の読取候補を選択しました。送信前に対象を確認してください（最大128文書）。",
+                    );
+                  }}
+                >
+                  長編の文脈を選択
+                </button>
+                <p className="muted">
+                  開いている文書が焦点場面です。本文を一括送信せず、資料と現在版の要約から必要な抜粋を取得します。
+                </p>
                 <div className="ai-scope">
                   {nodes.map((n) => (
                     <label className="checkbox" key={n.id}>
                       <input
                         type="checkbox"
-                        disabled={aiBusy || careAnalysis?.busy}
+                        disabled={
+                          aiBusy ||
+                          careAnalysis?.busy ||
+                          (!aiScope.includes(n.id) && aiScope.length >= 128)
+                        }
                         checked={aiScope.includes(n.id)}
                         onChange={(e) =>
                           setAiScope((prev) =>
@@ -4239,6 +4742,259 @@ function App() {
             </div>
             <div className="chat">
               <PiProgressMeter progress={aiProgress} />
+              {aiMap && (
+                <details>
+                  <summary>関連資料の選択理由と省略</summary>
+                  <p className="muted">
+                    この一覧は資料の案内です。本文を取得した根拠とは別に扱います。
+                  </p>
+                  {aiMap.writing_memory && (
+                    <p>
+                      確定した執筆記憶 {aiMap.writing_memory.accepted_count}件。
+                      {aiMap.writing_memory.stale_count
+                        ? `出典が変わった ${aiMap.writing_memory.stale_count}件は文脈に入れず、再確認が必要です。`
+                        : ""}
+                    </p>
+                  )}
+                  {aiMap.selection_summary && (
+                    <p>
+                      承認範囲 {aiMap.selection_summary.approved_documents}
+                      文書／今回の場面まで{" "}
+                      {aiMap.selection_summary.visible_documents}
+                      文書。焦点より後の{" "}
+                      {aiMap.selection_summary.excluded_by_focus}
+                      文書は案内から除外。本文検索の結果とは別です。
+                    </p>
+                  )}
+                  {aiMap.selection_reasons.map((r: any) => (
+                    <p key={r.node_id}>
+                      <button onClick={() => safe(() => openNode(r.node_id))}>
+                        {nodes.find((n) => n.id === r.node_id)?.title ||
+                          r.node_id.slice(0, 8)}
+                      </button>{" "}
+                      · {r.reason}
+                    </p>
+                  ))}
+                  {Object.entries(aiMap.omitted || {}).map(([key, count]) => (
+                    <p key={key}>
+                      容量のため省略：{key} {String(count)}件
+                    </p>
+                  ))}
+                  {!!aiMap.stale?.length && (
+                    <p>
+                      古い版の資料 {aiMap.stale.length}件を要確認にしました。
+                    </p>
+                  )}
+                </details>
+              )}
+              {review && (
+                <section
+                  className="writing-card"
+                  aria-label="観点別レビュー結果"
+                >
+                  <h3>観点別の点検</h3>
+                  <p>{review.busy ? "順番に点検中…" : "点検を終了"}</p>
+                  {review.error && <p role="alert">{review.error}</p>}
+                  <p className="muted">
+                    複数の観点が同じ指摘を返しても事実の証明にはなりません。確認済みの出典と不確実性を比較してください。
+                  </p>
+                  {review.results.map((r: any) => (
+                    <details key={r.run_id}>
+                      <summary>
+                        {
+                          {
+                            orthography: "表記・文体",
+                            perspective: "人物の知識・視点",
+                            causality: "時間・因果",
+                          }[r.pass as string]
+                        }{" "}
+                        · {r.findings.length}件
+                      </summary>
+                      {r.findings.map((f: any) => (
+                        <article className="writing-card" key={f.id}>
+                          <p>{f.claim}</p>
+                          <p>{f.uncertainty}</p>
+                          <p>{f.suggested_action}</p>
+                          {f.sources.map((s: any) => (
+                            <button
+                              key={s.evidence_id}
+                              onClick={() => safe(() => inspectEvidence(s))}
+                            >
+                              出典を読む（{s.start}–{s.end}）
+                            </button>
+                          ))}
+                        </article>
+                      ))}
+                      <small>
+                        取得範囲{" "}
+                        {r.coverage.reduce(
+                          (n: number, c: any) => n + c.retrieved_codepoints,
+                          0,
+                        )}
+                        文字。点検完了率ではありません。
+                      </small>
+                    </details>
+                  ))}
+                </section>
+              )}
+              {aiQuestion && (
+                <section className="writing-card" aria-label="著者への質問">
+                  <h3>{aiQuestion.question.question}</h3>
+                  <p>{aiQuestion.question.reason}</p>
+                  {aiQuestion.question.options.map((option: string) => (
+                    <button
+                      key={option}
+                      onClick={() => setAuthorAnswer(option)}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                  <label>
+                    著者の回答
+                    <textarea
+                      value={authorAnswer}
+                      maxLength={4096}
+                      onChange={(e) => setAuthorAnswer(e.target.value)}
+                    />
+                  </label>
+                  <button
+                    disabled={aiBusy || !authorAnswer.trim()}
+                    onClick={() =>
+                      safe(async () => {
+                        const task = await api.call("writing_task.get", {
+                          project_id: pid,
+                          task_id: aiQuestion.task_id,
+                        });
+                        await api.call("writing_task.answer", {
+                          project_id: pid,
+                          task_id: aiQuestion.task_id,
+                          revision: task.revision,
+                          question_id: aiQuestion.question.id,
+                          answer_id: crypto.randomUUID(),
+                          answer: authorAnswer,
+                        });
+                        setAiPrompt("著者の回答：" + authorAnswer);
+                        setAuthorAnswer("");
+                        setAiQuestion(undefined);
+                        setMessage(
+                          "回答を保存しました。再開する依頼と送信範囲を確認して送信してください。",
+                        );
+                      })
+                    }
+                  >
+                    回答を保存して再開を準備
+                  </button>
+                  <button
+                    onClick={() =>
+                      safe(async () => {
+                        const task = await api.call("writing_task.get", {
+                          project_id: pid,
+                          task_id: aiQuestion.task_id,
+                        });
+                        await api.call("writing_task.cancel", {
+                          project_id: pid,
+                          task_id: task.data.id,
+                          revision: task.revision,
+                        });
+                        setAiQuestion(undefined);
+                        setAiTaskId(undefined);
+                      })
+                    }
+                  >
+                    質問と作業を取り消す
+                  </button>
+                </section>
+              )}
+              {aiBusy && (
+                <section className="writing-card" aria-label="AIへの途中指示">
+                  <label>
+                    今回の実行への途中指示
+                    <textarea
+                      value={steering}
+                      maxLength={4096}
+                      onChange={(e) => setSteering(e.target.value)}
+                    />
+                  </label>
+                  <button
+                    disabled={!steering.trim()}
+                    onClick={() =>
+                      safe(async () => {
+                        await api.system("pi.steer", {
+                          run_id: aiRun.current,
+                          text: steering,
+                          kind: "content",
+                        });
+                        setSteering("");
+                      })
+                    }
+                  >
+                    次の応答前に伝える
+                  </button>
+                  <button
+                    disabled={!steering.trim()}
+                    onClick={() =>
+                      safe(async () => {
+                        await api.system("pi.follow_up", {
+                          run_id: aiRun.current,
+                          text: steering,
+                          kind: "content",
+                        });
+                        setSteering("");
+                      })
+                    }
+                  >
+                    今回の処理に続けて伝える
+                  </button>
+                  <small>
+                    対象範囲や接続先を変える場合は、停止して新しい依頼を送信してください。
+                  </small>
+                </section>
+              )}
+              {!!aiCoverage.length && (
+                <details>
+                  <summary>
+                    取得した範囲（理解・点検完了率ではありません）
+                  </summary>
+                  {aiCoverage.map((c: any) => (
+                    <p key={c.node_id + ":" + c.revision}>
+                      <button onClick={() => safe(() => openNode(c.node_id))}>
+                        {nodes.find((n) => n.id === c.node_id)?.title ||
+                          c.node_id.slice(0, 8)}
+                      </button>{" "}
+                      · {c.retrieved_codepoints}文字 · 版{" "}
+                      {c.revision.slice(0, 8)}
+                    </p>
+                  ))}
+                </details>
+              )}
+              {aiFindings.map((f: any) => (
+                <section className="writing-card" key={f.id}>
+                  <small>
+                    {
+                      {
+                        quote: "引用",
+                        interpretation: "解釈",
+                        contradiction: "矛盾の指摘",
+                        question: "確認事項",
+                      }[f.category as string]
+                    }
+                  </small>
+                  <p>{f.claim}</p>
+                  <p>{f.uncertainty}</p>
+                  <p>{f.suggested_action}</p>
+                  {f.sources.map((s: any) => (
+                    <button
+                      key={s.evidence_id}
+                      onClick={() => safe(() => inspectEvidence(s))}
+                    >
+                      出典：
+                      {nodes.find((n) => n.id === s.node_id)?.title ||
+                        s.node_id.slice(0, 8)}
+                      （{s.start}–{s.end}）
+                    </button>
+                  ))}
+                </section>
+              ))}
               {!chat.length && (
                 <div className="ai-welcome">
                   <div className="sparkle-box">
@@ -4353,6 +5109,37 @@ function App() {
                 )}
               </div>
               <div className="ai-session-controls">
+                <button
+                  disabled={
+                    aiBusy || careAnalysis?.busy || !current || !aiPrompt.trim()
+                  }
+                  onClick={() => safe(() => sendAi(true))}
+                >
+                  3つの観点で点検
+                </button>
+                <button
+                  disabled={aiBusy || careAnalysis?.busy || !chat.length}
+                  onClick={() => {
+                    setForm({ branchLabel: "別案" });
+                    setModal({ type: "branch" });
+                  }}
+                >
+                  完了した会話から別案を作る
+                </button>
+                <button
+                  disabled={aiBusy || careAnalysis?.busy}
+                  onClick={() => {
+                    setAiTaskId(undefined);
+                    setAiQuestion(undefined);
+                    setAiFindings([]);
+                    setAiCoverage([]);
+                    setMessage(
+                      "新しいAI作業を準備しました。次の依頼は新しい作業記録と予算で開始します。",
+                    );
+                  }}
+                >
+                  新しいAI作業
+                </button>
                 <button
                   disabled={aiBusy || careAnalysis?.busy}
                   onClick={() =>
@@ -4803,6 +5590,54 @@ function App() {
                 </button>
               </form>
             )}
+            {modal.type === "branch" && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  safe(async () => {
+                    const status = await api.system("ai.checkpoint.status", {
+                      project_id: pid,
+                      session_id: sessionId,
+                    });
+                    const branch = await api.system("ai.branch", {
+                      project_id: pid,
+                      parent_id: sessionId,
+                      checkpoint_revision: status.revision,
+                      label: form.branchLabel,
+                    });
+                    const history = await api.call("session.read", {
+                      project_id: pid,
+                      session_id: branch.session_id,
+                    });
+                    setSessionId(branch.session_id);
+                    setChat(history.messages);
+                    setProposals([]);
+                    setAiTaskId(undefined);
+                    setModal(null);
+                    setMessage(
+                      "別案の会話を作成しました。正本は変えていません。採用には現在版との比較が必要です。",
+                    );
+                  });
+                }}
+              >
+                <label>
+                  別案の名前
+                  <input
+                    value={form.branchLabel || ""}
+                    maxLength={256}
+                    onChange={(e) =>
+                      setForm({ ...form, branchLabel: e.target.value })
+                    }
+                  />
+                </label>
+                <button
+                  className="primary"
+                  disabled={!form.branchLabel?.trim()}
+                >
+                  別案を作成
+                </button>
+              </form>
+            )}
             {modal.type === "node" && (
               <form
                 onSubmit={(e) => {
@@ -4986,33 +5821,56 @@ function App() {
                       ? "デモ（外部送信なし）"
                       : provider === "local"
                         ? endpoint
-                        : provider === "chatgpt" ? "ChatGPTプラン · api.openai.com" : "OpenAI API"}
+                        : provider === "chatgpt"
+                          ? "ChatGPTプラン · api.openai.com"
+                          : "OpenAI API"}
                   </strong>
                 </p>
-                <p>モード: {modeNames[aiMode]}</p>
+                <p>
+                  {modal.reviewMode
+                    ? "表記・文体、人物の知識・視点、時間・因果を順番に点検します。全体の予算は10応答・32取得・120秒。各観点は独立した文脈から始めます。"
+                    : "モード: " + modeNames[aiMode]}
+                </p>
                 <p>
                   許可済み拡張ツール:{" "}
                   {plugins
                     .filter(
                       (pl) =>
-                        enabled.includes(pl.plugin_id) &&
+                        enabledIds.has(pl.plugin_id) &&
                         pl.capabilities.includes("ai.tool"),
                     )
                     .flatMap((pl) => pl.agent_tools || [])
                     .map((t) => t.name)
                     .join(", ") || "なし"}
                 </p>
+                {modal.reviewMode && (
+                  <p>
+                    点検は変更提案と拡張ツールを使いません。原文の根拠と不確実性を残し、結果を著者が比較します。
+                  </p>
+                )}
                 <ul>
                   {modal.ids.map((id: string) => (
                     <li key={id}>{nodes.find((n) => n.id === id)?.title}</li>
                   ))}
                 </ul>
                 <p className="muted">
-                  選択した文書と、現在版の要約・関連時系列を読取・検索できます。本文の変更は別途、差分の承認が必要です。
+                  選択した文書と、その範囲の場面カード・現在版の要約・知識・時系列・関係・伏線・構成ボードを取得できます。開いている文書を焦点に、人物と読者の知識を場面までに制限します。本文の変更は別途、差分の承認が必要です。
                 </p>
                 <button className="primary" onClick={() => safe(confirmAi)}>
                   この範囲を承認して送信
                 </button>
+              </>
+            )}
+            {modal.type === "evidence" && (
+              <>
+                <h3>取得した出典</h3>
+                <p>
+                  文書 {nodes.find((n) => n.id === modal.source.node_id)?.title}{" "}
+                  · 版 {modal.source.revision.slice(0, 8)} ·{" "}
+                  {modal.source.start}–{modal.source.end}文字
+                </p>
+                <pre className="evidence-source">{modal.content}</pre>
+                <button onClick={() => setModal(null)}>閉じる</button>
               </>
             )}
             {modal.type === "proposal" && (
@@ -5331,7 +6189,11 @@ function App() {
                         setSessionId(s.id);
                         setModal(null);
                         if (modeNames[data.mode]) setAiMode(data.mode);
-                        if (["mock", "local", "openai", "chatgpt"].includes(data.provider))
+                        if (
+                          ["mock", "local", "openai", "chatgpt"].includes(
+                            data.provider,
+                          )
+                        )
                           setProvider(data.provider);
                       })
                     }

@@ -117,6 +117,15 @@ test('unavailable encryption stops fresh sign-in before OAuth or files are writt
   assert.deepEqual(await readdir(directory), []);
 });
 
+test('empty disconnected profile can be inspected and signed out without a vault or network', async (t) => {
+  const { directory, client } = await fixture(t, encryption({ isAvailable: () => false }));
+  t.mock.method(globalThis, 'fetch', () => { assert.fail('No network request is allowed'); });
+  assert.equal((await client.getSession()).status, 'disconnected');
+  await client.disconnect();
+  assert.equal((await client.getSession()).status, 'disconnected');
+  assert.deepEqual(await readdir(directory), []);
+});
+
 test('failed legacy migration preserves original bytes and cannot reset sign-in', async (t) => {
   const { directory, filename, client } = await fixture(t, encryption({ encrypt: () => { throw new Error('private-provider-error'); } }));
   const raw = JSON.stringify(savedState());

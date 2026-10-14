@@ -1,0 +1,80 @@
+{
+  "version": "1.2.1",
+  "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
+  "visibility": "private",
+  "release_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.2.1-preview.1",
+  "release_id": 412454271,
+  "release_tag": "v1.2.1-preview.1",
+  "draft": false,
+  "prerelease": true,
+  "published_at": "2026-10-14T09:16:52Z",
+  "verified_at_utc": "2026-10-14T09:18:07.558318+00:00",
+  "build_and_release_source_commit": "fdd7ff1e60fe0b23b437a949f3dfc782c34816f2",
+  "source_pull_request": "https://github.com/ngrytortempor1/Dovel-IDE/pull/1",
+  "preserved_main_commit": "6e756041ca29c103b075292160948ba1df694973",
+  "preserved_latest_stable": "v1.1.0",
+  "acceptance_platform": "Microsoft Windows 11 Home x64, 10.0.26300; Linux excluded by user request",
+  "checks": {
+    "source_gui": 82,
+    "packaged_affected_gui": 16,
+    "package_integrity": 67,
+    "zip_payload_files_matching_stage": 869,
+    "installer_payload_files_matching_stage": 870,
+    "node": 95,
+    "rust": 20,
+    "python_passed": 83,
+    "python_environment_skipped": 11,
+    "auth_sdk_passed": 66,
+    "auth_sdk_windows_skipped": 1
+  },
+  "assets": [
+    {
+      "name": "Novel-IDE-1.2.1-windows-x64.zip",
+      "size": 326435089,
+      "sha256": "eab93ee73145d565355e0dd757e094c96d529ef8ba867c4bf89612dacb2c2fe9",
+      "github_digest": "sha256:eab93ee73145d565355e0dd757e094c96d529ef8ba867c4bf89612dacb2c2fe9",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.2.1-preview.1/Novel-IDE-1.2.1-windows-x64.zip",
+      "download_verified": true
+    },
+    {
+      "name": "Novel-IDE-1.2.1-windows-x64-Setup.exe",
+      "size": 249011747,
+      "sha256": "d089a6d363c00c42a9b6099bb4d32b32cc253efa74844b58d0783bb4b458cd65",
+      "github_digest": "sha256:d089a6d363c00c42a9b6099bb4d32b32cc253efa74844b58d0783bb4b458cd65",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.2.1-preview.1/Novel-IDE-1.2.1-windows-x64-Setup.exe",
+      "download_verified": true
+    },
+    {
+      "name": "Novel-IDE-1.2.1-windows-x64-Setup.exe.blockmap",
+      "size": 253396,
+      "sha256": "9f6d5e3cd85e16e67a850b47b2053e1885e0f2c11a3ea12562d7724750adb707",
+      "github_digest": "sha256:9f6d5e3cd85e16e67a850b47b2053e1885e0f2c11a3ea12562d7724750adb707",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.2.1-preview.1/Novel-IDE-1.2.1-windows-x64-Setup.exe.blockmap",
+      "download_verified": true
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 318,
+      "sha256": "68283ca5256d3ff27fb69777df49e2e4f3cf738bb0f04e42e4525784cb5faf47",
+      "github_digest": "sha256:68283ca5256d3ff27fb69777df49e2e4f3cf738bb0f04e42e4525784cb5faf47",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.2.1-preview.1/SHA256SUMS.txt",
+      "download_verified": true
+    },
+    {
+      "name": "verification.json",
+      "size": 6701,
+      "sha256": "d45aa6879585d7bb34c4e59948ae563ddea825629647911df7b38527b351b872",
+      "github_digest": "sha256:d45aa6879585d7bb34c4e59948ae563ddea825629647911df7b38527b351b872",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.2.1-preview.1/verification.json",
+      "download_verified": true
+    }
+  ],
+  "real_novel_evidence": "v1.2.1/real-ai-validation.json; four completed questions across different models and progressive candidates, separate partial/failed attempts retained",
+  "limitations": [
+    "Unsigned validation candidate; native installer lifecycle unverified",
+    "Word actual display, EPUB-reader and print acceptance unverified",
+    "One public novel and different models do not establish general AI accuracy",
+    "Bundled docs are a build-time snapshot; final package and delivery receipts are generated afterward"
+  ],
+  "credential_and_private_manuscript_delivery": false
+}

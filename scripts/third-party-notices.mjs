@@ -3,6 +3,7 @@ import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { productionDependencyIds } from "./dependency-graph.mjs";
 
 const sha = (value) => createHash("sha256").update(value).digest("hex");
 const notices = [];
@@ -36,7 +37,11 @@ function add(name, version, license, directory, fallback) {
   for (const { file, label } of files) {
     const text = fs.readFileSync(file, "utf8");
     entry.texts.push({ file: label, sha256: sha(text) });
-    notices.push(`\n--- ${label} ---\n${text}\n`);
+    // Keep the inventory hash of the original license file, but avoid mixed
+    // CRLF/LF in the generated repository document on native Windows.
+    notices.push(
+      `\n--- ${label} ---\n${text.replace(/\r\n/g, "\n").replace(/[ \t]+$/gm, "")}\n`,
+    );
   }
   if (!files.length)
     notices.push(
@@ -45,7 +50,12 @@ function add(name, version, license, directory, fallback) {
   components.push(entry);
 }
 const lock = JSON.parse(fs.readFileSync("package-lock.json"));
-add("Sign in with ChatGPT DevKit (local)", "0.1.0 (0a36fef)", "DevKit Noncommercial License v1.0", "vendor/siwc-local");
+add(
+  "Sign in with ChatGPT DevKit (local)",
+  "0.1.0 (0a36fef)",
+  "DevKit Noncommercial License v1.0",
+  "vendor/siwc-local",
+);
 const awsLicense = Object.keys(lock.packages)
   .filter((p) => p.endsWith("/@aws-sdk/client-bedrock-runtime"))
   .map((p) => path.join(p, "LICENSE"))
@@ -78,6 +88,8 @@ for (const [directory, item] of Object.entries(lock.packages).sort(([a], [b]) =>
   )
     fallback = piLicense;
   if (/^@aws-sdk\//.test(pkg.name)) fallback = awsLicense;
+  if (pkg.name === "saxes" && pkg.version === "6.0.0")
+    fallback = "resources/licenses/Saxes-6.0.0.txt";
   if (/^@esbuild\//.test(pkg.name)) {
     const parent = "node_modules/esbuild/package.json";
     if (
@@ -122,20 +134,7 @@ if (cargo.status !== 0)
 const metadata = JSON.parse(cargo.stdout);
 const packages = new Map(metadata.packages.map((p) => [p.id, p]));
 const graph = new Map(metadata.resolve.nodes.map((n) => [n.id, n]));
-const visited = new Set(metadata.workspace_members);
-const queue = [...visited];
-while (queue.length) {
-  const id = queue.shift();
-  for (const dependency of graph.get(id)?.deps || []) {
-    if (
-      !dependency.dep_kinds.some((k) => k.kind !== "dev") ||
-      visited.has(dependency.pkg)
-    )
-      continue;
-    visited.add(dependency.pkg);
-    queue.push(dependency.pkg);
-  }
-}
+const visited = productionDependencyIds(graph, metadata.workspace_members);
 for (const id of [...visited].sort()) {
   if (metadata.workspace_members.includes(id)) continue;
   const pkg = packages.get(id);

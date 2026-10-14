@@ -39,6 +39,7 @@ export class ChatGPTError extends Error implements SessionError {
 }
 
 const API_ERRORS: Record<string, [string, boolean]> = {
+  server_is_overloaded: ["ChatGPT is temporarily busy. Wait a moment and try again.", true],
   subscription_sharing_user_not_eligible: ["Token sharing is not available for this ChatGPT account or workspace.", false],
   subscription_sharing_usage_limit_exceeded: ["A ChatGPT sharing limit has been reached. Check your usage and app limits in ChatGPT Settings.", false],
   subscription_sharing_usage_unavailable: ["ChatGPT usage could not be checked. Try again shortly.", true],

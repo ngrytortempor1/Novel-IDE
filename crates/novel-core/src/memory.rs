@@ -36,16 +36,30 @@ impl Usage {
 }
 
 fn descendants(root: u32, parents: &[(u32, u32)]) -> HashSet<u32> {
-    let mut selected = HashSet::from([root]);
-    for _ in 0..parents.len() {
-        let before = selected.len();
-        for &(pid, parent) in parents {
-            if selected.contains(&parent) {
-                selected.insert(pid);
-            }
+    reachable(root, parents, |_, _| true)
+}
+
+fn reachable(
+    root: u32,
+    parents: &[(u32, u32)],
+    admissible: impl Fn(u32, u32) -> bool,
+) -> HashSet<u32> {
+    let mut children: HashMap<u32, Vec<u32>> = HashMap::new();
+    for &(pid, parent) in parents {
+        if admissible(pid, parent) {
+            children.entry(parent).or_default().push(pid);
         }
-        if before == selected.len() {
-            break;
+    }
+    let mut selected = HashSet::from([root]);
+    let mut queue = vec![root];
+    let mut head = 0;
+    while head < queue.len() {
+        let parent = queue[head];
+        head += 1;
+        for &pid in children.get(&parent).into_iter().flatten() {
+            if selected.insert(pid) {
+                queue.push(pid);
+            }
         }
     }
     selected
@@ -53,24 +67,12 @@ fn descendants(root: u32, parents: &[(u32, u32)]) -> HashSet<u32> {
 
 #[cfg(any(windows, test))]
 fn live_descendants(root: u32, parents: &[(u32, u32)], births: &HashMap<u32, u64>) -> HashSet<u32> {
-    let mut selected = HashSet::from([root]);
-    for _ in 0..parents.len() {
-        let before = selected.len();
-        for &(pid, parent) in parents {
-            if selected.contains(&parent)
-                && births
-                    .get(&pid)
-                    .zip(births.get(&parent))
-                    .is_some_and(|(child, owner)| child >= owner)
-            {
-                selected.insert(pid);
-            }
-        }
-        if before == selected.len() {
-            break;
-        }
-    }
-    selected
+    reachable(root, parents, |pid, parent| {
+        births
+            .get(&pid)
+            .zip(births.get(&parent))
+            .is_some_and(|(child, owner)| child >= owner)
+    })
 }
 
 #[cfg(windows)]
@@ -345,5 +347,62 @@ mod tests {
         assert!(rows
             .iter()
             .any(|r| r.pid == std::process::id() && r.resident_bytes > 0));
+    }
+}
+
+#[cfg(test)]
+mod algorithm_tests {
+    use super::*;
+    fn legacy(
+        root: u32,
+        parents: &[(u32, u32)],
+        births: Option<&HashMap<u32, u64>>,
+    ) -> HashSet<u32> {
+        let mut selected = HashSet::from([root]);
+        for _ in 0..parents.len() {
+            let before = selected.len();
+            for &(pid, parent) in parents {
+                if selected.contains(&parent)
+                    && births.is_none_or(|b| {
+                        b.get(&pid).zip(b.get(&parent)).is_some_and(|(c, p)| c >= p)
+                    })
+                {
+                    selected.insert(pid);
+                }
+            }
+            if before == selected.len() {
+                break;
+            }
+        }
+        selected
+    }
+    #[test]
+    fn descendant_sets_keep_cycles_duplicates_missing_births_and_pid_reuse_rules() {
+        for mut seed in 0u64..8400 {
+            let births: HashMap<_, _> = (0..7)
+                .filter(|id| (seed + id) % 3 != 0)
+                .map(|id| (id as u32, (id + seed) % 5))
+                .collect();
+            let mut rows: Vec<_> = (1..7)
+                .map(|id| {
+                    let parent = (seed % 7) as u32;
+                    seed /= 7;
+                    (id, parent)
+                })
+                .collect();
+            rows.push(rows[0]);
+            for reverse in [false, true] {
+                if reverse {
+                    rows.reverse();
+                }
+                assert_eq!(descendants(1, &rows), legacy(1, &rows, None));
+                assert_eq!(
+                    live_descendants(1, &rows, &births),
+                    legacy(1, &rows, Some(&births))
+                );
+            }
+        }
+        let chain: Vec<_> = (2..20000).rev().map(|id| (id, id - 1)).collect();
+        assert_eq!(descendants(1, &chain).len(), 19999);
     }
 }

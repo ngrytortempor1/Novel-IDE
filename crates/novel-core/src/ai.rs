@@ -106,7 +106,9 @@ mod tests {
     #[test]
     fn generated_unicode_edits_roundtrip_and_reject_out_of_bounds() {
         // Reproducible property coverage, independent of UTF-8 byte offsets.
-        let alphabet = ['　', '𠮷', '🐈', 'e', '\u{301}', '\r', '\n', '「', '」', 'a'];
+        let alphabet = [
+            '　', '𠮷', '🐈', 'e', '\u{301}', '\r', '\n', '「', '」', 'a',
+        ];
         let mut seed = 0x5a17_b49du32;
         let mut choose = |limit: usize| {
             seed ^= seed << 13;

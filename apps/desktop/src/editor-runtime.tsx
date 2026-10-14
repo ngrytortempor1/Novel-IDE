@@ -4,10 +4,12 @@ import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
 import "monaco-editor/esm/vs/basic-languages/markdown/markdown.contribution";
 import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import { countCodePoints } from "./text-metrics";
+import { unclosedFenceOffset } from "./markdown-scans";
 (self as any).MonacoEnvironment = { getWorker: () => new editorWorker() };
 loader.config({ monaco });
 export interface EditorEngine {
   readonly path: string;
+  readonly projectId: string;
   focus(): void;
   setReadOnly(value: boolean): void;
   jump(line: number): void;
@@ -15,13 +17,229 @@ export interface EditorEngine {
   surroundSelection(before: string, after: string): void;
   replaceAllUndoable(text: string): void;
   selection(): { text: string; start: number; end: number } | null;
+  highlightRange(start: number, end: number): void;
+  clearHighlight(): void;
+  setAnnotations(
+    items: {
+      id: string;
+      start: number;
+      end: number;
+      exact: string;
+      status: string;
+    }[],
+  ): void;
+  annotationRanges(): {
+    id: string;
+    start: number;
+    end: number;
+    exact: string;
+    changed: boolean;
+    deleted: boolean;
+  }[];
+  adoptAnnotationBaseline(items: { id: string; exact: string }[]): void;
+}
+const speechDecorations = new WeakMap<
+  monaco.editor.IStandaloneCodeEditor,
+  monaco.editor.IEditorDecorationsCollection
+>();
+const pointIndexes = new WeakMap<
+  monaco.editor.ITextModel,
+  { version: number; text: string; offsets: number[]; codepoints: number }
+>();
+const annotationDecorations = new WeakMap<
+  monaco.editor.IStandaloneCodeEditor,
+  {
+    collection: monaco.editor.IEditorDecorationsCollection;
+    items: { id: string; exact: string }[];
+    model: monaco.editor.ITextModel;
+  }
+>();
+function codePointAt(model: monaco.editor.ITextModel, utf16: number) {
+  codePointOffsets(model, [0]);
+  const index = pointIndexes.get(model)!;
+  let low = 0,
+    high = index.offsets.length - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (index.offsets[middle] <= utf16) low = middle;
+    else high = middle - 1;
+  }
+  let cp = low * 1024,
+    offset = index.offsets[low];
+  while (offset < utf16) {
+    offset += index.text.codePointAt(offset)! > 65535 ? 2 : 1;
+    cp++;
+  }
+  return cp;
+}
+function codePointOffsets(model: monaco.editor.ITextModel, points: number[]) {
+  let index = pointIndexes.get(model);
+  if (!index || index.version !== model.getVersionId()) {
+    const text = model.getValue(),
+      offsets = [0];
+    let cp = 0,
+      offset = 0;
+    for (const c of text) {
+      offset += c.length;
+      cp++;
+      if (cp % 1024 === 0) offsets.push(offset);
+    }
+    index = { version: model.getVersionId(), text, offsets, codepoints: cp };
+    pointIndexes.set(model, index);
+  }
+  return points.map((point) => {
+    if (point < 0 || point > index.codepoints)
+      throw new Error("RANGE: 本文の範囲外です");
+    let cp = Math.floor(point / 1024) * 1024,
+      offset = index.offsets[Math.floor(point / 1024)];
+    while (cp < point) {
+      offset += index.text.codePointAt(offset)! > 65535 ? 2 : 1;
+      cp++;
+    }
+    return offset;
+  });
 }
 function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
   return {
     get path() {
       return ed.getModel()?.uri.path || "";
     },
+    get projectId() {
+      return ed.getModel()?.uri.authority || "";
+    },
     focus: () => ed.focus(),
+    highlightRange: (start, end) => {
+      const model = ed.getModel();
+      if (!model || start > end || start < 0) return;
+      let collection = speechDecorations.get(ed);
+      if (!collection) {
+        collection = ed.createDecorationsCollection();
+        speechDecorations.set(ed, collection);
+        ed.onDidDispose(() => {
+          collection?.clear();
+          speechDecorations.delete(ed);
+        });
+      }
+      const [a, b] = codePointOffsets(model, [start, end]);
+      const first = model.getPositionAt(a),
+        last = model.getPositionAt(b);
+      const range = new monaco.Range(
+        first.lineNumber,
+        first.column,
+        last.lineNumber,
+        last.column,
+      );
+      collection.set([
+        {
+          range,
+          options: {
+            className: "speech-highlight",
+            stickiness:
+              monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
+          },
+        },
+      ]);
+      ed.revealRangeInCenterIfOutsideViewport(range);
+    },
+    clearHighlight: () => {
+      speechDecorations.get(ed)?.clear();
+      const model = ed.getModel();
+      if (model) pointIndexes.delete(model);
+    },
+    setAnnotations: (items) => {
+      const model = ed.getModel();
+      if (!model) return;
+      let state = annotationDecorations.get(ed);
+      if (!state || state.model !== model) {
+        state?.collection.clear();
+        state = {
+          collection: ed.createDecorationsCollection(),
+          items: [],
+          model,
+        };
+        annotationDecorations.set(ed, state);
+        ed.onDidDispose(() => {
+          annotationDecorations.get(ed)?.collection.clear();
+          annotationDecorations.delete(ed);
+          pointIndexes.delete(model);
+        });
+      }
+      const valid = items.filter((a) => a.status !== "needs_review");
+      const decorations: monaco.editor.IModelDeltaDecoration[] = [];
+      const kept: { id: string; exact: string }[] = [];
+      for (const a of valid) {
+        try {
+          const [x, y] = codePointOffsets(model, [a.start, a.end]);
+          const first = model.getPositionAt(x),
+            last = model.getPositionAt(y);
+          const range = new monaco.Range(
+            first.lineNumber,
+            first.column,
+            last.lineNumber,
+            last.column,
+          );
+          if (model.getValueInRange(range) !== a.exact) continue;
+          decorations.push({
+            range,
+            options: {
+              inlineClassName:
+                a.status === "resolved"
+                  ? "annotation-resolved"
+                  : "annotation-mark",
+              hoverMessage: {
+                value:
+                  a.status === "updated"
+                    ? "引用が編集されています。注釈を再確認してください。"
+                    : "執筆注釈",
+                isTrusted: false,
+              },
+              stickiness:
+                monaco.editor.TrackedRangeStickiness
+                  .NeverGrowsWhenTypingAtEdges,
+            },
+          });
+          kept.push({ id: a.id, exact: a.exact });
+        } catch {}
+      }
+      state.collection.set(decorations);
+      state.items = kept;
+    },
+    annotationRanges: () => {
+      const state = annotationDecorations.get(ed),
+        model = ed.getModel();
+      if (!state || !model || state.model !== model) return [];
+      return state.items.map((a, i) => {
+        const range = state.collection.getRange(i);
+        if (!range)
+          return {
+            id: a.id,
+            start: 0,
+            end: 0,
+            exact: "",
+            changed: true,
+            deleted: true,
+          };
+        const exact = model.getValueInRange(range);
+        return {
+          id: a.id,
+          start: codePointAt(
+            model,
+            model.getOffsetAt(range.getStartPosition()),
+          ),
+          end: codePointAt(model, model.getOffsetAt(range.getEndPosition())),
+          exact,
+          changed: exact !== a.exact,
+          deleted: range.isEmpty() && a.exact.length > 0,
+        };
+      });
+    },
+    adoptAnnotationBaseline: (items) => {
+      const state = annotationDecorations.get(ed);
+      if (!state) return;
+      const byId = new Map(items.map((a) => [a.id, a.exact]));
+      for (const a of state.items)
+        if (byId.has(a.id)) a.exact = byId.get(a.id)!;
+    },
     setReadOnly: (value) => ed.updateOptions({ readOnly: value }),
     jump: (line) => {
       ed.revealLineInCenter(line);
@@ -260,7 +478,10 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
           const state = uri && viewStates.get(uri);
           if (state) ed.restoreViewState(state);
         };
-        ed.onDidChangeModel(restore);
+        ed.onDidChangeModel(() => {
+          synchronize();
+          restore();
+        });
         ed.onDidBlurEditorText(() => {
           const uri = ed.getModel()?.uri.toString();
           const state = ed.saveViewState();
@@ -290,6 +511,7 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
         synchronize();
         ed.onDidFocusEditorText(p.onFocus);
         engine.current = adapter(ed);
+        synchronize();
         p.onReady(engine.current);
       }}
       options={options}
@@ -399,9 +621,9 @@ export function registerDocumentLinks(
         endColumn: pos.column + match[1].length + 6,
       });
     }
-    const fences = [...text.matchAll(/^\s*```/gm)];
-    if (fences.length % 2) {
-      const pos = model.getPositionAt(fences.at(-1)!.index!);
+    const unclosed = unclosedFenceOffset(text);
+    if (unclosed !== null) {
+      const pos = model.getPositionAt(unclosed);
       markers.push({
         severity: monaco.MarkerSeverity.Warning,
         message: "コードブロックを閉じてください",

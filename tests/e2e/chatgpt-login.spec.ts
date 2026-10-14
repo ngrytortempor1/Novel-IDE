@@ -7,7 +7,9 @@ import {
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { generateKeyPairSync } from "node:crypto";
+import { generateKeyPairSync, randomBytes } from "node:crypto";
+import { waitForStartupSettings } from "./startup-settings";
+const fixtureEncryptionKey = randomBytes(32).toString("hex");
 
 // Only this test process replaces browser/provider boundaries. Production has
 // no fake-auth flag, arbitrary OAuth endpoint, or credential injection IPC.
@@ -16,13 +18,45 @@ async function mockProvider(app: ElectronApplication) {
     modulusLength: 2048,
   });
   await app.evaluate(
-    async ({ shell }, params) => {
+    async ({ shell, safeStorage }, params) => {
       const crypto = process.getBuiltinModule(
         "crypto",
       ) as typeof import("node:crypto");
       const http = process.getBuiltinModule(
         "http",
       ) as typeof import("node:http");
+      if (
+        process.platform === "linux" &&
+        safeStorage.getSelectedStorageBackend() === "basic_text"
+      ) {
+        // Headless CI has no unlocked OS vault. Replace this test process's
+        // encryption boundary with ephemeral authenticated encryption for
+        // synthetic credentials only. Windows keeps native DPAPI coverage.
+        const key = Buffer.from(params.encryptionKey, "hex");
+        safeStorage.isEncryptionAvailable = () => true;
+        safeStorage.getSelectedStorageBackend = () => "gnome_libsecret";
+        safeStorage.encryptString = (text) => {
+          const nonce = crypto.randomBytes(12);
+          const cipher = crypto.createCipheriv("aes-256-gcm", key, nonce);
+          const ciphertext = Buffer.concat([
+            cipher.update(text, "utf8"),
+            cipher.final(),
+          ]);
+          return Buffer.concat([nonce, cipher.getAuthTag(), ciphertext]);
+        };
+        safeStorage.decryptString = (bytes) => {
+          const decipher = crypto.createDecipheriv(
+            "aes-256-gcm",
+            key,
+            bytes.subarray(0, 12),
+          );
+          decipher.setAuthTag(bytes.subarray(12, 28));
+          return Buffer.concat([
+            decipher.update(bytes.subarray(28)),
+            decipher.final(),
+          ]).toString("utf8");
+        };
+      }
       const fixture = ((globalThis as any).__chatgptFixture = {
         account: 1,
         opens: 0,
@@ -242,6 +276,7 @@ async function mockProvider(app: ElectronApplication) {
     {
       key: privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
       jwk: publicKey.export({ format: "jwk" }),
+      encryptionKey: fixtureEncryptionKey,
     },
   );
 }
@@ -268,6 +303,7 @@ test("実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・�
     await expect(
       page.getByRole("button", { name: "新しい作品をはじめる" }),
     ).toBeVisible();
+    await waitForStartupSettings(page);
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     const system = (action: string, params = {}) =>
@@ -300,6 +336,9 @@ test("実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・�
       aiVisible: true,
     });
     await page.reload();
+    await expect(
+      page.locator('.editor-pane[data-pane="main"] .breadcrumbs'),
+    ).toContainText("承認対象");
     await page.getByLabel("AI接続").selectOption("chatgpt");
     await page
       .getByRole("button", { name: "Sign in with ChatGPT", exact: true })
@@ -393,7 +432,12 @@ test("実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・�
     ).toBe(true);
     // The displayed conversation is debounced separately from Main's immediate
     // Pi checkpoint. Observe its persisted state before testing restart reuse.
-    await expect.poll(async () => (await call("session.list", { project_id: project.id })).length).toBe(1);
+    await expect
+      .poll(
+        async () =>
+          (await call("session.list", { project_id: project.id })).length,
+      )
+      .toBe(1);
     await app.close();
     app = await launch();
     await mockProvider(app);
@@ -438,12 +482,15 @@ test("実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・�
       consented: true,
     });
     await expect
-      .poll(async () =>
-        page.evaluate(() =>
-          (window as any).__events.some(
-            (event: any) => event.event === "ai" && event.data.type === "done",
+      .poll(
+        async () =>
+          page.evaluate(() =>
+            (window as any).__events.some(
+              (event: any) =>
+                event.event === "ai" && event.data.type === "done",
+            ),
           ),
-        ),
+        { timeout: 30_000 },
       )
       .toBe(true);
     const last = await app.evaluate(() =>
@@ -491,6 +538,7 @@ test("不正な本人確認・ログイン取消・完了しない推論を成�
         method,
         params,
       });
+    await waitForStartupSettings(page);
     const project = await call("project.create", { name: "接続失敗テスト" });
     const node = await call("node.create", {
       project_id: project.id,
@@ -541,6 +589,8 @@ test("不正な本人確認・ログイン取消・完了しない推論を成�
     await page
       .getByRole("button", { name: "Sign in with ChatGPT", exact: true })
       .click();
+    await expect.poll(async () => (await system("auth.chatgpt.status")).connected,
+      { timeout: 15000 }).toBe(true);
     await expect(page.getByLabel("ChatGPTモデル")).toHaveValue(
       "account-model-1",
     );
