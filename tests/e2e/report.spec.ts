@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import http from "node:http";
-import { execFileSync } from "node:child_process";
 test("執筆管理と内蔵資料：本文を保持し引用・Reader・権限・終了を確認する", async () => {
   test.setTimeout(120000);
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "novel-report-"));
@@ -34,6 +33,26 @@ test("執筆管理と内蔵資料：本文を保持し引用・Reader・権限�
   });
   const errors: string[] = [];
   try {
+    // Observe only this fixture's Reader child; retain timing/error metadata,
+    // never the HTML or manuscript. The production five-second limit stays intact.
+    await app.evaluate(() => {
+      const cp = process.getBuiltinModule("node:child_process") as typeof import("node:child_process");
+      const original = cp.spawn;
+      (globalThis as any).__readerProbe = [];
+      cp.spawn = ((...args: any[]) => {
+        const child = (original as any)(...args);
+        if (args[1]?.some((arg: string) => arg.endsWith("research-reader-worker.cjs"))) {
+          const start = Date.now(), row: any = { pid: child.pid, stdout_bytes: 0, stderr: "" };
+          (globalThis as any).__readerProbe.push(row);
+          child.stdin.on("finish", () => { row.stdin_finished_ms = Date.now() - start; });
+          child.stdout.on("data", (b: Buffer) => { row.first_stdout_ms ??= Date.now() - start; row.stdout_bytes += b.length; });
+          child.stderr.on("data", (b: Buffer) => { row.stderr = (row.stderr + b.toString()).slice(0, 2000); });
+          child.on("exit", (code: number) => { row.exit_code = code; row.exit_ms = Date.now() - start; });
+          child.on("close", () => { row.close_ms = Date.now() - start; });
+        }
+        return child;
+      }) as typeof cp.spawn;
+    });
     const page = await app.firstWindow();
     page.on("pageerror", (e) => errors.push(e.message));
     const call = (method: string, params: any = {}) =>
@@ -207,6 +226,10 @@ test("執筆管理と内蔵資料：本文を保持し引用・Reader・権限�
     await expect(browser.getByRole("heading", { name: "取り込みを確認" }))
       .toBeVisible({ timeout: 10000 })
       .catch(async () => {
+        await test.info().attach("reader-process-metadata", {
+          body: JSON.stringify(await app.evaluate(() => (globalThis as any).__readerProbe), null, 2),
+          contentType: "application/json",
+        });
         throw new Error(await browser.innerText());
       });
     await expect(browser.getByRole("alert")).not.toBeVisible();
@@ -265,15 +288,8 @@ test("執筆管理と内蔵資料：本文を保持し引用・Reader・権限�
   } finally {
     server.closeAllConnections();
     server.close();
-    if (app.process().exitCode === null) {
-      if (process.platform === "win32")
-        execFileSync(
-          "taskkill",
-          ["/PID", String(app.process().pid), "/T", "/F"],
-          { stdio: "ignore" },
-        );
-      else app.process().kill();
-    }
+    // Graceful close reaches the real Electron Main, rather than racing the
+    // Windows cmd launcher PID after the app has already exited.
     await app.close().catch(() => {});
     const target = path.resolve(root);
     if (

@@ -1,0 +1,15 @@
+
+Running 1 test using 1 worker
+
+(node:19472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:19472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 tests\e2e\report.spec.ts:7:1 › 執筆管理と内蔵資料：本文を保持し引用・Reader・権限・終了を確認する (4.1s)
+
+  1 passed (4.8s)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m

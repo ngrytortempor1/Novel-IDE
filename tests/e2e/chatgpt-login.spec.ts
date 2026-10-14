@@ -538,6 +538,7 @@ test("不正な本人確認・ログイン取消・完了しない推論を成�
         method,
         params,
       });
+    await waitForStartupSettings(page);
     const project = await call("project.create", { name: "接続失敗テスト" });
     const node = await call("node.create", {
       project_id: project.id,
@@ -588,6 +589,8 @@ test("不正な本人確認・ログイン取消・完了しない推論を成�
     await page
       .getByRole("button", { name: "Sign in with ChatGPT", exact: true })
       .click();
+    await expect.poll(async () => (await system("auth.chatgpt.status")).connected,
+      { timeout: 15000 }).toBe(true);
     await expect(page.getByLabel("ChatGPTモデル")).toHaveValue(
       "account-model-1",
     );

@@ -16,36 +16,61 @@
   "type_check": true,
   "rust_clippy_warnings_as_errors": true,
   "source_electron": {
-    "unique_tests_passed": 90,
+    "unique_tests_passed": 91,
     "full_run": {
-      "passed": 85,
-      "image_write_error": 1,
-      "not_run_after_failure": 4
+      "passed": 89,
+      "reader_deadline_timeout": 1
     },
-    "quality_file_recheck": {
-      "passed": 6
+    "reader_recheck": {
+      "passed": 1,
+      "log": "reader-observed-recheck.txt"
     },
-    "note": "All product assertions preceding the image save passed. Repeated Windows UNKNOWN image save error was fixed in the QA harness by capture-to-buffer and atomic file replacement with bounded retry; all six quality tests reran successfully."
+    "note": "Five-second Reader limit unchanged. Two Reader attempts reached that limit; diagnostic subprocess probe completed within 0.7 seconds and the instrumented real GUI recheck passed. Do not infer the cause from a generic timeout label.",
+    "hosted_full_source_run": {
+      "passed": 90,
+      "failed": 0,
+      "head_commit": "4fdc4c1a1f99816dfdf87914a360b158a950a63e"
+    }
   },
   "packaged_electron": {
-    "passed": 90,
+    "passed": 91,
     "failed": 0,
     "skipped": 0,
     "single_full_run": true,
-    "log": "packaged-e2e.txt"
+    "log": "packaged-e2e.txt",
+    "build_commit": "4fdc4c1a1f99816dfdf87914a360b158a950a63e",
+    "note": "Includes profile isolation and Reader process observation beyond the CI suite of 90."
   },
   "distribution": {
     "package_integrity_passed": 84,
-    "zip_files_matching": 941,
-    "installer_files_matching": 942,
+    "zip_files_matching": 954,
+    "installer_files_matching": 955,
     "signed": false,
     "installer_lifecycle": "unverified"
   },
   "hardware_calibration": "source-hardware-calibration.json",
   "required_scope": "quick saved-range retrieval calibration; other performance groups remain explicitly unmeasured",
-  "runtime_build_commit": "f1d59218ad39fd45decae80f29c5b2a928435070",
+  "runtime_build_commit": "4fdc4c1a1f99816dfdf87914a360b158a950a63e",
   "lock_completion_commit": "9c1362f2c27c4b1f32e5e0333ed6255684e7bf97",
-  "ci": "pending latest activity-freshness guard; prior source GUI passed all 90 at a2775fe",
+  "ci": {
+    "run_id": 38652234830,
+    "url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38652234830",
+    "head_commit": "4fdc4c1a1f99816dfdf87914a360b158a950a63e",
+    "conclusion": "failure",
+    "source_gui_passed": 90,
+    "packaged_gui_passed": 88,
+    "packaged_gui_failed": 2,
+    "failed_cases": [
+      "OAuth test seeded settings before initial persistence and waited 5 seconds for the full authentication operation",
+      "Report test cleanup invoked taskkill after the launcher already exited"
+    ],
+    "fixes": "Tests now await initial settings and actual connected status; fixture closes the real application gracefully without racing a dead launcher PID",
+    "fixed_related_packaged_gui_windows11_passed": 4,
+    "fixed_related_log": "final-fixtures-recheck.txt",
+    "linux": "excluded by user scope",
+    "acceptance_platform": "Windows 11 Home x64 10.0.26300",
+    "hosted_recheck": "Will run automatically on the final QA commit; this receipt does not claim that it passed."
+  },
   "ci_recovery": {
     "failed_run": 38632546963,
     "failures": 3,
@@ -105,5 +130,13 @@
     "cause_relation_to_save_failure": "unconfirmed; this independently closes an author-activity priority gap",
     "prior_ci_run": 38648419305,
     "prior_ci_head": "a2775fed06ceba9cbabd9602da373adb90c75545"
-  }
+  },
+  "profile_isolation": {
+    "source_gui_passed": 1,
+    "actual_session_storage_and_synthetic_cookie_separation": true,
+    "log": "profile-isolation-source.txt",
+    "production_change": false,
+    "packaged_gui_passed": 1
+  },
+  "acceptance_scope": "User specified Windows 11 acceptance; local full packaged 91 and affected fixture 4 passed. Hosted Windows checks are supplementary and their outstanding result is explicit."
 }
