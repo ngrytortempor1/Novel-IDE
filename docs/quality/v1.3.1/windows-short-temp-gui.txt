@@ -1,0 +1,18 @@
+
+Running 4 tests using 1 worker
+
+(node:21300) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21300) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 tests\e2e\editor-controls.spec.ts:32:1 › 表示設定を即時反映して再起動し、検索置換・Unicode文字数・Undoを保持する (4.2s)
+  ok 2 tests\e2e\editor-controls.spec.ts:104:1 › 人物・世界観・用語・メモを画面で作り、並列編集とAI停止後の検索・出力・成果物操作を保持する (4.0s)
+  ok 3 tests\e2e\editor-controls.spec.ts:185:1 › 自動保存は入力停止後2秒で開始し、開始前の原稿と保存成功表示を区別する (1.6s)
+  ok 4 tests\e2e\editor-controls.spec.ts:214:1 › 全作品の検索から別作品の原稿へ移動し、対象だけを編集・Undoしてタブを復元する (3.5s)
+
+  4 passed (13.8s)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m

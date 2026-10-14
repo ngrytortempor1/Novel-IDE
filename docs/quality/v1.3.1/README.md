@@ -2,13 +2,15 @@
 
 [実装・必要限度](../../release-1.3.1.md)。Strata.mdの提案から初回検出、短い取得校正、設定保存/復帰、既存資源/出力/Readerへの有限枠を実装した。
 
-- [ソース検証](source-validation.json)：Rust43、Node120、Python99成功/11対象外、型検査とRust静的検査。画面90項目は、85項目成功後に検証画像の保存エラーが1件あり、残るファイル6項目を再検証して成功。[元の記録](source-e2e.txt)、[再検証](quality-recheck.txt)。描画失敗を再試行する仕組みではなく、PNGを取得後に一時ファイルから置換するQAの保存だけを修正した。
+- [ソース検証](source-validation.json)：Rust43、Node121、Python99成功/11対象外、型検査とRust静的検査。画面90項目は、85項目成功後に検証画像の保存エラーが1件あり、残るファイル6項目を再検証して成功。[元の記録](source-e2e.txt)、[再検証](quality-recheck.txt)。描画失敗を再試行する仕組みではなく、PNGを取得後に一時ファイルから置換するQAの保存だけを修正した。
 - [ソース版の実校正](source-hardware-calibration.json)：固定日本語/CRLF/非BMP/ルビを含む8文書、16区間、128取得、順序反転3周と逆順の再確認。fixture準備・cold/warm・取得時間・hash・保持量・観測したresidentを記録する。DOM/paint・入力p95・IME・GPU速度を測ったとは扱わない。
 - 実画面で、本文/版の保持、入力による中止、遅延結果の不採用、再起動、CAS競合、unknown key拒否、Main専用configureの拒否、出力予約の返還、破損profileからの起動と明示初期化を検証した。
 - 注入したRAM/空き/不明値、電源・3窓の悪化/5分の回復、未計測/部分stale、checksum/schema、起動失敗の一回復帰、有限cacheと縮小後のqueue、未知の一時データの保持・8件枠を単体試験した。全機種の実測ではない。
 
-[Windows配布版の実行記録](packaged-e2e.txt)：90項目を一回で成功。[内容照合](../package-win32-1.3.1.json)：84項目。ZIP935ファイル/インストーラー936ファイルのSHA-256が作成元と一致。インストール/削除の全操作は未検証、未署名。
+[Windows配布版の実行記録](packaged-e2e.txt)：90項目を一回で成功。[内容照合](../package-win32-1.3.1.json)：84項目。ZIP941ファイル/インストーラー942ファイルのSHA-256が作成元と一致。インストール/削除の全操作は未検証、未署名。
 
 同梱文書は作成時のスナップショットで、最終記録は別添verification.jsonとPR側に保存。正式版のマージと配信の照合は完了後に記録する。前の1.3の[実AI・全編組版](../v1.3.0/README.md)はその版の記録であり、今回新たに推論したとは扱わない。
 
 再現：`npm run build`、`npm run check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace`、`node --test tests/*.test.mjs`、`PYTHONUTF8=1`でPython unittest、Playwright。配布版は`NOVEL_TEST_EXECUTABLE`へwin-unpackedの実行ファイルを指定する。
+
+別端末の残る失敗1件は、QAがTEMPの8.3名と通常名を文字列で比較したもの。両方をnative realpathで解決して境界を比較し、短縮名のTEMPを明示した配布版の関連4件が成功した。[記録](windows-short-temp-gui.txt)。本体の保存先検査は弱めていない。修正版の全画面90項目・Node121項目・ZIP941/インストーラー942ファイルの照合を保存した。

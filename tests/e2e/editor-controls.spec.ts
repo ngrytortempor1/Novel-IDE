@@ -171,7 +171,11 @@ test("人物・世界観・用語・メモを画面で作り、並列編集とAI
     }).toMatch(/\.pdf$/);
     const opened = await f.app.evaluate(() => (globalThis as any).__openedArtifact as string);
     expect(path.extname(opened)).toBe(".pdf");
-    expect(path.relative(path.join(f.root, "workspace"), opened)).not.toMatch(/^\.\.|^[A-Za-z]:/);
+    // Compare the physical paths: Windows TEMP may use a DOS 8.3 alias while
+    // the shell receives the expanded path from the workspace boundary.
+    const workspacePath = fs.realpathSync.native(path.join(f.root, "workspace"));
+    const openedPath = fs.realpathSync.native(opened);
+    expect(path.relative(workspacePath, openedPath)).not.toMatch(/^\.\.|^[A-Za-z]:/);
     expect(fs.readFileSync(opened).subarray(0, 5).toString()).toBe("%PDF-");
     expect((await f.call("document.read", { project_id: project.id, node_id: scene.id })).content).toBe("本文の保存版。\r\n本文への追記。");
     expect(f.errors).toEqual([]);

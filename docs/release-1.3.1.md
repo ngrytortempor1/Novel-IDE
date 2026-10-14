@@ -27,7 +27,7 @@ Windows 11 x64向け。Strata.mdの設計から、初回検出、保守的な初
 
 ## Windows 11検証
 
-[最終検証記録](quality/v1.3.1/source-validation.json)を保存。ソース画面90項目（画像の保存エラー後、該当6項目を再検証して成功）、Node120項目、Python110項目中99成功/11対象外、Rust43項目が成功。Windows配布版の一回の全画面検証90項目が成功。[実行記録](quality/v1.3.1/packaged-e2e.txt)。内容照合84項目、ZIP935ファイル/インストーラー936ファイルのSHA-256が作成元と一致。同梱文書は作成時のスナップショットなので、最終証拠は別添のverification.jsonと最新のPR側へ保存する。GitHubのクリーン環境で見つかった任意の開発用依存5件のロック欠落も修正し、npm 11.19のci事前検査が通った。
+[最終検証記録](quality/v1.3.1/source-validation.json)を保存。ソース画面90項目（画像の保存エラー後、該当6項目を再検証して成功）、Node121項目、Python110項目中99成功/11対象外、Rust43項目が成功。Windows配布版の一回の全画面検証90項目が成功。[実行記録](quality/v1.3.1/packaged-e2e.txt)。内容照合84項目、ZIP941ファイル/インストーラー942ファイルのSHA-256が作成元と一致。同梱文書は作成時のスナップショットなので、最終証拠は別添のverification.jsonと最新のPR側へ保存する。GitHubのクリーン環境で見つかった任意の開発用依存5件のロック欠落も修正し、npm 11.19のci事前検査が通った。
 
 合成原稿を128回取得する反復比較の一例は、保持量8区間の中央値73.2ms、16区間11.4ms。同じ内容hash、保持容量内、逆順の再確認を満たした。fixture準備とcold warm-upも保存する。これはその合成取得処理の結果であり、長編全体や入力/描画の速度を示すものではない。
 
@@ -35,4 +35,4 @@ Windows 11 x64向け。Strata.mdの設計から、初回検出、保守的な初
 
 設計と出典：[Strata.md](../Strata.md)、[元の固定commitの校正処理](https://github.com/Niko1221/Strata/blob/296b59d2f73c8f04a805df29c2fa97655adace78/tools/calibrate.py)、[Electron powerMonitor](https://www.electronjs.org/docs/latest/api/power-monitor)。
 
-GitHubの画面検証で、Windowsの8.3短縮名による出力境界の誤判定を再現し、native realpathで解決した。リンクと範囲の検査を維持する。OAuthの検証用初期設定を待つこと、小さい画面では仮想表示の末尾へ移動して承認済みの追記を確認することも検証へ追加。実Windowsの短縮名試験7件、4倍のCPU制限・1024×768の画面で関連20件が成功。最終の配布版は修正版で再作成する。
+GitHubの画面検証で、Windowsの8.3短縮名による出力境界の誤判定を再現し、native realpathで解決した。リンクと範囲の検査を維持する。OAuthの検証用初期設定を待つこと、小さい画面では仮想表示の末尾へ移動して承認済みの追記を確認することも検証へ追加。実Windowsの短縮名試験7件、4倍のCPU制限・1024×768の画面で関連20件が成功。修正版のWindows配布版を再作成し、全90項目が一回で成功。QA側の境界比較にもnative realpathを使い、短縮名のTEMPを明示した関連4件が成功した。本体の範囲・リンク検査は維持する。

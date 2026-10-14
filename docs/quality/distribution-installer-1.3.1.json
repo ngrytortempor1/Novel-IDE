@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-10-14T20:21:27.124340+00:00",
+  "checked_at": "2026-10-14T21:21:31.345583+00:00",
   "version": "1.3.1",
   "kind": "installer",
   "artifact": "Novel-IDE-1.3.1-windows-x64-Setup.exe",
-  "artifact_sha256": "9596fbbce409d327d81d6b5fb1407b788ccfe19826a6f7e51ea29e420b894a96",
-  "artifact_bytes": 258256586,
-  "payload_files": 936,
+  "artifact_sha256": "75e65e564e6dc95e23e26ba83569943dbbcb840b6a74791c58a6887e959d88d5",
+  "artifact_bytes": 258268597,
+  "payload_files": 942,
   "all_payload_sha256_match_stage": true,
   "authenticode_present": false,
   "native_windows_installer_lifecycle": "unverified; this check only unpacks the payload"

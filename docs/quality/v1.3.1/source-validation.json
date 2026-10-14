@@ -1,12 +1,12 @@
 {
   "version": "1.3.1",
-  "checked_at": "2026-10-14T20:29:36.918221+00:00",
+  "checked_at": "2026-10-14T21:39:41.864355+00:00",
   "platform": "Windows 11 Home x64 10.0.26300",
   "rust": {
     "passed": 43
   },
   "node": {
-    "passed": 120
+    "passed": 121
   },
   "python": {
     "total": 110,
@@ -36,16 +36,16 @@
   },
   "distribution": {
     "package_integrity_passed": 84,
-    "zip_files_matching": 935,
-    "installer_files_matching": 936,
+    "zip_files_matching": 941,
+    "installer_files_matching": 942,
     "signed": false,
     "installer_lifecycle": "unverified"
   },
   "hardware_calibration": "source-hardware-calibration.json",
   "required_scope": "quick saved-range retrieval calibration; other performance groups remain explicitly unmeasured",
-  "runtime_build_commit": "6a20c50afd4272addf8545a074525a9c8565149a",
+  "runtime_build_commit": "f1d59218ad39fd45decae80f29c5b2a928435070",
   "lock_completion_commit": "9c1362f2c27c4b1f32e5e0333ed6255684e7bf97",
-  "ci": "pending latest head; initial lockfile missing optional dev tools was fixed and npm 11.19 ci dry-run passed",
+  "ci": "pending final QA path-alias comparison fix; latest hosted source run passed 89 and failed one physical-path assertion",
   "ci_recovery": {
     "failed_run": 38632546963,
     "failures": 3,
@@ -61,6 +61,15 @@
     "conditions": {
       "renderer_cpu_rate": 4,
       "window": "1024x768"
+    },
+    "remaining_fixture_failure": {
+      "run": 38639136111,
+      "passed": 89,
+      "failed": 1,
+      "cause": "QA path.relative compared TEMP DOS 8.3 spelling with the canonical shell target; native physical-path comparison preserves the workspace-boundary assertion",
+      "local_packaged_short_temp_gui_passed": 4,
+      "log": "windows-short-temp-gui.txt",
+      "production_sources_changed": false
     }
   }
 }
