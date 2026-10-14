@@ -7,6 +7,8 @@ permissions:
   contents: read
 jobs:
   linux:
+    # Ver1.2.1 acceptance targets Windows 11; retain the old job for future use.
+    if: false
     runs-on: ubuntu-latest
     env:
       PYTHONUTF8: "1"

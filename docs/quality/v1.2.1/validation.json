@@ -3,20 +3,74 @@
   "state": "development_candidate_verified_with_limitations",
   "integrated_main": "6e756041ca29c103b075292160948ba1df694973",
   "checks": {
-    "clean_npm_install": { "npm": "11.19.0", "state": "passed", "audit_vulnerabilities": 0 },
+    "clean_npm_install": {
+      "npm": "11.19.0",
+      "state": "passed",
+      "audit_vulnerabilities": 0
+    },
     "typescript": "passed",
-    "rust_tests": { "passed": 20 },
+    "rust_tests": {
+      "passed": 20
+    },
     "rust_clippy": "passed_without_warnings",
-    "python_core": { "passed": 83, "skipped": 11, "total": 94 },
-    "node": { "passed": 93 },
-    "chatgpt_sdk_auth": { "passed": 66, "skipped": 1, "reason": "Windows directory fsync" },
-    "packaged_affected_gui": { "passed": 16 },
-    "source_gui_ci_startup_fixtures": { "passed": 7 },
-    "windows_package": { "passed": 67, "zip_files_matching_stage": 866, "installer_files_matching_stage": 867 },
-    "source_gui_full_before_final_retrieval_changes": { "passed": 82 },
-    "source_gui_final_affected_paths": { "passed": 19 },
-    "real_inference": { "completed_cases": 4, "source": "real-ai-validation.json", "scope": "Different models and progressive candidates; earlier failed or partial attempts retained" },
-    "japanese_full_novel": { "codepoints": 323517, "chapters": 11, "measurement_blocks": 45, "ruby": 9214, "horizontal_pdf_pages": 272, "visual_pdf_pages": [1, 2, 137, 272], "out_of_page_text_spans": 0, "sandboxed_vertical_html": "visually_verified" }
+    "python_core": {
+      "passed": 83,
+      "skipped": 11,
+      "total": 94
+    },
+    "node": {
+      "passed": 95
+    },
+    "chatgpt_sdk_auth": {
+      "passed": 66,
+      "skipped": 1,
+      "reason": "Windows directory fsync"
+    },
+    "packaged_affected_gui": {
+      "passed": 16
+    },
+    "source_gui_ci_startup_fixtures": {
+      "passed": 7
+    },
+    "windows_package": {
+      "passed": 67,
+      "zip_files_matching_stage": 866,
+      "installer_files_matching_stage": 867
+    },
+    "source_gui_full_before_final_retrieval_changes": {
+      "passed": 82
+    },
+    "source_gui_final_affected_paths": {
+      "passed": 19
+    },
+    "real_inference": {
+      "completed_cases": 4,
+      "source": "real-ai-validation.json",
+      "scope": "Different models and progressive candidates; earlier failed or partial attempts retained"
+    },
+    "japanese_full_novel": {
+      "codepoints": 323517,
+      "chapters": 11,
+      "measurement_blocks": 45,
+      "ruby": 9214,
+      "horizontal_pdf_pages": 272,
+      "visual_pdf_pages": [
+        1,
+        2,
+        137,
+        272
+      ],
+      "out_of_page_text_spans": 0,
+      "sandboxed_vertical_html": "visually_verified"
+    },
+    "windows_short_path_boundary": {
+      "passed": 6,
+      "source": "windows-path-tests.txt"
+    },
+    "source_gui_windows11_final": {
+      "passed": 82,
+      "source": "gui-full-source.txt"
+    }
   },
   "initial_failures_and_rechecks": [
     "The initial SDK-plugin completion wait failed during Word automation; targeted 14 and clean full 82 passed subsequently without relaxing waits.",
@@ -26,12 +80,21 @@
     "Initial GitHub CI could not install because optional Windows signing dependencies were missing from the lockfile. Completed those entries and passed a fresh install with the CI npm version.",
     "Linux headless CI has no secure OS vault. Kept production credential guards and used ephemeral authenticated test encryption only for synthetic OAuth UI fixtures. Empty disconnected profiles now allow offline inspection/signout without requiring a vault; existing credentials and new login still require encryption.",
     "The scene/knowledge GUI check queried Core before its asynchronous save finished. It now observes the saved card before checking persisted data, without relaxing waits.",
-    "Cold Windows fixtures now await the initial renderer settings save before seeding Core settings. The second synthetic AI response uses the existing first-response 30-second allowance. The 100-cycle 4x-CPU diff stress workload retains all iterations and individual operation bounds, with a 300-second overall allowance for the slower hosted runner."
+    "Cold Windows fixtures now await the initial renderer settings save before seeding Core settings. The second synthetic AI response uses the existing first-response 30-second allowance. The 100-cycle 4x-CPU diff stress workload retains all iterations and individual operation bounds, with a 300-second overall allowance for the slower hosted runner.",
+    "Windows 8.3 aliases and ordinary paths were incorrectly treated as different workspaces. Physical-root comparison fixes artifact opening while retaining original-path link rejection and scope checks. Hosted Windows Server CI is supplementary; final acceptance targets Windows 11 per user request."
   ],
   "limitations": [
     "GPT-6 Sol returned only a partially correct ending in a separate run. GPT-5.6 Sol completed the ending correctly. No general or per-model accuracy guarantee.",
     "The current first catalog model also returned server_is_overloaded; those errors are not counted as successful inference.",
     "Word full and sample rendering did not produce PDF during observed attempts; Word, EPUB-reader and printed-page acceptance remain unverified.",
     "Unsigned personal validation build. Commercial redistribution and missing license-text issues are separate outstanding work."
-  ]
+  ],
+  "acceptance_platform": "Windows 11 x64; Linux creation and validation excluded by user request",
+  "acceptance_machine": {
+    "os": "Microsoft Windows 11 Home",
+    "version": "10.0.26300",
+    "build": "26300",
+    "architecture": "x64"
+  },
+  "packaged_evidence_scope": "Package/distribution receipts are generated after packaging. Bundled docs preserve the prior snapshot; attached verification and repository delivery receipt identify final assets."
 }

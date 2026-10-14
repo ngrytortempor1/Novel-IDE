@@ -31,7 +31,7 @@ import {
   type PiCheckpoint,
 } from "../../../services/pi-host/checkpoint";
 import { manifestSchema as pluginSchema } from "../../../packages/plugin-sdk/src/index";
-import { relativeWithin } from "./path-security";
+import { relativeWithin, trustedPathWithin } from "./path-security";
 import { ChatGPTAuth } from "./chatgpt-auth";
 import { OfficialChatGPTConnector, createChatGPT } from "./chatgpt-connector";
 import { ChatGPTBridge } from "./chatgpt-bridge";
@@ -906,15 +906,7 @@ function sender(event: Electron.IpcMainInvokeEvent) {
     throw new Error("ORIGIN: 信頼されない送信元");
 }
 function trustedPath(file: string) {
-  const root = fs.realpathSync(workspace);
-  let check = root;
-  for (const part of relativeWithin(root, path.resolve(file)).split(path.sep)) {
-    check = path.join(check, part);
-    if (fs.lstatSync(check).isSymbolicLink()) throw new Error("PATH: symlink");
-  }
-  const abs = fs.realpathSync(file);
-  relativeWithin(root, abs);
-  return abs;
+  return trustedPathWithin(workspace, file);
 }
 function providerSecret() {
   const file = path.join(app.getPath("userData"), "provider.enc");

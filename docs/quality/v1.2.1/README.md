@@ -2,6 +2,8 @@
 
 青空文庫『吾輩は猫である』の全11章、323,517コードポイント、9,214ルビを使った隔離検証。`corpus.json`の原本SHA-256と正規化版で再現する。私的な原稿と接続資格はこのフォルダーに含めない。
 
+利用者の指定により、最終配布・動作確認はWindows 11 x64のみ。Linux版は作成しない。過去のLinux/Windows Server CIの記録は履歴として保持し、Windows 11実機の結果へ読み替えない。
+
 - `real-ai-validation.json`: 実ChatGPTの完了した4問の本文・出典照合。各問のモデルと推論開始日時を保持する。異なるモデル・改修段階であり、一回の連続全問成功や一般の精度を示さない。
 - `real-ai.json`: GPT-6 Solの冒頭2問。引用内のMarkdown強調で初回の自動判定が失敗したため、本文を変更せず再照合した。
 - `real-ai-ending-56-run.json` / `real-ai-unsupported-run.json`: GPT-5.6 Solの結末と未記載情報の完了応答。

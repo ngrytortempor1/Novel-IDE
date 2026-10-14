@@ -111,7 +111,7 @@ const report = {
   limits:
     platform === "win32"
       ? [
-          "Human browser sign-in and real ChatGPT subscription inference were not exercised",
+          "This package-integrity check does not itself perform browser sign-in or real inference; those require separate evaluation reports",
           "Installer lifecycle is outside this local directory build",
           "Unsigned validation build",
         ]
