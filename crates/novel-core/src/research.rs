@@ -60,6 +60,34 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
         return Err(error("SCHEMA", "資料形式"));
     }
     let nodes = ws.structure(&pid)?;
+    let mut scene_nodes = HashSet::new();
+    for card in data["scene_cards"]
+        .as_array()
+        .ok_or("SCHEMA: scene_cards")?
+    {
+        if !scene_nodes.insert(card["node_id"].as_str().unwrap_or("")) {
+            return Err(error("SCHEMA", "同じシーンの場面カードは一つです"));
+        }
+        let retained_missing = !nodes["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|n| n["id"] == card["node_id"])
+            && old["scene_cards"].as_array().unwrap().iter().any(|prior| {
+                !card["id"].is_null()
+                    && prior["id"] == card["id"]
+                    && prior["node_id"] == card["node_id"]
+            });
+        if !retained_missing
+            && !nodes["nodes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|n| n["id"] == card["node_id"] && n["kind"] == "scene")
+        {
+            return Err(error("SCHEMA", "場面カードの対象はシーンです"));
+        }
+    }
     let valid = |v: &Value| -> bool {
         v.as_str().is_some_and(|id| {
             nodes["nodes"]
@@ -101,7 +129,7 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
                     && !value.as_str().unwrap_or("").is_empty()
                     && !valid(value)
                 {
-                    let retained = matches!(key, "cards" | "events")
+                    let retained = matches!(key, "cards" | "events" | "scene_cards")
                         && old[key].as_array().is_some_and(|items| {
                             items.iter().any(|prior| {
                                 !item["id"].is_null()
@@ -140,7 +168,16 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
             {
                 return Err(error("SCHEMA", "要約の出典・版・本文が必要です"));
             }
-            if matches!(key, "scene_cards" | "knowledge") && !valid(&item["node_id"]) {
+            let retained_scene = key == "scene_cards"
+                && old[key].as_array().unwrap().iter().any(|prior| {
+                    !item["id"].is_null()
+                        && prior["id"] == item["id"]
+                        && prior["node_id"] == item["node_id"]
+                });
+            if matches!(key, "scene_cards" | "knowledge")
+                && !valid(&item["node_id"])
+                && !retained_scene
+            {
                 return Err(error("SCHEMA", "場面カード・知識の出典が必要です"));
             }
             if key == "knowledge"

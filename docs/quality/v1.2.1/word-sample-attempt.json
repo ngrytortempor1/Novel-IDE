@@ -1,0 +1,9 @@
+{
+  "status": "timed_out",
+  "renderer": "Microsoft Word COM ExportAsFixedFormat",
+  "scope": "Representative opening excerpt; 2671 codepoints and 70 ruby entries",
+  "document_opened_read_only": true,
+  "elapsed_seconds": 328.0,
+  "output_created": false,
+  "reason": "Native Word export did not return; no rendered acceptance claimed"
+}

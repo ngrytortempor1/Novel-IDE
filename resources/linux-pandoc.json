@@ -1,12 +1,9 @@
 {
-  "name": "pandoc",
   "version": "3.1.11.1",
-  "platform": "linux-x64",
   "url": "https://github.com/jgm/pandoc/releases/download/3.1.11.1/pandoc-3.1.11.1-linux-amd64.tar.gz",
   "archive_sha256": "07635f6953201ee261bf90e821b8fe36c045e5a6fbae2ae6b1c2127715432942",
-  "archive_entry": "pandoc-3.1.11.1/bin/pandoc",
-  "destination": "resources/bin/pandoc",
-  "executable_sha256": "3768fba7eaffb658d6485cd968e9e83c4d4642f95c84fd0f334796f53d19d069",
-  "license": "GPL-2.0-or-later",
-  "reason": "Official static release with embedded default data; no dependency on /usr/share/pandoc/data or distro Lua/NUMA libraries."
+  "entry": "pandoc-3.1.11.1/bin/pandoc",
+  "binary_sha256": "3768fba7eaffb658d6485cd968e9e83c4d4642f95c84fd0f334796f53d19d069",
+  "source": "https://github.com/jgm/pandoc/tree/3.1.11.1",
+  "packaging": "Official Linux x64 binary with embedded data; tracked by Git LFS. Does not require /usr/share/pandoc or liblua5.4.so.0."
 }

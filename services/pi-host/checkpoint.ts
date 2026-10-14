@@ -1,4 +1,16 @@
 import { z } from "zod";
+import type { JsonValue } from "@earendil-works/pi-ai";
+
+const jsonValue: z.ZodType<JsonValue> = z.lazy(() =>
+  z.union([
+    z.null(),
+    z.boolean(),
+    z.number().finite(),
+    z.string(),
+    z.array(jsonValue),
+    z.record(jsonValue),
+  ]),
+);
 
 const identifier = z.string().min(1).max(256);
 const content = z
@@ -14,7 +26,7 @@ const content = z
         type: z.literal("toolCall"),
         id: identifier,
         name: identifier,
-        arguments: z.record(z.unknown()),
+        arguments: z.record(jsonValue),
       }),
     ]),
   )

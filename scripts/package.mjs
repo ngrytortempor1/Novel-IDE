@@ -4,8 +4,8 @@ import { spawnSync, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { build, Platform, Arch } from "electron-builder";
 import { prepareTools } from "./prepare-tools.mjs";
+import { prepareWindowsBuilder } from "./prepare-windows-builder.mjs";
 import { createRequire } from "node:module";
-import { prepareBuilderTools } from "./prepare-builder-tools.mjs";
 
 const platform = process.argv.includes("--win")
   ? "win32"
@@ -14,7 +14,6 @@ const platform = process.argv.includes("--win")
     : process.platform;
 if (!["linux", "win32"].includes(platform))
   throw new Error("Supported package targets: Windows x64, Linux x64");
-if (platform === "win32" && process.platform === "win32") prepareBuilderTools();
 if (
   platform === "win32" &&
   process.platform !== "win32" &&
@@ -44,6 +43,7 @@ const core = path.join(
 if (!fs.existsSync(core)) throw new Error(`Missing Core: ${core}`);
 const tools =
   platform === "win32" ? await prepareTools("win32-x64") : "resources";
+if (platform === "win32") await prepareWindowsBuilder();
 const targets =
   platform === "win32"
     ? Platform.WINDOWS.createTarget(
@@ -109,6 +109,7 @@ try {
     targets,
     publish: "never",
     config: {
+      ...(process.env.NOVEL_PACKAGE_OUTPUT ? { directories: { output: path.resolve(process.env.NOVEL_PACKAGE_OUTPUT) } } : {}),
       publish: [],
       copyright: "",
       electronDist:
@@ -117,6 +118,7 @@ try {
           ? "node_modules/electron/dist"
           : undefined),
       extraResources: [
+        { from: "vendor/siwc-local", to: "licenses/siwc-local", filter: ["LICENSE", "UPSTREAM.md", "THIRD_PARTY_NOTICES.md"] },
         { from: "build/icon.png", to: "icon.png" },
         {
           from: core,

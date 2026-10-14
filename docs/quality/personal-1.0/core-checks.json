@@ -1,0 +1,452 @@
+{
+  "application_version": "1.0.0",
+  "source_base_commit": "a08f366804f14d63f1205a9953abfe62adaa8d47",
+  "core_sha256": "6be13bdb4c3e95f7608b28748c0428266410343ad8300b4ba1f828d60a126ef2",
+  "package_core_sha256": "6be13bdb4c3e95f7608b28748c0428266410343ad8300b4ba1f828d60a126ef2",
+  "rust": {
+    "passed": 19,
+    "failed": 0,
+    "property_cases": 512
+  },
+  "python": {
+    "total": 84,
+    "passed": 73,
+    "skipped": 11,
+    "failed": 0,
+    "cases": [
+      {
+        "name": "test_exact_review_digest_and_revision_required_to_apply",
+        "qualified_name": "test_ai_harness.AIHarnessTests.test_exact_review_digest_and_revision_required_to_apply",
+        "result": "ok"
+      },
+      {
+        "name": "test_missing_read_revision_rejected",
+        "qualified_name": "test_ai_harness.AIHarnessTests.test_missing_read_revision_rejected",
+        "result": "ok"
+      },
+      {
+        "name": "test_read_then_external_change_rejects_proposal_before_registration",
+        "qualified_name": "test_ai_harness.AIHarnessTests.test_read_then_external_change_rejects_proposal_before_registration",
+        "result": "ok"
+      },
+      {
+        "name": "test_cancel_stops_converter_group_and_preserves_manuscript",
+        "qualified_name": "test_converter_lifetime.ConverterLifetimeTests.test_cancel_stops_converter_group_and_preserves_manuscript",
+        "result": "skipped 'Linux supervisor; Windows Job Objects have separate tests'"
+      },
+      {
+        "name": "test_core_exit_during_startup_does_not_leave_a_late_converter",
+        "qualified_name": "test_converter_lifetime.ConverterLifetimeTests.test_core_exit_during_startup_does_not_leave_a_late_converter",
+        "result": "skipped 'Linux supervisor; Windows Job Objects have separate tests'"
+      },
+      {
+        "name": "test_failing_engine_closes_pipes_preserves_error_and_saved_text",
+        "qualified_name": "test_converter_lifetime.ConverterLifetimeTests.test_failing_engine_closes_pipes_preserves_error_and_saved_text",
+        "result": "skipped 'Linux supervisor; Windows Job Objects have separate tests'"
+      },
+      {
+        "name": "test_forced_core_exit_stops_converter_grandchild_and_reopens_saved_text",
+        "qualified_name": "test_converter_lifetime.ConverterLifetimeTests.test_forced_core_exit_stops_converter_grandchild_and_reopens_saved_text",
+        "result": "skipped 'Linux supervisor; Windows Job Objects have separate tests'"
+      },
+      {
+        "name": "test_memory_release_stops_converter_group",
+        "qualified_name": "test_converter_lifetime.ConverterLifetimeTests.test_memory_release_stops_converter_group",
+        "result": "skipped 'Linux supervisor; Windows Job Objects have separate tests'"
+      },
+      {
+        "name": "test_normal_engine_exit_closes_inherited_pipes_and_stops_background_child",
+        "qualified_name": "test_converter_lifetime.ConverterLifetimeTests.test_normal_engine_exit_closes_inherited_pipes_and_stops_background_child",
+        "result": "skipped 'Linux supervisor; Windows Job Objects have separate tests'"
+      },
+      {
+        "name": "test_AI_apply_snapshot_revoke",
+        "qualified_name": "test_core.CoreTests.test_AI_apply_snapshot_revoke",
+        "result": "ok"
+      },
+      {
+        "name": "test_AI_unapproved_write_denied_and_stale_proposal",
+        "qualified_name": "test_core.CoreTests.test_AI_unapproved_write_denied_and_stale_proposal",
+        "result": "ok"
+      },
+      {
+        "name": "test_AT01_reopen_three_chapters_five_scenes",
+        "qualified_name": "test_core.CoreTests.test_AT01_reopen_three_chapters_five_scenes",
+        "result": "ok"
+      },
+      {
+        "name": "test_DOCX_PDF_golden_reordered",
+        "qualified_name": "test_core.CoreTests.test_DOCX_PDF_golden_reordered",
+        "result": "ok"
+      },
+      {
+        "name": "test_DOCX_import_proposal_requires_review_and_keeps_original",
+        "qualified_name": "test_core.CoreTests.test_DOCX_import_proposal_requires_review_and_keeps_original",
+        "result": "ok"
+      },
+      {
+        "name": "test_Git_optional_local_commit_hooks_disabled",
+        "qualified_name": "test_core.CoreTests.test_Git_optional_local_commit_hooks_disabled",
+        "result": "ok"
+      },
+      {
+        "name": "test_HTML_EPUB_export_and_embedded_image",
+        "qualified_name": "test_core.CoreTests.test_HTML_EPUB_export_and_embedded_image",
+        "result": "ok"
+      },
+      {
+        "name": "test_LibreOffice_DOCX_to_PDF_alternative",
+        "qualified_name": "test_core.CoreTests.test_LibreOffice_DOCX_to_PDF_alternative",
+        "result": "skipped 'optional LibreOffice unavailable'"
+      },
+      {
+        "name": "test_Main_selected_file_import_and_backup_restore",
+        "qualified_name": "test_core.CoreTests.test_Main_selected_file_import_and_backup_restore",
+        "result": "ok"
+      },
+      {
+        "name": "test_Plugin_export_cannot_read_private_file_as_template",
+        "qualified_name": "test_core.CoreTests.test_Plugin_export_cannot_read_private_file_as_template",
+        "result": "ok"
+      },
+      {
+        "name": "test_backup_rejects_case_collisions_and_windows_device_names",
+        "qualified_name": "test_core.CoreTests.test_backup_rejects_case_collisions_and_windows_device_names",
+        "result": "ok"
+      },
+      {
+        "name": "test_backup_restore_other_workspace",
+        "qualified_name": "test_core.CoreTests.test_backup_restore_other_workspace",
+        "result": "ok"
+      },
+      {
+        "name": "test_cycle_rejected",
+        "qualified_name": "test_core.CoreTests.test_cycle_rejected",
+        "result": "ok"
+      },
+      {
+        "name": "test_diagnostics_excludes_manuscript_and_tokens",
+        "qualified_name": "test_core.CoreTests.test_diagnostics_excludes_manuscript_and_tokens",
+        "result": "ok"
+      },
+      {
+        "name": "test_export_cancel_source_unchanged",
+        "qualified_name": "test_core.CoreTests.test_export_cancel_source_unchanged",
+        "result": "ok"
+      },
+      {
+        "name": "test_export_records_after_restart",
+        "qualified_name": "test_core.CoreTests.test_export_records_after_restart",
+        "result": "ok"
+      },
+      {
+        "name": "test_export_scope_preset_and_markdown",
+        "qualified_name": "test_core.CoreTests.test_export_scope_preset_and_markdown",
+        "result": "ok"
+      },
+      {
+        "name": "test_external_conflict_preserves_both",
+        "qualified_name": "test_core.CoreTests.test_external_conflict_preserves_both",
+        "result": "ok"
+      },
+      {
+        "name": "test_forced_exit_keeps_saved_version",
+        "qualified_name": "test_core.CoreTests.test_forced_exit_keeps_saved_version",
+        "result": "ok"
+      },
+      {
+        "name": "test_history_restore",
+        "qualified_name": "test_core.CoreTests.test_history_restore",
+        "result": "ok"
+      },
+      {
+        "name": "test_internal_link_to_reference_warns_instead_of_failing",
+        "qualified_name": "test_core.CoreTests.test_internal_link_to_reference_warns_instead_of_failing",
+        "result": "ok"
+      },
+      {
+        "name": "test_ipc_auth_version_and_actor",
+        "qualified_name": "test_core.CoreTests.test_ipc_auth_version_and_actor",
+        "result": "ok"
+      },
+      {
+        "name": "test_malformed_metadata_no_core_crash",
+        "qualified_name": "test_core.CoreTests.test_malformed_metadata_no_core_crash",
+        "result": "ok"
+      },
+      {
+        "name": "test_malicious_zip_rejected",
+        "qualified_name": "test_core.CoreTests.test_malicious_zip_rejected",
+        "result": "ok"
+      },
+      {
+        "name": "test_missing_image_font_fail_no_manuscript_change",
+        "qualified_name": "test_core.CoreTests.test_missing_image_font_fail_no_manuscript_change",
+        "result": "ok"
+      },
+      {
+        "name": "test_paths_traversal_and_symlinks",
+        "qualified_name": "test_core.CoreTests.test_paths_traversal_and_symlinks",
+        "result": "skipped 'Symlink privilege unavailable; traversal rejection checked'"
+      },
+      {
+        "name": "test_pdf_template_and_image_relative_japanese_path",
+        "qualified_name": "test_core.CoreTests.test_pdf_template_and_image_relative_japanese_path",
+        "result": "ok"
+      },
+      {
+        "name": "test_plugin_api_capabilities_scope",
+        "qualified_name": "test_core.CoreTests.test_plugin_api_capabilities_scope",
+        "result": "ok"
+      },
+      {
+        "name": "test_plugin_dependencies_and_scoped_search",
+        "qualified_name": "test_core.CoreTests.test_plugin_dependencies_and_scoped_search",
+        "result": "ok"
+      },
+      {
+        "name": "test_plugin_uninstall_revokes_access_preserves_text_and_allows_reinstall",
+        "qualified_name": "test_core.CoreTests.test_plugin_uninstall_revokes_access_preserves_text_and_allows_reinstall",
+        "result": "ok"
+      },
+      {
+        "name": "test_range_non_bmp_and_preset_target",
+        "qualified_name": "test_core.CoreTests.test_range_non_bmp_and_preset_target",
+        "result": "ok"
+      },
+      {
+        "name": "test_recover_when_app_metadata_deleted",
+        "qualified_name": "test_core.CoreTests.test_recover_when_app_metadata_deleted",
+        "result": "ok"
+      },
+      {
+        "name": "test_reference_docx_custom_style",
+        "qualified_name": "test_core.CoreTests.test_reference_docx_custom_style",
+        "result": "ok"
+      },
+      {
+        "name": "test_reorder_delete_structure_restore_ids",
+        "qualified_name": "test_core.CoreTests.test_reorder_delete_structure_restore_ids",
+        "result": "ok"
+      },
+      {
+        "name": "test_reproducible_render_and_styles",
+        "qualified_name": "test_core.CoreTests.test_reproducible_render_and_styles",
+        "result": "ok"
+      },
+      {
+        "name": "test_research_CAS_annotations_and_AI_scope_stale_summary",
+        "qualified_name": "test_core.CoreTests.test_research_CAS_annotations_and_AI_scope_stale_summary",
+        "result": "ok"
+      },
+      {
+        "name": "test_research_malformed_annotation_and_Git_filter_denied",
+        "qualified_name": "test_core.CoreTests.test_research_malformed_annotation_and_Git_filter_denied",
+        "result": "ok"
+      },
+      {
+        "name": "test_runtime_memory_release_preserves_manuscript_and_disk_export_history",
+        "qualified_name": "test_core.CoreTests.test_runtime_memory_release_preserves_manuscript_and_disk_export_history",
+        "result": "ok"
+      },
+      {
+        "name": "test_search_million_japanese_characters",
+        "qualified_name": "test_core.CoreTests.test_search_million_japanese_characters",
+        "result": "ok"
+      },
+      {
+        "name": "test_search_multiple_projects_and_line",
+        "qualified_name": "test_core.CoreTests.test_search_multiple_projects_and_line",
+        "result": "ok"
+      },
+      {
+        "name": "test_snippets_presets_roundtrip",
+        "qualified_name": "test_core.CoreTests.test_snippets_presets_roundtrip",
+        "result": "ok"
+      },
+      {
+        "name": "test_unknown_schema_rejected",
+        "qualified_name": "test_core.CoreTests.test_unknown_schema_rejected",
+        "result": "ok"
+      },
+      {
+        "name": "test_utf8_atomic_no_temp_files",
+        "qualified_name": "test_core.CoreTests.test_utf8_atomic_no_temp_files",
+        "result": "ok"
+      },
+      {
+        "name": "test_board_legacy_migration_CAS_restart_and_scope",
+        "qualified_name": "test_planning.PlanningTests.test_board_legacy_migration_CAS_restart_and_scope",
+        "result": "ok"
+      },
+      {
+        "name": "test_board_rejects_bad_coordinates_ids_edges_size_and_foreign_refs",
+        "qualified_name": "test_planning.PlanningTests.test_board_rejects_bad_coordinates_ids_edges_size_and_foreign_refs",
+        "result": "ok"
+      },
+      {
+        "name": "test_JSON_ABI_roundtrip",
+        "qualified_name": "test_plugin.SandboxTests.test_JSON_ABI_roundtrip",
+        "result": "ok"
+      },
+      {
+        "name": "test_host_file_import_denied",
+        "qualified_name": "test_plugin.SandboxTests.test_host_file_import_denied",
+        "result": "ok"
+      },
+      {
+        "name": "test_infinite_loop_self_watchdog",
+        "qualified_name": "test_plugin.SandboxTests.test_infinite_loop_self_watchdog",
+        "result": "ok"
+      },
+      {
+        "name": "test_manifest_rejects_malformed_contributions",
+        "qualified_name": "test_plugin.SandboxTests.test_manifest_rejects_malformed_contributions",
+        "result": "ok"
+      },
+      {
+        "name": "test_over_64mb_memory_rejected",
+        "qualified_name": "test_plugin.SandboxTests.test_over_64mb_memory_rejected",
+        "result": "ok"
+      },
+      {
+        "name": "test_sdk_harness",
+        "qualified_name": "test_plugin.SandboxTests.test_sdk_harness",
+        "result": "ok"
+      },
+      {
+        "name": "test_unbounded_memory_rejected",
+        "qualified_name": "test_plugin.SandboxTests.test_unbounded_memory_rejected",
+        "result": "ok"
+      },
+      {
+        "name": "test_unbounded_table_rejected",
+        "qualified_name": "test_plugin.SandboxTests.test_unbounded_table_rejected",
+        "result": "ok"
+      },
+      {
+        "name": "test_valid_module",
+        "qualified_name": "test_plugin.SandboxTests.test_valid_module",
+        "result": "ok"
+      },
+      {
+        "name": "test_ai_and_path_scope_cannot_read_crash_drafts",
+        "qualified_name": "test_recovery.RecoveryTests.test_ai_and_path_scope_cannot_read_crash_drafts",
+        "result": "ok"
+      },
+      {
+        "name": "test_backup_roundtrip_includes_drafts",
+        "qualified_name": "test_recovery.RecoveryTests.test_backup_roundtrip_includes_drafts",
+        "result": "ok"
+      },
+      {
+        "name": "test_corrupt_oversized_and_unknown_metadata_are_not_silently_lost",
+        "qualified_name": "test_recovery.RecoveryTests.test_corrupt_oversized_and_unknown_metadata_are_not_silently_lost",
+        "result": "ok"
+      },
+      {
+        "name": "test_crash_roundtrip_preserves_original_unicode_and_cas",
+        "qualified_name": "test_recovery.RecoveryTests.test_crash_roundtrip_preserves_original_unicode_and_cas",
+        "result": "ok"
+      },
+      {
+        "name": "test_deleted_original_and_external_change_do_not_delete_draft",
+        "qualified_name": "test_recovery.RecoveryTests.test_deleted_original_and_external_change_do_not_delete_draft",
+        "result": "ok"
+      },
+      {
+        "name": "test_record_and_total_capacity_are_bounded",
+        "qualified_name": "test_recovery.RecoveryTests.test_record_and_total_capacity_are_bounded",
+        "result": "ok"
+      },
+      {
+        "name": "test_recovery_symlink_is_rejected",
+        "qualified_name": "test_recovery.RecoveryTests.test_recovery_symlink_is_rejected",
+        "result": "skipped 'Symlink privilege unavailable'"
+      },
+      {
+        "name": "test_settings_repair_retains_original_and_rejects_valid_reset",
+        "qualified_name": "test_recovery.RecoveryTests.test_settings_repair_retains_original_and_rejects_valid_reset",
+        "result": "ok"
+      },
+      {
+        "name": "test_checkpoint_cas_and_backup_restore_do_not_replay_messages",
+        "qualified_name": "test_sessions.SessionTests.test_checkpoint_cas_and_backup_restore_do_not_replay_messages",
+        "result": "ok"
+      },
+      {
+        "name": "test_corrupt_or_oversized_history_keeps_file_and_project_usable",
+        "qualified_name": "test_sessions.SessionTests.test_corrupt_or_oversized_history_keeps_file_and_project_usable",
+        "result": "ok"
+      },
+      {
+        "name": "test_metadata_pagination_and_read_do_not_bulk_load_bodies",
+        "qualified_name": "test_sessions.SessionTests.test_metadata_pagination_and_read_do_not_bulk_load_bodies",
+        "result": "ok"
+      },
+      {
+        "name": "test_session_symlink_is_never_followed",
+        "qualified_name": "test_sessions.SessionTests.test_session_symlink_is_never_followed",
+        "result": "skipped 'Symlink privilege unavailable'"
+      },
+      {
+        "name": "test_storage_limits_and_unknown_ids_preserve_previous_history",
+        "qualified_name": "test_sessions.SessionTests.test_storage_limits_and_unknown_ids_preserve_previous_history",
+        "result": "ok"
+      },
+      {
+        "name": "test_external_oversize_or_malformed_file_does_not_crash_core",
+        "qualified_name": "test_snippets.SnippetTests.test_external_oversize_or_malformed_file_does_not_crash_core",
+        "result": "ok"
+      },
+      {
+        "name": "test_invalid_shape_and_budgets_preserve_stored_definitions",
+        "qualified_name": "test_snippets.SnippetTests.test_invalid_shape_and_budgets_preserve_stored_definitions",
+        "result": "ok"
+      },
+      {
+        "name": "test_revision_roundtrip_legacy_arrays_and_permissions",
+        "qualified_name": "test_snippets.SnippetTests.test_revision_roundtrip_legacy_arrays_and_permissions",
+        "result": "ok"
+      },
+      {
+        "name": "test_converter_flood_is_stopped_and_parallelism_bounded",
+        "qualified_name": "test_stability.StabilityTests.test_converter_flood_is_stopped_and_parallelism_bounded",
+        "result": "skipped 'Windows converter fixture covered by native Job Object suite'"
+      },
+      {
+        "name": "test_io_error_has_stable_code_and_preserves_last_saved_file",
+        "qualified_name": "test_stability.StabilityTests.test_io_error_has_stable_code_and_preserves_last_saved_file",
+        "result": "ok"
+      },
+      {
+        "name": "test_pending_proposal_byte_budget_and_release",
+        "qualified_name": "test_stability.StabilityTests.test_pending_proposal_byte_budget_and_release",
+        "result": "ok"
+      },
+      {
+        "name": "test_pending_proposal_count_rejects_new_without_dropping_existing",
+        "qualified_name": "test_stability.StabilityTests.test_pending_proposal_count_rejects_new_without_dropping_existing",
+        "result": "ok"
+      },
+      {
+        "name": "test_revision_check_returns_only_hash_and_rejects_oversized_external_file",
+        "qualified_name": "test_stability.StabilityTests.test_revision_check_returns_only_hash_and_rejects_oversized_external_file",
+        "result": "ok"
+      }
+    ]
+  },
+  "node": {
+    "passed": 66,
+    "failed": 0,
+    "skipped": 0,
+    "includes_windows_process_tests": true
+  },
+  "clippy": "cargo clippy --workspace --all-targets -- -D warnings passed",
+  "typescript": "npm run check passed",
+  "logs": [
+    "backend-checks.txt",
+    "node-checks.txt"
+  ],
+  "scope": "Current Windows11 x64; optional LibreOffice and Linux-only converter cases skipped. Windows Job Object/junction tests passed in Node suite."
+}

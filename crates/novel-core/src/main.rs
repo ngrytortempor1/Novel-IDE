@@ -72,6 +72,7 @@ impl Core {
             "project.recover" => self.ws.recover(&text(p, "project_id")?),
             "node.create" => self.ws.add_node(p),
             "node.update" => self.ws.update_node(p),
+            "node.reorder" => self.ws.reorder_nodes(p),
             "node.delete" => self.ws.delete_node(p),
             "document.read" => self.ws.read(p),
             "document.check" => {
@@ -374,16 +375,25 @@ impl Core {
             }
             "search" => {
                 let query = text(p, "query")?;
+                if p["node_id"].is_string() && !ids.contains(&text(p, "node_id")?) {
+                    return Err(error("PERMISSION", "検索対象は許可範囲内です"));
+                }
                 let mut hits = vec![];
                 for nid in ids {
+                    if p["node_id"].is_string() && p["node_id"] != nid {
+                        continue;
+                    }
                     let d = self.ws.read(&json!({"project_id":pid,"node_id":nid}))?;
-                    for (i, line) in d["content"].as_str().unwrap().lines().enumerate() {
-                        if line.contains(&query) {
-                            hits.push(json!({"project_id":pid,"node_id":nid,"title":d["node"]["title"],"line":i+1,"preview":line.chars().take(500).collect::<String>()}));
-                            if hits.len() >= 50 {
-                                return Ok(json!(hits));
-                            }
-                        }
+                    hits.extend(model::search_hits(
+                        &pid,
+                        &d["node"],
+                        d["content"].as_str().unwrap(),
+                        &query,
+                        true,
+                        50 - hits.len(),
+                    ));
+                    if hits.len() >= 50 {
+                        break;
                     }
                 }
                 Ok(json!(hits))

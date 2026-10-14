@@ -1,0 +1,108 @@
+{
+  "recorded_at": "2026-10-13T04:25:03.457Z",
+  "application_version": "0.4.4",
+  "electron": "44.7.0",
+  "chromium": "152.0.7977.130",
+  "runtime_identification": "Packaged EXE ELECTRON_RUN_AS_NODE read process.versions; Electron v44.7.0 DEPS declares matching Chromium tag",
+  "electron_deps_url": "https://raw.githubusercontent.com/electron/electron/v44.7.0/DEPS",
+  "electron_deps_sha256": "46608960fb52f7120de7d531e9b243f16e03ced0febf85b095a2d49264c6d846",
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/chromium/chromium/152.0.7977.130/third_party/blink/renderer/core/editing/ime/input_method_controller.cc",
+      "download_sha256": "40248c06952301c2eab0611300fe1d61131bc1f1302834c36bc8c8b70fc7bddf",
+      "inspected_lines": [
+        400,
+        414
+      ]
+    },
+    {
+      "url": "https://raw.githubusercontent.com/chromium/chromium/152.0.7977.130/third_party/blink/renderer/core/dom/events/event_dispatcher.cc",
+      "download_sha256": "450a20c62ba830d5da45a271e038540306f776a540e6b0a44f75bab29a2685eb",
+      "inspected_lines": [
+        88,
+        93
+      ]
+    },
+    {
+      "url": "https://raw.githubusercontent.com/chromium/chromium/152.0.7977.130/third_party/blink/renderer/core/dom/events/scoped_event_queue.cc",
+      "download_sha256": "85f4e467bd3450223cba20d4c27d32e808ef29c1086cdba392a69336a17471ee",
+      "inspected_lines": [
+        75,
+        79
+      ]
+    },
+    {
+      "url": "https://raw.githubusercontent.com/chromium/chromium/152.0.7977.130/third_party/blink/renderer/core/dom/events/event_target.cc",
+      "download_sha256": "816c0d445e6397bdf040805bb6088bc1a932567e28f379201cb896738e6494bd",
+      "inspected_lines": [
+        866,
+        871
+      ]
+    },
+    {
+      "url": "https://raw.githubusercontent.com/chromium/chromium/152.0.7977.130/third_party/blink/renderer/core/dom/events/event.cc",
+      "download_sha256": "b7033330de0c7b9f83f5f62f18ff2587ee4788febc2bbedd70f5f297040a41b3",
+      "inspected_lines": [
+        82,
+        101
+      ]
+    }
+  ],
+  "observation": {
+    "report": "ime-origin-probe-1.json",
+    "rss_load": false,
+    "native_input": "sky SendInput tesuto/F7/Return/CtrlS/CtrlZ/CtrlY",
+    "composition_start_update": "trusted native events",
+    "composition_end": {
+      "type": "compositionend",
+      "time": 78011.80000001192,
+      "trusted": false,
+      "data": "テスト",
+      "origin_stack": "Error: Untrusted composition event origin\n    at HTMLDocument.eval (eval at evaluate (:290:30), <anonymous>:26:19)",
+      "active_label": "Editor content"
+    },
+    "shortcuts": [
+      {
+        "type": "keydown",
+        "time": 84797.80000001192,
+        "trusted": true,
+        "key": "s",
+        "code": "",
+        "keyCode": 83,
+        "ctrl": true,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 89554.40000000596,
+        "trusted": true,
+        "key": "z",
+        "code": "",
+        "keyCode": 90,
+        "ctrl": true,
+        "isComposing": false,
+        "active_label": "Editor content"
+      },
+      {
+        "type": "keydown",
+        "time": 101854.19999998808,
+        "trusted": true,
+        "key": "y",
+        "code": "",
+        "keyCode": 89,
+        "ctrl": true,
+        "isComposing": false,
+        "active_label": "Editor content"
+      }
+    ],
+    "saved_and_undo_redo_visible": true
+  },
+  "finding": "Native compositionend is constructed with default false and queued through EventDispatcher directly, bypassing EventTarget::DispatchEvent which sets trusted=true. Trusted=false alone cannot classify this native end as JS injection.",
+  "correction": "Do not require native end.isTrusted=true. Require native trusted composing key229 and trusted update with expected suffix immediately preceding actual end, no JS composition dispatch, OS screenshots, locked saved-text checks and all subsequent resume/Undo/Redo/restart checks. Shortcut verification uses observed trusted key name and matching keyCode, since code is empty for this native input.",
+  "limits": [
+    "One Microsoft IME configuration and this exact Chromium/Electron version",
+    "JS dispatch observer forwards unchanged events; it is test provenance evidence, not a hostile-code security boundary",
+    "Provenance probe itself is not combined memory acceptance"
+  ]
+}

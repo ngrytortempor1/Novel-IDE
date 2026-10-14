@@ -1,0 +1,51 @@
+{
+  "recorded_at_utc": "2026-10-13T10:14:16.614Z",
+  "version": "0.4.5",
+  "source_runtime_commit": "92f811d4be6eb537056ddfd44e70be12cd21c021",
+  "app_asar_sha256": "332eba6a01190a9d8c4e657f9460424deb92cc7713bdd029ad1df0beae6027a0",
+  "test_file": "tests/e2e/editor-controls.spec.ts",
+  "test_sha256": "c807d43ed177375252e6a19b3a4f35ab3da1b311b9601544e9f6cb6c42bf1a52",
+  "status": "Both new cases and full packaged suite passed",
+  "cases": [
+    {
+      "name": "表示設定を即時反映して再起動し、検索置換・Unicode文字数・Undoを保持する",
+      "evidence": "docs/quality/native-0.4.5/editor-controls-settings-combobox.json",
+      "scope": "Font CSS, wrapping row count, numeric gutter removal, theme and custom save shortcut persistence; actual Monaco replace-all, exact CRLF/Unicode content, code-point count and Undo"
+    },
+    {
+      "name": "全作品の検索から別作品の原稿へ移動し、対象だけを編集・Undoしてタブを復元する",
+      "evidence": "docs/quality/native-0.4.5/editor-controls-packaged.json",
+      "scope": "Project-only versus all-project results; keyboard hit activation, target project document focus, target-only save and Undo, two-project tabs restored after restart"
+    }
+  ],
+  "initial_failures": [
+    {
+      "report": "docs/quality/native-0.4.5/editor-controls-packaged.json",
+      "result": "1passed/1failed; settings selector exact label did not locate theme select"
+    },
+    {
+      "report": "docs/quality/native-0.4.5/editor-controls-settings-ready.json",
+      "result": "0passed/1failed; loose theme label matched toolbar button and select"
+    }
+  ],
+  "harness_correction": "Use getByRole(\"combobox\", {name:/^テーマ/}) for the existing theme select. Product code and assertions unchanged.",
+  "full_packaged_gui": {
+    "report": "docs/quality/native-0.4.5/gui-packaged-final-audit.json",
+    "stats": {
+      "startTime": "2026-10-13T10:09:30.405Z",
+      "duration": 220613.367,
+      "expected": 73,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    }
+  },
+  "acceptance_policy": {
+    "recorded_at_utc": "2026-10-13T10:14:16.614Z",
+    "user_instruction": "そういうテストはテストコード書いて通ったら実ケース計測は不要です",
+    "acceptance": "Passing test code is sufficient for the cases it verifies; no additional native/manual real-case measurement is required for those cases.",
+    "scope": "Personal local1.0; no distribution; formal AI authentication deferred",
+    "evidence_integrity": "Keep historical native observations and failed harness reports with their original scope. Do not label unobserved native behavior passed."
+  },
+  "limits": "Synthetic isolated workspaces/profiles; browser automation, not a claim of new native Narrator observations. Final1.0 artifact not yet built."
+}

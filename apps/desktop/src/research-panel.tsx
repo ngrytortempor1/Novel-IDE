@@ -69,7 +69,15 @@ export function ResearchPanel({
   if (!data) return <p>資料を読み込み中…</p>;
   const add = () =>
     safe(async () => {
-      const item = { ...form, id: form.id || crypto.randomUUID() };
+      const existingScene =
+        tab === "scene_cards" && !form.id
+          ? data.scene_cards.find((card: any) => card.node_id === form.node_id)
+          : undefined;
+      const item = {
+        ...existingScene,
+        ...form,
+        id: form.id || existingScene?.id || crypto.randomUUID(),
+      };
       if (tab === "scene_cards" && !form.node_id)
         throw new Error("場面カードのシーンを選択してください");
       if (tab === "knowledge") {
@@ -196,7 +204,8 @@ export function ResearchPanel({
       )}
       {tab === "scene_cards" && (
         <>
-          {choose("node_id", "カードのシーン")}
+          {choose("node_id", "カードのシーン", "scene")}
+          <button onClick={planning}>構成ボードで順序と場面カードを確認</button>
           {choose("pov_id", "視点人物", "character")}
           {field("title", "場面の目的")}
           {field("conflict", "葛藤・障害")}

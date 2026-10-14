@@ -14,15 +14,28 @@ if (
     .slice(2)
     .some(
       (item) =>
-        !item.startsWith("--deadline=") && !item.startsWith("--duration-ms="),
+        !item.startsWith("--deadline=") &&
+        !item.startsWith("--duration-ms=") &&
+        !item.startsWith("--dataset=") &&
+        !item.startsWith("--output="),
     )
 )
-  throw new Error("Use --deadline=ISO or --duration-ms=1000..86400000");
+  throw new Error(
+    "Use --deadline=ISO or --duration-ms=1000..86400000, --dataset=small|large, --output=directory",
+  );
 const argument = process.argv.find((item) => item.startsWith("--deadline="));
 const durationArgument = process.argv.find((item) =>
   item.startsWith("--duration-ms="),
 );
 const duration = durationArgument ? Number(durationArgument.slice(14)) : 30_000;
+const dataset =
+  process.argv.find((item) => item.startsWith("--dataset="))?.slice(10) ||
+  "small";
+if (!["small", "large"].includes(dataset))
+  throw new Error("Dataset must be small or large");
+const sceneCount = dataset === "large" ? 500 : 12;
+const cardCount = dataset === "large" ? 1000 : 48;
+const eventCount = dataset === "large" ? 300 : 12;
 if (
   !Number.isSafeInteger(duration) ||
   duration < 1000 ||
@@ -30,7 +43,7 @@ if (
   (argument && durationArgument)
 )
   throw new Error("Specify one valid deadline or duration");
-const deadline = argument
+let deadline = argument
   ? Date.parse(argument.slice(11))
   : Date.now() + duration;
 if (!Number.isFinite(deadline) || deadline <= Date.now())
@@ -38,7 +51,14 @@ if (!Number.isFinite(deadline) || deadline <= Date.now())
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "novel-quality-soak-"));
 const workspace = path.join(root, "workspace"),
   snapshot = path.join(root, "app");
-const output = path.join(repo, ".quality-soak");
+const output = path.resolve(
+  process.argv.find((item) => item.startsWith("--output="))?.slice(9) ||
+    path.join(repo, ".quality-soak", `run-${Date.now()}`),
+);
+if (fs.existsSync(path.join(output, "status.json")))
+  throw new Error(
+    `Existing soak evidence would be overwritten: ${output}; choose a fresh directory`,
+  );
 fs.mkdirSync(output, { recursive: true });
 const status = {
   started_at: new Date().toISOString(),
@@ -51,6 +71,27 @@ const status = {
   versions: [],
   maximum_resident_bytes: 0,
   maximum_heap_bytes: 0,
+  dataset: {
+    size: dataset,
+    scenes: sceneCount,
+    cards: cardCount,
+    events: eventCount,
+    links: dataset === "large" ? 2000 : 0,
+    initial_utf16_units: 0,
+  },
+  operation_counts: {
+    edits: 0,
+    undo_redo: 0,
+    tab_switch_undo_redo: 0,
+    board: 0,
+    preview: 0,
+    history_diff: 0,
+    theme_dialog: 0,
+    tab_reopen: 0,
+  },
+  memory_samples: 0,
+  gc_checkpoints: [],
+  undo_step_histogram: {},
 };
 const checkpoint = () => {
   fs.writeFileSync(
@@ -70,6 +111,7 @@ const revision = () =>
     encoding: "utf8",
   }).trim();
 let desktop, page, project, scenes, currentVersion;
+const expectedContent = new Map();
 const call = (method, params = {}) =>
   page.evaluate(({ method, params }) => window.novel.call(method, params), {
     method,
@@ -106,6 +148,7 @@ async function seed() {
       env: { ...process.env, NOVEL_RPC_TOKEN: "quality-soak" },
     },
   );
+  const coreClosed = new Promise((resolve) => core.once("close", resolve));
   const pending = new Map();
   createInterface({ input: core.stdout }).on("line", (line) => {
     const value = JSON.parse(line),
@@ -153,27 +196,46 @@ async function seed() {
   try {
     project = await rpc("project.create", { name: "長時間品質点検・一時作品" });
     scenes = [];
-    for (let i = 0; i < 12; i++)
-      scenes.push(
-        await rpc("node.create", {
-          project_id: project.id,
-          kind: "scene",
-          title: `点検原稿 ${String(i + 1).padStart(2, "0")}`,
-          content: `# 場面 ${i + 1}\n\n　日本語と𠮷・é・😀を失わずに保存する。\n\n## 次の場面\n\n物語は続く。\n`,
-        }),
-      );
+    for (let i = 0; i < sceneCount; i++) {
+      const text = `# 場面 ${i + 1}\n\n　日本語と𠮷・é・😀を失わずに保存する。\n\n## 次の場面\n\n物語は続く。\n`;
+      const content =
+        dataset === "large"
+          ? text + "あいうえおかきくけこ".repeat(200).slice(text.length)
+          : text;
+      const scene = await rpc("node.create", {
+        project_id: project.id,
+        kind: "scene",
+        title: `点検原稿 ${String(i + 1).padStart(2, "0")}`,
+        content,
+      });
+      scenes.push(scene);
+      expectedContent.set(scene.id, content);
+      status.dataset.initial_utf16_units += content.length;
+    }
     const research = await rpc("research.get", { project_id: project.id });
-    research.cards = Array.from({ length: 48 }, (_, i) => ({
+    research.cards = Array.from({ length: cardCount }, (_, i) => ({
       id: randomUUID(),
       kind: "note",
       title: `点検付箋 ${i + 1}`,
       text: "一時作品のメモ。".repeat(12),
       color: ["yellow", "pink", "blue", "green"][i % 4],
-      node_id: scenes[i % 12].id,
-      x: (i % 8) * 220,
-      y: Math.floor(i / 8) * 185,
+      node_id: scenes[i % sceneCount].id,
+      x: dataset === "large" ? (i % 20) * 190 : (i % 8) * 220,
+      y:
+        dataset === "large" ? Math.floor(i / 20) * 76 : Math.floor(i / 8) * 185,
     }));
-    research.events = scenes.map((scene, i) => ({
+    research.links =
+      dataset === "large"
+        ? Array.from({ length: 2000 }, (_, i) => ({
+            id: randomUUID(),
+            from: research.cards[i % cardCount].id,
+            to: research.cards[
+              (i + 1 + Math.floor(i / cardCount) * 7) % cardCount
+            ].id,
+            label: "点検接続",
+          }))
+        : [];
+    research.events = scenes.slice(0, eventCount).map((scene, i) => ({
       id: randomUUID(),
       title: `点検出来事 ${i + 1}`,
       date: `${i + 1}日目`,
@@ -208,12 +270,21 @@ async function seed() {
         core.stdin.end();
       });
     }
+    await coreClosed;
   }
 }
 
 async function launch() {
   fs.mkdirSync(snapshot, { recursive: true });
-  fs.rmSync(path.join(snapshot, "dist"), { force: true, recursive: true });
+  const snapshotDist = path.resolve(snapshot, "dist");
+  if (
+    path.relative(root, snapshotDist).startsWith("..") ||
+    !path.relative(root, snapshotDist)
+  )
+    throw new Error(
+      "Snapshot removal must stay inside the dedicated fixture root",
+    );
+  fs.rmSync(snapshotDist, { force: true, recursive: true });
   fs.cpSync(path.join(repo, "dist"), path.join(snapshot, "dist"), {
     recursive: true,
   });
@@ -256,11 +327,15 @@ async function launch() {
     package_lock_sha256: hash(path.join(repo, "package-lock.json")),
     main_sha256: hash(path.join(snapshot, "dist/main.cjs")),
     ui_sha256: hash(path.join(snapshot, "dist/renderer/index.html")),
+    soak_script_sha256: hash(path.join(repo, "scripts/quality-soak.mjs")),
     started_at: new Date().toISOString(),
   };
   status.versions.push(version);
   desktop = await electron.launch({
-    args: [snapshot, "--disable-gpu"],
+    args: process.env.NOVEL_TEST_EXECUTABLE
+      ? ["--disable-gpu"]
+      : [snapshot, "--disable-gpu"],
+    executablePath: process.env.NOVEL_TEST_EXECUTABLE,
     env: {
       ...process.env,
       DISPLAY: process.env.DISPLAY || ":102",
@@ -270,7 +345,7 @@ async function launch() {
   });
   page = await desktop.firstWindow();
   page.on("pageerror", (error) => {
-    status.errors.push(error.message.slice(0, 2000));
+    status.errors.push((error.stack || error.message).slice(0, 4000));
   });
   await expect(page.getByLabel("作品を切替")).toHaveValue(project.id);
   await page.getByRole("button", { name: "作品", exact: true }).click();
@@ -278,6 +353,43 @@ async function launch() {
   if (!(await page.locator(".sidebar").isVisible()))
     await page.getByRole("button", { name: "作品", exact: true }).click();
   status.state = "running";
+  version.packaged = Boolean(process.env.NOVEL_TEST_EXECUTABLE);
+  if (process.env.NOVEL_TEST_EXECUTABLE) {
+    version.app_asar_sha256 = hash(
+      path.join(
+        path.dirname(process.env.NOVEL_TEST_EXECUTABLE),
+        "resources/app.asar",
+      ),
+    );
+    version.core_sha256 = hash(
+      path.join(
+        path.dirname(process.env.NOVEL_TEST_EXECUTABLE),
+        "resources/bin",
+        process.platform === "win32" ? "novel-core.exe" : "novel-core",
+      ),
+    );
+  } else {
+    version.core_sha256 = hash(
+      path.join(
+        repo,
+        "target/release",
+        process.platform === "win32" ? "novel-core.exe" : "novel-core",
+      ),
+    );
+  }
+  version.environment = {
+    os: os.type(),
+    release: os.release(),
+    arch: os.arch(),
+    cpu: os.cpus()[0]?.model.trim(),
+    total_ram_bytes: os.totalmem(),
+    gpu_disabled: true,
+    versions: await desktop.evaluate(() => ({
+      electron: process.versions.electron,
+      node: process.versions.node,
+      chrome: process.versions.chrome,
+    })),
+  };
   checkpoint();
 }
 
@@ -293,10 +405,53 @@ async function quick(scene) {
   await expect(editor()).toBeAttached();
 }
 
+async function verifyUndoRedo(scene, before, after) {
+  let steps = 0;
+  let value = after;
+  // CDP insertText with a newline can create several normal Monaco Undo groups.
+  // Require all groups to remain usable, without assuming one key reverses the batch.
+  while (value !== before && steps < 8) {
+    await editor().focus();
+    await page.keyboard.press("Control+z");
+    await page.keyboard.press("Control+s");
+    await expect(page.locator(".saved-state")).toHaveText("✓ 保存済み");
+    value = (
+      await call("document.read", { project_id: project.id, node_id: scene.id })
+    ).content;
+    expect(value.startsWith(before)).toBe(true);
+    steps++;
+  }
+  expect(value).toBe(before);
+  expect(steps).toBeGreaterThan(0);
+  for (let i = 0; i < steps; i++) {
+    await editor().focus();
+    await page.keyboard.press("Control+y");
+  }
+  await page.keyboard.press("Control+s");
+  await expect
+    .poll(
+      async () =>
+        (
+          await call("document.read", {
+            project_id: project.id,
+            node_id: scene.id,
+          })
+        ).content,
+    )
+    .toBe(after);
+  status.undo_step_histogram[steps] =
+    (status.undo_step_histogram[steps] || 0) + 1;
+}
+
 try {
   checkpoint();
   await seed();
   await launch();
+  status.operation_started_at = new Date().toISOString();
+  if (!argument) {
+    deadline = Date.now() + duration;
+    status.deadline = new Date(deadline).toISOString();
+  }
   while (Date.now() < deadline) {
     const scene = scenes[status.cycles % scenes.length];
     await quick(scene);
@@ -304,7 +459,8 @@ try {
       await call("document.read", { project_id: project.id, node_id: scene.id })
     ).content;
     await editor().focus();
-    if (before.length > 8000) {
+    expect(before).toBe(expectedContent.get(scene.id));
+    if (dataset === "small" && before.length > 8000) {
       await page.keyboard.press("Control+a");
       await page.keyboard.insertText(
         `# ${scene.title}\n\n　点検用の原稿。𠮷・😀\n`,
@@ -330,6 +486,10 @@ try {
           ).content,
       )
       .toBe(before + addition);
+    await verifyUndoRedo(scene, before, before + addition);
+    expectedContent.set(scene.id, before + addition);
+    status.operation_counts.edits++;
+    status.operation_counts.undo_redo++;
     if (status.cycles % 6 === 0) {
       await page.keyboard.press("Escape");
       await expect(page.locator(".app")).not.toHaveClass(/is-focused/);
@@ -340,18 +500,52 @@ try {
       await page
         .getByRole("button", { name: "付箋・ノード", exact: true })
         .click();
-      await expect(page.locator(".planning-index button")).toHaveCount(48);
+      await expect(page.locator(".planning-index button")).toHaveCount(
+        Math.min(50, cardCount),
+      );
+      await expect(page.locator(".planning-pagination")).toContainText(
+        `${cardCount}枚・${status.dataset.links}接続`,
+      );
+      if (cardCount > 50) {
+        await page
+          .getByRole("button", { name: "次の50件", exact: true })
+          .click();
+        await expect(page.locator(".planning-index button").first()).toHaveText(
+          "点検付箋 51",
+        );
+        await page
+          .getByRole("button", { name: "前の50件", exact: true })
+          .click();
+      }
       await page
         .getByRole("button", { name: "時系列管理", exact: true })
         .click();
-      await expect(page.locator(".timeline-event")).toHaveCount(12);
+      await expect(page.locator(".timeline-event")).toHaveCount(
+        Math.min(50, eventCount),
+      );
+      await expect(page.locator(".planning-pagination")).toContainText(
+        `${eventCount}件`,
+      );
+      if (eventCount > 50) {
+        await page
+          .getByRole("button", { name: "次の50件", exact: true })
+          .click();
+        await expect(page.locator(".timeline-event strong").first()).toHaveText(
+          "点検出来事 51",
+        );
+        await page
+          .getByRole("button", { name: "前の50件", exact: true })
+          .click();
+      }
       await page
         .getByRole("button", { name: "原稿に戻る", exact: true })
         .click();
+      status.operation_counts.board++;
     } else if (status.cycles % 6 === 2) {
       await page
         .getByRole("button", { name: "プレビュー", exact: true })
         .click();
+      status.operation_counts.preview++;
       await expect(page.locator(".markdown-preview")).toBeVisible();
       await page
         .getByRole("button", { name: "プレビュー", exact: true })
@@ -365,11 +559,25 @@ try {
         page.getByRole("dialog", { name: "使い方・ショートカット" }),
       ).toBeVisible();
       await page.keyboard.press("Escape");
+      status.operation_counts.theme_dialog++;
     } else if (status.cycles % 6 === 4) {
       await page
-        .getByRole("separator", { name: "サイドバーの幅", exact: true })
-        .focus();
-      await page.keyboard.press(status.cycles % 12 < 6 ? "Home" : "End");
+        .getByRole("button", { name: "履歴", exact: true })
+        .first()
+        .click();
+      await expect(
+        page.getByRole("dialog", { name: "ローカル履歴", exact: true }),
+      ).toBeVisible();
+      await page.locator(".history-list button").first().click();
+      await expect(
+        page.getByRole("dialog", { name: "履歴の比較", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.locator(".diff-container .monaco-diff-editor"),
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      status.operation_counts.history_diff++;
     } else {
       await page
         .getByRole("button", { name: `閉じる ${scene.title}`, exact: true })
@@ -383,13 +591,32 @@ try {
           })
         ).content,
       ).toBe(before + addition);
+      status.operation_counts.tab_reopen++;
+    }
+    if (status.cycles % 6 === 2) {
+      await quick(scenes[(status.cycles + 1) % scenes.length]);
+      await quick(scene);
+      await verifyUndoRedo(scene, before, before + addition);
+      status.operation_counts.tab_switch_undo_redo++;
+    }
+    const tabs = page.locator('.tabs [role="tab"]');
+    while ((await tabs.count()) > 12) {
+      const oldTitle = (await tabs.first().textContent()).trim();
+      // Closing saved old tabs limits the user's active editing set without deleting manuscripts.
+      await page
+        .getByRole("button", { name: `閉じる ${oldTitle}`, exact: true })
+        .click();
     }
     status.cycles++;
-    if (status.cycles % 12 === 0) {
+    if (status.cycles % 60 === 0) {
       await system("self-care.run");
       const cdp = await page.context().newCDPSession(page);
       await cdp.send("HeapProfiler.collectGarbage");
       await cdp.detach();
+      status.gc_checkpoints.push({
+        cycle: status.cycles,
+        time: new Date().toISOString(),
+      });
     }
     const memory = await system("memory.status");
     expect(memory.locked).toBe(false);
@@ -411,7 +638,8 @@ try {
       );
       status.maximum_heap_bytes = Math.max(status.maximum_heap_bytes, heap);
       status.samples.push(sample);
-      status.samples = status.samples.slice(-128);
+      status.memory_samples++;
+      status.samples = status.samples.slice(-2000);
     }
     expect(status.errors).toEqual([]);
     checkpoint();
@@ -423,11 +651,56 @@ try {
           remaining_minutes: Math.ceil((deadline - Date.now()) / 60000),
         }),
       );
-    if (revision() !== currentVersion) {
+    if (!process.env.NOVEL_TEST_EXECUTABLE && revision() !== currentVersion) {
       await desktop.close();
       await launch();
     }
   }
+  status.operation_finished_at = new Date().toISOString();
+  status.operation_duration_ms =
+    Date.parse(status.operation_finished_at) -
+    Date.parse(status.operation_started_at);
+  status.operation_coverage_complete = Object.values(
+    status.operation_counts,
+  ).every((n) => n > 0);
+  if (dataset === "large") expect(status.memory_samples).toBeGreaterThan(0);
+  status.final_manuscript_sha256 = {};
+  for (const scene of scenes) {
+    const saved = await call("document.read", {
+      project_id: project.id,
+      node_id: scene.id,
+    });
+    expect(saved.content).toBe(expectedContent.get(scene.id));
+    status.final_manuscript_sha256[scene.id] = createHash("sha256")
+      .update(saved.content)
+      .digest("hex");
+  }
+  const finalResearch = await call("research.get", { project_id: project.id });
+  expect(finalResearch.cards.length).toBe(cardCount);
+  expect(finalResearch.events.length).toBe(eventCount);
+  expect(finalResearch.links.length).toBe(status.dataset.links);
+  await desktop.close();
+  desktop = undefined;
+  await launch();
+  status.restart_checks = [];
+  for (const scene of [
+    scenes[0],
+    scenes[(status.cycles - 1) % scenes.length],
+    scenes.at(-1),
+  ]) {
+    await quick(scene);
+    const restored = await call("document.read", {
+      project_id: project.id,
+      node_id: scene.id,
+    });
+    expect(restored.content).toBe(expectedContent.get(scene.id));
+    status.restart_checks.push({
+      node_id: scene.id,
+      sha256: createHash("sha256").update(restored.content).digest("hex"),
+    });
+  }
+  expect(status.errors).toEqual([]);
+  await page.screenshot({ path: path.join(output, "completed.png") });
   status.state = "completed";
 } catch (error) {
   status.state = "failed";
@@ -440,8 +713,7 @@ try {
   status.finished_at = new Date().toISOString();
   checkpoint();
   await desktop?.close().catch(() => {});
-  if (status.state === "completed")
-    fs.rmSync(root, { recursive: true, force: true });
+  // Preserve the isolated fixture for post-run hash checks and restart acceptance.
   console.log(
     JSON.stringify({
       state: status.state,

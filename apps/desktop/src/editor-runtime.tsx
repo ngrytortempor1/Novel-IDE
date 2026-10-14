@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useMemo } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useMemo } from "react";
 import Editor, { loader, type DiffEditorProps } from "@monaco-editor/react";
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
 import "monaco-editor/esm/vs/basic-languages/markdown/markdown.contribution";
@@ -60,13 +60,17 @@ function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
     replaceAllUndoable: (text) => {
       const model = ed.getModel();
       if (!model) return;
+      // Model edits normalize newlines. Comparing the incoming LF proposal to
+      // a CRLF model otherwise creates a second, empty Undo step on render.
+      const normalized = text.replace(/\r\n|\r|\n/g, model.getEOL());
+      if (model.getValue() === normalized) return;
       // Approved replacements run while the UI is read-only. executeEdits
       // refuses that state; React's fallback value update would clear Undo.
       // Model edits preserve Undo without unlocking keyboard/IME input.
       model.pushStackElement();
       model.pushEditOperations(
         ed.getSelections() || [],
-        [{ range: model.getFullModelRange(), text }],
+        [{ range: model.getFullModelRange(), text: normalized }],
         () => null,
       );
       model.pushStackElement();
@@ -167,32 +171,15 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
   const editor = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const disposed = useRef(p.onDispose);
   disposed.current = p.onDispose;
-  const synchronize = () => {
+  useLayoutEffect(() => {
     const ed = editor.current;
     const model = ed?.getModel();
-    const current = latest.current;
-    if (!model || model.uri.toString() !== current.path) return;
-    const ending = current.eol === "CRLF" ? "\r\n" : "\n";
-    if (model.getEOL() !== ending)
-      model.setEOL(
-        current.eol === "CRLF"
-          ? monaco.editor.EndOfLineSequence.CRLF
-          : monaco.editor.EndOfLineSequence.LF,
-      );
-    // The React wrapper calls setValue even for equal values while read-only,
-    // clearing Undo after an approved edit. Synchronize through the model only
-    // when the text differs, preserving the stack and the input lock.
-    if (model.getValue() !== current.value) {
-      model.pushStackElement();
-      model.pushEditOperations(
-        ed?.getSelections() || [],
-        [{ range: model.getFullModelRange(), text: current.value }],
-        () => null,
-      );
-      model.pushStackElement();
-    }
-  };
-  useEffect(synchronize, [p.path, p.value]);
+    if (!ed || !model || model.uri.toString() !== p.path) return;
+    // The React wrapper calls setValue for every controlled-value update while
+    // read-only, even when the approved model edit already has the same text.
+    // Synchronize through model edits so approval/recovery never clears Undo.
+    if (model.getValue() !== p.value) adapter(ed).replaceAllUndoable(p.value);
+  }, [p.path, p.value]);
   useEffect(
     () => () => {
       const ed = editor.current;
@@ -283,11 +270,27 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
           if (uri && state) viewStates.set(uri, state);
         });
         restore();
-        ed.getModel()?.setEOL(
-          p.eol === "CRLF"
-            ? monaco.editor.EndOfLineSequence.CRLF
-            : monaco.editor.EndOfLineSequence.LF,
-        );
+        const setEol = () =>
+          ed
+            .getModel()
+            ?.setEOL(
+              latest.current.eol === "CRLF"
+                ? monaco.editor.EndOfLineSequence.CRLF
+                : monaco.editor.EndOfLineSequence.LF,
+            );
+        ed.onDidChangeModel(setEol);
+        setEol();
+        const synchronize = () => {
+          const current = latest.current;
+          const model = ed.getModel();
+          if (
+            model?.uri.toString() === current.path &&
+            model.getValue() !== current.value
+          )
+            adapter(ed).replaceAllUndoable(current.value);
+        };
+        ed.onDidChangeModel(synchronize);
+        synchronize();
         ed.onDidFocusEditorText(p.onFocus);
         engine.current = adapter(ed);
         synchronize();
@@ -323,9 +326,14 @@ export function DiffEditor(p: DiffEditorProps) {
     );
     models.current = { original, modified };
     editor.current = ed;
-    ed.setModel(models.current);
+    // Own the computation as well as its text models. Monaco releases the
+    // implicit view model on a later timer when setModel(null) is called;
+    // removing text first can make an in-flight worker return no diff result.
+    const viewModel = ed.createViewModel(models.current);
+    ed.setModel(viewModel);
     p.onMount?.(ed, monaco);
     return () => {
+      viewModel.dispose();
       ed.setModel(null);
       ed.dispose();
       original.dispose();

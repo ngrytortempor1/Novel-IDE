@@ -29,7 +29,7 @@ export type CompressionReport = {
   before_bytes: number;
   after_bytes: number;
   removed_messages: number;
-  method: "extractive";
+  method: "extractive" | "tool-excerpts" | "tool-turns";
 };
 export function compressMessages(
   messages: Message[],
@@ -42,6 +42,167 @@ export function compressMessages(
     throw new Error(
       "BUDGET: 指示が大きいため会話を圧縮できません。依頼を短くしてください",
     );
+  if (preserveCurrent) {
+    // Keep call/output pairs and the author's current request intact. Older
+    // retrieval bodies can be fetched again by their ID/range; they are not
+    // converted into literary facts. Retain the two newest tool results.
+    const toolIndices = messages.flatMap((m, i) =>
+      m.role === "toolResult" ? [i] : [],
+    );
+    const lastReads = new Set(
+      toolIndices
+        .filter(
+          (i) =>
+            messages[i].role === "toolResult" &&
+            ["read_scene", "get_character", "get_world_setting"].includes(
+              (messages[i] as any).toolName,
+            ),
+        )
+        .slice(-2),
+    );
+    const older = new Set(
+      toolIndices.slice(0, -2).filter((i) => !lastReads.has(i)),
+    );
+    const reduced = messages.map((m, i) => {
+      if (
+        !older.has(i) ||
+        m.role !== "toolResult" ||
+        m.isError ||
+        ![
+          "read_scene",
+          "get_character",
+          "get_world_setting",
+          "search_manuscript",
+          "query_context",
+        ].includes(m.toolName)
+      )
+        return m;
+      const text = m.content.map((p) => p.text).join("\n");
+      if (Buffer.byteLength(text) < 1200) return m;
+      let original: Record<string, any>;
+      try {
+        original = JSON.parse(text);
+      } catch {
+        return m;
+      }
+      if (!original || typeof original !== "object" || Array.isArray(original))
+        return m;
+      const metadata = {
+        tool_body_omitted: true,
+        note: "会話容量のため以前のツール本文を省略しました。引用・事実確認には現在版を同じツールで再取得してください。呼出し引数と出典位置は履歴に残っています。",
+        ...(original.node?.id ? { node_id: original.node.id } : {}),
+        ...(original.revision ? { revision: original.revision } : {}),
+        ...(original.range ? { range: original.range } : {}),
+        ...(Array.isArray(original.matches)
+          ? {
+              matches: original.matches.map(
+                ({ node_id, start, context_start, line }: any) => ({
+                  node_id,
+                  start,
+                  context_start,
+                  line,
+                }),
+              ),
+            }
+          : {}),
+      };
+      return {
+        ...m,
+        content: [{ type: "text" as const, text: JSON.stringify(metadata) }],
+      };
+    });
+    const after = Buffer.byteLength(JSON.stringify(reduced));
+    if (after < before && after <= maxBytes)
+      return {
+        messages: reduced,
+        report: {
+          before_bytes: before,
+          after_bytes: after,
+          removed_messages: 0,
+          method: "tool-excerpts",
+        },
+      };
+    if (after < before) messages = reduced;
+    // Opaque provider reasoning can itself fill the budget. Retire whole,
+    // completed retrieval groups, including their matching call and reasoning
+    // frames. Never leave an orphan result or strip a retained call's signature.
+    const currentStart =
+      messages.flatMap((m, i) => (m.role === "user" ? [i] : [])).at(-1) ?? -1;
+    const retained = [...toolIndices.slice(-2), ...lastReads];
+    let tailStart = retained.length ? Math.min(...retained) : 0;
+    while (
+      tailStart > currentStart &&
+      messages[tailStart]?.role !== "assistant"
+    )
+      tailStart--;
+    const template = messages[tailStart];
+    if (
+      currentStart >= 0 &&
+      tailStart > currentStart + 1 &&
+      template?.role === "assistant"
+    ) {
+      const retired = messages.slice(currentStart + 1, tailStart);
+      const calls = new Set(
+        retired.flatMap((m) =>
+          m.role === "assistant"
+            ? m.content.filter((p) => p.type === "toolCall").map((p) => p.id)
+            : [],
+        ),
+      );
+      for (const m of retired)
+        if (m.role === "toolResult") calls.delete(m.toolCallId);
+      if (!calls.size) {
+        const locations = retired.flatMap((m) => {
+          if (m.role !== "toolResult") return [];
+          let source: Record<string, any> = {};
+          try {
+            source = JSON.parse(m.content.map((p) => p.text).join("\n"));
+          } catch {
+            /* no body is copied */
+          }
+          return [
+            JSON.stringify({
+              tool: m.toolName,
+              node_id: source?.node_id || source?.node?.id,
+              range: source?.range,
+              revision: source?.revision,
+            }),
+          ];
+        });
+        const memo = `${marker}\n古い取得処理を呼出し・結果・推論の組で省略しました。本文の事実や承認ではありません。現在の依頼は保持されています。必要な出典は再取得してください。\n${clip(locations.join("\n"), 1000)}`;
+        const compacted: Message[] = [
+          ...messages.slice(0, currentStart + 1),
+          {
+            ...template,
+            content: [
+              {
+                type: "text",
+                text: "容量を調整し、現在の依頼と直近の本文取得を保持します。",
+              },
+            ],
+            stopReason: "stop",
+          },
+          {
+            role: "user",
+            content: memo,
+            timestamp: messages[currentStart].timestamp,
+          },
+          ...messages.slice(tailStart),
+        ];
+        const bytes = Buffer.byteLength(JSON.stringify(compacted));
+        if (bytes <= maxBytes)
+          return {
+            messages: compacted,
+            report: {
+              before_bytes: before,
+              after_bytes: bytes,
+              removed_messages: Math.max(0, messages.length - compacted.length),
+              method: "tool-turns",
+            },
+          };
+      }
+    }
+  }
   const starts = messages.flatMap((m, i) => (m.role === "user" ? [i] : []));
   const template = [...messages]
     .reverse()

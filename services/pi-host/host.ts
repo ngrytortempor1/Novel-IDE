@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  AuthStorage,
+  ModelRuntime,
   createAgentSession,
   ModelRegistry,
   SessionManager,
@@ -9,14 +9,17 @@ import {
   createExtensionRuntime,
   type ResourceLoader,
   type AgentSession,
-} from "@mariozechner/pi-coding-agent";
+} from "@earendil-works/pi-coding-agent";
 import {
   createAssistantMessageEventStream,
+  InMemoryCredentialStore,
+  InMemoryModelsStore,
+  getCurrentSystemMessage,
   type AssistantMessage,
   type Context,
   type Model,
-} from "@mariozechner/pi-ai";
-import { Type } from "@sinclair/typebox";
+} from "@earendil-works/pi-ai";
+import { Type } from "typebox";
 import {
   piBudgets,
   readPiFrames,
@@ -147,8 +150,14 @@ async function prompt(input: any) {
     );
     session?.dispose();
     session = undefined;
-    const auth = AuthStorage.inMemory();
-    const registry = ModelRegistry.inMemory(auth);
+    const modelRuntime = await ModelRuntime.create({
+      credentials: new InMemoryCredentialStore(),
+      modelsStore: new InMemoryModelsStore(),
+      modelsPath: null,
+      allowModelNetwork: false,
+      refreshOnCreate: false,
+    });
+    const registry = new ModelRegistry(modelRuntime);
     let model: Model<any>;
     if (input.provider === "mock") {
       registry.registerProvider("novel-mock", {
@@ -189,9 +198,34 @@ async function prompt(input: any) {
       });
       model = registry.find("novel-local", input.model)!;
     } else if (input.provider === "openai") {
-      auth.setRuntimeApiKey("openai", input.key);
+      await modelRuntime.setRuntimeApiKey("openai", input.key);
       model = registry.find("openai", input.model)!;
       if (!model) throw new Error("MODEL: 未登録のモデル名です");
+    } else if (input.provider === "chatgpt") {
+      registry.registerProvider("novel-chatgpt", {
+        api: "openai-responses",
+        apiKey: input.key,
+        baseUrl: input.endpoint,
+        models: [
+          {
+            id: input.model,
+            name: input.model,
+            reasoning: true,
+            // Newer models require low even when the UI requests no extended
+            // thinking. Other account models retain the SDK's none baseline.
+            thinkingLevelMap: /^(gpt-6-astra|gpt-6\.1-sol)(?:$|-)/.test(
+              input.model,
+            )
+              ? { off: "low" }
+              : undefined,
+            input: ["text"],
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+            contextWindow: 32768,
+            maxTokens: 4096,
+          },
+        ],
+      });
+      model = registry.find("novel-chatgpt", input.model)!;
     } else throw new Error("SCHEMA: 未登録の接続先です");
     const execute =
       (name: string, method: string) =>
@@ -268,9 +302,11 @@ async function prompt(input: any) {
             defineTool({
               name: "search_manuscript",
               label: "原稿検索",
-              description: "許可された原稿だけを検索する。",
+              description:
+                "許可された原稿だけを検索する。matchesと省略件数を返す。省略時は検索語やnode_idで絞る。matchesのcontext_startをread_sceneのstartに使い、長い文書の該当箇所を取得できる。",
               parameters: Type.Object({
                 query: Type.String({ maxLength: 1000 }),
+                node_id: Type.Optional(Type.String()),
               }),
               execute: execute("search_manuscript", "search"),
             }),
@@ -356,6 +392,8 @@ async function prompt(input: any) {
           ? "あなたはアプリの保守アシスタントです。提供された点検数値を分析し、実装済みの対処案だけを提案します。原稿、執筆会話、ファイル、shell、認証、設定変更、保護の解除へアクセスできません。推測を事実として断定しません。"
           : authorPolicy(input),
       getAppendSystemPrompt: () => [],
+      getSystemPromptSource: () => undefined,
+      getAppendSystemPromptSources: () => [],
       extendResources: () => {},
       reload: async () => {},
     };
@@ -393,8 +431,7 @@ async function prompt(input: any) {
         manager.appendMessage(message as any);
     }
     const created = await createAgentSession({
-      authStorage: auth,
-      modelRegistry: registry,
+      modelRuntime,
       model,
       thinkingLevel: "off",
       noTools: "builtin",
@@ -412,33 +449,50 @@ async function prompt(input: any) {
           },
         },
         compaction: { enabled: false },
+        cacheWarming: "off",
       }),
     });
     session = created.session;
-    const checkContext = (preserveCurrent = false) => {
-      // Conservative estimate: one UTF-8 byte per token. Tool definitions and
-      // system prompt are charged too; unknown tokenizer never implies no cap.
-      const fixed =
-        Buffer.byteLength(
-          JSON.stringify(
-            enabled.map((t) => ({
-              name: t.name,
-              description: t.description,
-              parameters: t.parameters,
-            })),
-          ),
-        ) + Buffer.byteLength(session!.systemPrompt);
+    const compressContext = (
+      messages: NonNullable<typeof session>["agent"]["state"]["messages"],
+      preserveCurrent = false,
+    ) => {
+      // Pi 1.x carries current policy and tool declarations in system frames.
+      // Replay them separately: they must survive compression and never enter
+      // the durable literary digest or a restored author checkpoint.
+      const header = getCurrentSystemMessage(messages);
+      const fixed = header
+        ? Buffer.byteLength(JSON.stringify([header]))
+        : overhead;
+      emit(run, {
+        type: "context-size",
+        header_bytes: fixed,
+        conversation_bytes: Buffer.byteLength(
+          JSON.stringify(messages.filter((m) => m.role !== "system")),
+        ),
+        limit_bytes: contextLimit,
+      });
       const compressed = compressMessages(
-        session!.messages as PiCheckpoint["messages"],
+        messages.filter((m) => m.role !== "system") as PiCheckpoint["messages"],
         contextLimit - fixed - 1000,
         preserveCurrent,
       );
-      if (compressed.report) {
-        session!.agent.state.messages = compressed.messages;
+      if (compressed.report)
         emit(run, { type: "context-compressed", ...compressed.report });
-      }
+      return compressed.report
+        ? [...(header ? [header] : []), ...compressed.messages]
+        : messages;
+    };
+    const checkContext = (preserveCurrent = false) => {
+      // Conservative estimate: one UTF-8 byte per token. Tool definitions and
+      // system prompt are charged too; unknown tokenizer never implies no cap.
+      session!.agent.state.messages = compressContext(
+        session!.messages,
+        preserveCurrent,
+      );
       const bytes =
-        Buffer.byteLength(JSON.stringify(session!.messages)) + fixed;
+        Buffer.byteLength(JSON.stringify(session!.messages)) +
+        (session!.messages.some((m) => m.role === "system") ? 0 : overhead);
       if (bytes > contextLimit)
         throw new Error(
           "BUDGET: 会話の容量上限です。範囲を縮めるか新しい会話を開始してください",
@@ -453,33 +507,16 @@ async function prompt(input: any) {
       const original = sdkTransform
         ? await sdkTransform(messages, signal)
         : messages;
-      const fixed =
-        Buffer.byteLength(session!.systemPrompt) +
-        Buffer.byteLength(
-          JSON.stringify(
-            enabled.map((t) => ({
-              name: t.name,
-              description: t.description,
-              parameters: t.parameters,
-            })),
-          ),
-        );
       let compressed;
       try {
-        compressed = compressMessages(
-          original as PiCheckpoint["messages"],
-          contextLimit - fixed - 1000,
-          true,
-        );
+        compressed = compressContext(original, true);
       } catch (error) {
         if (String(error).includes("BUDGET:"))
           run.failure =
             "BUDGET: 今回の依頼・ツール結果だけで容量上限です。依頼や取得範囲を縮めてください";
         throw error;
       }
-      if (compressed.report)
-        emit(run, { type: "context-compressed", ...compressed.report });
-      return compressed.messages;
+      return compressed;
     };
     unsubscribe = session.subscribe((e) => {
       if (run.ended || run.cancelled || active !== run) return;
@@ -542,7 +579,12 @@ async function prompt(input: any) {
           id: run.sessionId,
           profile: run.profile,
           context_key: input.context_key || "0".repeat(64),
-          messages: session.messages,
+          // SDK 1.x embeds current prompt/tool policy in system frames, also
+          // after restored conversation messages. Store conversation only;
+          // every restored run rebuilds policy from its current profile/scope.
+          // Input checkpoints still reject all system-role messages. These
+          // frames originate inside this session, never from stored input.
+          messages: session.messages.filter((m) => m.role !== "system"),
         },
         new Set(enabled.map((t) => t.name)),
       );

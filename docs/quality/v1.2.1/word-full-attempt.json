@@ -1,0 +1,8 @@
+{
+  "status": "timed_out",
+  "renderer": "Microsoft Word COM",
+  "scope": "full 323496-codepoint novel with 9214 ruby entries",
+  "elapsed_seconds": 754.0,
+  "reason": "Word did not return a rendered PDF during the bounded observation; only the task-owned Word instance and helper were stopped",
+  "output_created": false
+}

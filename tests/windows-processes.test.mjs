@@ -14,6 +14,10 @@ const fixture = path.resolve(
   process.env.NOVEL_TEST_ENGINE || "target/windows-converter.exe",
 );
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const trace = (message) => {
+  if (globalThis.process.env.NOVEL_TEST_TRACE === "1")
+    console.error(`[windows-processes] ${message}`);
+};
 function start(root, tools, env = {}, owner = false) {
   const parent = `import { spawn } from 'node:child_process'; const child=spawn(${JSON.stringify(core)},${JSON.stringify([root, tools])},{windowsHide:true,stdio:'inherit',env:{...process.env,NOVEL_PARENT_PID:String(process.pid)}}); child.on('exit',code=>process.exit(code||0));`;
   const process = spawn(
@@ -31,6 +35,12 @@ function start(root, tools, env = {}, owner = false) {
     },
   );
   const pending = new Map();
+  trace(`started pid=${process.pid}, owner=${owner}`);
+  const closed = new Promise((resolve) => process.once("close", resolve));
+  let stderr = "";
+  process.stderr.on("data", (bytes) => {
+    stderr = (stderr + bytes.toString("utf8")).slice(-8192);
+  });
   let id = 0;
   createInterface({ input: process.stdout }).on("line", (line) => {
     const message = JSON.parse(line),
@@ -50,7 +60,15 @@ function start(root, tools, env = {}, owner = false) {
     pending.clear();
   };
   process.on("error", fail);
-  process.on("exit", () => fail(new Error("Core exited")));
+  process.stdin.on("error", fail);
+  process.on("exit", (code, signal) => {
+    trace(`exited pid=${process.pid}, code=${code}, signal=${signal}`);
+    fail(
+      new Error(
+        `Core exited: code=${code}, signal=${signal}, stderr=${stderr}`,
+      ),
+    );
+  });
   return {
     process,
     rpc(method, params = {}, actor = "ui") {
@@ -75,10 +93,10 @@ function start(root, tools, env = {}, owner = false) {
     },
     async stop() {
       if (process.exitCode === null && process.signalCode === null) {
-        const ended = new Promise((resolve) => process.once("exit", resolve));
         process.kill();
-        await ended;
       }
+      await closed;
+      trace(`closed pid=${process.pid}`);
     },
   };
 }
@@ -181,6 +199,7 @@ test(
   "Windows: Converterの大量出力と5件目の並列起動を制限",
   { skip: !native, timeout: 20_000 },
   async () => {
+    trace("flood case: begin");
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "日本語 メモリ制限-"));
     const tools = path.join(root, "tools");
     fs.mkdirSync(path.join(tools, "bin"), { recursive: true });
@@ -211,6 +230,7 @@ test(
         await sleep(30);
       }
       assert.equal(status.state, "failed");
+      trace("flood case: limit reached");
       assert.match(status.diagnostics.join("\n"), /LIMIT:/);
       assert.equal(
         (
@@ -222,6 +242,7 @@ test(
         "大量出力でも保存版を保持。",
       );
       await client.stop();
+      trace("flood case: restart");
       client = start(path.join(root, "workspace"), tools, {
         NOVEL_TEST_HEARTBEAT: path.join(root, "heartbeat"),
       });
@@ -244,9 +265,33 @@ test(
       );
       for (const job of jobs)
         await client.rpc("export.cancel", { job_id: job.job_id });
+      for (const job of jobs) {
+        for (let i = 0; i < 200; i++) {
+          if (
+            (await client.rpc("export.status", { job_id: job.job_id }))
+              .state === "cancelled"
+          )
+            break;
+          await sleep(30);
+        }
+        assert.equal(
+          (await client.rpc("export.status", { job_id: job.job_id })).state,
+          "cancelled",
+        );
+      }
+      trace("flood case: parallel jobs cancelled");
     } finally {
       await client.stop();
-      fs.rmSync(root, { recursive: true, force: true });
+      trace("flood case: cleanup begin");
+      // Windows image mappings and scanner handles can outlive process exit.
+      // Keep cleanup bounded without discarding any lifecycle assertion.
+      await fs.promises.rm(root, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 50,
+      });
+      trace("flood case: cleanup complete");
     }
   },
 );

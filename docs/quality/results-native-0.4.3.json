@@ -1,0 +1,251 @@
+{
+  "application_version": "0.4.3",
+  "source_commit": "8cca1bfaddf53b581c11be958c49cffc74e5211e",
+  "installer_sha256": "2f4d954746289808ddff32670dbc50d21bc793dec8bee29dfb08fbf66031bb59",
+  "tested_at_jst": "2026-10-12",
+  "environment": {
+    "windows_edition_build": "Windows 11 Home 10.0.26300",
+    "cpu": "AMD Ryzen 9 9950X",
+    "ram_gib": 61.58,
+    "storage": "",
+    "dpi": "",
+    "ime_version": "Microsoft IME imjptip.dll 10.0.26100.9278",
+    "word_version": "16.0.20430.20146",
+    "screen_reader_version": "",
+    "node_version": "24.19.0",
+    "rust_version": "1.92.0"
+  },
+  "allowed_statuses": [
+    "not_run",
+    "passed",
+    "failed",
+    "blocked"
+  ],
+  "cases": [
+    {
+      "id": "W01",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W02",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W03",
+      "status": "passed",
+      "steps": "Real native roman-key IME conversion/candidates, save/completion/command during composition, document switch, Undo/Redo, self-care automatic deferral, normal close/restart",
+      "expected": "Do not persist unconfirmed text or lose committed Unicode/CRLF; preserve Undo/Redo and defer automatic repair while composing",
+      "actual": "Recorded profile passed; native IME shortcut transformations and limits are explicit. Actual 4GiB plus active native IME remains a separate combined-case gate.",
+      "evidence": [
+        "native-0.4.3/ime-validation.json"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "W04",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W05",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W06",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W07",
+      "status": "passed",
+      "steps": "",
+      "expected": "",
+      "actual": "Native Windows eight-case process suite includes actual NTFS junction refusal; archive four-case suite adds existing junction traversal boundary.",
+      "evidence": [
+        "iteration-7.json"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "W08",
+      "status": "passed",
+      "steps": "Native packaged four synthetic memory GUI cases plus separately bounded source and packaged real Main Buffer load",
+      "expected": "4GiB guard without frame/threshold injection; log and input stop; two complete low samples before resume; saved text and Undo/Redo retained",
+      "actual": "Source peak 4488060928 bytes and packaged peak 4529672192 bytes. Both passed after explicit test-buffer release. Saved text, Undo/Redo and save retained. Actual unsaved Microsoft IME and ordinary-growth/soak acceptance remain not_run.",
+      "evidence": [
+        "native-0.4.3/memory-real-load.json",
+        "native-0.4.3/memory-real-load-packaged.json"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "W09",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W10",
+      "status": "passed",
+      "steps": "Native Word: open synthetic A5 DOCX, inspect, append text, Save As DOCX and local PDF; regenerate/reopen after schema ordering adjustment",
+      "expected": "No repair warning, content/order/image/footnote/page settings retained, editable and re-saveable",
+      "actual": "Scoped preset passed; Word font fallback and engine layout differences recorded. Source Core SHA matches final packaged Core. Arbitrary documents/templates and other Office versions not tested.",
+      "evidence": [
+        "native-0.4.3/word-validation.json",
+        "package-win32-0.4.3.json"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "W11",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W12",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "A01",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "A02",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "A03",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "A04",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "D01",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "D02",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "D03",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "D04",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "D05",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    }
+  ],
+  "ci_failures": [
+    {
+      "job": "linux",
+      "run_id": 38122252838,
+      "failing_step": "npm test",
+      "status": "failed",
+      "failing_case": "unknown until full log is read",
+      "evidence": []
+    },
+    {
+      "job": "windows",
+      "run_id": 38122252838,
+      "failing_step": "npm run test:windows",
+      "status": "failed",
+      "failing_case": "unknown until full log is read",
+      "evidence": []
+    }
+  ],
+  "notes": "Synthetic fixtures only. Candidate build, no 0.4.3 release delivered. No real credentials/model calls.",
+  "build_source_commit": "3e501d64796145bcef844eae6fed92fc3aeb0106",
+  "automated_native_gui": {
+    "final_packaged_passed": 64,
+    "skipped": 0,
+    "package_directory_checks_passed": 49,
+    "evidence": "iteration-7.json"
+  }
+}

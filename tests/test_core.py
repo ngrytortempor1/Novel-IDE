@@ -107,6 +107,15 @@ class CoreTests(unittest.TestCase):
   with self.assertRaisesRegex(RuntimeError,'PERMISSION'):self.rpc.call('plugin.call',dict(plugin_id=m['plugin_id'],method='document.read',args=dict(project_id=self.pid,node_id=n['id']),approved_nodes=[n['id']]))
   self.rpc.call('plugin.install',{'manifest':m,'grant':dict(project_id=self.pid,node_ids=[n['id']])})
   self.assertEqual(self.rpc.call('plugin.call',dict(plugin_id=m['plugin_id'],method='document.read',args=dict(project_id=self.pid,node_id=n['id'])))['content'],'秘密')
+ def test_plugin_uninstall_revokes_access_preserves_text_and_allows_reinstall(self):
+  n=self.node(content='Plugin削除でも保持する原稿。𠮷・é。')
+  manifest=json.loads((ROOT/'plugins/novel.timeline/manifest.json').read_text());manifest['capabilities']=['workspace.read']
+  grant=dict(project_id=self.pid,node_ids=[n['id']]);request=dict(plugin_id=manifest['plugin_id'],method='document.read',args=dict(project_id=self.pid,node_id=n['id']))
+  self.rpc.call('plugin.install',dict(manifest=manifest,grant=grant));self.assertEqual(self.rpc.call('plugin.call',request)['content'],self.read(n)['content'])
+  self.rpc.call('plugin.uninstall',{'plugin_id':manifest['plugin_id']})
+  with self.assertRaisesRegex(RuntimeError,'PERMISSION'):self.rpc.call('plugin.call',request)
+  self.assertEqual(self.read(n)['content'],'Plugin削除でも保持する原稿。𠮷・é。')
+  self.rpc.call('plugin.install',dict(manifest=manifest,grant=grant));self.assertEqual(self.rpc.call('plugin.call',request)['content'],self.read(n)['content'])
  def test_backup_restore_other_workspace(self):
   n=self.node(content='移行する日本語原稿');self.write(n,'移行する日本語原稿・履歴');(self.project/'assets/資料.txt').write_text('資料');backup=self.rpc.call('backup.create');data=pathlib.Path(backup['path']).read_bytes()
   with tempfile.TemporaryDirectory() as dest:
@@ -145,6 +154,7 @@ class CoreTests(unittest.TestCase):
    if fmt=='docx':
     with zipfile.ZipFile(file) as z:
      xml=z.read('word/document.xml').decode();text=''.join(ET.fromstring(xml).itertext());self.assertLess(text.index('第二章'),text.index('第一章'));self.assertIn('まだ、ここにいるの？',text);self.assertIn('Heading1',xml);self.assertIn('w:br',xml);self.assertIn('footnoteReference',xml);self.assertIn('11906',xml)
+     settings=ET.fromstring(z.read('word/settings.xml'));ns={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'};mode=settings.find('.//w:compatSetting[@w:name="compatibilityMode"]',ns);self.assertIsNotNone(mode);self.assertEqual(mode.attrib['{'+ns['w']+'}val'],'15')
    else:
     import fitz
     with fitz.open(file) as pdf:
@@ -166,9 +176,10 @@ class CoreTests(unittest.TestCase):
    for entry in z.infolist():
     b=z.read(entry.filename)
     if entry.filename=='word/styles.xml':b=b.replace(b'</w:styles>',b'<w:style w:type="paragraph" w:styleId="SubmissionStyle"><w:name w:val="Novel Submission"/></w:style></w:styles>')
+    if entry.filename=='word/settings.xml':b=b.replace(b'</w:settings>',b'<w:compat><w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="14"/></w:compat></w:settings>')
     out.writestr(entry,b)
   j=self.export('docx',preset=dict(reference_doc='assets/reference.docx',paper='a5',margin_mm=18,page_numbers=True));self.assertEqual(j['state'],'succeeded',j['diagnostics'])
-  with zipfile.ZipFile(j['artifacts'][0]) as z:self.assertIn(b'Novel Submission',z.read('word/styles.xml'));self.assertIn(b'PAGE',z.read('word/novel-footer.xml'));ET.fromstring(z.read('word/document.xml'))
+  with zipfile.ZipFile(j['artifacts'][0]) as z:self.assertIn(b'Novel Submission',z.read('word/styles.xml'));self.assertIn(b'PAGE',z.read('word/novel-footer.xml'));ET.fromstring(z.read('word/document.xml'));self.assertIn(b'w:val="14"',z.read('word/settings.xml'));self.assertNotIn(b'w:val="15"',z.read('word/settings.xml'))
  def test_pdf_template_and_image_relative_japanese_path(self):
   import fitz
   pix=fitz.Pixmap(fitz.csRGB,fitz.IRect(0,0,24,24),False);pix.clear_with(200);pix.save(str(self.project/'assets/参考画像.png'))

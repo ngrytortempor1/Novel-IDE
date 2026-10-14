@@ -1,0 +1,50 @@
+{
+  "recorded_at": "2026-10-13T06:44:01.681Z",
+  "version": "0.4.5",
+  "source_base_commit": "1988eb8",
+  "status": "partial native evidence; screen-reader acceptance incomplete",
+  "app_asar_sha256": "07f4b2d567b1f26b99b4768c9f4c138423b83adf001765b9848356598e71b16c",
+  "observation": "keyboard-narrator-fixed.json",
+  "evidence_directory": "narrator-fixed",
+  "scope": "Synthetic two-project fixture; dark theme; main application actions by native keyboard, Narrator Home/recap setup used mouse",
+  "observed": [
+    "Keyboard selects night project, edits synthetic manuscript and saves; repeated checkpoints retain identical saved hash",
+    "Actual copied Narrator speech includes updated Japanese editor content, workspace-search field, result button and export button",
+    "CtrlShiftF transfers focus into search; native query and Enter reach manuscript result",
+    "Keyboard export completes default Typst PDF and displays one-page preview",
+    "Final native UIA and screenshot show F1 help dialog; DOM checkpoint dialog field null is not proof of absence"
+  ],
+  "pending": [
+    "PDF completion automatic speech",
+    "Error state speech",
+    "Dialog Tab navigation and Escape focus return",
+    "Light theme",
+    "Narrow viewport",
+    "Full requirement W11 acceptance"
+  ],
+  "speech_files": [
+    "dark-editor-arrow-spoken.txt",
+    "dark-search-focus-spoken.txt",
+    "dark-search-result-spoken.txt",
+    "dark-export-button-spoken.txt"
+  ],
+  "final_image": "narrator-fixed/handoff-final-observation.jpg",
+  "lifecycle": {
+    "controller": "normal finish command",
+    "runner_pid": 41416,
+    "main_pid": 33592,
+    "narrator_pid": 40368,
+    "processes": "all three observed absent after finish; stale PID/handles must not be reused"
+  },
+  "fixture_root": "C:\\Users\\fumih\\AppData\\Local\\Temp\\novel-native-keyboard-6r7Faw",
+  "saved_manuscript_hashes": [
+    {
+      "project_id": "ed11486a-c66c-483d-9db4-082d1efa4f03",
+      "sha256": "2d8dfed89c1772dd427a3344819e93a1b7ebf68d38db07207ca5cb4dfc7098ef"
+    },
+    {
+      "project_id": "315adc11-e379-44b6-8c6d-db3649e9139e",
+      "sha256": "1415fe852128d906ee4c2bbbd05c5c3d5fb6fb3e113ad51526b5af8c80f6f19d"
+    }
+  ]
+}

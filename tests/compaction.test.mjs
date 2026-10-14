@@ -102,6 +102,55 @@ test("今回の情報だけで上限超過の場合は捨てずに停止する",
     /BUDGET/,
   );
 });
+
+test("同一依頼で本文を繰り返し取得しても、位置とツール対応を保持して古い本文だけを省略する", () => {
+  const current = user("長編の離れた箇所を比較して。");
+  const pairs = Array.from({ length: 4 }, (_, i) => [
+    {
+      ...answer(""),
+      content: [
+        {
+          type: "toolCall",
+          id: `call_${i}`,
+          name: "read_scene",
+          arguments: { node_id: "scene", start: i * 1000 },
+        },
+      ],
+      stopReason: "toolUse",
+    },
+    {
+      role: "toolResult",
+      toolCallId: `call_${i}`,
+      toolName: "read_scene",
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify({
+            node: { id: "scene" },
+            revision: "a".repeat(64),
+            range: { start: i * 1000, end: (i + 1) * 1000 },
+            content: "以前の本文𠮷".repeat(200),
+          }),
+        },
+      ],
+      isError: false,
+      timestamp: 1,
+    },
+  ]).flat();
+  const result = compressMessages([current, ...pairs], 12500, true);
+  assert.equal(result.report.method, "tool-excerpts");
+  assert.deepEqual(result.messages[0], current);
+  assert.deepEqual(result.messages.slice(-4), pairs.slice(-4));
+  assert.equal(result.messages.length, 9);
+  const omitted = JSON.parse(result.messages[2].content[0].text);
+  assert.equal(omitted.tool_body_omitted, true);
+  assert.deepEqual(omitted.range, { start: 0, end: 1000 });
+  assert.match(omitted.note, /再取得/);
+  validateCheckpoint(
+    checkpoint([...result.messages, answer("比較結果。")]),
+    new Set(["read_scene"]),
+  );
+});
 test("圧縮を繰り返しても上限と会話形式を維持する", () => {
   let messages = [
     user("最初の目的は長編を完成させる。"),
@@ -116,4 +165,55 @@ test("圧縮を繰り返しても上限と会話形式を維持する", () => {
     validateCheckpoint(checkpoint(messages));
   }
   assert.ok(Buffer.byteLength(JSON.stringify(messages)) <= 6000);
+});
+
+test("大きなプロバイダー署名も完了ツール群ごと整理し、残す呼出しの署名と現在の依頼を変更しない", () => {
+  const request = user("現在の依頼はこのまま保持する。");
+  const groups = Array.from({ length: 6 }, (_, i) => [
+    {
+      ...answer(""),
+      content: [
+        {
+          type: "thinking",
+          thinking: "",
+          thinkingSignature: "signed-provider-data".repeat(170),
+        },
+        {
+          type: "toolCall",
+          id: `call_${i}`,
+          name: "read_scene",
+          arguments: { node_id: "scene", start: i * 1000 },
+        },
+      ],
+      stopReason: "toolUse",
+    },
+    {
+      role: "toolResult",
+      toolCallId: `call_${i}`,
+      toolName: "read_scene",
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify({
+            node: { id: "scene" },
+            revision: "a".repeat(64),
+            range: { start: i * 1000, end: i * 1000 + 500 },
+            content: `古い本文${i}`.repeat(100),
+          }),
+        },
+      ],
+      isError: false,
+      timestamp: 1,
+    },
+  ]).flat();
+  const result = compressMessages([request, ...groups], 14000, true);
+  assert.equal(result.report.method, "tool-turns");
+  assert.deepEqual(result.messages[0], request);
+  assert.deepEqual(result.messages.slice(-4), groups.slice(-4));
+  assert.ok(!JSON.stringify(result.messages).includes("古い本文0"));
+  assert.ok(result.report.after_bytes <= 14000);
+  validateCheckpoint(
+    checkpoint([...result.messages, answer("確認済みの回答。")]),
+    new Set(["read_scene"]),
+  );
 });

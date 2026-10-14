@@ -31,3 +31,14 @@
 MIT宣言だけで本文が含まれていないClipboardパッケージは、不足として明示する。著作権者や年を推測したライセンスは作らない。Pandocの対応ソースと同梱依存の範囲、VCランタイムの再配布条件、製品自身のライセンス・発行者、署名・更新は、[ver1.0の完成条件](release-1.0.md)に残る。
 
 生成した表示が、配布物全体の法的な確認完了を意味するわけではない。LinuxクロスビルドでインストールされていないWindows向けoptional npmパッケージは、そのOSのビルドでも確認する。
+
+
+## 2026-10-12・0.4.3の再調査と更新
+
+旧名 `@mariozechner/pi-coding-agent` には修正版が公開されないが、上流は `@earendil-works/pi-coding-agent` へ移行し、0.78.1以降で修正していた。現在公開されている1.1.0へ移行し、同版pi-aiとTypeBox 1.3.27を固定した。[上流の案内](https://github.com/advisories/GHSA-jfgx-wxx8-mp94)。前の「修正版未公開」は旧名のみを調べた記録で、現在の製品判断には使わない。
+
+資格とモデルカタログは明示的なinMemoryへ、モデル設定パスはnullへ指定。カタログの初回通信、cache warming、provider/agent retry、automatic compactionを無効化する。SDK 1.xのシステム/ツール情報は現行のprofileと範囲から毎回再生成し、既存のチェックポイントにはユーザー・assistant・toolResult会話だけを保存する。入力チェックポイントにsystemメッセージを混ぜると拒否する。周辺の資格・設定・拡張を取り込まない回帰検査も追加した。
+
+ZIPをElectronチームの `@electron-internal/extract-zip` 1.0.5へ置換。日本語の正常展開と、パス脱出・symlink・既存junctionからの書込を検査する。ビルド用electron-builder 26.15.3、Vite 8.3.4、esbuild 0.28.2へ更新し、Node 24で公開APIが同じ `@electron/get` 5.1.0へ固定して旧proxy/logger依存を除去した。[監査結果](quality/dependency-audit-0.4.3.json)はproductionとdevを含め指摘0件。原稿・権限・会話・出力の検査と配布版/CI検査は[第7段階](quality/iteration-7.json)を参照。監査0を未知の脆弱性や商用条件の完了と扱わない。
+
+PiとChordはv1.1.0のroot MIT原文を取得し、元commit・SHA-256を[出典](../resources/licenses/Pi-1.1.0.provenance.json)へ記録した。esbuildは同版の親パッケージ、AWSは実際にインストールされたSDKの原文を照合する。Clipboard依存は現行Piの依存系統から除去された。一方、proxy-agent-negotiate 1.1.0のパッケージ/該当ソースフォルダーには原文がなく、同リポジトリの別パッケージのMIT原文だけで完了扱いにしない。standardwebhooks 1.1.1はnpm宣言MITとnpm gitHeadのroot原文Apache-2.0が異なる。権利者・年を推測してMIT原文を作らず、上流確認/配布レビューの残件にする。

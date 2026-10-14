@@ -1,0 +1,3549 @@
+{
+  "objective": "個人利用の1.0まで進めてください",
+  "status": "personal1.0_scope_complete; deferred_and_original_subsequent_items_not_claimed_passed",
+  "application_under_review": "1.0.0 local Windows x64 built froma08f366",
+  "scope": "Personal use on current Windows PC; formal AI auth deferred; no new Release/distribution",
+  "requirements_source_sha256": "78d7a6b88c759b6cc91992afeecaa1d5f6672bca008d2de552de061dce966b2e",
+  "requirements": [
+    {
+      "id": "UI-001",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 173,
+      "criteria": [
+        "Activity Bar / Explorer / Editor / Bottom Panel / Secondary Sidebar / Status Bar を持つ",
+        "パネルの表示切替ができる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "UI-001",
+          "result": "Workbench panels and first edit/export/search flow inspected"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "UI-002",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 174,
+      "criteria": [
+        "タブ、分割エディタ、ドラッグ移動、複数ファイル表示",
+        "2文書と資料を同時表示できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/tab-drag-after-ready.json",
+          "test": "tests/e2e/tab-drag.spec.ts",
+          "result": "passed on source runtime fix",
+          "scope": "Three synthetic documents, actual browser drag; full Unicode/CRLF save and Undo/Redo/restart checks"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/tab-drag-packaged.json",
+          "test": "tests/e2e/tab-drag.spec.ts",
+          "result": "passed on current packaged1988eb8 candidate",
+          "scope": "Reorder, self-drop, pane transfer, Unicode/CRLF, Undo/Redo and restart"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "review_note": "3-pane/restart and actual browser tab drag inspected; source and current package targeted test passed. Final1.0 audit still pending.",
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "UI-003",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 175,
+      "criteria": [
+        "コマンドパレットとキーボードショートカット",
+        "主要操作をマウスなしで実行できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "UI-003",
+          "result": "Keyboard handler, help Escape return, trapped snippet Tab, keyboard panel widths, native main workflow inspected"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/narrator-light-narrow-review.json",
+          "result": "Inspected18 checkpoints,111 trusted keydowns, native speech files and independent final two-document hashes; exact named scope only"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "review_note": "Actual Narrator/native keys achieved project selection/edit/save, but QuickOpen body-search focus defect was found. Fixed source target2/GUI67 passed; actual fixed-candidate search/export/dialog/theme/narrow flow remains pending.",
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "UI-004",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 176,
+      "criteria": [
+        "Quick Open / ワークスペース横断検索",
+        "シーン名・文書名・本文から対象へ移動できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "UI-004",
+          "result": "Quick Open body-search dismissal and palette full-text command verified in current source target3"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/quick-open-file-review.json",
+          "test": "tests/e2e/search-focus.spec.ts",
+          "result": "Same and different document name selection, warm/cold editor focus, correct CRLF typing/save/Undo passed in source and package"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/editor-controls-review.json",
+          "test": "tests/e2e/editor-controls.spec.ts",
+          "result": "passed on current0.4.5 candidate; fullGUI73 passed"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "UI-005",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 177,
+      "criteria": [
+        "レイアウト、テーマ、文字サイズ、ショートカット設定の保存",
+        "再起動後に設定を復元できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "UI-005",
+          "result": "Custom search shortcut restart loss reproduced and fixed; theme/3-pane and keyboard width restart assertions inspected"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/editor-controls-review.json",
+          "test": "tests/e2e/editor-controls.spec.ts",
+          "result": "passed on current0.4.5 candidate; fullGUI73 passed"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "UI-006",
+      "priority": "P1",
+      "source": "docs/requirements.md",
+      "source_line": 178,
+      "criteria": [
+        "Markdownプレビュー、PDFプレビュー、差分ビュー",
+        "編集とプレビューを並べて確認できる"
+      ],
+      "status": "implemented_P1_features_reviewed; broader_original_subsequent_scope_retained",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "UI-006",
+          "result": "600-heading Markdown preview, sanitizer and editor return assertions inspected; PDF native view and diff lifecycle evidence retained"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": false
+    },
+    {
+      "id": "UI-007",
+      "priority": "P1",
+      "source": "docs/requirements.md",
+      "source_line": 179,
+      "criteria": [
+        "カスタムビューをプラグインから登録",
+        "Coreを変更せずサイドバーパネルを追加できる"
+      ],
+      "status": "implemented_P1_features_reviewed; broader_original_subsequent_scope_retained",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "UI-007",
+          "result": "Enabled manifests render declarative views; timeline view and commands are supplied by a separate sample Plugin without Core changes. Arbitrary UI scripts are not supported.",
+          "sources": [
+            "apps/desktop/src/renderer.tsx",
+            "plugins/novel.timeline/manifest.json"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": false,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "ED-001",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 187,
+      "criteria": [
+        "UTF-8 Markdown の編集・保存",
+        "日本語を含む原稿が欠落なく再読込できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_AT01_reopen_three_chapters_five_scenes",
+            "test_utf8_atomic_no_temp_files"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_AT01_reopen_three_chapters_five_scenes",
+            "test_utf8_atomic_no_temp_files"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "ED-002",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 188,
+      "criteria": [
+        "日本語 IME 変換中の入力、Undo、補完の整合性",
+        "変換確定前に不要な操作を発火しない"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/memory-native-ime-verified.json",
+          "result": "passed",
+          "scope": "Real Windows IME under4.23GiB RSS, trusted native key/update sequence and no JS composition dispatch; explicit release, save/Undo/Redo/restart; one IME configuration and synthetic CRLF document"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "ED-003",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 189,
+      "criteria": [
+        "行番号、折返し、検索置換、見出しジャンプ、文字数計測",
+        "設定を変更し即時反映できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "ED-003",
+          "result": "Immediate editor options use font/lineNumbers/wrap; Unicode counter tests and heading jump/fence exclusion/narrow bounds assertions inspected"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/editor-controls-review.json",
+          "test": "tests/e2e/editor-controls.spec.ts",
+          "result": "passed on current0.4.5 candidate; fullGUI73 passed"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "ED-004",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 190,
+      "criteria": [
+        "スニペット登録・展開、プレースホルダー、タブ移動",
+        "ユーザー定義スニペットを文書へ挿入できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "ED-004",
+          "result": "User definition, mirrored placeholder typing, Tab final stop, saved content and favorite restart assertions inspected"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "ED-005",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 191,
+      "criteria": [
+        "章・シーン単位の Markdown 編集",
+        "他章の操作で編集中の内容を失わない"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "ED-005",
+          "result": "Unsaved text survives creating another scene; returning and Undo remove just the new edit; successful explicit save asserted"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "ED-006",
+      "priority": "P1",
+      "source": "docs/requirements.md",
+      "source_line": 192,
+      "criteria": [
+        "リンク補完、独自記法拡張、簡易リント",
+        "拡張機能として無効化可能"
+      ],
+      "status": "implemented_P1_features_reviewed; broader_original_subsequent_scope_retained",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "ED-006",
+          "result": "Document-ID completion and broken-link/fence lint are registered only when markdownTools is enabled. Provider disposal clears watchers/markers. This is the implemented P1 extension; arbitrary syntax engines remain later scope.",
+          "sources": [
+            "apps/desktop/src/editor-runtime.tsx",
+            "apps/desktop/src/renderer.tsx"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": false,
+      "unverified_subcriteria": [],
+      "subsequent_scope": "P1: arbitrary independent syntax engines beyond the implemented optional link/lint extension."
+    },
+    {
+      "id": "WS-001",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 200,
+      "criteria": [
+        "ワークスペース内で複数作品を管理",
+        "作品を開く・切替できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "WS-001",
+          "result": "Actual native selection of night project from two projects and independent saved hashes recorded"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "WS-002",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 201,
+      "criteria": [
+        "作品・部・章・シーンの論理階層を管理",
+        "ツリー上で作成・移動・削除できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_reorder_delete_structure_restore_ids",
+            "test_cycle_rejected"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_reorder_delete_structure_restore_ids",
+            "test_cycle_rejected"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "WS-003",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 202,
+      "criteria": [
+        "シーンの安定ID、タイトル、順序、状態、メモを管理",
+        "並べ替え後も参照リンクが壊れない"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_reorder_delete_structure_restore_ids"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_reorder_delete_structure_restore_ids"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "WS-004",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 203,
+      "criteria": [
+        "人物設定、世界観、用語集、参考メモを Markdown とメタデータで管理",
+        "本文と並べて閲覧できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "WS-004",
+          "result": "Character document opened in third reference pane; three editors and restart persistence asserted"
+        },
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "WS-004",
+          "result": "Character/world/term/note creation through dialog, kinds persisted, individual exact text checks, side-by-side character/scene editing without changing other materials.",
+          "sources": [
+            "tests/e2e/editor-controls.spec.ts"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "WS-005",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 204,
+      "criteria": [
+        "作品・資料横断全文検索",
+        "ヒット箇所へジャンプできる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_search_multiple_projects_and_line"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/editor-controls-review.json",
+          "test": "tests/e2e/editor-controls.spec.ts",
+          "result": "passed on current0.4.5 candidate; fullGUI73 passed"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_search_multiple_projects_and_line"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "WS-006",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 205,
+      "criteria": [
+        "資料の相対リンクと添付画像を扱う",
+        "プロジェクト移動後もリンクが解決する"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_backup_restore_other_workspace",
+            "test_pdf_template_and_image_relative_japanese_path"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_backup_restore_other_workspace",
+            "test_pdf_template_and_image_relative_japanese_path"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "WS-007",
+      "priority": "P1",
+      "source": "docs/requirements.md",
+      "source_line": 206,
+      "criteria": [
+        "タイムライン、人物相関、伏線管理",
+        "独立プラグインとして追加できる"
+      ],
+      "status": "implemented_P1_features_reviewed; broader_original_subsequent_scope_retained",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "WS-007",
+          "result": "Separate timeline Plugin is present. Built-in graph/sticky-note/timeline persistence, natural ordering, lane edits, stale revision rejection and virtual rendering are covered by planning GUI. Packaging every visualization as a separate Plugin is P1 subsequent work.",
+          "sources": [
+            "plugins/novel.timeline/manifest.json",
+            "apps/desktop/src/planning-panel.tsx",
+            "tests/e2e/planning.spec.ts"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": false,
+      "unverified_subcriteria": [],
+      "subsequent_scope": "P1: package every visualization as its own Plugin. Current separate timeline Plugin and tested built-in graph/timeline are preserved."
+    },
+    {
+      "id": "WS-008",
+      "priority": "P1",
+      "source": "docs/requirements.md",
+      "source_line": 207,
+      "criteria": [
+        "資料用Web表示、PDF閲覧・注釈、引用元管理",
+        "許可範囲内でワークベンチで参照できる"
+      ],
+      "status": "implemented_P1_features_reviewed; broader_original_subsequent_scope_retained",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "WS-008",
+          "result": "Research source/quote/annotation/summary persistence and restricted HTTP(S) browser covered. Browser has separate session/no preload/no Node, denies popups/file navigation/permissions. PDF preview is local novel-asset.",
+          "sources": [
+            "apps/desktop/src/main.ts",
+            "apps/desktop/src/research-panel.tsx",
+            "tests/e2e/workbench.spec.ts"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": false,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "ST-001",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 213,
+      "criteria": [
+        "編集中の自動保存",
+        "入力停止後の既定時間以内に保存を開始し、成功時のみ「保存済み」を表示"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "ST-001",
+          "result": "Debounced save delay2000ms and success-only state rendering inspected; Japanese autosave disk content asserted"
+        },
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "ST-001",
+          "result": "Controlled scheduling proves document unchanged at1999ms and persisted after2000ms; saving/success are distinguished. No real-case measurement claimed.",
+          "sources": [
+            "tests/e2e/editor-controls.spec.ts",
+            "apps/desktop/src/renderer.tsx"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "ST-002",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 214,
+      "criteria": [
+        "明示保存、未保存状態表示、終了前の未処理警告",
+        "保存失敗を正常保存と表示しない"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "ST-002",
+          "result": "Real synthetic disk failure shows unsaved error, holds content, stops repeating writes; close warning and manual save recovery asserted; external conflict quit/copy flow inspected"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/narrator-light-narrow-review.json",
+          "result": "Inspected18 checkpoints,111 trusted keydowns, native speech files and independent final two-document hashes; exact named scope only"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "ST-003",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 215,
+      "criteria": [
+        "原子置換または同等の破損防止策",
+        "強制終了時に保存済みファイルが部分書込みで破損しない"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_utf8_atomic_no_temp_files",
+            "test_forced_exit_keeps_saved_version"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_utf8_atomic_no_temp_files",
+            "test_forced_exit_keeps_saved_version"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "ST-004",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 216,
+      "criteria": [
+        "履歴スナップショットと復元",
+        "誤変更から旧版へ戻せる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_history_restore"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_history_restore"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "ST-005",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 217,
+      "criteria": [
+        "外部エディタとのファイル変更検知",
+        "競合時は上書きせず選択肢を表示する"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_external_conflict_preserves_both"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_external_conflict_preserves_both"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "ST-006",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 218,
+      "criteria": [
+        "ワークスペース全体のバックアップと復元",
+        "別の端末／作業環境で再度開ける"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_backup_restore_other_workspace",
+            "test_backup_roundtrip_includes_drafts"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_backup_restore_other_workspace",
+            "test_backup_roundtrip_includes_drafts"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "ST-007",
+      "priority": "P1",
+      "source": "docs/requirements.md",
+      "source_line": 219,
+      "criteria": [
+        "Gitとの任意連携",
+        "Gitなしでも全編集機能が動作する"
+      ],
+      "status": "implemented_P1_features_reviewed; broader_original_subsequent_scope_retained",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_Git_optional_local_commit_hooks_disabled"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_Git_optional_local_commit_hooks_disabled"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": false,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "EX-001",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 229,
+      "criteria": [
+        "シーン、章、指定範囲、作品全体を出力",
+        "既定の章順序・選択順で結合される"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_export_scope_preset_and_markdown",
+            "test_range_non_bmp_and_preset_target",
+            "test_DOCX_PDF_golden_reordered"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_export_scope_preset_and_markdown",
+            "test_range_non_bmp_and_preset_target",
+            "test_DOCX_PDF_golden_reordered"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "EX-002",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 230,
+      "criteria": [
+        "DOCX 出力",
+        "Word等で見出し・本文スタイルを編集できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_DOCX_PDF_golden_reordered",
+            "test_reference_docx_custom_style"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/native-0.4.3/word-validation.json",
+          "scope": "Historical native Word A5 acceptance on byte-identical current Core; resource equivalence verified; not a new native Word test",
+          "equivalence_report": "docs/quality/native-0.4.4/resource-equivalence.json"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_DOCX_PDF_golden_reordered",
+            "test_reference_docx_custom_style"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "EX-003",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 231,
+      "criteria": [
+        "PDF 出力",
+        "日本語が文字化けせず、ページ組版される"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_DOCX_PDF_golden_reordered",
+            "test_pdf_template_and_image_relative_japanese_path"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_DOCX_PDF_golden_reordered",
+            "test_pdf_template_and_image_relative_japanese_path"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "EX-004",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 232,
+      "criteria": [
+        "Export Presetを保存・再利用",
+        "出力対象、テンプレート、用紙・余白等を再適用できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_snippets_presets_roundtrip",
+            "test_export_scope_preset_and_markdown"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_snippets_presets_roundtrip",
+            "test_export_scope_preset_and_markdown"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "EX-005",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 233,
+      "criteria": [
+        "テンプレート／スタイル指定",
+        "DOCXの `reference.docx` と PDF用組版設定を指定できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_reference_docx_custom_style",
+            "test_pdf_template_and_image_relative_japanese_path"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_reference_docx_custom_style",
+            "test_pdf_template_and_image_relative_japanese_path"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "EX-006",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 234,
+      "criteria": [
+        "日本語改行・空行・段落・場面区切りを保全",
+        "ゴールデン原稿の段落意味が出力で維持される"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_DOCX_PDF_golden_reordered"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_DOCX_PDF_golden_reordered"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "EX-007",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 235,
+      "criteria": [
+        "表紙、章見出し、改ページ、ページ番号を設定",
+        "テンプレートに従った成果物を生成できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_reference_docx_custom_style",
+            "test_DOCX_PDF_golden_reordered"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_reference_docx_custom_style",
+            "test_DOCX_PDF_golden_reordered"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "EX-008",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 236,
+      "criteria": [
+        "出力ジョブの進捗、失敗原因、再実行",
+        "失敗ログがUIから確認でき、元原稿は無変更"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_missing_image_font_fail_no_manuscript_change",
+            "test_export_cancel_source_unchanged",
+            "test_export_records_after_restart"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_missing_image_font_fail_no_manuscript_change",
+            "test_export_cancel_source_unchanged",
+            "test_export_records_after_restart"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "EX-009",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 237,
+      "criteria": [
+        "生成後のPDFプレビューと成果物を開く操作",
+        "アプリ内プレビューで表示できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "EX-009",
+          "result": "Actual generated Typst PDF preview observed; workbench GUI also asserts completion and PDF frame"
+        },
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "EX-009",
+          "result": "Generated PDF shown in app; clicking job Open calls shell.openPath with an existing PDF inside the isolated workspace. OS shell boundary spy avoids launching an external reader.",
+          "sources": [
+            "tests/e2e/editor-controls.spec.ts",
+            "apps/desktop/src/main.ts"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "EX-010",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 238,
+      "criteria": [
+        "画像、相対パス、内部リンクを検証",
+        "参照が壊れた場合は明示的エラー／警告を表示"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_missing_image_font_fail_no_manuscript_change",
+            "test_internal_link_to_reference_warns_instead_of_failing"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_missing_image_font_fail_no_manuscript_change",
+            "test_internal_link_to_reference_warns_instead_of_failing"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "EX-011",
+      "priority": "P1",
+      "source": "docs/requirements.md",
+      "source_line": 239,
+      "criteria": [
+        "一括出力、EPUB・HTML、プリセットの共有",
+        "拡張アダプターで追加可能"
+      ],
+      "status": "implemented_P1_features_reviewed; broader_original_subsequent_scope_retained",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_HTML_EPUB_export_and_embedded_image"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_HTML_EPUB_export_and_embedded_image"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": false,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "EX-012",
+      "priority": "P1",
+      "source": "docs/requirements.md",
+      "source_line": 240,
+      "criteria": [
+        "DOCXを LibreOffice 等でPDF化する代替経路",
+        "明示選択時に利用できる"
+      ],
+      "status": "original_P1_optional_LibreOffice_subsequent; not_required_for_initial_personal1.0",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "test": "test_LibreOffice_DOCX_to_PDF_alternative",
+          "result": "skipped; optional LibreOffice unavailable"
+        }
+      ],
+      "required_for_current_personal_scope": false
+    },
+    {
+      "id": "AI-001",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 273,
+      "criteria": [
+        "Piベースのチャット・セッション",
+        "ワークスペース文脈で対話できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "AI-001",
+          "result": "Actual Pi SDK SessionManager.inMemory and Core checkpoints support workspace conversations; restart restores completed messages without replaying old tools. Mock/loopback verified; formal provider authentication deferred.",
+          "sources": [
+            "services/pi-host/host.ts",
+            "apps/desktop/src/pi-harness.ts",
+            "tests/e2e/pi-harness.spec.ts"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AI-002",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 274,
+      "criteria": [
+        "現在章、関連シーン、人物・用語情報の検索・取得",
+        "取得元の作品・文書が追跡可能"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "AI-002",
+          "result": "read_scene/get_character/get_world_setting use granted project/node IDs. Search hits and progress retain document IDs/revisions/excerpt ranges. Current-version summaries only; changes to scope/endpoint reset prior context.",
+          "sources": [
+            "services/pi-host/host.ts",
+            "apps/desktop/src/pi-harness.ts",
+            "tests/e2e/pi-harness.spec.ts"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AI-003",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 275,
+      "criteria": [
+        "校正、批評、整合性、構成、生成のモード",
+        "モードごとに道具と指示を切替可能"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "AI-003",
+          "result": "Five distinct mode prompts: proofread/critique/consistency/structure/generate. Critique removes propose_edit; Main harness denies attempts to propose in critique, preventing prompt-only permission enforcement.",
+          "sources": [
+            "services/pi-host/host.ts",
+            "tests/pi-harness.test.mjs"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AI-004",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 276,
+      "criteria": [
+        "`propose_edit` による差分提案",
+        "変更前後をレビュー表示できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_AI_unapproved_write_denied_and_stale_proposal",
+            "test_exact_review_digest_and_revision_required_to_apply"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_AI_unapproved_write_denied_and_stale_proposal",
+            "test_exact_review_digest_and_revision_required_to_apply"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AI-005",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 277,
+      "criteria": [
+        "`apply_edit` はユーザー承認を経て Core が実行",
+        "未承認の本文変更が行われない"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_AI_unapproved_write_denied_and_stale_proposal",
+            "test_AI_apply_snapshot_revoke",
+            "test_exact_review_digest_and_revision_required_to_apply"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_AI_unapproved_write_denied_and_stale_proposal",
+            "test_AI_apply_snapshot_revoke",
+            "test_exact_review_digest_and_revision_required_to_apply"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AI-006",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 278,
+      "criteria": [
+        "送信対象とツール権限の可視化",
+        "機密本文を無断で外部送信しない"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "AI-006",
+          "result": "Before sending, UI displays destination/scope and needs explicit consent. Progress displays tool/read revision metadata, not body. Harness and Core restrict granted IDs; changes to scope/endpoint do not resend old secrets.",
+          "sources": [
+            "apps/desktop/src/renderer.tsx",
+            "apps/desktop/src/main.ts",
+            "tests/e2e/workbench.spec.ts",
+            "tests/e2e/pi-harness.spec.ts"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AI-007",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 279,
+      "criteria": [
+        "AIが停止・未認証・オフラインでも原稿編集は可能",
+        "AI非依存で作品を開き保存できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "AI-007",
+          "result": "Mock-provider stop followed by edit/save flow and isolated WASM failure save prove editor independence for automated conditions"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "AI-008",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 280,
+      "criteria": [
+        "セッション中断、キャンセル、ログ表示",
+        "途中停止や失敗に復旧経路がある"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "AI-008",
+          "result": "Local provider failure emits one terminal error; subsequent mock run and save succeed; context-switch test forbids old manuscript retransmission"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "AI-009",
+      "priority": "P1",
+      "source": "docs/requirements.md",
+      "source_line": 281,
+      "criteria": [
+        "長編用の検索・要約・コンテキスト管理",
+        "必要資料を選び、全作品一括送信を避ける"
+      ],
+      "status": "implemented_P1_features_reviewed; broader_original_subsequent_scope_retained",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_research_CAS_annotations_and_AI_scope_stale_summary"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_research_CAS_annotations_and_AI_scope_stale_summary"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": false,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AI-010",
+      "priority": "P1",
+      "source": "docs/requirements.md",
+      "source_line": 282,
+      "criteria": [
+        "エージェントのカスタムツール／ワークフロー拡張",
+        "Core権限APIの範囲で登録・実行できる"
+      ],
+      "status": "implemented_P1_features_reviewed; broader_original_subsequent_scope_retained",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "AI-010",
+          "result": "Declared agent_tools enter the SDK as plugin.tool calls; Main validates active capability and Core project/node grant. SDK example read/search/export/custom tool and revocation tested.",
+          "sources": [
+            "plugins/novel.outline/manifest.json",
+            "apps/desktop/src/main.ts",
+            "services/pi-host/host.ts",
+            "tests/e2e/workbench.spec.ts"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": false,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AU-001",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 302,
+      "criteria": [
+        "プロバイダー非依存の Auth / Model Adapter",
+        "アプリ本体を特定認証に依存させない"
+      ],
+      "status": "adapter_reviewed; real_provider_credentials_acceptance_deferred_by_user",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "AU-001",
+          "result": "Main separates provider routing from Core; Host registers mock/local/OpenAI model adapters with fresh in-memory model/credential stores"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Actual authenticated provider acceptance deferred by user"
+      ],
+      "required_for_current_personal_scope": false
+    },
+    {
+      "id": "AU-002",
+      "priority": "P0目標・要検証",
+      "source": "docs/requirements.md",
+      "source_line": 303,
+      "criteria": [
+        "公式 Sign in with ChatGPT 認証",
+        "開発者向けの利用資格、client ID、フロー等を確認"
+      ],
+      "status": "deferred_by_user",
+      "evidence": [],
+      "required_for_current_personal_scope": false
+    },
+    {
+      "id": "AU-003",
+      "priority": "P0目標・要検証",
+      "source": "docs/requirements.md",
+      "source_line": 304,
+      "criteria": [
+        "許可された ChatGPT プラン利用",
+        "対象プラン・上限・利用条件に従う"
+      ],
+      "status": "deferred_by_user",
+      "evidence": [],
+      "required_for_current_personal_scope": false
+    },
+    {
+      "id": "AU-004",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 305,
+      "criteria": [
+        "認証情報をOSの安全なストレージへ保存",
+        "Renderer やログに平文トークンを流さない"
+      ],
+      "status": "adapter_reviewed; real_provider_credentials_acceptance_deferred_by_user",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "AU-004",
+          "result": "safeStorage encrypt/decrypt restricted to Main; refuses unavailable encryption/Linuxbasic_text; preload has no credential read API; auth.status returns booleans; Host environment allowlist excludes inherited credentials; nonmock provider error text sanitized"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Actual secret storage/provider acceptance deferred; no credentials acquired during review"
+      ],
+      "required_for_current_personal_scope": false
+    },
+    {
+      "id": "AU-005",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 306,
+      "criteria": [
+        "サインアウト、権限失効、期限切れ、制限時の処理",
+        "無限リトライせず明示エラーを返す"
+      ],
+      "status": "adapter_reviewed; real_provider_credentials_acceptance_deferred_by_user",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "AU-005",
+          "result": "Signout stops Host, removes encrypted file and revokes Core scope; Host SDK and provider retry counts0; local503/two-request assertions and continued save inspected"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Actual expiration/revocation/rate-limit acceptance deferred"
+      ],
+      "required_for_current_personal_scope": false
+    },
+    {
+      "id": "AU-006",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 307,
+      "criteria": [
+        "代替接続方式を抽象化",
+        "許可された API key / ローカルモデル等を候補にする"
+      ],
+      "status": "adapter_reviewed; real_provider_credentials_acceptance_deferred_by_user",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "AU-006",
+          "result": "Local adapter permits only unauthenticated HTTP loopback; actual synthetic local endpoint failure/scope-switch tests inspected"
+        }
+      ],
+      "unverified_subcriteria": [
+        "Actual API-key/local-model quality acceptance deferred"
+      ],
+      "required_for_current_personal_scope": false
+    },
+    {
+      "id": "PL-001",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 354,
+      "criteria": [
+        "サンプルPluginを Core 改変なしで追加・削除できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_plugin_api_capabilities_scope"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/native-0.4.4/plugin-uninstall-check.json",
+          "result": "passed",
+          "scope": "Native Core registry removal/revocation and manuscript preservation/reinstall; not an interactive folder-picker test"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_plugin_api_capabilities_scope"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "PL-002",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 355,
+      "criteria": [
+        "無効な API バージョンと権限外操作を拒否する"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_plugin_api_capabilities_scope",
+            "test_plugin_dependencies_and_scoped_search"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_plugin_api_capabilities_scope",
+            "test_plugin_dependencies_and_scoped_search"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "PL-003",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 356,
+      "criteria": [
+        "Pluginの例外・クラッシュ後も原稿を保存可能"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "PL-003",
+          "result": "WASM crash UI reportsPLUGIN_CRASH, diagnostic operation/code recorded, editor remains writable and Core saved text asserted"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "PL-004",
+      "priority": "P0",
+      "source": "docs/requirements.md",
+      "source_line": 357,
+      "criteria": [
+        "Pluginが宣言外のファイルを読めず、失敗が記録される"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_host_file_import_denied",
+            "test_plugin_api_capabilities_scope"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_host_file_import_denied",
+            "test_plugin_api_capabilities_scope"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "PL-005",
+      "priority": "P1",
+      "source": "docs/requirements.md",
+      "source_line": 358,
+      "criteria": [
+        "Plugin開発SDK、Manifest検証、テストハーネスを提供"
+      ],
+      "status": "implemented_P1_features_reviewed; broader_original_subsequent_scope_retained",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_sdk_harness",
+            "test_manifest_rejects_malformed_contributions",
+            "test_JSON_ABI_roundtrip"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_sdk_harness",
+            "test_manifest_rejects_malformed_contributions",
+            "test_JSON_ABI_roundtrip"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": false,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "NFR-001",
+      "priority": "NFR",
+      "source": "docs/requirements.md",
+      "source_line": 427,
+      "criteria": [
+        "大規模作品",
+        "100万日本語文字規模、数百シーンの作品を扱える"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_search_million_japanese_characters"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_search_million_japanese_characters"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "NFR-002",
+      "priority": "NFR",
+      "source": "docs/requirements.md",
+      "source_line": 428,
+      "criteria": [
+        "入力応答性",
+        "通常入力に目視できる長い固まりがない。目標 p95 50ms 未満（基準機で測定）"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/benchmark-packaged.json",
+          "result": "passed on final1.0 local artifact and personal reference PC",
+          "startup_p95_ms": 1396,
+          "input_p95_ms": 11.88,
+          "search_display_p95_ms": 330.8
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "NFR-003",
+      "priority": "NFR",
+      "source": "docs/requirements.md",
+      "source_line": 429,
+      "criteria": [
+        "検索",
+        "100万字作品の全文検索が実用的な速度。目標 p95 2秒未満"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/benchmark-packaged.json",
+          "result": "passed on final1.0 local artifact and personal reference PC",
+          "startup_p95_ms": 1396,
+          "input_p95_ms": 11.88,
+          "search_display_p95_ms": 330.8
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "NFR-004",
+      "priority": "NFR",
+      "source": "docs/requirements.md",
+      "source_line": 430,
+      "criteria": [
+        "起動",
+        "基準機でワークスペース表示まで目標5秒以内（ウォーム起動）"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/benchmark-packaged.json",
+          "result": "passed on final1.0 local artifact and personal reference PC",
+          "startup_p95_ms": 1396,
+          "input_p95_ms": 11.88,
+          "search_display_p95_ms": 330.8
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "NFR-005",
+      "priority": "NFR",
+      "source": "docs/requirements.md",
+      "source_line": 431,
+      "criteria": [
+        "信頼性",
+        "予期せぬ停止で最後に保存成功した版を失わない"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_forced_exit_keeps_saved_version",
+            "test_crash_roundtrip_preserves_original_unicode_and_cas"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_forced_exit_keeps_saved_version",
+            "test_crash_roundtrip_preserves_original_unicode_and_cas"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "NFR-006",
+      "priority": "NFR",
+      "source": "docs/requirements.md",
+      "source_line": 432,
+      "criteria": [
+        "オフライン",
+        "執筆、検索、保存、ローカル出力がネットなしで可能"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "NFR-006",
+          "result": "Renderer external HTTP(S) is blocked; editor/search/Core/local Pandoc+Typst need no network. Unauthenticated default-profile GUI generates Japanese DOCX/PDF from bundled tools; fresh Core golden export tests cover content/font/layout.",
+          "sources": [
+            "apps/desktop/src/main.ts",
+            "crates/novel-core/src/export.rs",
+            "tests/e2e/workbench.spec.ts"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "NFR-007",
+      "priority": "NFR",
+      "source": "docs/requirements.md",
+      "source_line": 433,
+      "criteria": [
+        "AI切離し",
+        "AI認証なしでもアプリ主要機能が完結する"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "NFR-007",
+          "result": "AI stop does not prevent editor/save/search/PDF; new acceptance case exercises all in order. Formal authentication remains independently deferred.",
+          "sources": [
+            "tests/e2e/editor-controls.spec.ts",
+            "tests/e2e/workbench.spec.ts"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "NFR-008",
+      "priority": "NFR",
+      "source": "docs/requirements.md",
+      "source_line": 434,
+      "criteria": [
+        "セキュリティ",
+        "RendererのNode無効化、context isolation、sandbox、IPC送信元検証、CSPを適用"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "NFR-008",
+          "result": "Main window nodeIntegration=false, contextIsolation/sandbox/webSecurity=true; preload exposes limited call/system/event/cache methods. Exact sender WebContents/mainFrame/renderer URL and method Zod validation before RPC. Restrictive CSP and no unexpected window/navigation/webview.",
+          "sources": [
+            "apps/desktop/src/main.ts",
+            "apps/desktop/src/preload.ts",
+            "apps/desktop/index.html",
+            "tests/e2e/workbench.spec.ts"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "NFR-009",
+      "priority": "NFR",
+      "source": "docs/requirements.md",
+      "source_line": 435,
+      "criteria": [
+        "移植性",
+        "プロジェクトを別端末へ移動できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_backup_restore_other_workspace",
+            "test_backup_roundtrip_includes_drafts"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_backup_restore_other_workspace",
+            "test_backup_roundtrip_includes_drafts"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "NFR-010",
+      "priority": "NFR",
+      "source": "docs/requirements.md",
+      "source_line": 436,
+      "criteria": [
+        "アクセシビリティ",
+        "キーボード主体で執筆と出力を完結できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.5/acceptance-source-review.json",
+          "entry": "NFR-010",
+          "result": "Native dark project/edit/save/search/PDF flow partially observed; automated dialog/key navigation assertions inspected"
+        },
+        {
+          "report": "docs/quality/native-0.4.5/narrator-light-narrow-review.json",
+          "result": "Inspected18 checkpoints,111 trusted keydowns, native speech files and independent final two-document hashes; exact named scope only"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "unverified_subcriteria": [],
+      "required_for_current_personal_scope": true
+    },
+    {
+      "id": "NFR-011",
+      "priority": "NFR",
+      "source": "docs/requirements.md",
+      "source_line": 437,
+      "criteria": [
+        "診断",
+        "ログには秘密情報・本文全文を既定で含めず、障害原因を追跡可能"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_diagnostics_excludes_manuscript_and_tokens"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_diagnostics_excludes_manuscript_and_tokens"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "NFR-012",
+      "priority": "NFR",
+      "source": "docs/requirements.md",
+      "source_line": 438,
+      "criteria": [
+        "再現性",
+        "同一入力＋同一プリセット＋同一変換エンジンで意図した出力を再現する"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_reproducible_render_and_styles"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_reproducible_render_and_styles"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AT-01",
+      "priority": "acceptance_scenario",
+      "source": "docs/requirements.md",
+      "source_line": 486,
+      "criteria": [
+        "新規作品を作り3章・5シーンを書く",
+        "保存・再起動で本文と順序が保持"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_AT01_reopen_three_chapters_five_scenes"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_AT01_reopen_three_chapters_five_scenes"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AT-02",
+      "priority": "acceptance_scenario",
+      "source": "docs/requirements.md",
+      "source_line": 487,
+      "criteria": [
+        "人物メモと本文を左右に開く",
+        "双方を切替せず閲覧・編集できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "AT-02",
+          "result": "Character and scene are simultaneously visible in main/reference panes; both independently edited/saved and exact contents checked, other world/term/note unchanged.",
+          "sources": [
+            "tests/e2e/editor-controls.spec.ts"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AT-03",
+      "priority": "acceptance_scenario",
+      "source": "docs/requirements.md",
+      "source_line": 488,
+      "criteria": [
+        "スニペットを作成し展開",
+        "定義した内容が正しく挿入"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "AT-03",
+          "result": "User definition with linked placeholders inserted via palette, Tab moves between fields, Unicode/literal symbols preserved, favorites/persistence and conflict handling checked.",
+          "sources": [
+            "tests/e2e/snippets.spec.ts"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AT-04",
+      "priority": "acceptance_scenario",
+      "source": "docs/requirements.md",
+      "source_line": 489,
+      "criteria": [
+        "章の順序を変更して出力",
+        "DOCX/PDFが更新後の順序となる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_DOCX_PDF_golden_reordered"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_DOCX_PDF_golden_reordered"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AT-05",
+      "priority": "acceptance_scenario",
+      "source": "docs/requirements.md",
+      "source_line": 490,
+      "criteria": [
+        "reference.docxを使いDOCX出力",
+        "Wordスタイルが適用される"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_reference_docx_custom_style"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_reference_docx_custom_style"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AT-06",
+      "priority": "PDF用プリセットを変えて出力",
+      "source": "docs/requirements.md",
+      "source_line": 491,
+      "criteria": [
+        "用紙・余白・章区切りを確認できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_export_scope_preset_and_markdown",
+            "test_pdf_template_and_image_relative_japanese_path"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_export_scope_preset_and_markdown",
+            "test_pdf_template_and_image_relative_japanese_path"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AT-07",
+      "priority": "acceptance_scenario",
+      "source": "docs/requirements.md",
+      "source_line": 492,
+      "criteria": [
+        "AIにシーン修正を依頼",
+        "差分提案だけで、承認前は正本不変"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_AI_unapproved_write_denied_and_stale_proposal"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_AI_unapproved_write_denied_and_stale_proposal"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AT-08",
+      "priority": "acceptance_scenario",
+      "source": "docs/requirements.md",
+      "source_line": 493,
+      "criteria": [
+        "AI提案を承認後にUndo",
+        "元の文章へ復帰できる"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "AT-08",
+          "result": "Mock SDK proposal keeps disk unchanged before approval; diff review/apply changes content; CtrlZ/CtrlS restores the complete original string.",
+          "sources": [
+            "tests/e2e/workbench.spec.ts"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AT-09",
+      "priority": "acceptance_scenario",
+      "source": "docs/requirements.md",
+      "source_line": 494,
+      "criteria": [
+        "AIを停止させて作業",
+        "編集・保存・検索・出力が継続"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "AT-09",
+          "result": "After AI stop, real UI creates/edits/saves materials, searches the term node, generates/previews a PDF and resolves trusted artifact.open.",
+          "sources": [
+            "tests/e2e/editor-controls.spec.ts"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AT-10",
+      "priority": "acceptance_scenario",
+      "source": "docs/requirements.md",
+      "source_line": 495,
+      "criteria": [
+        "プラグインを異常終了",
+        "Coreは動き、本文を失わない"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/personal-1.0/source-audit.json",
+          "entry": "AT-10",
+          "result": "WASM trap produces PLUGIN_CRASH diagnostics; subsequent editor save succeeds. Infinite loop watchdog and memory/table/import bounds verified in isolated host.",
+          "sources": [
+            "tests/e2e/workbench.spec.ts",
+            "tests/test_plugin.py"
+          ]
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AT-11",
+      "priority": "acceptance_scenario",
+      "source": "docs/requirements.md",
+      "source_line": 496,
+      "criteria": [
+        "オフラインで原稿出力",
+        "基本DOCX/PDF生成が成功する"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_DOCX_PDF_golden_reordered"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_DOCX_PDF_golden_reordered"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    },
+    {
+      "id": "AT-12",
+      "priority": "acceptance_scenario",
+      "source": "docs/requirements.md",
+      "source_line": 497,
+      "criteria": [
+        "プロジェクトを別環境へ移す",
+        "Markdownと作品構成が復元される"
+      ],
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        {
+          "report": "docs/quality/native-0.4.4/core-checks.json",
+          "tests": [
+            "test_backup_restore_other_workspace"
+          ],
+          "result": "passed",
+          "scope": "Core RPC or isolated host; inspected test bodies, not a native UI certification"
+        },
+        {
+          "report": "docs/quality/personal-1.0/core-checks.json",
+          "tests": [
+            "test_backup_restore_other_workspace"
+          ],
+          "result": "passed on current1.0 Core binary",
+          "scope": "Fresh current Python results, not an inherited old-binary claim"
+        },
+        {
+          "report": "docs/quality/personal-1.0/gui-packaged.json",
+          "result": "Final1.0 GUI suite75 passed; use named inspected tests/source contracts, not this count alone"
+        }
+      ],
+      "required_for_current_personal_scope": true,
+      "unverified_subcriteria": []
+    }
+  ],
+  "release_gates": [
+    {
+      "name": "原稿の保護",
+      "criteria": "原子保存・競合拒否・履歴・未保存原稿の復旧・バックアップ移行。Unicode/改行/Undo/IMEを含む操作と障害テスト",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/personal-1.0/benchmark-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ]
+    },
+    {
+      "name": "執筆画面",
+      "criteria": "集中・複数文書・検索・資料・付箋/ノード/時系列・定型文・出力の主要フロー。キーボード、両テーマ、狭い画面の確認",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/personal-1.0/benchmark-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ]
+    },
+    {
+      "name": "起動と障害",
+      "criteria": "起動失敗からの再試行、壊れた設定の退避、停止Coreの復旧、失敗時の入力保持と再試行。失敗の無限ループを防止",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/personal-1.0/benchmark-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ]
+    },
+    {
+      "name": "メモリ",
+      "criteria": "アプリ配下の4GiB監視と入力停止→ログ→整理→再検査。長時間操作と大きな作品の計測。瞬間的なOS割当禁止は保証しない",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/personal-1.0/benchmark-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "scope_note": "Fresh automated protections plus earlier scoped realRSS/IME/soak retained; no duplicate real-case measurement required"
+    },
+    {
+      "name": "Piハーネス",
+      "criteria": "0.3.0で会話継続・チェックポイント復元、run世代/予算、読取版固定、執筆/保守の権限分離を実装。100回切替と待機Host終了を検証。0.4.0で予算/出典の進行表示を追加。SDK分岐/圧縮は権限と原稿版の整合性を優先して未採用とする。[運転仕様](pi-harness.md)",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/personal-1.0/benchmark-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ]
+    },
+    {
+      "name": "配布物",
+      "criteria": "ソースと一致するLinux x64/Windows x64版、オフラインSetup.exeとREADME、ハッシュ、配布版側のテスト",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/personal-1.0/benchmark-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "scope_note": "Current Windows11 x64 local folder; public installer/distribution/signing and actual credential acceptance excluded by user"
+    },
+    {
+      "name": "Windows 11",
+      "criteria": "ネイティブの導入/削除、GUI、Microsoft IME、強制終了復旧、DPAPI、junction、メモリ保護。Wineの合格を実機の代わりにしない",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/personal-1.0/benchmark-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "scope_note": "Current Windows11 x64 local folder; public installer/distribution/signing and actual credential acceptance excluded by user"
+    },
+    {
+      "name": "出力と支援技術",
+      "criteria": "適切なテストコードで検証して合格したケースは追加の実ケース計測不要。元の実機観測は歴史的な証拠として範囲を保持する。",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/personal-1.0/benchmark-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "original_criteria": "WordでのDOCX確認、基準実機での性能、スクリーンリーダー確認。自動検査だけでは完了にしない",
+      "user_scope_override": "2026-10-13 acceptance_policy"
+    },
+    {
+      "name": "依存と公開準備",
+      "criteria": "依存の脆弱性と到達経路、ライセンス/著作権表示、GPLツールの対応ソース、署名・更新・サポート方針。未検証のまま販売可能と宣言しない",
+      "status": "local_notice_inventory_verified; distribution_preparation_out_of_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/personal-1.0/benchmark-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "scope_note": "181-component notices/inventory present;2 missing upstream license texts and corresponding-source/signing/public-publisher work remain distribution-only followups"
+    },
+    {
+      "name": "認証",
+      "criteria": "利用者の指定で保留。公式SIWC資格・利用条件・実モデル品質は独立ゲート。実認証が未完了ならその機能を完成扱いにしない",
+      "status": "deferred_by_user",
+      "evidence": [
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/personal-1.0/benchmark-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ]
+    }
+  ],
+  "security_invariants": [
+    {
+      "requirement": "Electron: 信頼されないWebコンテンツに Node.js を付与しない。`contextIsolation`、sandbox、制限的 CSP を適用し、preload で限定APIだけ公開する。",
+      "status": "verified_for_personal1.0_scope",
+      "sources": [
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/preload.ts",
+        "apps/desktop/index.html"
+      ],
+      "review": "No Renderer Node; isolated sandboxed web window, no preload; CSP restricted. Invalid Renderer RPCs and restricted research browsing checked by workbench GUI.",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    },
+    {
+      "requirement": "IPC: メッセージを全件スキーマ検証し、送信元、ワークスペースID、権限を検証する。",
+      "status": "verified_for_personal1.0_scope",
+      "sources": [
+        "apps/desktop/src/main.ts",
+        "crates/novel-core/src/main.rs",
+        "tests/test_core.py"
+      ],
+      "review": "Exact sender/mainFrame/URL check, allowlisted Zod RPC schema; Core checks secret token/API version/actor/object params and grants before document operations. Core test_ipc_auth_version_and_actor rejects each spoof; no authority comes from text.",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    },
+    {
+      "requirement": "ファイルパス: ワークスペースルート外への逸脱、シンボリックリンク、相対パス traversal を防止する。",
+      "status": "verified_for_personal1.0_scope",
+      "sources": [
+        "crates/novel-core/src/storage.rs",
+        "apps/desktop/src/path-security.ts",
+        "tests/test_core.py",
+        "tests/windows-processes.test.mjs"
+      ],
+      "review": "Relative normal components only; traversal/backslash/colon/NUL/reserved Windows aliases rejected, each path component checked for links/reparse points. Native Windows junction and ZIP alias/traversal cases passed; symlink privilege skip remains honestly recorded.",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    },
+    {
+      "requirement": "AI: 本文外部送信時に対象と送信先を制御する。利用者がAI処理をオフにできる。",
+      "status": "verified_for_personal1.0_scope",
+      "sources": [
+        "apps/desktop/src/renderer.tsx",
+        "apps/desktop/src/pi-harness.ts",
+        "crates/novel-core/src/main.rs",
+        "tests/e2e/pi-harness.spec.ts"
+      ],
+      "review": "Explicit destination/read-scope consent; limited read/search/propose tools; no builtin shell/write tools. Cancel/stop revoke grant, old scope/endpoint conversations reset, malicious maintenance read cannot access manuscript.",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    },
+    {
+      "requirement": "資格情報: OSキーチェーン等に保存し、Rendererやログへ直接渡さない。",
+      "status": "adapter_reviewed; real_credentials_deferred",
+      "sources": [
+        "apps/desktop/src/main.ts",
+        "docs/ADR.md"
+      ],
+      "review": "Adapter uses safeStorage encrypt/decrypt, rejects Linux basic_text, Renderer has no decrypt/read secret API, signout deletes secret/revokes grants. Actual credentials/formal provider acceptance deferred by user.",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    },
+    {
+      "requirement": "プラグイン: 最小権限、可能なら分離プロセス／WASM、アクセスログ、権限取消を設ける。",
+      "status": "verified_for_personal1.0_scope",
+      "sources": [
+        "apps/desktop/src/plugin-host.ts",
+        "crates/novel-core/src/main.rs",
+        "tests/test_plugin.py",
+        "tests/test_core.py"
+      ],
+      "review": "Independent Worker watchdog1800ms, heap/memory/table bounds, all WASM imports denied (no WASI/fs/network). Capability/project/node grants and removal revoke access; diagnostics log crash; manuscript remains saved.",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    },
+    {
+      "requirement": "外部コマンド: Pandocや周辺変換ツールには引数配列で渡し、原則シェル連結を行わない。出力先と一時領域を制限する。",
+      "status": "verified_for_personal1.0_scope",
+      "sources": [
+        "crates/novel-core/src/export.rs",
+        "tests/test_core.py",
+        "tests/windows-processes.test.mjs"
+      ],
+      "review": "Pandoc/Typst Command args passed as arrays; copied bounded workspace inputs and owned work directory, --root/font-path set, temporary artifact committed only on success. Cancel/failure/Job Object descendants cleanup checked without manuscript change.",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    },
+    {
+      "requirement": "バックアップ: 履歴の保持・削除ポリシーと個人情報を扱う際の保存範囲を明確化する。",
+      "status": "verified_for_personal1.0_scope",
+      "sources": [
+        "crates/novel-core/src/storage.rs",
+        "crates/novel-core/src/backup.rs",
+        "docs/recovery.md",
+        "tests/test_core.py"
+      ],
+      "review": "History capped at100 per document; backup includes manuscript/structure/assets/presets/local history/recovery, excludes backup/export-job dirs. User-data credentials excluded from workspace ZIP. Restore rejects unsafe paths/links/aliases/size limits; other workspace restore content checked.",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    }
+  ],
+  "design_prohibitions": [
+    {
+      "requirement": "正本原稿を独自バイナリ形式だけに閉じ込めない。",
+      "sources": [
+        "crates/novel-core/src/model.rs",
+        "tests/test_core.py"
+      ],
+      "review": "UTF-8 .md files are canonical; project.recover reconstructs metadata after .novel deletion without body loss.",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    },
+    {
+      "requirement": "RendererやPi Hostから、Coreの許可を迂回して原稿を書き換えない。",
+      "sources": [
+        "apps/desktop/src/preload.ts",
+        "apps/desktop/src/pi-harness.ts",
+        "crates/novel-core/src/main.rs"
+      ],
+      "review": "Renderer writes via validated Core API. Pi receives no direct storage tools; actor/grant gates deny document.write/ai.apply outside UI approval.",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    },
+    {
+      "requirement": "DOCX/PDF 出力に失敗した際に原稿データを変更しない。",
+      "sources": [
+        "crates/novel-core/src/export.rs",
+        "tests/test_core.py"
+      ],
+      "review": "Copy inputs, temporary output; missing image/font, cancel, engine failure leave original revision/content unchanged.",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    },
+    {
+      "requirement": "未承認のAI編集を暗黙に適用しない。",
+      "sources": [
+        "crates/novel-core/src/main.rs",
+        "tests/test_ai_harness.py",
+        "tests/e2e/workbench.spec.ts"
+      ],
+      "review": "approved=true, exact review digest/base revision and CAS required; denied/stale approvals do not write; UI reviews before apply.",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    },
+    {
+      "requirement": "ユーザーのChatGPT認証情報を非公式に流用・共有しない。",
+      "sources": [
+        "apps/desktop/src/main.ts",
+        "docs/ADR.md"
+      ],
+      "review": "Formal SIWC/user plan integration remains deferred. No token acquisition/reuse/shared unofficial flow performed. Mock/loopback connections are test-only.",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    },
+    {
+      "requirement": "プラグインの都合で Core の内部構造を公開APIとして固定しない。",
+      "sources": [
+        "docs/api.md",
+        "scripts/plugin-sdk.mjs",
+        "tests/test_plugin.py"
+      ],
+      "review": "Documented typed JSON API1.0 and declarative Manifest/capability contract, not Rust native ABI/internal objects; SDK validator and example harness pass.",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    },
+    {
+      "requirement": "PDF出力の品質を縦書き・ルビ機能の完成に依存させない。",
+      "sources": [
+        "crates/novel-core/src/export.rs",
+        "templates/export/novel.typ",
+        "tests/test_core.py"
+      ],
+      "review": "Default Japanese PDF is independent of vertical/ruby functionality; golden output checks text/page size/order/fonts.",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    },
+    {
+      "requirement": "特定モデル・クラウド・外部サービスが利用不可だとアプリ全体が使えない設計にしない。",
+      "sources": [
+        "tests/e2e/editor-controls.spec.ts",
+        "tests/e2e/pi-harness.spec.ts"
+      ],
+      "review": "No-auth/offline/default UI completes editing/export; stopped/failing Pi remains isolated and next save works.",
+      "status": "verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json"
+      ]
+    }
+  ],
+  "known_remaining": [],
+  "review_note": "A matching test name alone is not evidence. Review test bodies and actual pass/skip/failure outputs; retain explicitly deferred or subsequent scope instead of treating it as passed.",
+  "design_decisions": [
+    {
+      "id": "D-01",
+      "source_line": 27,
+      "criteria": [
+        "アプリ基盤は Electron（Chromium を利用するデスクトップアプリ基盤）",
+        "確定"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "package.json",
+        "apps/desktop/src/main.ts"
+      ]
+    },
+    {
+      "id": "D-02",
+      "source_line": 28,
+      "criteria": [
+        "文書・作品・保存・検索・権限の中核は Rust で構築",
+        "確定"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "crates/novel-core/src/main.rs",
+        "crates/novel-core/src/model.rs"
+      ]
+    },
+    {
+      "id": "D-03",
+      "source_line": 29,
+      "criteria": [
+        "Core と Plugin は安定した API を介して疎結合にする",
+        "確定"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "docs/api.md",
+        "scripts/plugin-sdk.mjs"
+      ]
+    },
+    {
+      "id": "D-04",
+      "source_line": 30,
+      "criteria": [
+        "UI / UX は VS Code ライクな拡張可能ワークベンチ",
+        "確定"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "apps/desktop/src/renderer.tsx",
+        "tests/e2e/quality.spec.ts"
+      ]
+    },
+    {
+      "id": "D-05",
+      "source_line": 31,
+      "criteria": [
+        "正本原稿は Markdown（UTF-8 の可搬なファイル）",
+        "確定"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "crates/novel-core/src/storage.rs",
+        "tests/test_core.py"
+      ]
+    },
+    {
+      "id": "D-06",
+      "source_line": 32,
+      "criteria": [
+        "Markdown → DOCX / PDF は初期版の最重要機能",
+        "確定"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "crates/novel-core/src/export.rs",
+        "tests/test_core.py"
+      ]
+    },
+    {
+      "id": "D-07",
+      "source_line": 33,
+      "criteria": [
+        "AI は Pi のエージェントハーネスを小説用に拡張",
+        "確定"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "services/pi-host/host.ts",
+        "tests/e2e/pi-harness.spec.ts"
+      ]
+    },
+    {
+      "id": "D-08",
+      "source_line": 34,
+      "criteria": [
+        "Sign in with ChatGPT による認証・対象プラン利用を目標にする",
+        "要・接続資格／公式仕様検証"
+      ],
+      "status": "deferred_by_user",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "docs/ADR.md"
+      ]
+    },
+    {
+      "id": "D-09",
+      "source_line": 35,
+      "criteria": [
+        "ルビ・高度な縦書き編集は初期版の優先事項にしない",
+        "確定"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "docs/requirements.md"
+      ]
+    },
+    {
+      "id": "D-10",
+      "source_line": 36,
+      "criteria": [
+        "ネットワーク不要の執筆・保存・基本出力を可能にする",
+        "採用方針"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "tests/e2e/workbench.spec.ts"
+      ]
+    },
+    {
+      "id": "O-01",
+      "source_line": 542,
+      "criteria": [
+        "最優先のOS / CPU",
+        "Windows / macOS候補。Phase 0で固定"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "docs/handoff/latest.md",
+        "scripts/package.mjs"
+      ],
+      "resolution": "Current Windows11 x64 personal machine; Linux has earlier CI evidence; no macOS claim"
+    },
+    {
+      "id": "O-02",
+      "source_line": 543,
+      "criteria": [
+        "エディタ実装",
+        "Monaco優先、IMEと長文で検証"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "apps/desktop/src/editor-adapter.tsx",
+        "tests/e2e/workbench.spec.ts"
+      ]
+    },
+    {
+      "id": "O-03",
+      "source_line": 544,
+      "criteria": [
+        "文書構造メタデータ形式",
+        "安定ID＋順序の明示、テキスト互換を優先"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "crates/novel-core/src/model.rs",
+        "tests/test_core.py"
+      ]
+    },
+    {
+      "id": "O-04",
+      "source_line": 545,
+      "criteria": [
+        "Plugin ABI / 実行方式",
+        "WASMまたは分離プロセスを優先"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "apps/desktop/src/plugin-host.ts",
+        "tests/test_plugin.py"
+      ]
+    },
+    {
+      "id": "O-05",
+      "source_line": 546,
+      "criteria": [
+        "DOCX/PDF変換エンジンの同梱",
+        "ユーザー側手動導入を不要にする方向で検証"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "scripts/prepare-tools.mjs",
+        "scripts/verify-package.mjs"
+      ]
+    },
+    {
+      "id": "O-06",
+      "source_line": 547,
+      "criteria": [
+        "PDF書式とDOCXの見た目の一致要件",
+        "原則別経路。必要ならDOCX経由PDFを追加"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "docs/ADR.md",
+        "crates/novel-core/src/export.rs"
+      ],
+      "resolution": "DOCX and Typst PDF use separate layouts, page equality not promised; optional LibreOffice remains P1"
+    },
+    {
+      "id": "O-07",
+      "source_line": 548,
+      "criteria": [
+        "変換でのソフト改行・字下げ規則",
+        "ゴールデン原稿で固定"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "crates/novel-core/src/export.rs",
+        "tests/test_core.py"
+      ]
+    },
+    {
+      "id": "O-08",
+      "source_line": 549,
+      "criteria": [
+        "SIWC資格・正式SDK・利用条件",
+        "公式フローを確認後に実装確定"
+      ],
+      "status": "deferred_by_user",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "docs/ADR.md"
+      ]
+    },
+    {
+      "id": "O-09",
+      "source_line": 550,
+      "criteria": [
+        "Piの拡張方式",
+        "SDK／RPC優先。フォークは極力避ける"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "services/pi-host/host.ts",
+        "docs/pi-harness.md"
+      ],
+      "resolution": "Pi SDK1.1.0 with custom tools, inMemory sessions and Core checkpoints; no fork"
+    },
+    {
+      "id": "O-10",
+      "source_line": 551,
+      "criteria": [
+        "検索索引の方式",
+        "初期はローカル全文検索、ベクトル検索はP1以降"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "crates/novel-core/src/model.rs",
+        "scripts/benchmark-ui.mjs"
+      ],
+      "resolution": "Bounded UTF-8 scanning search; final million-character benchmark pending"
+    },
+    {
+      "id": "O-11",
+      "source_line": 552,
+      "criteria": [
+        "更新配布・署名・依存ライセンス",
+        "リリース前に監査"
+      ],
+      "status": "local_inventory_present; distribution_signing_corresponding_source_out_of_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "docs/quality/third-party-inventory.json",
+        "docs/release-1.0.md"
+      ]
+    },
+    {
+      "id": "O-12",
+      "source_line": 553,
+      "criteria": [
+        "プロジェクト形式の移行とバックアップ保持",
+        "スキーマ変更・復元テストで確定"
+      ],
+      "status": "resolved_and_verified_for_personal1.0_scope",
+      "evidence": [
+        "docs/quality/personal-1.0/source-audit.json",
+        "docs/quality/personal-1.0/core-checks.json",
+        "docs/quality/personal-1.0/gui-packaged.json",
+        "docs/quality/package-win32-1.0.0.json"
+      ],
+      "sources": [
+        "crates/novel-core/src/backup.rs",
+        "crates/novel-core/src/storage.rs",
+        "tests/test_core.py"
+      ],
+      "resolution": "schema1 rejects unknown future versions; stable UUID structure; history100 and ZIP restore checked"
+    }
+  ],
+  "explicitly_subsequent_scope": [
+    {
+      "item": "Cloud synchronization/collaboration and accounts",
+      "priority": "P2",
+      "status": "subsequent; authentication deferred"
+    },
+    {
+      "item": "Complete advanced vertical-writing/ruby editing",
+      "priority": "P2",
+      "status": "outside original initial-version guarantee"
+    },
+    {
+      "item": "Lossless roundtrip of arbitrary Word formatting",
+      "priority": "P2",
+      "status": "not guaranteed; reviewed import is implemented"
+    }
+  ],
+  "evidence_review_progress": {
+    "backend_requirements_with_inspected_tests": 39,
+    "requirements_total": 85,
+    "decisions_total": 22,
+    "all_requirements_complete": false,
+    "all_required_personal_scope_complete": true,
+    "current_artifact_requirements_with_evidence": 83
+  },
+  "controller_preparation": {
+    "file": "scripts/memory-native-ime.mjs",
+    "status": "Native IME+RSS acceptance passed in4.4; trust false explained by inspected Chromium152 source",
+    "native_events": "Trusted composition start/update and native committing key229, expected native end, no script composition dispatch; native end false trust is expected on this inspected Chromium152 route",
+    "memory": "Allocate page-touched Main Buffers up to 4GiB; read real monitor frames and fixed thresholds; explicit release",
+    "operator_commands": [
+      "load",
+      "commit",
+      "release",
+      "saved",
+      "undo",
+      "redo",
+      "finish"
+    ],
+    "pending_test": "None required in current personal scope; native historical observations retain original versions. User accepts passing test code without extra real-case measurement.",
+    "evidence": "native-0.4.4/memory-native-ime-verified.json"
+  },
+  "gui_review_progress": {
+    "inspected_sources": [
+      "tests/e2e/workbench.spec.ts first flow, export,3-pane/restart and IPC/WASM sections",
+      "tests/e2e/quality.spec.ts focus,dialogs,width/restart,tab navigation",
+      "apps/desktop/src/renderer.tsx tab drop/pane drop and search/focus lifecycle",
+      "apps/desktop/src/renderer.tsx",
+      "tests/e2e/workbench.spec.ts",
+      "tests/e2e/quality.spec.ts",
+      "tests/e2e/search-focus.spec.ts",
+      "apps/desktop/src/workbench-settings.ts",
+      "tests/e2e/memory-ui.spec.ts",
+      "apps/desktop/src/editor-runtime.tsx",
+      "tests/e2e/pi-harness.spec.ts",
+      "apps/desktop/src/snippets.ts",
+      "tests/e2e/snippets.spec.ts",
+      "tests/e2e/stability.spec.ts",
+      "apps/desktop/src/plugin-host.ts",
+      "apps/desktop/src/main.ts",
+      "services/pi-host/host.ts",
+      "apps/desktop/src/pi-harness.ts",
+      "apps/desktop/src/dialog-focus.ts",
+      "tests/e2e/editor-controls.spec.ts"
+    ],
+    "completion_claim": true,
+    "latest_review": "docs/quality/personal-1.0/source-audit.json",
+    "latest_automated_result": "docs/quality/personal-1.0/gui-packaged.json"
+  },
+  "acceptance_policy": {
+    "recorded_at_utc": "2026-10-13T10:14:16.614Z",
+    "user_instruction": "そういうテストはテストコード書いて通ったら実ケース計測は不要です",
+    "acceptance": "Passing test code is sufficient for the cases it verifies; no additional native/manual real-case measurement is required for those cases.",
+    "scope": "Personal local1.0; no distribution; formal AI authentication deferred",
+    "evidence_integrity": "Keep historical native observations and failed harness reports with their original scope. Do not label unobserved native behavior passed."
+  },
+  "completed_at_utc": "2026-10-13T10:40:02.156Z",
+  "deferred_or_subsequent": [
+    "Formal AI/SIWC credentials and actual provider/plan acceptance, per user",
+    "New Release/distribution/install lifecycle/signing/public publisher/commercial and corresponding-source preparation, per user",
+    "Original P1/P2 later scope: optional LibreOffice, advanced independent extensions, cloud/collaboration, vertical/ruby completeness and arbitrary Word lossless roundtrip"
+  ],
+  "final_checks": {
+    "artifact_manifest": "docs/quality/personal-1.0/candidate-assets.json",
+    "packaged_gui": {
+      "passed": 75,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0
+    },
+    "package_content": {
+      "passed": 53
+    },
+    "rust": {
+      "passed": 19
+    },
+    "python": {
+      "passed": 73,
+      "skipped": 11,
+      "failed": 0
+    },
+    "node": {
+      "passed": 66,
+      "failed": 0
+    },
+    "performance": {
+      "startup_p95_ms": 1396,
+      "input_p95_ms": 11.88,
+      "search_display_p95_ms": 330.8
+    },
+    "completion_basis": "Original P0/NFR/AT conditions reviewed with test bodies, source guards, fresh final artifact results and user acceptance policy; all original deferred/subsequent clauses retained."
+  }
+}

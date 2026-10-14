@@ -1,0 +1,9 @@
+{
+  "name": "Pi monorepo MIT license",
+  "applies_to": "@earendil-works/pi-* and @earendil-works/chord at 1.1.0",
+  "url": "https://github.com/earendil-works/pi/blob/abe508e1b89912adde45528136c3221eb69acdd7/LICENSE",
+  "version_tag": "v1.1.0",
+  "commit": "abe508e1b89912adde45528136c3221eb69acdd7",
+  "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48",
+  "byte_preservation": "LF enforced in .gitattributes; generator checks pinned SHA-256"
+}

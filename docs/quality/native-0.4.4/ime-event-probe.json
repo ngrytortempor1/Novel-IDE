@@ -1,0 +1,55 @@
+{
+  "application_version": "0.4.4",
+  "source_base_commit": "a2afebd5ec7610eb5beb721ba2032e505a455a9b",
+  "controller_script_sha256": "49d602ed41611cfa8597ca6bd4fb0be7844f44601a64ffe83e49be209ad1a34a",
+  "status": "probe_observed; not_an_acceptance_result",
+  "started_at": "2026-10-13T04:11:49.560Z",
+  "fixture_root": "C:\\Users\\fumih\\AppData\\Local\\Temp\\novel-native-ime-rss-SdFumx",
+  "control_file": "C:\\Users\\fumih\\AppData\\Local\\Temp\\novel-native-ime-rss-SdFumx\\control.json",
+  "runner_pid": 38904,
+  "environment": {
+    "os": "Windows_NT",
+    "release": "10.0.26300",
+    "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+    "ram_bytes": 66124611584,
+    "initial_available_bytes": 43857539072,
+    "gpu_disabled": true
+  },
+  "methodology": "Native composition through Windows SendInput, observed trusted browser events and OS candidate UI; bounded page-touched Main Buffers; unchanged native monitor and 4GiB/3.5GiB thresholds",
+  "expected_suffix": "テスト",
+  "experiment": "IME event provenance probe; no RSS load and no acceptance claim",
+  "allocation": {
+    "chunk_bytes": 268435456,
+    "max_bytes": 4294967296,
+    "actual_bytes": 0,
+    "release": "Explicit release of test-owned Main Buffers"
+  },
+  "samples": [],
+  "commands": [
+    {
+      "id": "9f3b2288-3d9c-4bae-b33b-b9143adeb73d",
+      "command": "probe",
+      "time": "2026-10-13T04:15:17.883Z"
+    }
+  ],
+  "renderer_errors": [],
+  "checks": {},
+  "limits": [
+    "One Windows machine and installed Microsoft IME profile, synthetic short CRLF manuscript",
+    "Bounded artificial buffers, not an OS allocation limit or ordinary growth",
+    "DOM event evidence is supplemented by native screenshots; no injected CompositionEvent is accepted"
+  ],
+  "app_main_pid": 34852,
+  "project_id": "07349039-9deb-4501-a05e-f1a3b3e5121b",
+  "node_id": "925a9352-e7f1-4bb1-a251-dcb616b2b527",
+  "baseline_sha256": "33eb37d42a23c257d112d59d22c4895563ea4cf8527a6744795ae5d0a40b694d",
+  "packaged": true,
+  "app_asar_sha256": "4b88c32ca84ed276a3a65ac71b81836dec2487c465d87dca4a56e264b446cd8e",
+  "running_core_sha256": "bb062ab2bfc323cd882ea5c64237a5661e645f5f0af55b5ea7bf159bc7c48aef",
+  "probe_ime": {
+    "composing": false,
+    "events": []
+  },
+  "finished_at": "2026-10-13T04:15:17.971Z",
+  "peak_native_rss_bytes": 0
+}

@@ -79,6 +79,9 @@ for (const name of [
   "document-headings",
   "japanese",
   "updater",
+  "chatgpt-auth",
+  "chatgpt-connector",
+  "chatgpt-bridge",
 ])
   await build({
     entryPoints: [`apps/desktop/src/${name}.ts`],

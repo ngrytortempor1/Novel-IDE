@@ -51,7 +51,9 @@ export function PiProgressMeter({ progress }: { progress?: PiProgress }) {
           <summary>読み取った原稿と版（{progress.sources.length}件）</summary>
           <ul>
             {progress.sources.map((source) => (
-              <li key={source.node_id}>
+              <li
+                key={`${source.node_id}:${source.revision}:${source.start}:${source.end}`}
+              >
                 <strong>{source.title}</strong>
                 <span>
                   {source.complete

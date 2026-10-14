@@ -4,7 +4,7 @@
 
 ## 開始前
 
-1. [Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.1) のEXEを取得し、PowerShellの `Get-FileHash .\Novel-IDE-0.4.1-windows-x64-Setup.exe -Algorithm SHA256` が `70ae6b63a01741553dcae29e53ed59b30eda340672827413ac47a378e884bf18` と一致することを確認する。
+1. [0.4.2 Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.2) のEXEと `SHA256SUMS.txt` を取得し、PowerShellの `Get-FileHash .\Novel-IDE-0.4.2-windows-x64-Setup.exe -Algorithm SHA256` が同ファイルのEXE行と一致することを確認する。配布元・ビルドソース・再取得照合は [配信記録](https://github.com/ngrytortempor1/Dovel-IDE/blob/main/docs/quality/github-delivery-0.4.2.json) で確認する。
 2. テストアカウントでEXEの日本語画面を開き、アプリ専用の「日本語 空白」を含むフォルダーへ導入する。作品はインストール先とは別の場所に保存する。
 3. 完了画面とスタートメニューからREADMEを開く。PDF出力用のVC++ x64ランタイムが不足していれば同梱のMicrosoft公式インストーラーで導入する。
 4. ソース版の検査は [開発手順](ci-and-development.md) を参照。`npm run test:e2e` は自動試験で、手動Microsoft IMEやスクリーンリーダー確認の代わりにはしない。
@@ -48,9 +48,34 @@ Remove-Item Env:NOVEL_USER_DATA,Env:NOVEL_WORKSPACE
 
 ソースからbuildを済ませたWindows開発環境では、`node scripts/memory-ui-loop.mjs docs/quality/memory-windows-native.json` で人工原稿＋構成ボードの反復と入力応答を測定できる。配布版を測る場合は、`NOVEL_TEST_EXECUTABLE` を配布EXEの絶対パスへ設定する。測定用Coreを含め同じソース/ビルドを用意し、普段の作品は使用しない。
 
-このスクリプトのデータセットは約100万UTF-16単位の長文、1000付箋・2000接続・300イベントで、W12の500シーン起動試験とは別。`scripts/benchmark-ui.mjs` は現状Linux用のパス/環境が残っているため、そのままWindowsの性能合格証拠にしない。500シーンのWindows性能測定は専用の計測手順を用意し、測定器の差を記録する。
+このスクリプトのデータセットは約100万UTF-16単位の長文、1000付箋・2000接続・300イベントで、W12の500シーン起動試験とは別。`node scripts/benchmark-ui.mjs docs/quality/benchmark-ui-current.json` で500シーン/100万日本語文字＋改行・起動5回・入力50回・検索IPC20回と結果表示20回を測定する。配布版は同じ `NOVEL_TEST_EXECUTABLE` を設定する。入力はCDP送信から次フレームまでの往復を含む。結果表示は入力イベントから250msの待ち時間・Core処理・500件の結果DOM・先頭結果の可視性・2回のanimation frameまでを含み、毎回別の検索語と行番号を確認する。物理ディスプレイの表示時刻、OSキャッシュを消したコールド起動、実IME、長時間soakは測定しない。[0.4.3のソース版](../quality/native-0.4.3/benchmark-500-scenes-rendered-source.json)と[実行用フォルダー版](../quality/native-0.4.3/benchmark-500-scenes-rendered-packaged.json)は個人利用PCで合格。[0.4.2の開発PC結果](../quality/native-0.4.2/benchmark-500-scenes.json)は履歴として保持し、別の基準機の合格へ読み替えない。
 
-## 認証に関係する確認
+## 実Microsoft IMEと実4GiBの同時検査
+
+2026-10-13の0.4.4実検査は、実IME中の停止・整理延期・更新拒否まで確認しましたが、確定イベントの `isTrusted=false` の判定で停止し、全体は未合格です。発生元と実キーの空 `code` を調べる必要があります。[調査地点と再開手順](restart-2026-10-13.md)、[失敗記録](../quality/native-0.4.4/memory-native-ime.json)。`--probe-ime` は負荷なしでイベントとuntrusted発生元stackを観測できます。引き継ぎ時の最初のプローブは実キー操作前に終了したため、実IMEの証拠にはなりません。
+
+`scripts/memory-native-ime.mjs` は専用の短いCRLF原稿と新しい設定で起動する対話型コントローラです。Windows/RAM24GiB以上・開始時空き12GiB以上が必要です。新しい報告ファイルを指定し、既存の長時間検査や別のCDPキー操作が終了したことを実プロセス/セッションで確認してから起動します。
+
+```powershell
+$env:NOVEL_TEST_EXECUTABLE = Join-Path (Get-Location) 'release\win-unpacked\Novel IDE.exe'
+node scripts/memory-native-ime.mjs --run --output=docs/quality/native-0.4.4/memory-native-ime-next.json
+```
+
+標準出力と報告JSONに、専用プロファイル、Main PID、control.jsonの絶対パス、待機中の段階を表示します。UIの入力は `computer-use` の実キーで行い、イベントの注入や監視値の差し替えはしません。コントローラは実イベントを観測し、`isTrusted` のあるcompositionと、実RSS・固定閾値を検査します。以下の各操作後、control.jsonへ新しいUUIDの `id` と対応する `command` を原子的に保存します。ファイルだけで稼働を判断せず、実セッション/プロセスを照合してください。
+
+| command | 実キーで済ませる操作とコントローラの検査 |
+|---|---|
+| load | 原稿末尾でMicrosoft IMEに `tesuto` を入力し、候補選択/F7で未確定の「テスト」を保持。未確定中のCtrl+S後も保存版が不変であること。最大4GiBのページに書き込んだMainバッファを確保し、入力停止・原因ログ・IME中の整理延期を検査 |
+| commit | 実キーのEnterで「テスト」を確定。本文の表示と、まだ保存版を上書きしていないことを検査。手動点検後に整理が実行されることも確認 |
+| release | 検査用バッファを明示解放。完全な3.5GiB以下計測2回を経て再開するまで待つ |
+| saved | 実キーCtrl+S。基準本文＋「テスト」の完全一致を検査 |
+| undo | 実キーCtrl+Z→Ctrl+S。基準本文へ完全に戻ることを検査 |
+| redo | 実キーCtrl+Y→Ctrl+S。基準本文＋「テスト」へ完全に戻ることを検査 |
+| finish | 正常終了と同じ専用設定での再起動を行い、Unicode/CRLF/本文ハッシュを照合 |
+
+コントローラ自体の構文検査は成功していますが、準備だけで実IMEの受け入れを合格にしません。各段階のOS候補・フォーカス・確定本文は最新のネイティブ画面でも確認し、証拠として保存します。検査用作品・ログは終了後も保持します。正式AIの認証や実モデル送信は行いません。
+
+## 認証の保留
 
 DPAPIでの実資格保存、期限切れ、signout、失効、実モデルは現在保留。W01〜W12は認証なしで進められる。保留解除後の確認は [認証と配布](auth-and-distribution.md)。
 

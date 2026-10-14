@@ -1,18 +1,24 @@
 # Windows 11 x64版の起動
 
-Ver1.2.0のローカル検証ビルドは `Novel-IDE-1.2.0-windows-x64-Setup.exe` / `Novel-IDE-1.2.0-windows-x64.zip` です。以下の0.4.1は過去の公開検証版の記録です。新機能の操作・検証範囲は [Ver1.2](release-1.2.md) を参照してください。
+現在の候補は **Ver1.2.1**。`release\v1.2.1\win-unpacked` の **Novel IDE.exe** を起動します。[変更と検証範囲](release-1.2.1.md)。未署名の開発候補で、実AI精度は本人認証待ちです。以前の1.1の起動・配信記録は以下に保持します。
 
-**Novel-IDE-0.4.1-windows-x64-Setup.exe** を実行し、日本語の導入画面でインストール先を選びます。標準では現在のユーザー用にインストールします。アプリ本体・変換ツール・フォント・README・詳しい説明・デモ作品をまとめて導入するため、導入時のネット接続、Node.js、Rust、Python、Gitは不要です。
+以前の完成版は**個人利用1.1.0**です。`release\chatgpt-1.1.0\win-unpacked` フォルダーの **Novel IDE.exe** を起動します。`resources` などの付属ファイルも一緒に保持してください。AI接続で「ChatGPTプラン」を選び、**Sign in with ChatGPT**から本人ログインを行います。[接続手順](chatgpt-integration.md)と[1.1の変更](release-1.1.md)。同じ利用者プロファイルの1.0が起動中なら保存して通常終了してから1.1を開きます。
+
+完成した1.1は[非公開GitHub Release v1.1.0](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.1.0)にも保存しています。ZIPをすべて展開し、Novel IDE.exeを起動してください。以前の完成した1.0.0とReleaseも保持。[1.0の最終監査](quality/personal-1.0-audit.json)と[成果物の識別](quality/personal-1.0/candidate-assets.json)は当時の記録です。
+
+## 過去の0.4.3 Setup / ZIP
+
+**Novel-IDE-0.4.3-windows-x64-Setup.exe** を実行し、日本語の導入画面でインストール先を選びます。標準では現在のユーザー用にインストールします。アプリ本体・変換ツール・フォント・README・詳しい説明・デモ作品をまとめて導入するため、導入時のネット接続、Node.js、Rust、Python、Gitは不要です。
 
 完了画面の「README（使い方）を開く」で日本語の説明をメモ帳で開けます。アプリの起動は同画面のチェックか、デスクトップ／スタートメニューの **Novel IDE** から行います。スタートメニューの **Novel IDE → README-ja** でも説明を開けます。インストール先に `README-ja.txt` と `README-ja.md`、詳細を `docs` に保存します。
 
 削除はWindowsの「設定 → アプリ → インストールされているアプリ → Novel IDE」から行えます。標準のDocumentsの作品フォルダーとAppDataの設定は保持します。インストール先はアプリ専用フォルダーなので、作品はそこに保存せず、Documentsなど別の場所へ保存してください。
 
-従来のZIP版 `Novel-IDE-0.4.1-windows-x64.zip` も用意します。「すべて展開」後に **Novel IDE.exe** を起動し、resourcesなど全ファイルを一緒に展開してください。
+ZIP版 `Novel-IDE-0.4.3-windows-x64.zip` も用意します。「すべて展開」後に **Novel IDE.exe** を起動し、resourcesなど全ファイルを一緒に展開してください。
 
 PDF出力に使うTypstは **Microsoft Visual C++ 2015–2022 Redistributable x64** を必要とします。未導入の場合は、同梱の `resources/tools/runtime/vc_redist.x64.exe` を開いてMicrosoftのライセンスとインストール画面に従ってください。14.44.35211.0の公式・未改変インストーラーです。既に同等以上のx64ランタイムがある場合は再導入不要です。今回、このインストーラーの実行や認証は行っていません。
 
-「新しい作品」で作品を作り、部・章・シーンを追加します。入力停止後2秒で自動保存、Ctrl+Sで明示保存。Ctrl+Pで文書、Ctrl+Shift+Pでコマンドを検索できます。出力パネルでPDF/DOCX/HTML/EPUB、対象、用紙、余白、フォント、表紙などを選びます。生成したPDFはアプリ内で表示します。
+「新しい作品」で作品を作り、部・章・シーンを追加します。入力停止後2秒で自動保存、Ctrl+Sで明示保存。Ctrl+Pで文書、Ctrl+Shift+Pでコマンド、Ctrl+Shift+Fで本文を検索できます。出力パネルでPDF/DOCX/HTML/EPUB、対象、用紙、余白、フォント、表紙などを選びます。生成したPDFはアプリ内で表示します。
 
 上部の「構成ボード」で色付き付箋・ノードと接続線を整理できます。「時系列管理」では出来事の順序・レーン・メモを編集できます。作品ごとに保存し、Ctrl+S、作品切替、通常終了時に未保存入力を保存します。[使い方](planning.md)。
 
@@ -22,7 +28,7 @@ PDF出力に使うTypstは **Microsoft Visual C++ 2015–2022 Redistributable x6
 
 AIは模擬プロバイダーで差分の提案・承認・Undoを確認できます。実プロバイダー、APIキー、正式なSign in with ChatGPTの認証はユーザー指示で保留。編集・保存・検索・通常の出力は外部サービスへの認証を必要としません。
 
-この配布物は **Windows 11 x64を対象にした未署名検証版** です。Windows用の実行ファイルをWine 10で検査していますが、Windows 11実機のGUI・Microsoft IME・DPAPIの受け入れ検証は未完了です。検証範囲を `docs/windows-validation.md` に記録しました。WineのGUIデバッガー接続が成立しなかったため、画面E2Eの合格はLinuxでの結果のみです。
+0.4.3で実Microsoft IME、Wordの人工A5原稿、実RSSによる4GiB保護、手元のPCで検索結果表示を含む性能を確認しました。[0.4.3の検査記録](quality/iteration-7.json)、[性能](quality/iteration-8.json)。長時間検査で履歴比較の非同期例外を発見したため、0.4.4で計算の取消とモデル解放の順序を修正。修正後のソース/実行用フォルダーGUI各65件と内容照合50件が成功しました。[第9段階](quality/iteration-9.json)。0.4.4の1時間検査は3272サイクルと全500原稿・再起動3文書の照合が成功しました。キーボード/読み上げ・現行版性能・実4GiBと実IMEの組合せ・最終要件監査は未完了です。実資格のDPAPIは保留し、インストーラーの導入/削除は現在の個人利用の範囲に含めません。
 
 ## Windowsでソースからビルドする場合
 
@@ -37,7 +43,7 @@ npm run package:win
 
 Windows用Pandoc/Typst/ランタイムインストーラーは公式配布元からバージョンとSHA-256を固定して取得。日本語フォントと一緒に同梱します。アプリを利用する段階ではこれらのダウンロードは不要です。CoreのMSVCビルドはCRTを静的リンクします。
 
-検証にはPython 3.12とPyMuPDFも用意し、`npm test`、`npm run test:platform`、`npm run test:e2e` を実行します。Windows用のプロセス停止・junctionテストは、Developer PowerShellで `cl /nologo tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe` を実行してから `npm run test:windows`。`.github/workflows/desktop.yml` に同じネイティブWindowsの検証手順を保存しています。2026-10-11にGitHub ActionsでネイティブWindowsのbuild/typecheck/clippy/npm test等が通過し、test:windowsで失敗しました。GUI/配布の後続ステップは未実行。最新の停止理由と実機手順は [引き継ぎ](../HANDOFF.md) を参照してください。
+検証にはPython 3.12とPyMuPDFも用意し、`npm test`、`npm run test:platform`、`npm run test:e2e` を実行します。Windows用のプロセス停止・junctionテストは、Developer PowerShellで `cl /nologo tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe` を実行してから `npm run test:windows`。`.github/workflows/desktop.yml` に同じネイティブWindowsの検証手順を保存しています。初回CIの失敗を修正し、[最新のDesktop CI](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38224064278)でソース版と配布版を別々に検査し、両OSの全工程が成功しました。最新の停止理由と実機手順は [引き継ぎ](../HANDOFF.md) を参照してください。
 
 ## Windows 11実機で残る受け入れ項目
 

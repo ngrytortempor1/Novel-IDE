@@ -654,13 +654,17 @@ kbd {
 }
 .welcome {
   flex: 1;
+  min-height: 0;
   display: flex;
   align-items: flex-start;
-  justify-content: center;
+  justify-content: safe center;
   flex-direction: column;
   padding: 45px 9%;
   position: relative;
   background: radial-gradient(ellipse at 80% 90%, #2b234226, transparent 55%);
+}
+.welcome > * {
+  flex-shrink: 0;
 }
 .welcome-icon {
   color: var(--accent);
@@ -2000,3 +2004,14 @@ kbd {
 .session-history-row small {
   color: var(--muted);
 }
+/* ChatGPT connection controls share the writing assistant's compact layout. */
+.chatgpt-account { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+.chatgpt-account p { margin: 6px 0; line-height: 1.5; overflow-wrap: anywhere; }
+.chatgpt-account button { margin: 4px 4px 4px 0; }
+.chatgpt-account select { width: 100%; margin: 4px 0; }
+.chatgpt-account [role="alert"] { color: var(--danger, #d76a6a); }
+.planning-sequence { padding: 16px; overflow-y: auto; height: 100%; }
+.planning-sequence article { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin: 10px 0; }
+.planning-sequence article > strong { display: block; }
+.planning-sequence article p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.planning-sequence button { margin: 4px 6px 4px 0; }

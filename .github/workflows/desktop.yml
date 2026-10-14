@@ -26,6 +26,11 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0t64 libnss3 libasound2t64 libgbm1 libatk-bridge2.0-0t64
       - run: npm ci
+      - name: Configure Electron sandbox helper
+        run: |
+          node node_modules/electron/install.js
+          sudo chown root:root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
       - run: python -m pip install PyMuPDF
       - run: npm run build
       - run: npm run check
@@ -35,6 +40,10 @@ jobs:
       - run: xvfb-run -a npm run test:e2e
       - run: npm run package:linux
       - run: node scripts/verify-package.mjs linux
+      - name: Configure packaged Electron sandbox helper
+        run: |
+          sudo chown root:root release/linux-unpacked/chrome-sandbox
+          sudo chmod 4755 release/linux-unpacked/chrome-sandbox
       - run: xvfb-run -a npm run test:e2e
         env:
           NOVEL_TEST_EXECUTABLE: '${{ github.workspace }}/release/linux-unpacked/novel-ide'
@@ -42,6 +51,15 @@ jobs:
         with:
           name: novel-ide-linux-x64
           path: release/linux-unpacked
+      - name: Preserve Linux GUI failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: novel-ide-linux-failure-evidence
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
   windows:
     runs-on: windows-latest
     env:
@@ -70,9 +88,21 @@ jobs:
       - run: npm run test:runtime
       - run: npm run test:self-care
       - run: npm run test:memory
+      - run: node --test tests/converter-tools.test.mjs
+      - run: npm run test:archives
       - uses: ilammy/msvc-dev-cmd@v1
       - run: cl /nologo /W4 /DUNICODE tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe
-      - run: npm run test:windows
+      - name: Windows process lifetime checks
+        env:
+          NOVEL_TEST_TRACE: "1"
+        run: |
+          node --test --test-reporter=tap tests/windows-processes.test.mjs
+          $testExitCode = $LASTEXITCODE
+          if ($testExitCode -ne 0) {
+            Get-WinEvent -FilterHashtable @{LogName='Application'; Id=1000; StartTime=(Get-Date).AddMinutes(-5)} -ErrorAction SilentlyContinue |
+              Select-Object TimeCreated, Message | Format-List
+          }
+          exit $testExitCode
       - run: npm run test:e2e
       - run: npm run package:win
       - run: node scripts/verify-package.mjs win32
@@ -85,3 +115,12 @@ jobs:
           path: |
             release/Novel-IDE-*-windows-x64.zip
             release/Novel-IDE-*-windows-x64-Setup.exe
+      - name: Preserve Windows GUI failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: novel-ide-windows-failure-evidence
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore

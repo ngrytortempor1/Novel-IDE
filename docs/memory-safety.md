@@ -60,6 +60,8 @@ Linux cgroup / Windows Job Objectによる合計割当量の強制制限は適�
 - Core: 変換キャッシュ整理後も本文と出力履歴が残り、Piからの整理要求を拒否するテスト。
 - 4GiB到達のGUI検証は信頼されたMainへ計測値を注入する。テスト環境に実際の4GiB負荷を掛けた検証とは区別する。プロセスツリーの計測は実OS APIで別途検証する。
 
-Windows用バイナリはWineで検証し、Windows 11実機のGUI/IMEは未確認。認証は使用しない。
+2026-10-12、Windows 11実機のソース版で、検査用Mainバッファを256MiBずつ実際に確保・書込みした。注入なしのネイティブRSS合計4,488,060,928 bytes（約4.18GiB）で入力停止・原因ログ・整理・更新要求拒否を確認。検査用バッファを明示解放した後、完全な低使用量計測1回目は停止を維持し、2回目で再開、Undo/Redo/保存が成功した。[実負荷結果](quality/native-0.4.3/memory-real-load.json)。通常の作品による増加や長時間soak、保持中バッファを自動整理で解放する保証ではない。保存済み本文を検査し、未保存/IMEの試験と分ける。Microsoft IMEは未確認。認証は使用しない。
+
+この実験はWindows専用で `node scripts/memory-real-load.mjs --run <結果.json>` による明示実行のみ。24GiB以上のRAM、開始時12GiB以上の空きが必要で、確保は最大4GiB。途中の空きが8GiB未満なら終了する。専用の一時作品・設定で起動し、監視値と閾値は変更しない。
 
 実装: `memory-guard.ts`、`memory-diagnostics.ts`、Main/Renderer、Coreの `memory.rs` と `runtime.release_memory`。

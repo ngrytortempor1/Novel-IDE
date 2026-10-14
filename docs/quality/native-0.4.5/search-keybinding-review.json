@@ -1,0 +1,32 @@
+{
+  "recorded_at": "2026-10-13T08:24:31.402Z",
+  "status": "Source and rebuilt local package regression passed",
+  "requirement": "UI-005 persisted shortcuts",
+  "trigger": "Settings search=Ctrl+Alt+f is saved, but normalization discarded search on restart and restored Ctrl+Shift+f",
+  "change": "Include search among the supported keybindings during settings normalization",
+  "before": "search-keybinding-before.json",
+  "after": "search-keybinding-after.json",
+  "verified": [
+    "Custom key saved through settings UI",
+    "Same profile normal restart restores custom key",
+    "Custom key focuses full-text input",
+    "Search yields expected hit and synthetic CRLF manuscript remains unchanged"
+  ],
+  "source_checks": {
+    "build": "passed",
+    "typecheck": "passed",
+    "search_gui": 3,
+    "runtime_tests": 8
+  },
+  "limits": [
+    "Full final artifact GUI suite now69 tests; native Narrator remains partial",
+    "Prior dark native partial flow applies to1988eb8 ASAR; current candidate changed settings restoration only"
+  ],
+  "packaged": {
+    "passed": 4,
+    "evidence": "search-keybinding-packaged.json",
+    "package_checks": 51,
+    "source_base_commit": "1e3704be5325a2d1e2b2c81a2cc8a902def29b11",
+    "app_asar_sha256": "b77003f87288c3ba4e2dade2024a9af3a2ed9c1d6eb585de3a2a4e2ef62e1950"
+  }
+}

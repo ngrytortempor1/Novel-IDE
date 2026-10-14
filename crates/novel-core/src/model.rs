@@ -233,6 +233,43 @@ impl Workspace {
         self.persist_structure(&pid, &s)?;
         Ok(node)
     }
+    pub fn reorder_nodes(&self, p: &Value) -> Result<Value> {
+        let pid = text(p, "project_id")?;
+        let parent = text(p, "parent")?;
+        let mut structure = self.structure(&pid)?;
+        if p["revision"] != structure["_revision"] {
+            return Err(error("CONFLICT", "作品のシーン順が更新されています"));
+        }
+        let ids = p["node_ids"].as_array().ok_or("SCHEMA: node_ids")?;
+        let expected: std::collections::HashSet<&str> = structure["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|n| n["parent"] == parent)
+            .filter_map(|n| n["id"].as_str())
+            .collect();
+        let actual: std::collections::HashSet<&str> =
+            ids.iter().filter_map(Value::as_str).collect();
+        if ids.len() != actual.len() || actual != expected {
+            return Err(error(
+                "SCHEMA",
+                "同じ章の文書を重複なくすべて指定してください",
+            ));
+        }
+        // A single CAS-protected structure write avoids half-completed swaps.
+        let positions: std::collections::HashMap<String, usize> = ids
+            .iter()
+            .enumerate()
+            .map(|(i, id)| (id.as_str().unwrap().to_owned(), i))
+            .collect();
+        for node in structure["nodes"].as_array_mut().unwrap() {
+            if let Some(i) = positions.get(node["id"].as_str().unwrap()) {
+                node["order"] = json!((i + 1) * 1000);
+            }
+        }
+        self.persist_structure(&pid, &structure)?;
+        self.structure(&pid)
+    }
     pub fn update_node(&self, p: &Value) -> Result<Value> {
         let pid = text(p, "project_id")?;
         let nid = text(p, "node_id")?;
@@ -357,18 +394,9 @@ impl Workspace {
             for n in self.structure(&pid)?["nodes"].as_array().unwrap() {
                 let c = fs::read_to_string(safe(&r, n["path"].as_str().unwrap())?)
                     .map_err(|e| e.to_string())?;
-                for (i, line) in c.lines().enumerate() {
-                    let hay = if case {
-                        line.to_string()
-                    } else {
-                        line.to_lowercase()
-                    };
-                    if let Some(col) = hay.find(&needle) {
-                        hits.push(json!({"project_id":pid,"node_id":n["id"],"title":n["title"],"line":i+1,"column":hay[..col].chars().count()+1,"preview":line.chars().take(250).collect::<String>()}));
-                        if hits.len() >= 1000 {
-                            return Ok(json!(hits));
-                        }
-                    }
+                hits.extend(search_hits(&pid, n, &c, &needle, case, 1000 - hits.len()));
+                if hits.len() >= 1000 {
+                    return Ok(json!(hits));
                 }
             }
         }
@@ -447,4 +475,52 @@ pub fn validate_structure(s: &Value) -> Result<()> {
         }
     }
     Ok(())
+}
+
+// Both UI and grant-scoped AI search return Unicode codepoint locations.
+pub fn search_hits(
+    pid: &str,
+    node: &Value,
+    content: &str,
+    needle: &str,
+    case: bool,
+    limit: usize,
+) -> Vec<Value> {
+    let mut hits = vec![];
+    if limit == 0 {
+        return hits;
+    }
+    let mut line_start = 0usize;
+    for (i, raw_line) in content.split_inclusive('\n').enumerate() {
+        let line = raw_line.trim_end_matches(['\r', '\n']);
+        let hay = if case {
+            line.to_string()
+        } else {
+            line.to_lowercase()
+        };
+        if let Some(col) = hay.find(needle) {
+            let mut byte_offset = 0usize;
+            let mut column = 0usize;
+            for ch in line.chars() {
+                if byte_offset >= col {
+                    break;
+                }
+                byte_offset += if case {
+                    ch.len_utf8()
+                } else {
+                    ch.to_lowercase().map(char::len_utf8).sum()
+                };
+                column += 1;
+            }
+            let start = line_start + column;
+            hits.push(json!({"project_id":pid,"node_id":node["id"],"title":node["title"],"line":i+1,"column":column+1,
+                "start":start,"context_start":start.saturating_sub(100),
+                "preview":line.chars().skip(column.saturating_sub(80)).take(250).collect::<String>()}));
+            if hits.len() >= limit {
+                break;
+            }
+        }
+        line_start += raw_line.chars().count();
+    }
+    hits
 }

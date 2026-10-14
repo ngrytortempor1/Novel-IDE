@@ -72,7 +72,7 @@ test("ルビプレビュー・日本語点検・組版設定・更新の導線",
   const status = await page.evaluate(() =>
     (window as any).novel.system("update.status"),
   );
-  expect(status.current).toBe("1.2.0");
+  expect(status.current).toBe(JSON.parse(fs.readFileSync("package.json", "utf8")).version);
   if (process.platform === "win32") {
     await page.getByText("非公開リポジトリへの接続", { exact: true }).click();
     await page

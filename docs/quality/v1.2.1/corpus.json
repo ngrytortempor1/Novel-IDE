@@ -1,0 +1,195 @@
+{
+  "source_url": "https://www.aozora.gr.jp/cards/000148/files/789_14547.html",
+  "source_sha256": "6d6f183529b1c4d87941e5d8c44a8d012beeedaba1cbe0fb5e586fcf38bd46df",
+  "normalization_version": 4,
+  "encoding": "shift_jis",
+  "source_chapters": 11,
+  "markdown_codepoints": 379628,
+  "prose_codepoints": 323517,
+  "ruby_count": 9214,
+  "gaiji_alternative_texts": [
+    {
+      "original": "※(「言＋墟のつくり」、第4水準2-88-74)",
+      "replacement": "譃",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「飮のへん＋稻のつくり」、第4水準2-92-68)",
+      "replacement": "饀",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「足へん＋厨」、第3水準1-92-39)",
+      "replacement": "蹰",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「陷のつくり＋炎」、第3水準1-87-64)",
+      "replacement": "燄",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「飮のへん＋善」、第4水準2-92-71)",
+      "replacement": "饍",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「火＋（麈−鹿）」、第3水準1-87-40)",
+      "replacement": "炷",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「火＋（麈−鹿）」、第3水準1-87-40)",
+      "replacement": "炷",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「火＋（麈−鹿）」、第3水準1-87-40)",
+      "replacement": "炷",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「火＋（麈−鹿）」、第3水準1-87-40)",
+      "replacement": "炷",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(小書き片仮名ヒ、1-6-84)",
+      "replacement": "※(小書き片仮名ヒ、1-6-84)",
+      "method": "Original alternative text"
+    },
+    {
+      "original": "※(小書き片仮名ヒ、1-6-84)",
+      "replacement": "※(小書き片仮名ヒ、1-6-84)",
+      "method": "Original alternative text"
+    },
+    {
+      "original": "※(「木＋厥」、第3水準1-86-15)",
+      "replacement": "橛",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「目＋爭」、第3水準1-88-85)",
+      "replacement": "睜",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「足へん＋厨」、第3水準1-92-39)",
+      "replacement": "蹰",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「りっしんべん＋淌のつくり」、第3水準1-84-54)",
+      "replacement": "惝",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「りっしんべん＋兄」、第3水準1-84-45)",
+      "replacement": "怳",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「女＋咼」、第3水準1-15-89)",
+      "replacement": "媧",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「焉＋おおざと」、第3水準1-92-78)",
+      "replacement": "鄢",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「陷のつくり＋炎」、第3水準1-87-64)",
+      "replacement": "燄",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「爿＋戈」、第4水準2-12-83)",
+      "replacement": "戕",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「勹＜夕」、第3水準1-14-76)",
+      "replacement": "匇",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「飮のへん＋氣」、第4水準2-92-67)",
+      "replacement": "餼",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「馬＋矣」、第3水準1-94-13)",
+      "replacement": "騃",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「口＋據のつくり」、第3水準1-15-24)",
+      "replacement": "噱",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「彑／（「比」の間に「矢」）」、第3水準1-84-28)",
+      "replacement": "彘",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「りっしんべん＋（旬／子）」、第3水準1-84-55)",
+      "replacement": "惸",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「王＋膠のつくり」、第3水準1-88-22)",
+      "replacement": "璆",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「さんずい＋玄」、第3水準1-86-62)",
+      "replacement": "泫",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(リガチャAE小文字)",
+      "replacement": "※(リガチャAE小文字)",
+      "method": "Original alternative text"
+    },
+    {
+      "original": "※(リガチャAE小文字)",
+      "replacement": "※(リガチャAE小文字)",
+      "method": "Original alternative text"
+    },
+    {
+      "original": "※(「虫＋車」、第3水準1-91-55)",
+      "replacement": "蛼",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「虫＋車」、第3水準1-91-55)",
+      "replacement": "蛼",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「陷のつくり＋炎」、第3水準1-87-64)",
+      "replacement": "燄",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(小書き片仮名ヒ、1-6-84)",
+      "replacement": "※(小書き片仮名ヒ、1-6-84)",
+      "method": "Original alternative text"
+    },
+    {
+      "original": "※(「丞／犯のつくり」、第4水準2-3-54)",
+      "replacement": "卺",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    },
+    {
+      "original": "※(「陷のつくり＋炎」、第3水準1-87-64)",
+      "replacement": "燄",
+      "method": "Python ISO-2022-JP-2004 JIS X 0213 mapping"
+    }
+  ],
+  "segmentation": "Paragraph-preserving blocks up to approximately 10000 codepoints; these are measurement units, not inferred narrative scenes",
+  "scene_count": 45,
+  "input_fixture": ".tool-cache/v1.2.1-live/manifest.json (local only)"
+}

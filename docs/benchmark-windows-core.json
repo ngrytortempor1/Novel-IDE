@@ -1,5 +1,5 @@
 {
   "search_dataset": "100 scenes / over 1 million Japanese characters",
-  "search_p95_ms": 16.15,
+  "search_p95_ms": 25.62,
   "platform": "Windows x64"
 }

@@ -1,0 +1,5 @@
+{
+  "status": "completed_with_limitations",
+  "reason": "Official human login and four real-inference evidence checks completed across two models and progressive candidates. Partial responses, overloads and interrupted attempts remain recorded.",
+  "source": "real-ai-validation.json"
+}

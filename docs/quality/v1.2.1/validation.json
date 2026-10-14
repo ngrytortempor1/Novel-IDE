@@ -1,0 +1,29 @@
+{
+  "version": "1.2.1",
+  "state": "development_candidate_verified_with_limitations",
+  "integrated_main": "6e756041ca29c103b075292160948ba1df694973",
+  "checks": {
+    "typescript": "passed",
+    "rust_tests": { "passed": 20 },
+    "rust_clippy": "passed_without_warnings",
+    "python_core": { "passed": 83, "skipped": 11, "total": 94 },
+    "node": { "passed": 93 },
+    "chatgpt_sdk_auth": { "passed": 65, "skipped": 1, "reason": "Windows directory fsync" },
+    "source_gui_full_before_final_retrieval_changes": { "passed": 82 },
+    "source_gui_final_affected_paths": { "passed": 19 },
+    "real_inference": { "completed_cases": 4, "source": "real-ai-validation.json", "scope": "Different models and progressive candidates; earlier failed or partial attempts retained" },
+    "japanese_full_novel": { "codepoints": 323517, "chapters": 11, "measurement_blocks": 45, "ruby": 9214, "horizontal_pdf_pages": 272, "visual_pdf_pages": [1, 2, 137, 272], "out_of_page_text_spans": 0, "sandboxed_vertical_html": "visually_verified" }
+  },
+  "initial_failures_and_rechecks": [
+    "The initial SDK-plugin completion wait failed during Word automation; targeted 14 and clean full 82 passed subsequently without relaxing waits.",
+    "The final affected-path run had one ChatGPT model-picker wait failure; auth 2 and clean affected paths 19 passed subsequently without relaxing waits.",
+    "An evaluation wait argument was mistakenly supplied as function input, causing the default 30-second cutoff. Corrected to the intended 135 seconds; interrupted attempts are retained.",
+    "Real retrieval exceeded the conversation budget. Search bounding, source histories, remaining budgets and whole retrieval-group compaction were added and tested."
+  ],
+  "limitations": [
+    "GPT-6 Sol returned only a partially correct ending in a separate run. GPT-5.6 Sol completed the ending correctly. No general or per-model accuracy guarantee.",
+    "The current first catalog model also returned server_is_overloaded; those errors are not counted as successful inference.",
+    "Word full and sample rendering did not produce PDF during observed attempts; Word, EPUB-reader and printed-page acceptance remain unverified.",
+    "Unsigned personal validation build. Commercial redistribution and missing license-text issues are separate outstanding work."
+  ]
+}

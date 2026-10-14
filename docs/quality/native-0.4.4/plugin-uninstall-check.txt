@@ -1,0 +1,6 @@
+test_plugin_uninstall_revokes_access_preserves_text_and_allows_reinstall (test_core.CoreTests.test_plugin_uninstall_revokes_access_preserves_text_and_allows_reinstall) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.040s
+
+OK

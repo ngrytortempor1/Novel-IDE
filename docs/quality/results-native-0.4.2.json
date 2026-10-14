@@ -1,0 +1,256 @@
+{
+  "application_version": "0.4.2",
+  "source_commit": "0357db1dfda59b1ad8be184aa3c4643c0211f73f",
+  "installer_sha256": "ba401cf74f00671c3d9ce77fd9ab226af1837e928b9738cb51943085fc6a81f8",
+  "tested_at_jst": "2026-10-12",
+  "environment": {
+    "windows_edition_build": "Windows 11 Home 10.0.26300",
+    "cpu": "AMD Ryzen 9 9950X",
+    "ram_gib": 61.58,
+    "storage": "",
+    "dpi": "",
+    "ime_version": "",
+    "word_version": "",
+    "screen_reader_version": "",
+    "node_version": "24.19.0",
+    "rust_version": "1.92.0"
+  },
+  "allowed_statuses": [
+    "not_run",
+    "passed",
+    "failed",
+    "blocked"
+  ],
+  "cases": [
+    {
+      "id": "W01",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W02",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W03",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W04",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W05",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W06",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W07",
+      "status": "passed",
+      "steps": "",
+      "expected": "",
+      "actual": "Native NTFS junction rejection passed in the eight-case Windows suite",
+      "evidence": [
+        "iteration-6.json"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "W08",
+      "status": "passed",
+      "steps": "Native source/packaged memory.spec.ts four cases; ordinary native process breakdown measured at twelve GC checkpoints",
+      "expected": "Synthetic 4GiB stop, durable diagnostic log before cleanup, two complete <=3.5GiB samples before resume, manuscript/Undo/simulated IME preservation",
+      "actual": "Automated native GUI cases passed; eight application descendants reported at native checkpoints. Real 4GiB allocation and manual Microsoft IME acceptance not_run.",
+      "evidence": [
+        "iteration-6.json",
+        "native-0.4.2/memory-ui-native.json"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "W09",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W10",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W11",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "W12",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "Development PC: 500 scenes/1M characters, five starts/50 inputs/20 searches measured; 1.519s/13.6ms/82.36ms p95. Not a declared reference machine; search excludes result rendering and no long-duration soak. W12 acceptance remains not_run.",
+      "evidence": [
+        "native-0.4.2/benchmark-500-scenes.json",
+        "native-0.4.2/memory-ui-native.json"
+      ],
+      "blocker": ""
+    },
+    {
+      "id": "A01",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "A02",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "A03",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "A04",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "D01",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "D02",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "D03",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "D04",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    },
+    {
+      "id": "D05",
+      "status": "not_run",
+      "steps": "",
+      "expected": "",
+      "actual": "",
+      "evidence": [],
+      "blocker": ""
+    }
+  ],
+  "ci_failures": [
+    {
+      "job": "linux",
+      "run_id": 38122252838,
+      "failing_step": "npm test",
+      "status": "failed",
+      "failing_case": "Missing /usr/share/pandoc/data/abbreviations in bundled Pandoc; corrected with standalone binary",
+      "evidence": [],
+      "resolved_by_run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38224064278"
+    },
+    {
+      "job": "windows",
+      "run_id": 38122252838,
+      "failing_step": "npm run test:windows",
+      "status": "failed",
+      "failing_case": "Original Node fast-fail localized to sync cleanup; async cleanup passes eight hosted Windows cases",
+      "evidence": [],
+      "resolved_by_run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38224064278"
+    }
+  ],
+  "notes": "No real manuscript, secret, token, key, provider.enc, or personal path in submitted evidence.",
+  "build_source_commit": "ff70ffcce025c2651ff3e28eca8d0310f26476cd",
+  "automated_native_gui": {
+    "source_passed": 64,
+    "packaged_passed": 64,
+    "evidence": "iteration-6.json"
+  },
+  "ci": {
+    "run": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38224064278",
+    "linux": "passed",
+    "windows": "passed",
+    "source": "7670daf2aade673b665b8ea725463f76ca7168a8"
+  }
+}

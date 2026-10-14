@@ -1,0 +1,317 @@
+{
+  "case": "W03",
+  "version": "0.4.3",
+  "status": "passed",
+  "tested_dates_jst": [
+    "2026-10-12",
+    "2026-10-13"
+  ],
+  "environment": {
+    "os": "Windows 11 Home 10.0.26300",
+    "input_provider": "日本語 (日本) - Microsoft IME",
+    "input_method_tip": "0411:{03B5835F-F03C-411B-9CE2-AA23E1171E36}{A76C93D9-5523-4E90-AAFA-4DB112F9AC76}",
+    "registered_ime_dll": "imjptip.dll",
+    "ime_product_version": "10.0.26100.9278",
+    "exe_sha256": "76c28cbe3b10abc1dcdb743ea0e9400990b9e33b78f941c8beb07d9ddf14c86c",
+    "core_sha256": "bb062ab2bfc323cd882ea5c64237a5661e645f5f0af55b5ea7bf159bc7c48aef",
+    "profile": "isolated synthetic workspace and fresh application profile; installed IME settings unchanged"
+  },
+  "method": "Native Windows keyboard/mouse input via computer-use @oai/sky. Real roman-key composition and OS candidate popup; no injected CompositionEvent or fabricated measurement. Core fixture preparation and read-only saved-file/log checks use CLI.",
+  "steps": [
+    "Open synthetic CRLF manuscript containing 𠮷, combining é and 🐈",
+    "Alt+grave enables Japanese input; roman keys henkan + Space display unconfirmed conversion",
+    "Ctrl+S during composition leaves original on-disk SHA-256 unchanged",
+    "Ctrl+Space during composition, then click another document: composed text commits and is retained in original; destination text remains unchanged",
+    "Return to original; one Undo removes the first IME transaction and Redo restores it",
+    "Type tesuto using real keys, Space/F7 convert to テスト; Ctrl+Shift+P while composing does not open the application palette; Enter commits, Ctrl+S saves",
+    "Native candidate popup and Up/Enter selection exercise another あ transaction",
+    "Automatic self-care records composing=true and deferred with no repair actions; unconfirmed final あ remains out of saved file until Enter",
+    "Normal close, restart same isolated profile, verify text visibly restored and byte-for-byte unchanged"
+  ],
+  "checks": {
+    "save_during_composition_baseline_sha256": "c81ca937b0a55f6b8e23bdc67635dd71605f548c81a096521680da4473c12825",
+    "save_during_composition_baseline_unchanged": true,
+    "destination_document_unchanged": true,
+    "undo_redo_after_document_switch": true,
+    "native_candidates_and_f7_enter": true,
+    "self_care_deferred_during_real_composition": true,
+    "saved_sha256_before_and_after_restart": "169d6351f882275b71df2ac5cfdee8154116106f53d65d0f8b99f6672298b602",
+    "crlf_sequences": 3,
+    "lone_lf": 0,
+    "rare_character_retained": true,
+    "combining_character_retained": true,
+    "emoji_retained": true,
+    "restored_tabs": 2
+  },
+  "self_care_observations": [
+    {
+      "time": 1791843944222,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791843884217,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791843824206,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791843764188,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791843704181,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791843644167,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791843584162,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791843524154,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791843464138,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791843404128,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791843344117,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791843284106,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791843224096,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791843164091,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791843104076,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791843044073,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842984057,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842924043,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842864029,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842804016,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842744011,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842683994,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842623979,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842563971,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842503965,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842443946,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842383936,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842323920,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842263905,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842203898,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842143879,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    },
+    {
+      "time": 1791842083862,
+      "trigger": "automatic",
+      "status": "deferred",
+      "composing": true,
+      "actions": []
+    }
+  ],
+  "evidence": [
+    {
+      "file": "ime/candidate-restored-after-gap.jpg",
+      "sha256": "63fc55d63337de14580ee4f1f23042ab2741535e004cb10ba557619b5784bde0"
+    },
+    {
+      "file": "ime/composition-before-save.jpg",
+      "sha256": "3327045a12ea0df467984e9d97d1f1aa2fa85ef3ebbc148b526ed145af5254b0"
+    },
+    {
+      "file": "ime/confirmed-saved.jpg",
+      "sha256": "ac43a9ddba9e68bfe0463a3d31b77003c923250b47c72c3bca32f95e1c3afc43"
+    },
+    {
+      "file": "ime/native-candidate-deferred.jpg",
+      "sha256": "244fbd92ad137d6245f344760341630750f1ff70caf6d3a7e9bc0a67f07d89c7"
+    },
+    {
+      "file": "ime/restarted-restored.jpg",
+      "sha256": "dfc15825dfa5065024db3e326e668810200029f2617727b038ac8fde6befc59e"
+    },
+    {
+      "file": "ime/saved-before-restart.jpg",
+      "sha256": "87f959caea9e709df9bd21c9adf1347cecd0591270508a45c31020c8eae4c01a"
+    },
+    {
+      "file": "ime/switch-preserved.jpg",
+      "sha256": "44c31a403d504beb598946730bd6b3de372e138ca85072ed900129760f450197"
+    },
+    {
+      "file": "ime/undo-after-switch.jpg",
+      "sha256": "6bb8bd8cd05fbe66418d63f915886c577aa99880af279dc73f20abf211615856"
+    }
+  ],
+  "notes": [
+    "In this input profile Ctrl+Space changed the composition to 変 換, and Ctrl+Shift+P changed the reading to full-width roman letters. OS IME processing takes priority over application shortcuts; F7 restored テスト before Enter. Those observed transformations are recorded, not silently normalized.",
+    "The pending candidate remained visible when the same live fixture was re-observed after a long interruption; the saved file still excluded pending あ. This does not prove continuous full-workload soak."
+  ],
+  "limits": [
+    "One installed Microsoft IME profile on this Windows machine, synthetic short manuscript; other IMEs and custom keyboard mappings are not certified.",
+    "Actual 4GiB pressure combined with active native IME composition is not covered by this case; ordinary native IME and bounded real-RSS experiments are separate.",
+    "Narrator/NVDA and sustained full-workload performance still need acceptance.",
+    "Formal AI authentication/model calls remain deferred."
+  ],
+  "primary_shortcut_reference": "https://learn.microsoft.com/en-us/globalization/input/japanese-ime"
+}

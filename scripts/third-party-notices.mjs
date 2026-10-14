@@ -49,6 +49,19 @@ function add(name, version, license, directory, fallback) {
   components.push(entry);
 }
 const lock = JSON.parse(fs.readFileSync("package-lock.json"));
+add("Sign in with ChatGPT DevKit (local)", "0.1.0 (0a36fef)", "DevKit Noncommercial License v1.0", "vendor/siwc-local");
+const awsLicense = Object.keys(lock.packages)
+  .filter((p) => p.endsWith("/@aws-sdk/client-bedrock-runtime"))
+  .map((p) => path.join(p, "LICENSE"))
+  .find((p) => fs.existsSync(p));
+const piLicense = "resources/licenses/Pi-1.1.0.txt";
+const piLicenseDigest =
+  "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48";
+if (
+  fs.existsSync(piLicense) &&
+  sha(fs.readFileSync(piLicense)) !== piLicenseDigest
+)
+  throw new Error("Pinned upstream Pi license SHA-256 mismatch");
 for (const [directory, item] of Object.entries(lock.packages).sort(([a], [b]) =>
   a.localeCompare(b),
 )) {
@@ -63,8 +76,20 @@ for (const [directory, item] of Object.entries(lock.packages).sort(([a], [b]) =>
   // These packages share the Pi monorepo's existing upstream MIT notice.
   if (/^@mariozechner\/pi-/.test(pkg.name))
     fallback = "resources/licenses/Pi.txt";
-  if (/^@aws-sdk\//.test(pkg.name))
-    fallback = "node_modules/@aws-sdk/client-bedrock-runtime/LICENSE";
+  if (
+    /^@earendil-works\/(pi-|chord$)/.test(pkg.name) &&
+    pkg.version === "1.1.0"
+  )
+    fallback = piLicense;
+  if (/^@aws-sdk\//.test(pkg.name)) fallback = awsLicense;
+  if (/^@esbuild\//.test(pkg.name)) {
+    const parent = "node_modules/esbuild/package.json";
+    if (
+      fs.existsSync(parent) &&
+      JSON.parse(fs.readFileSync(parent)).version === pkg.version
+    )
+      fallback = "node_modules/esbuild/LICENSE.md";
+  }
   add(
     `npm:${pkg.name}`,
     pkg.version,

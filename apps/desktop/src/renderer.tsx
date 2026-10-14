@@ -16,6 +16,7 @@ import { PiProgressMeter } from "./pi-progress";
 import { UpdatePanel } from "./update-panel";
 import { JapanesePanel } from "./japanese-panel";
 import { rubyToken, escapeRubyHtml } from "./japanese";
+import { ChatGPTPanel } from "./chatgpt-panel";
 import type { PiProgress } from "./pi-harness";
 import { DocumentOutline } from "./document-outline";
 import { documentHeadings } from "./document-headings";
@@ -174,6 +175,7 @@ const keyDefaults = {
   save: "Ctrl+s",
   palette: "Ctrl+Shift+p",
   quick: "Ctrl+p",
+  search: "Ctrl+Shift+f",
   sidebar: "Ctrl+b",
   bottom: "Ctrl+j",
   split: "Ctrl+\\",
@@ -246,7 +248,9 @@ function App() {
   function applyMemoryState(state: MemoryState) {
     memoryLocked.current = state.locked;
     for (const engine of Object.values(editorRefs.current))
-      engine.setReadOnly(state.locked && !composing.current);
+      engine.setReadOnly(
+        !journalContext.current.ready || (state.locked && !composing.current),
+      );
     const root = document.querySelector<HTMLElement>(".app");
     if (root) root.inert = state.locked && !composing.current;
     setMemoryState(state);
@@ -326,7 +330,8 @@ function App() {
     checks = useRef(new Set<string>()),
     checkErrors = useRef(new Map<string, string>()),
     lastInputAt = useRef(0),
-    jump = useRef<Record<string, number>>({});
+    jump = useRef<Record<string, number>>({}),
+    pendingEditorFocus = useRef("");
   useDialogFocus(
     memoryState?.locked && !composing.current
       ? "memory"
@@ -1399,6 +1404,7 @@ function App() {
     pane = "main",
     project = pid,
     line?: number,
+    focus = false,
   ) {
     let d = docsRef.current[id];
     if (!d) {
@@ -1409,6 +1415,7 @@ function App() {
       d = { ...res, id, pid: project, dirty: false, saving: false };
       updateDocs((prev) => ({ ...prev, [id]: d }));
     }
+    if (focus) pendingEditorFocus.current = `/${id}.md`;
     setTabs((prev) => (prev.includes(id) ? prev : [...prev, id]));
     if (pane === "secondary") {
       setSecondary(id);
@@ -1427,6 +1434,7 @@ function App() {
       }, 100);
     }
     setFocusPane(pane);
+    setPlanningOpen(false);
   }
   function newNode(kind = "scene", parent = "") {
     setForm({ title: "", kind, parent, status: "draft", memo: "" });
@@ -1488,19 +1496,19 @@ function App() {
     }
   }
   async function reorder(n: Node, delta: number) {
-    const siblings = nodes
+    const structure = await api.call("project.structure", { project_id: pid });
+    const siblings = (structure.nodes as Node[])
       .filter((x) => x.parent === n.parent)
       .sort((a, b) => a.order - b.order);
     const index = siblings.findIndex((x) => x.id === n.id);
     const other = siblings[index + delta];
     if (!other) return;
-    const a = n.order,
-      b = other.order;
-    await api.call("node.update", { project_id: pid, node_id: n.id, order: b });
-    await api.call("node.update", {
+    [siblings[index], siblings[index + delta]] = [other, siblings[index]];
+    await api.call("node.reorder", {
       project_id: pid,
-      node_id: other.id,
-      order: a,
+      parent: n.parent,
+      revision: structure._revision,
+      node_ids: siblings.map((x) => x.id),
     });
     await refresh();
   }
@@ -1537,6 +1545,29 @@ function App() {
   useEffect(() => {
     document.title = windowTitle;
   }, [windowTitle]);
+  function focusRequestedEditor(ed?: EditorEngine) {
+    if (
+      !ed ||
+      ed.path !== pendingEditorFocus.current ||
+      !ready ||
+      palette ||
+      modal ||
+      snippetEditorOpen ||
+      memoryLocked.current
+    )
+      return;
+    pendingEditorFocus.current = "";
+    ed.focus();
+  }
+  useEffect(() => {
+    if (palette || !pendingEditorFocus.current) return;
+    // Dialog dismissal restores its invoker first; explicit file navigation
+    // then focuses the chosen model, including an already-open document.
+    const frame = requestAnimationFrame(() =>
+      focusRequestedEditor(editorRefs.current.main),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [active, palette, modal, snippetEditorOpen, ready, memoryState?.locked]);
   function toggleFocus() {
     if (!active) return;
     setFocusPane("main");
@@ -1550,10 +1581,29 @@ function App() {
     setFocusMode(false);
     setter((value) => (focusMode ? true : !value));
   }
+  function openWorkspaceSearch(query?: string) {
+    if (query !== undefined) setQuery(query);
+    setFocusMode(false);
+    setPanel("search");
+    setSidebar(true);
+    // Palette dismissal restores its invoking control during layout effects.
+    // An explicit navigation must then hand focus to the destination input.
+    requestAnimationFrame(() =>
+      document
+        .querySelector<HTMLInputElement>('input[aria-label="全文検索"]')
+        ?.focus(),
+    );
+  }
   useEffect(() => {
     if (ready && !active) setFocusMode(false);
   }, [ready, active]);
   const commands = [
+    {
+      id: "search",
+      name: "全文検索を開く",
+      key: keybindings.search,
+      run: () => openWorkspaceSearch(),
+    },
     {
       id: "focus",
       name: focusMode ? "集中モードを終了" : "集中モードで執筆",
@@ -2346,6 +2396,7 @@ function App() {
           lineNumbers={lineNumbers}
           wrap={wrap}
           readOnly={
+            !ready ||
             (!!memoryState?.locked && !composing.current) ||
             applyingProposal === d.id
           }
@@ -2370,8 +2421,13 @@ function App() {
           }}
           onReady={(ed) => {
             editorRefs.current[pane] = ed;
-            ed.setReadOnly(memoryLocked.current && !composing.current);
+            ed.setReadOnly(
+              !journalContext.current.ready ||
+                (memoryLocked.current && !composing.current),
+            );
             if (jump.current[pane]) ed.jump(jump.current[pane]);
+            // A first Quick Open may still be loading the lazy editor runtime.
+            if (pane === "main") focusRequestedEditor(ed);
           }}
           onFocus={() => setFocusPane(pane)}
           onDispose={(ed) => {
@@ -2540,7 +2596,8 @@ function App() {
                 id: n.id,
                 name: n.title,
                 key: n.kind,
-                run: () => safe(() => openNode(n.id)),
+                run: () =>
+                  safe(() => openNode(n.id, "main", pid, undefined, true)),
               }));
   const memoryProtection = memoryState?.locked
     ? createPortal(
@@ -2748,7 +2805,7 @@ function App() {
           </button>
         </nav>
         {sidebar && (
-          <aside className="sidebar">
+          <aside className="sidebar" inert={!ready}>
             <div className="panel-heading">
               <span>
                 {
@@ -3673,7 +3730,7 @@ function App() {
                       ? "デモ（外部送信なし）"
                       : provider === "local"
                         ? `${endpoint} · ${model}`
-                        : `OpenAI API · ${model}`
+                        : `${provider === "chatgpt" ? "ChatGPTプラン" : "OpenAI API"} · ${model}`
                   }
                   analyze={() => setModal({ type: "care-consent" })}
                   approve={(id) =>
@@ -3729,6 +3786,10 @@ function App() {
               pid={pid}
               nodes={nodes}
               visible={planningOpen}
+              reorder={async (id, delta) => {
+                const node = nodes.find((n) => n.id === id);
+                if (node) await reorder(node, delta);
+              }}
               locked={!!memoryState?.locked}
               close={() => setPlanningOpen(false)}
               open={async (id) => {
@@ -3736,7 +3797,7 @@ function App() {
               }}
             />
           )}
-          <div className="tabs">
+          <div className="tabs" inert={!ready}>
             {tabs.some((id) => docs[id]) && (
               <div
                 role="tablist"
@@ -3759,6 +3820,12 @@ function App() {
                   onDrop={(e) => {
                     const from = e.dataTransfer.getData("novel-tab");
                     setTabs((prev) => {
+                      if (
+                        from === id ||
+                        !prev.includes(from) ||
+                        !prev.includes(id)
+                      )
+                        return prev;
                       const next = prev.filter((t) => t !== from);
                       next.splice(next.indexOf(id), 0, from);
                       return next;
@@ -4195,8 +4262,16 @@ function App() {
                 <option value="mock">デモ · 外部送信なし</option>
                 <option value="local">ローカルモデル</option>
                 <option value="openai">OpenAI API</option>
+                <option value="chatgpt">ChatGPTプラン</option>
               </select>
-              {provider !== "mock" && (
+              {provider === "chatgpt" && (
+                <ChatGPTPanel
+                  model={model}
+                  onModel={setModel}
+                  disabled={!!(aiBusy || careAnalysis?.busy)}
+                />
+              )}
+              {provider !== "mock" && provider !== "chatgpt" && (
                 <input
                   aria-label="モデル名"
                   disabled={aiBusy || careAnalysis?.busy}
@@ -4589,9 +4664,7 @@ function App() {
               {!paletteItems.length && palette === "file" && (
                 <button
                   onClick={() => {
-                    setQuery(paletteQuery);
-                    setPanel("search");
-                    setSidebar(true);
+                    openWorkspaceSearch(paletteQuery);
                     setPalette("");
                   }}
                 >
@@ -4795,6 +4868,7 @@ function App() {
                 <dl className="shortcut-list">
                   {[
                     ["文書を開く", keybindings.quick],
+                    ["全文検索", keybindings.search],
                     ["コマンドを検索", keybindings.palette],
                     ["保存", keybindings.save],
                     ["集中モード", keybindings.focus],
@@ -4987,7 +5061,7 @@ function App() {
                       ? "デモ（外部送信なし）"
                       : provider === "local"
                         ? `${endpoint} · ${model}`
-                        : `OpenAI API · ${model}`}
+                        : `${provider === "chatgpt" ? "ChatGPTプラン" : "OpenAI API"} · ${model}`}
                   </strong>
                 </p>
                 <p>
@@ -5024,7 +5098,9 @@ function App() {
                       ? "デモ（外部送信なし）"
                       : provider === "local"
                         ? endpoint
-                        : "OpenAI API"}
+                        : provider === "chatgpt"
+                          ? "ChatGPTプラン · api.openai.com"
+                          : "OpenAI API"}
                   </strong>
                 </p>
                 <p>モード: {modeNames[aiMode]}</p>
@@ -5369,7 +5445,11 @@ function App() {
                         setSessionId(s.id);
                         setModal(null);
                         if (modeNames[data.mode]) setAiMode(data.mode);
-                        if (["mock", "local", "openai"].includes(data.provider))
+                        if (
+                          ["mock", "local", "openai", "chatgpt"].includes(
+                            data.provider,
+                          )
+                        )
                           setProvider(data.provider);
                       })
                     }

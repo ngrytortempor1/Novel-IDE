@@ -17,6 +17,22 @@ struct Usage {
     parent_pid: u32,
     resident_bytes: u64,
     private_bytes: Option<u64>,
+    #[cfg(windows)]
+    #[serde(skip)]
+    birth: u64,
+}
+
+impl Usage {
+    fn identity(&self) -> (u32, u64) {
+        #[cfg(windows)]
+        {
+            (self.pid, self.birth)
+        }
+        #[cfg(not(windows))]
+        {
+            (self.pid, 0)
+        }
+    }
 }
 
 fn descendants(root: u32, parents: &[(u32, u32)]) -> HashSet<u32> {
@@ -33,6 +49,41 @@ fn descendants(root: u32, parents: &[(u32, u32)]) -> HashSet<u32> {
         }
     }
     selected
+}
+
+#[cfg(any(windows, test))]
+fn live_descendants(root: u32, parents: &[(u32, u32)], births: &HashMap<u32, u64>) -> HashSet<u32> {
+    let mut selected = HashSet::from([root]);
+    for _ in 0..parents.len() {
+        let before = selected.len();
+        for &(pid, parent) in parents {
+            if selected.contains(&parent)
+                && births
+                    .get(&pid)
+                    .zip(births.get(&parent))
+                    .is_some_and(|(child, owner)| child >= owner)
+            {
+                selected.insert(pid);
+            }
+        }
+        if before == selected.len() {
+            break;
+        }
+    }
+    selected
+}
+
+#[cfg(windows)]
+fn process_birth(handle: windows_sys::Win32::Foundation::HANDLE) -> io::Result<u64> {
+    use windows_sys::Win32::{Foundation::FILETIME, System::Threading::GetProcessTimes};
+    let mut creation: FILETIME = unsafe { std::mem::zeroed() };
+    let mut exit: FILETIME = unsafe { std::mem::zeroed() };
+    let mut kernel: FILETIME = unsafe { std::mem::zeroed() };
+    let mut user: FILETIME = unsafe { std::mem::zeroed() };
+    if unsafe { GetProcessTimes(handle, &mut creation, &mut exit, &mut kernel, &mut user) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok((u64::from(creation.dwHighDateTime) << 32) | u64::from(creation.dwLowDateTime))
 }
 
 #[cfg(target_os = "linux")]
@@ -131,8 +182,38 @@ fn sample(root: u32) -> io::Result<(Vec<Usage>, bool)> {
     if !rows.iter().any(|&(pid, _)| pid == root) {
         return Err(io::ErrorKind::NotFound.into());
     }
-    let selected = descendants(root, &rows);
-    let mut complete = selected.len() <= 512;
+    let candidates = descendants(root, &rows);
+    let mut complete = candidates.len() <= 512;
+    let mut births = HashMap::new();
+    // A Windows parent PID remains in the snapshot after that parent exits.
+    // Read creation metadata before reading memory, so PID reuse cannot turn
+    // an older, unrelated process (or an ancestor cycle) into an app child.
+    for pid in std::iter::once(root).chain(
+        candidates
+            .iter()
+            .copied()
+            .filter(|pid| *pid != root)
+            .take(511),
+    ) {
+        let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+        if handle.is_null() {
+            complete = false;
+            continue;
+        }
+        let birth = process_birth(handle);
+        unsafe {
+            CloseHandle(handle);
+        }
+        if let Ok(birth) = birth {
+            births.insert(pid, birth);
+        } else {
+            complete = false;
+        }
+    }
+    if !births.contains_key(&root) {
+        return Err(io::ErrorKind::NotFound.into());
+    }
+    let selected = live_descendants(root, &rows, &births);
     let mut usage = Vec::new();
     for (pid, parent_pid) in rows
         .into_iter()
@@ -141,6 +222,14 @@ fn sample(root: u32) -> io::Result<(Vec<Usage>, bool)> {
     {
         let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
         if process.is_null() {
+            complete = false;
+            continue;
+        }
+        let birth = process_birth(process);
+        if birth.as_ref().ok() != births.get(&pid) {
+            unsafe {
+                CloseHandle(process);
+            }
             complete = false;
             continue;
         }
@@ -165,6 +254,7 @@ fn sample(root: u32) -> io::Result<(Vec<Usage>, bool)> {
             parent_pid,
             resident_bytes: info.WorkingSetSize as u64,
             private_bytes: Some(info.PrivateUsage as u64),
+            birth: birth.unwrap(),
         });
     }
     Ok((usage, complete))
@@ -183,24 +273,36 @@ pub fn monitor(root: u32) {
         while matches!(io::stdin().read(&mut buffer), Ok(n) if n > 0) {}
         signal.store(true, Ordering::Relaxed);
     });
-    let mut previous = HashMap::<u32, u64>::new();
+    let mut previous = HashMap::<(u32, u64), u64>::new();
+    #[cfg(windows)]
+    let mut root_birth = None;
     let mut stdout = io::stdout().lock();
     while !stopped.load(Ordering::Relaxed) {
         let Ok((mut processes, complete)) = sample(root) else {
             break;
         };
+        #[cfg(windows)]
+        {
+            let Some(current) = processes.iter().find(|p| p.pid == root).map(|p| p.birth) else {
+                break;
+            };
+            if root_birth.is_some_and(|birth| birth != current) {
+                break;
+            }
+            root_birth = Some(current);
+        }
         processes.sort_by_key(|p| std::cmp::Reverse(p.resident_bytes));
         let total: u64 = processes.iter().map(|p| p.resident_bytes).sum();
         let growth: u64 = processes
             .iter()
             .map(|p| {
                 p.resident_bytes
-                    .saturating_sub(*previous.get(&p.pid).unwrap_or(&p.resident_bytes))
+                    .saturating_sub(*previous.get(&p.identity()).unwrap_or(&p.resident_bytes))
             })
             .sum();
         previous = processes
             .iter()
-            .map(|p| (p.pid, p.resident_bytes))
+            .map(|p| (p.identity(), p.resident_bytes))
             .collect();
         let time = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -225,6 +327,15 @@ mod tests {
         assert_eq!(
             descendants(12, &[(88, 77), (44, 33), (33, 12), (12, 1), (77, 1)]),
             HashSet::from([12, 33, 44])
+        );
+    }
+    #[test]
+    fn reused_parent_pid_does_not_select_older_ancestors_or_their_other_children() {
+        let rows = [(1, 3), (3, 1), (4, 3), (5, 4), (6, 1)];
+        let births = HashMap::from([(1, 1), (3, 100), (4, 101), (5, 102), (6, 200)]);
+        assert_eq!(
+            live_descendants(3, &rows, &births),
+            HashSet::from([3, 4, 5])
         );
     }
     #[test]

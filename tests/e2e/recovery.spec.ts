@@ -8,8 +8,8 @@ import {
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawn, execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { spawn } from "node:child_process";
+import { observeInput, captureFailure } from "./failure-evidence";
 
 test.describe.configure({ mode: "serial" });
 let desktop: ElectronApplication, page: Page, dir: string;
@@ -37,6 +37,7 @@ async function launch() {
     } as any,
   });
   page = await desktop.firstWindow();
+  await observeInput(desktop, page);
   page.on("pageerror", (error) => errors.push(error.message));
   await expect(page.locator(".saved-state")).toBeVisible();
 }
@@ -70,17 +71,13 @@ async function create() {
 }
 async function crash() {
   const proc = desktop.process();
-  const exited = new Promise((resolve) => proc.once("exit", resolve));
-  if (process.platform === "win32") {
-    // Terminate this fixture's application tree. Killing only the parent can
-    // leave Chromium children holding the profile lock during immediate restart.
-    if (!proc.pid) throw new Error("Missing fixture process ID");
-    await promisify(execFile)(
-      "taskkill",
-      ["/PID", String(proc.pid), "/T", "/F"],
-      { windowsHide: true },
-    );
-  } else proc.kill("SIGKILL");
+  const mainPid = await desktop.evaluate(() => process.pid);
+  // A Windows process can emit exit while inherited pipes/handles are still
+  // closing. Relaunch the same profile only after process resources close.
+  const exited = new Promise((resolve) => proc.once("close", resolve));
+  // Playwright uses a cmd.exe launcher on Windows. Killing that wrapper leaves
+  // Electron alive and holding the profile lock; crash the real Main process.
+  process.kill(mainPid, "SIGKILL");
   await exited;
 }
 async function review() {
@@ -104,7 +101,8 @@ test.beforeEach(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "novel-recovery-"));
   errors.length = 0;
 });
-test.afterEach(async () => {
+test.afterEach(async ({}, info) => {
+  await captureFailure(page, info);
   await desktop?.close().catch(() => {});
   fs.rmSync(dir, { recursive: true, force: true });
   expect(errors).toEqual([]);
@@ -120,6 +118,9 @@ test("壊れた設定から再試行でき、元の設定を退避して原稿�
   await expect(
     page.getByRole("alert", { name: "起動エラー", exact: true }),
   ).toBeVisible();
+  await desktop.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].setSize(1000, 680),
+  );
   await page.getByRole("button", { name: "再試行", exact: true }).click();
   await expect(
     page.getByRole("alert", { name: "起動エラー", exact: true }),

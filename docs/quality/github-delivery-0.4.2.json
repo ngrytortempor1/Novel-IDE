@@ -1,0 +1,53 @@
+{
+  "version": "0.4.2",
+  "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
+  "visibility": "private",
+  "release_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.2",
+  "release_id": 410379693,
+  "draft": false,
+  "prerelease": true,
+  "signed": false,
+  "commercial_1_0_complete": false,
+  "verified_at": "2026-10-12T08:58:41.685387+00:00",
+  "assets": [
+    {
+      "name": "distribution-0.4.2.json",
+      "size": 1618,
+      "digest": "sha256:22b70e32c177c051df1e15a85ed3a883db6bc16690aa882ee779997096b24c08",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v0.4.2/distribution-0.4.2.json"
+    },
+    {
+      "name": "Novel-IDE-0.4.2-windows-x64-Setup.exe",
+      "size": 228711715,
+      "digest": "sha256:ba401cf74f00671c3d9ce77fd9ab226af1837e928b9738cb51943085fc6a81f8",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v0.4.2/Novel-IDE-0.4.2-windows-x64-Setup.exe"
+    },
+    {
+      "name": "Novel-IDE-0.4.2-windows-x64.zip",
+      "size": 303326856,
+      "digest": "sha256:cc717aeac528c207fd848a20ef83d02a244b09c95eb37051507aff17e2f8e9b2",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v0.4.2/Novel-IDE-0.4.2-windows-x64.zip"
+    },
+    {
+      "name": "README-ja.txt",
+      "size": 10486,
+      "digest": "sha256:46076278d49cc48a14366927bd7340b03e7fd800abba045649f7ce702819c225",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v0.4.2/README-ja.txt"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "size": 372,
+      "digest": "sha256:783dc87c14485ef6115c971bbcb6ea2bb869a68dae8010bb58cd015a0c331662",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v0.4.2/SHA256SUMS.txt"
+    }
+  ],
+  "all_five_assets_downloaded_and_compared_to_local_originals": true,
+  "build_source_commit": "ff70ffcce025c2651ff3e28eca8d0310f26476cd",
+  "runtime_source_commit": "0357db1dfda59b1ad8be184aa3c4643c0211f73f",
+  "test_helper_source_commit": "7670daf2aade673b665b8ea725463f76ca7168a8",
+  "tested_packaged_app_asar_sha256": "bc50f9262ea3b04956d5d3a388ca85658f200005eebc58aad5c56add1c2dff11",
+  "desktop_ci": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38224064278",
+  "desktop_ci_conclusion": "success",
+  "authentication": "Existing GitHub connection only; no new login. Formal app AI authentication remains deferred.",
+  "previous_0_4_1_release_unmodified": true
+}

@@ -1,8 +1,16 @@
 # Novel IDE
 
-現在のソースは **Ver1.2.0開発版** です。更新確認とSHA-256付きダウンロード、長編向けコンテキスト取得、自動会話圧縮、日本語の原稿点検・ルビ・縦書き出力を追加しました。[Ver1.2の操作と設計](docs/release-1.2.md)を参照してください。公開済みの旧版と、新しいローカルビルドは別の配布物です。
+手元の新版は **Ver1.2.1の統合候補**。1.1の正式ChatGPT接続と後続修正に、1.2の長編文脈・自動圧縮・日本語支援・更新機能を統合しました。[操作・設計・検証範囲](docs/release-1.2.1.md)。実AIの精度は本人認証待ち、Wordの実表示は未完了です。以下の各版の完成・配信記録は履歴です。
 
-Windows 11 x64向けの **0.4.1検証版（未署名）** は [GitHub Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.1) の Assets から取得できます。非公開リポジトリのため、アクセス権のあるGitHubアカウントでログインしてください。商用1.0の受け入れは未完了です。
+**[1.1までの全機能とコードの詳細](docs/features-and-code-1.1.md)** — 作品管理、執筆・保存・復旧、構成・資料、出力、Pi、ChatGPT接続、WASM拡張、メモリ保護について、操作・処理の流れ・担当関数・実コードの抜粋をまとめています。
+
+完成した1.1.0は[非公開GitHub Release v1.1.0](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.1.0)から取得できます。Sign in with ChatGPTを含むWindows ZIP・起動手順・成果物識別・ZIP照合・SHA-256の5添付を2026-10-14の依頼で保存し、再取得して全ハッシュ一致。[配信記録](docs/quality/github-delivery-1.1.0.json)。ソースmainも更新済みで、旧1.0のReleaseは保持しています。
+
+以前の **1.1.0** の記録: Sign in with ChatGPTのログインとChatGPTプランでのPi推論を追加しました。`release/chatgpt-1.1.0/win-unpacked/Novel IDE.exe`を起動し、AI接続で「ChatGPTプラン」を選びます。[接続手順](docs/chatgpt-integration.md)。同じ利用者プロファイルで1.0が起動中なら、保存して通常終了してから1.1を開いてください。以下の1.0完成・配信記録は履歴です。
+
+完成品の個人利用1.0.0は[非公開GitHub Release v1.0.0](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.0.0)から取得できます。2026-10-14の利用者依頼でZIPと起動手順・ハッシュを保存し、再取得して照合済みです。[配信記録](docs/quality/github-delivery-1.0.0.json)。後から追加したChatGPT認証準備はmainのソースにあり、この1.0.0本体には含めていません。
+
+個人利用向け **1.0.0が完成しました**。手元のWindows11 x64で使用するローカル版です。配布せず、正式AI認証は保留しています。 内容照合53件・本体GUI75件・Rust19件・Core Python73件（適用外11件）・Node66件が成功。[最終監査](docs/quality/personal-1.0-audit.json)と[成果物の識別](docs/quality/personal-1.0/candidate-assets.json)を保存しました。既存0.4.2 Releaseは履歴です。
 
 開発の引き継ぎ、停止理由、Windows実機確認と結果様式は **[HANDOFF.md](HANDOFF.md)** を参照してください。
 
@@ -11,7 +19,7 @@ Windows 11 x64向けの **0.4.1検証版（未署名）** は [GitHub Release](h
 
 ## 起動
 
-Windows 11 x64向けのZIPは `release/Novel-IDE-0.4.1-windows-x64.zip`。すべて展開し、`Novel IDE.exe` を起動します。[Windowsの起動手順](docs/windows11.md)にPDF用ランタイムと検証範囲を記載しています。認証の必要な作業は保留のままです。
+個人利用1.1.0のWindows11 x64版は `release/chatgpt-1.1.0/win-unpacked/Novel IDE.exe` を起動します。フォルダー内の付属ファイルも保持してください。[Windowsの起動手順](docs/windows11.md)にPDF用ランタイムと検証範囲を記載しています。以前の1.0は `release/win-unpacked`、0.4.5は `release/win-unpacked-0.4.5-pre-personal-1.0` に保管しています。
 
 この作業環境では、依存関係と出力エンジンを準備済みです。
 
@@ -22,9 +30,9 @@ npm start
 
 `npm run demo` で3章・5シーンのサンプルを開けます。
 
-GUIのあるLinux x64環境で実行してください。検証用仮想画面では `DISPLAY=:99 npm start`。配布用ディレクトリは `release/linux-unpacked/` に生成します。検証した完成ビルドは `release/Novel-IDE-0.4.1-linux-x64.tar.gz`。展開後の `novel-ide` を起動します。認証なしで編集・保存・検索・出力を利用できます。
+GUIのあるLinux x64環境で実行してください。検証用仮想画面では `DISPLAY=:99 npm start`。配布用ディレクトリは `release/linux-unpacked/` に生成します。0.4.2のLinux配布版はGitHub Actionsの成功したDesktop CI成果物から取得できます。展開後の `novel-ide` を起動します。認証なしで編集・保存・検索・出力を利用できます。
 
-ソースからの再構築はNode.js 22以降、Rust stable、Linux x64が必要です。
+ソースからの再構築はNode.js 24、Rust stableと各OSの開発環境が必要です。
 
 ```sh
 npm ci
@@ -75,7 +83,7 @@ npm run package:linux
 
 長いプレビューの画面外描画省略、閉じたボードの解放、接続線の表示範囲制御、エディタの遅延ロードを追加。未保存入力とUndoを保持する条件で繰り返し計測しています。[結果と再実行](docs/memory-ui.md)。
 
-Windows用のインストーラー **Novel-IDE-0.4.1-windows-x64-Setup.exe** はアプリ・README・説明・デモ作品を一括で導入します。完了画面とスタートメニューからREADMEをメモ帳で開けます。作成は `npm run package:win`、ZIPのみは `npm run package:win -- --zip-only`。[導入手順](docs/windows11.md)。
+Windows用のインストーラー **Novel-IDE-0.4.2-windows-x64-Setup.exe** はアプリ・README・説明・デモ作品を一括で導入します。完了画面とスタートメニューからREADMEをメモ帳で開けます。作成は `npm run package:win`、ZIPのみは `npm run package:win -- --zip-only`。[導入手順](docs/windows11.md)。
 
 ## ver1.0に向けた継続改善
 

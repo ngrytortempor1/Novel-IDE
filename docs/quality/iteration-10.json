@@ -1,0 +1,82 @@
+{
+  "iteration": 10,
+  "date_jst": "2026-10-13",
+  "version": "0.4.5",
+  "status": "Current0.4.5 built from92f811d: package51, packaged search/drag GUI6, source protectedGUI15 passed. Earlier native flow belongs to1e3704b ASAR and scoped light/narrow/dark observations. Final71/performance and audit pending.",
+  "source_base_commit": "a8401c171a7e0d280d255734033f7d6ee4b2818c",
+  "change": "Explicit focus handoff to full-text search after Quick Open dismissal; configurable CtrlShiftF and full-text-search palette command",
+  "trigger": "Native Narrator keyboard flow reached full-text search but dialog restoration focused prior Monaco instead of search input",
+  "regression": {
+    "before": {
+      "expected": 0,
+      "failed": 1,
+      "evidence": "native-0.4.4/search-focus-before.json"
+    },
+    "target_after": {
+      "passed": 2,
+      "failed": 0,
+      "evidence": "native-0.4.4/search-focus-after.json"
+    },
+    "source_gui": {
+      "passed": 67,
+      "failed": 0,
+      "skipped": 0,
+      "evidence": "native-0.4.5/gui-source-search-fix.json",
+      "scope": "Runtime focus fix tested before version-only0.4.5 bump and help shortcut-row addition"
+    }
+  },
+  "earlier_acceptance": {
+    "version": "0.4.4",
+    "native_ime_real_rss": "native-0.4.4/memory-native-ime-verified.json",
+    "performance": "native-0.4.4/performance-review.json",
+    "native_reader_partial": "native-0.4.4/narrator-partial-review.json"
+  },
+  "remaining": [],
+  "distribution": "No new Release or distribution",
+  "authentication": "Deferred by user",
+  "package_directory": {
+    "status": "passed",
+    "checks": 51,
+    "evidence": "package-win32-0.4.5.json"
+  },
+  "artifacts": "native-0.4.5/candidate-assets.json",
+  "packaged_gui": {
+    "status": "passed",
+    "passed": 67,
+    "failed": 0,
+    "skipped": 0,
+    "evidence": "native-0.4.5/gui-packaged.json",
+    "scope": "Earlier search-focus candidate67de836, not current ASAR"
+  },
+  "performance": {
+    "status": "passed",
+    "startup_p95_ms": 1476,
+    "input_p95_ms": 12.23,
+    "search_display_p95_ms": 325.5,
+    "evidence": "native-0.4.5/benchmark-rendered-packaged.json",
+    "conditions": "Same original gates/methodology; no live native helper during measurement, confirmed after asynchronous reset shutdown",
+    "scope": "Earlier search-focus candidate67de836, not current ASAR"
+  },
+  "latest_fix": "native-0.4.5/quick-open-file-review.json",
+  "latest_requirement_review": "native-0.4.5/acceptance-source-review.json",
+  "latest_native_review": "native-0.4.5/narrator-light-narrow-review.json",
+  "acceptance_policy": {
+    "recorded_at_utc": "2026-10-13T10:14:16.614Z",
+    "user_instruction": "そういうテストはテストコード書いて通ったら実ケース計測は不要です",
+    "acceptance": "Passing test code is sufficient for the cases it verifies; no additional native/manual real-case measurement is required for those cases.",
+    "scope": "Personal local1.0; no distribution; formal AI authentication deferred",
+    "evidence_integrity": "Keep historical native observations and failed harness reports with their original scope. Do not label unobserved native behavior passed."
+  },
+  "latest_editor_controls_review": "native-0.4.5/editor-controls-review.json",
+  "current_packaged_gui": {
+    "status": "passed",
+    "passed": 75,
+    "failed": 0,
+    "skipped": 0,
+    "flaky": 0,
+    "evidence": "personal-1.0/gui-packaged.json"
+  },
+  "state": "completed_personal1.0_scope",
+  "final_version": "1.0.0",
+  "completion_report": "docs/quality/personal-1.0/completion-audit.json"
+}

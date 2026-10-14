@@ -60,6 +60,7 @@ export type PiRun = {
   textBytes: number;
   resultBytes: number;
   terminal: boolean;
+  readHistory: PiProgress["sources"];
   reads: Map<
     string,
     {
@@ -99,6 +100,7 @@ export class PiHarness {
       textBytes: 0,
       resultBytes: 0,
       terminal: false,
+      readHistory: [],
       reads: new Map(),
     };
     this.active = run;
@@ -211,12 +213,14 @@ export class PiHarness {
     run.terminal = true;
     this.active = undefined;
     run.reads.clear();
+    run.readHistory.length = 0;
   }
   invalidate() {
     const run = this.active;
     if (run) {
       run.terminal = true;
       run.reads.clear();
+      run.readHistory.length = 0;
     }
     this.active = undefined;
     this.generation++;
@@ -240,7 +244,10 @@ export function piProgress(
     limits: { ...piBudgets[run.profile] },
     sources:
       run.profile === "author"
-        ? [...run.reads]
+        ? (run.readHistory.length
+            ? run.readHistory.map((source) => [source.node_id, source] as const)
+            : [...run.reads]
+          )
             .filter(([id]) => run.nodeIds.includes(id))
             .map(([id, read]) => ({
               node_id: id,
@@ -298,6 +305,33 @@ export function readPiFrames(
   });
 }
 
+// A broad novel search must leave room for the next excerpt and final answer.
+// Keep every returned hit's original offsets; never silently crop its preview.
+export function boundedSearchResults(hits: unknown[], maxBytes = 4096) {
+  const matches: unknown[] = [];
+  const note =
+    "省略時は検索語またはnode_idを絞る。context_startから本文を取得する。検索プレビューは出典本文の読取を代替しない。";
+  let used = Buffer.byteLength(
+    JSON.stringify({
+      matches,
+      omitted_count: hits.length,
+      truncated: true,
+      note,
+    }),
+  );
+  for (const hit of hits) {
+    const bytes = Buffer.byteLength(JSON.stringify(hit)) + 1;
+    if (used + bytes > maxBytes) break;
+    matches.push(hit);
+    used += bytes;
+  }
+  return {
+    matches,
+    omitted_count: hits.length - matches.length,
+    truncated: matches.length < hits.length || hits.length >= 50,
+    note,
+  };
+}
 export function sceneExcerpt(content: string, start = 0, byteLimit = 8192) {
   if (!Number.isSafeInteger(start) || start < 0)
     throw new Error("SCHEMA: 抜粋位置");
