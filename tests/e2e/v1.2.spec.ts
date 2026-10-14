@@ -72,7 +72,9 @@ test("ルビプレビュー・日本語点検・組版設定・更新の導線",
   const status = await page.evaluate(() =>
     (window as any).novel.system("update.status"),
   );
-  expect(status.current).toBe(JSON.parse(fs.readFileSync("package.json", "utf8")).version);
+  expect(status.current).toBe(
+    JSON.parse(fs.readFileSync("package.json", "utf8")).version,
+  );
   if (process.platform === "win32") {
     await page.getByText("非公開リポジトリへの接続", { exact: true }).click();
     await page
@@ -118,6 +120,9 @@ test("場面カード・人物知識のフォームを保存し更新できる",
   await page
     .getByRole("button", { name: "資料項目を更新", exact: true })
     .click();
+  await expect(page.locator(".research-card")).toContainText(
+    "本の持ち主を見つける",
+  );
   await page.getByLabel("資料ビュー").selectOption("knowledge");
   await page.getByLabel("知識の分類").selectOption("reader");
   await page.getByLabel("知識の出典・開示シーン").selectOption(scene.id);
@@ -128,6 +133,9 @@ test("場面カード・人物知識のフォームを保存し更新できる",
   await page
     .getByRole("button", { name: "資料項目を追加", exact: true })
     .click();
+  await expect(page.locator(".research-card")).toContainText(
+    "夜も開いている図書館",
+  );
   const data = await call("research.get", { project_id: pid });
   expect(data.scene_cards).toHaveLength(1);
   expect(data.knowledge[0].revision).toHaveLength(64);

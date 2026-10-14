@@ -3,12 +3,15 @@
   "state": "development_candidate_verified_with_limitations",
   "integrated_main": "6e756041ca29c103b075292160948ba1df694973",
   "checks": {
+    "clean_npm_install": { "npm": "11.19.0", "state": "passed", "audit_vulnerabilities": 0 },
     "typescript": "passed",
     "rust_tests": { "passed": 20 },
     "rust_clippy": "passed_without_warnings",
     "python_core": { "passed": 83, "skipped": 11, "total": 94 },
     "node": { "passed": 93 },
-    "chatgpt_sdk_auth": { "passed": 65, "skipped": 1, "reason": "Windows directory fsync" },
+    "chatgpt_sdk_auth": { "passed": 66, "skipped": 1, "reason": "Windows directory fsync" },
+    "packaged_affected_gui": { "passed": 6 },
+    "windows_package": { "passed": 67, "zip_files_matching_stage": 863, "installer_files_matching_stage": 864 },
     "source_gui_full_before_final_retrieval_changes": { "passed": 82 },
     "source_gui_final_affected_paths": { "passed": 19 },
     "real_inference": { "completed_cases": 4, "source": "real-ai-validation.json", "scope": "Different models and progressive candidates; earlier failed or partial attempts retained" },
@@ -18,7 +21,10 @@
     "The initial SDK-plugin completion wait failed during Word automation; targeted 14 and clean full 82 passed subsequently without relaxing waits.",
     "The final affected-path run had one ChatGPT model-picker wait failure; auth 2 and clean affected paths 19 passed subsequently without relaxing waits.",
     "An evaluation wait argument was mistakenly supplied as function input, causing the default 30-second cutoff. Corrected to the intended 135 seconds; interrupted attempts are retained.",
-    "Real retrieval exceeded the conversation budget. Search bounding, source histories, remaining budgets and whole retrieval-group compaction were added and tested."
+    "Real retrieval exceeded the conversation budget. Search bounding, source histories, remaining budgets and whole retrieval-group compaction were added and tested.",
+    "Initial GitHub CI could not install because optional Windows signing dependencies were missing from the lockfile. Completed those entries and passed a fresh install with the CI npm version.",
+    "Linux headless CI has no secure OS vault. Kept production credential guards and used ephemeral authenticated test encryption only for synthetic OAuth UI fixtures. Empty disconnected profiles now allow offline inspection/signout without requiring a vault; existing credentials and new login still require encryption.",
+    "The scene/knowledge GUI check queried Core before its asynchronous save finished. It now observes the saved card before checking persisted data, without relaxing waits."
   ],
   "limitations": [
     "GPT-6 Sol returned only a partially correct ending in a separate run. GPT-5.6 Sol completed the ending correctly. No general or per-model accuracy guarantee.",

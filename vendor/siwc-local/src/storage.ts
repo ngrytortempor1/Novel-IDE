@@ -182,9 +182,11 @@ export class ConnectionStore {
 
   async read(): Promise<StoredState | undefined> {
     this.#assertLocked();
-    await this.#requireEncryption();
     const value = await this.#readFile(this.#filename);
     if (value === undefined) return undefined;
+    // A disconnected, empty profile can be inspected or signed out offline.
+    // Existing credentials still require secure storage before interpretation.
+    await this.#requireEncryption();
     if (isObject(value) && value.version === 3) {
       if (typeof value.provider !== "string" || typeof value.ciphertext !== "string" || !value.ciphertext ||
           Buffer.from(value.ciphertext, "base64").toString("base64") !== value.ciphertext) {

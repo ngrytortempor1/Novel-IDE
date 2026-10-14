@@ -71,7 +71,7 @@ const report = {
       : "not_completed",
   cases: ordered,
   scored_at: new Date().toISOString(),
-  limitations: reports[0].limitations,
+  limitations: ["One public-domain novel and a few cases across different models and progressive candidates; no general or per-model accuracy guarantee", "A familiar novel may be present in model training; exact retrieved quotations and source IDs are checked separately", "Completed cases are reported alongside retained failed, partial and interrupted attempts"],
 };
 fs.writeFileSync(
   path.join(output, "real-ai-validation.json"),

@@ -1,0 +1,20 @@
+
+Running 6 tests using 1 worker
+
+(node:42260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:42260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 tests\e2e\chatgpt-login.spec.ts:249:1 › 実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・アカウント切替 (4.3s)
+  ok 2 tests\e2e\chatgpt-login.spec.ts:465:1 › 不正な本人確認・ログイン取消・完了しない推論を成功扱いしない (2.3s)
+  ok 3 tests\e2e\scene-integration.spec.ts:6:1 › ボードと資料で場面カードを共有し、原稿順の変更後も参照と未保存本文を保持する (1.6s)
+  ok 4 tests\e2e\v1.2.spec.ts:57:1 › ルビプレビュー・日本語点検・組版設定・更新の導線 (1.3s)
+  ok 5 tests\e2e\v1.2.spec.ts:101:1 › 場面カード・人物知識のフォームを保存し更新できる (1.5s)
+  ok 6 tests\e2e\v1.2.spec.ts:136:1 › 長編文脈のツール連携と圧縮後の会話継続で原稿を保持する (10.5s)
+
+  6 passed (22.1s)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m

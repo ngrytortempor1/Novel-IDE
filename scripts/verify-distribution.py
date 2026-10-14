@@ -46,12 +46,13 @@ def same(expected, actual):
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("kind", choices=["linux", "windows", "installer"])
 options = parser.parse_args()
-stage = ROOT / "release" / ("linux-unpacked" if options.kind == "linux" else "win-unpacked")
+release_root = ROOT / os.environ.get("NOVEL_PACKAGE_OUTPUT", "release")
+stage = release_root / ("linux-unpacked" if options.kind == "linux" else "win-unpacked")
 expected = files(stage)
 assert expected, "The unpacked build is missing"
 suffix = {"linux": "linux-x64.tar.gz", "windows": "windows-x64.zip",
           "installer": "windows-x64-Setup.exe"}[options.kind]
-artifact = ROOT / "release" / f"Novel-IDE-{VERSION}-{suffix}"
+artifact = release_root / f"Novel-IDE-{VERSION}-{suffix}"
 actual = {}
 if options.kind == "linux":
     with tarfile.open(artifact, "r|gz") as archive:
@@ -75,8 +76,17 @@ elif options.kind == "windows":
             with archive.open(entry) as stream:
                 actual[entry.filename] = digest(stream)
 else:
-    seven = os.environ.get("NOVEL_7ZA") or shutil.which("7za") or str(
-        ROOT / "node_modules/7zip-bin/linux/x64/7za")
+    seven = os.environ.get("NOVEL_7ZA") or shutil.which("7za")
+    if not seven:
+        tool_output = subprocess.check_output([
+            "node", "-e",
+            "require('app-builder-lib/out/toolsets/7zip.js').getPath7za().then(p => console.log('NOVEL_7ZIP_PATH:' + JSON.stringify(p)))"
+        ], cwd=ROOT, text=True, timeout=60).strip()
+        paths = [line.removeprefix("NOVEL_7ZIP_PATH:") for line in tool_output.splitlines()
+                 if line.startswith("NOVEL_7ZIP_PATH:")]
+        assert len(paths) == 1, "The builder did not return one archive tool path"
+        seven = json.loads(paths[0])
+    assert Path(seven).is_file(), "The archive tool executable is missing"
     with tempfile.TemporaryDirectory(prefix="novel-payload-") as temporary:
         extracted = Path(temporary)
         subprocess.run([seven, "x", str(artifact), f"-o{extracted}", "-y"],

@@ -140,9 +140,10 @@
       "inference_started_at": "2026-10-14T07:18:25.826Z"
     }
   ],
-  "scored_at": "2026-10-14T07:21:35.153Z",
+  "scored_at": "2026-10-14T07:34:16.335Z",
   "limitations": [
-    "One model and one public-domain novel; no statistical generalization",
-    "A familiar novel may be present in model training; exact retrieved quotations and source IDs are checked separately"
+    "One public-domain novel and a few cases across different models and progressive candidates; no general or per-model accuracy guarantee",
+    "A familiar novel may be present in model training; exact retrieved quotations and source IDs are checked separately",
+    "Completed cases are reported alongside retained failed, partial and interrupted attempts"
   ]
 }
