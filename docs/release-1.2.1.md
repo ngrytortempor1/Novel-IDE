@@ -4,6 +4,8 @@
 
 利用者の指定により、今回の動作確認と配布はWindows 11 x64を対象とする。Linux版の作成・検証は完了条件から外し、以後のLinux CIを停止した。GitHubのWindows Server実行環境での結果と、手元のWindows 11での結果は区別する。
 
+[検証版 v1.2.1-preview.1](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.2.1-preview.1)を既存の非公開リポジトリーへ掲載した。最終ソースGUI82件・完成版GUI16件が成功し、ZIP全869ファイルとインストーラー全870ファイルを完成フォルダーと照合。添付5ファイルを再取得してSHA-256一致。[配信記録](quality/github-delivery-1.2.1-preview.1.json)。タグは本体をビルドしたコミットを指す。後から追加する配信記録は本体を変更しない。正式版1.1をLatestとして保持し、正式版の更新通知へこの候補は配信しない。
+
 ## ChatGPT接続と会話圧縮
 
 1.1の公式SIWC DevKit、Mainの暗号保存・アカウント切替・モデル一覧・公開Responses中継・取消と失効を保持した。Piは `@earendil-works` 1.1.0、Viteは8系、electron-builderは26.15.3に統一し、1.1の後続エディタ・検索・監視・配布修正も取り込んだ。更新用GitHub接続はAI接続と分離したまま。

@@ -1,9 +1,9 @@
 {
-  "checked_at": "2026-10-14T08:02:29.714Z",
+  "checked_at": "2026-10-14T09:13:35.524Z",
   "version": "1.2.1",
   "platform": "win32",
   "package_root": "C:\\Users\\fumih\\Documents\\Codex\\Dovel-IDE\\release\\v1.2.1\\win-unpacked",
-  "source_base_commit": "9e127ee81c410f387a37912e5d30643e2b892346",
+  "source_base_commit": "fdd7ff1e60fe0b23b437a949f3dfc782c34816f2",
   "source_state": "Build contents verified against current dist and target outputs; source base alone does not identify uncommitted changes",
   "package_lock_sha256": "d767db27939c0113d485047da1728693f086887deac1b26e923978d2ef699894",
   "checks": {
@@ -82,10 +82,10 @@
     "document-headings.mjs": "0adfd8a47db627123570f86c728146ac05029d05dde121b833efe44dbded932d",
     "errors.mjs": "d2084da071f5b9ca138c84a6a43daeeeb55c273ed8505084d6d9753340a1b34f",
     "japanese.mjs": "b1150efed11adb3212b1440a228f62fd01ca65cccf25aa852fce730e258f04e0",
-    "main.cjs": "2655afc60bd15218da5d51bb3044acd93e033c76f9c3a63c8f69797bcac426c5",
+    "main.cjs": "5062ec0ec30cf87739ce6f1531bfc60374e617b0645667da85f6b7c49c2bc175",
     "memory-diagnostics.mjs": "ec1bf989cd453af1dbfe0e5d9faf832c811ae3e90b128b66ec8178def4ed0596",
     "memory-guard.mjs": "d46a7234f06275521dab2897242edb740f789c79f954840e2db38c8fecd5da1f",
-    "path-security.mjs": "ef32e99b2e5b55f23544dee69d750cde706aba9c5bc31739531b49f906d1cbb1",
+    "path-security.mjs": "4e81255a482c49c8188a152ac21578c4855ffadbd0401be026e41819fe8a833e",
     "pi-checkpoint.mjs": "adf681403e6a9eb2618a237787b637c4209b919ec557c8477986d8bca4e191a4",
     "pi-compaction.mjs": "a579a1be4d20d0a64a76eb95e231d40f61718efe1110a3f92ea22e93e39699ce",
     "pi-harness.mjs": "962d17f4993a4701dc79c6a4de341ad9cfbc76624f68c0455e973604f31ccf7c",
@@ -109,7 +109,7 @@
     "icon": "84eab1013f943766e580aa5b100711c1cb7b6b4b372dcb884108a89cd3ec33f3"
   },
   "limits": [
-    "Human browser sign-in and real ChatGPT subscription inference were not exercised",
+    "This package-integrity check does not itself perform browser sign-in or real inference; those require separate evaluation reports",
     "Installer lifecycle is outside this local directory build",
     "Unsigned validation build"
   ]

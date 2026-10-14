@@ -1,28 +1,28 @@
 
 Running 16 tests using 1 worker
 
-(node:3000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:10884) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:3000) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:10884) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-  ok  1 tests\e2e\chatgpt-login.spec.ts:283:1 › 実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・アカウント切替 (4.3s)
-  ok  2 tests\e2e\chatgpt-login.spec.ts:504:1 › 不正な本人確認・ログイン取消・完了しない推論を成功扱いしない (2.2s)
-  ok  3 tests\e2e\chatgpt-preparation.spec.ts:6:1 › ChatGPT接続部は操作前に認証・送信を開始せず、原稿編集と保存を維持する (1.0s)
-  ok  4 tests\e2e\editor-controls.spec.ts:30:1 › 表示設定を即時反映して再起動し、検索置換・Unicode文字数・Undoを保持する (3.2s)
-  ok  5 tests\e2e\editor-controls.spec.ts:102:1 › 人物・世界観・用語・メモを画面で作り、並列編集とAI停止後の検索・出力・成果物操作を保持する (3.3s)
-  ok  6 tests\e2e\editor-controls.spec.ts:175:1 › 自動保存は入力停止後2秒で開始し、開始前の原稿と保存成功表示を区別する (1.1s)
-  ok  7 tests\e2e\editor-controls.spec.ts:204:1 › 全作品の検索から別作品の原稿へ移動し、対象だけを編集・Undoしてタブを復元する (2.9s)
+  ok  1 tests\e2e\chatgpt-login.spec.ts:283:1 › 実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・アカウント切替 (4.2s)
+  ok  2 tests\e2e\chatgpt-login.spec.ts:505:1 › 不正な本人確認・ログイン取消・完了しない推論を成功扱いしない (2.3s)
+  ok  3 tests\e2e\chatgpt-preparation.spec.ts:7:1 › ChatGPT接続部は操作前に認証・送信を開始せず、原稿編集と保存を維持する (1.5s)
+  ok  4 tests\e2e\editor-controls.spec.ts:32:1 › 表示設定を即時反映して再起動し、検索置換・Unicode文字数・Undoを保持する (3.6s)
+  ok  5 tests\e2e\editor-controls.spec.ts:104:1 › 人物・世界観・用語・メモを画面で作り、並列編集とAI停止後の検索・出力・成果物操作を保持する (3.8s)
+  ok  6 tests\e2e\editor-controls.spec.ts:181:1 › 自動保存は入力停止後2秒で開始し、開始前の原稿と保存成功表示を区別する (1.6s)
+  ok  7 tests\e2e\editor-controls.spec.ts:210:1 › 全作品の検索から別作品の原稿へ移動し、対象だけを編集・Undoしてタブを復元する (3.4s)
   ok  8 tests\e2e\scene-integration.spec.ts:6:1 › ボードと資料で場面カードを共有し、原稿順の変更後も参照と未保存本文を保持する (1.6s)
   ok  9 tests\e2e\search-focus.spec.ts:100:1 › Quick Openの本文検索へ移動したら元の原稿へフォーカスを戻さず検索欄で入力を続けられる (2.1s)
-  ok 10 tests\e2e\search-focus.spec.ts:129:1 › 全文検索ショートカットとパレットの検索コマンドは検索欄へ移り原稿を保持する (1.8s)
-  ok 11 tests\e2e\search-focus.spec.ts:150:1 › 変更した全文検索ショートカットを再起動後も使え、検索入力が原稿へ入らない (3.0s)
-  ok 12 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.0s)
+  ok 10 tests\e2e\search-focus.spec.ts:129:1 › 全文検索ショートカットとパレットの検索コマンドは検索欄へ移り原稿を保持する (1.7s)
+  ok 11 tests\e2e\search-focus.spec.ts:150:1 › 変更した全文検索ショートカットを再起動後も使え、検索入力が原稿へ入らない (3.1s)
+  ok 12 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (1.9s)
   ok 13 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (1.5s)
-  ok 14 tests\e2e\v1.2.spec.ts:57:1 › ルビプレビュー・日本語点検・組版設定・更新の導線 (1.5s)
-  ok 15 tests\e2e\v1.2.spec.ts:103:1 › 場面カード・人物知識のフォームを保存し更新できる (1.7s)
-  ok 16 tests\e2e\v1.2.spec.ts:144:1 › 長編文脈のツール連携と圧縮後の会話継続で原稿を保持する (10.5s)
+  ok 14 tests\e2e\v1.2.spec.ts:57:1 › ルビプレビュー・日本語点検・組版設定・更新の導線 (1.4s)
+  ok 15 tests\e2e\v1.2.spec.ts:103:1 › 場面カード・人物知識のフォームを保存し更新できる (1.6s)
+  ok 16 tests\e2e\v1.2.spec.ts:144:1 › 長編文脈のツール連携と圧縮後の会話継続で原稿を保持する (10.6s)
 
-  16 passed (44.6s)
+  16 passed (46.7s)
 
 To open last HTML report run:
 [36m[39m

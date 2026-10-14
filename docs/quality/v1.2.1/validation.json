@@ -27,15 +27,17 @@
       "reason": "Windows directory fsync"
     },
     "packaged_affected_gui": {
-      "passed": 16
+      "passed": 16,
+      "source": "gui-packaged.txt",
+      "build_commit": "fdd7ff1e60fe0b23b437a949f3dfc782c34816f2"
     },
     "source_gui_ci_startup_fixtures": {
       "passed": 7
     },
     "windows_package": {
       "passed": 67,
-      "zip_files_matching_stage": 866,
-      "installer_files_matching_stage": 867
+      "zip_files_matching_stage": 869,
+      "installer_files_matching_stage": 870
     },
     "source_gui_full_before_final_retrieval_changes": {
       "passed": 82

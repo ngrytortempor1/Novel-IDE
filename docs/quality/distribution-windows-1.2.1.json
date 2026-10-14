@@ -1,11 +1,11 @@
 {
-  "checked_at": "2026-10-14T08:02:33.334386+00:00",
+  "checked_at": "2026-10-14T09:13:39.150681+00:00",
   "version": "1.2.1",
   "kind": "windows",
   "artifact": "Novel-IDE-1.2.1-windows-x64.zip",
-  "artifact_sha256": "1786753036058a6d9df19f0c14044469685e80eca58d4bb09a358cac0f7a13d6",
-  "artifact_bytes": 326429836,
-  "payload_files": 866,
+  "artifact_sha256": "eab93ee73145d565355e0dd757e094c96d529ef8ba867c4bf89612dacb2c2fe9",
+  "artifact_bytes": 326435089,
+  "payload_files": 869,
   "all_payload_sha256_match_stage": true,
   "nsis_only_stage_helpers_absent_from_portable_zip": [
     "resources/elevate.exe"
