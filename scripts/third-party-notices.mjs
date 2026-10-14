@@ -3,6 +3,7 @@ import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { productionDependencyIds } from "./dependency-graph.mjs";
 
 const sha = (value) => createHash("sha256").update(value).digest("hex");
 const notices = [];
@@ -126,20 +127,7 @@ if (cargo.status !== 0)
 const metadata = JSON.parse(cargo.stdout);
 const packages = new Map(metadata.packages.map((p) => [p.id, p]));
 const graph = new Map(metadata.resolve.nodes.map((n) => [n.id, n]));
-const visited = new Set(metadata.workspace_members);
-const queue = [...visited];
-while (queue.length) {
-  const id = queue.shift();
-  for (const dependency of graph.get(id)?.deps || []) {
-    if (
-      !dependency.dep_kinds.some((k) => k.kind !== "dev") ||
-      visited.has(dependency.pkg)
-    )
-      continue;
-    visited.add(dependency.pkg);
-    queue.push(dependency.pkg);
-  }
-}
+const visited = productionDependencyIds(graph, metadata.workspace_members);
 for (const id of [...visited].sort()) {
   if (metadata.workspace_members.includes(id)) continue;
   const pkg = packages.get(id);

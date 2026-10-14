@@ -1,6 +1,7 @@
 use crate::storage::*;
 use serde_json::{json, Value};
 use std::{
+    collections::{HashMap, HashSet, VecDeque},
     fs,
     path::{Path, PathBuf},
 };
@@ -318,27 +319,12 @@ impl Workspace {
         let nid = text(p, "node_id")?;
         self.node(&pid, &nid)?;
         let mut s = self.structure(&pid)?;
-        let mut ids = vec![nid];
-        loop {
-            let more = s["nodes"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .filter(|n| {
-                    ids.contains(&n["parent"].as_str().unwrap_or("").to_string())
-                        && !ids.contains(&n["id"].as_str().unwrap_or("").to_string())
-                })
-                .map(|n| n["id"].as_str().unwrap().to_string())
-                .collect::<Vec<_>>();
-            if more.is_empty() {
-                break;
-            }
-            ids.extend(more);
-        }
+        let ids = removal_ids(s["nodes"].as_array().unwrap(), &nid);
+        let removed: HashSet<&str> = ids.iter().map(String::as_str).collect();
         s["nodes"]
             .as_array_mut()
             .unwrap()
-            .retain(|n| !ids.contains(&n["id"].as_str().unwrap_or("").to_string()));
+            .retain(|n| !removed.contains(n["id"].as_str().unwrap_or("")));
         self.persist_structure(&pid, &s)?;
         Ok(json!({"removed":ids,"files_retained":true}))
     }
@@ -405,26 +391,77 @@ impl Workspace {
     pub fn ordered(&self, pid: &str) -> Result<Vec<Value>> {
         let s = self.structure(pid)?;
         let all = s["nodes"].as_array().unwrap();
-        let mut out = vec![];
-        fn visit(all: &[Value], parent: &str, out: &mut Vec<Value>) {
-            let mut children = all
-                .iter()
-                .filter(|n| n["parent"] == parent)
-                .collect::<Vec<_>>();
-            children.sort_by(|a, b| {
-                a["order"]
-                    .as_f64()
-                    .unwrap_or(0.)
-                    .total_cmp(&b["order"].as_f64().unwrap_or(0.))
-            });
-            for n in children {
-                out.push(n.clone());
-                visit(all, n["id"].as_str().unwrap(), out);
+        Ok(ordered_nodes(all))
+    }
+}
+
+fn child_index(all: &[Value]) -> HashMap<&str, Vec<&Value>> {
+    let mut children: HashMap<&str, Vec<&Value>> = HashMap::new();
+    for node in all {
+        children
+            .entry(node["parent"].as_str().unwrap())
+            .or_default()
+            .push(node);
+    }
+    children
+}
+
+pub(crate) fn ordered_nodes(all: &[Value]) -> Vec<Value> {
+    let mut children = child_index(all);
+    for siblings in children.values_mut() {
+        siblings.sort_by(|a, b| {
+            a["order"]
+                .as_f64()
+                .unwrap_or(0.)
+                .total_cmp(&b["order"].as_f64().unwrap_or(0.))
+        });
+    }
+    let mut out = Vec::with_capacity(all.len());
+    let mut pending: Vec<&Value> = children
+        .get("")
+        .into_iter()
+        .flatten()
+        .rev()
+        .copied()
+        .collect();
+    while let Some(node) = pending.pop() {
+        out.push(node.clone());
+        if let Some(siblings) = children.get(node["id"].as_str().unwrap()) {
+            pending.extend(siblings.iter().rev().copied());
+        }
+    }
+    out
+}
+
+// The API returns breadth/depth order, with original input order at each depth.
+fn removal_ids(all: &[Value], root: &str) -> Vec<String> {
+    let children = child_index(all);
+    let mut depths = HashMap::from([(root, 0usize)]);
+    let mut queue = VecDeque::from([root]);
+    let mut max_depth = 0;
+    while let Some(parent) = queue.pop_front() {
+        let depth = depths[parent] + 1;
+        for node in children.get(parent).into_iter().flatten() {
+            let id = node["id"].as_str().unwrap();
+            if let std::collections::hash_map::Entry::Vacant(entry) = depths.entry(id) {
+                entry.insert(depth);
+                max_depth = max_depth.max(depth);
+                queue.push_back(id);
             }
         }
-        visit(all, "", &mut out);
-        Ok(out)
     }
+    let mut buckets = vec![Vec::new(); max_depth + 1];
+    for node in all {
+        let id = node["id"].as_str().unwrap();
+        if let Some(&depth) = depths.get(id) {
+            if depth != 0 {
+                buckets[depth].push(id.to_string());
+            }
+        }
+    }
+    let mut ids = vec![root.to_string()];
+    ids.extend(buckets.into_iter().flatten());
+    ids
 }
 struct UuidCheck;
 impl UuidCheck {
@@ -459,19 +496,31 @@ pub fn validate_structure(s: &Value) -> Result<()> {
             return Err(error("SCHEMA", "orderは有限の数値です"));
         }
     }
+    let by_id: HashMap<&str, &Value> = nodes
+        .iter()
+        .map(|n| (n["id"].as_str().unwrap(), n))
+        .collect();
+    let mut state = HashMap::new();
     for n in nodes {
-        let mut parent = n["parent"].as_str().unwrap();
-        let mut seen = std::collections::HashSet::new();
-        seen.insert(n["id"].as_str().unwrap());
-        while !parent.is_empty() {
-            if !seen.insert(parent) {
-                return Err(error("SCHEMA", "循環する階層"));
+        let mut current = n["id"].as_str().unwrap();
+        let mut trail = Vec::new();
+        while !current.is_empty() {
+            match state.get(current) {
+                Some(2) => break,
+                Some(1) => {
+                    return Err(error("SCHEMA", "循環する階層"));
+                }
+                _ => {}
             }
-            let ancestor = nodes
-                .iter()
-                .find(|a| a["id"] == parent)
+            let ancestor = by_id
+                .get(current)
                 .ok_or_else(|| error("SCHEMA", "親が存在しません"))?;
-            parent = ancestor["parent"].as_str().unwrap();
+            state.insert(current, 1);
+            trail.push(current);
+            current = ancestor["parent"].as_str().unwrap();
+        }
+        for id in trail {
+            state.insert(id, 2);
         }
     }
     Ok(())
@@ -523,4 +572,149 @@ pub fn search_hits(
         line_start += raw_line.chars().count();
     }
     hits
+}
+
+#[cfg(test)]
+mod algorithm_tests {
+    use super::*;
+    fn node(i: usize, parent: String) -> Value {
+        json!({"id":uuid::Uuid::from_u128(i as u128+1).to_string(),"title":"日本語","parent":parent,"path":format!("manuscript/{i}.md"),"kind":"scene","status":"draft","memo":"","order":(i%2) as f64})
+    }
+    fn legacy_order(all: &[Value]) -> Vec<Value> {
+        fn visit(all: &[Value], parent: &str, out: &mut Vec<Value>) {
+            let mut children: Vec<_> = all.iter().filter(|n| n["parent"] == parent).collect();
+            children.sort_by(|a, b| {
+                a["order"]
+                    .as_f64()
+                    .unwrap_or(0.)
+                    .total_cmp(&b["order"].as_f64().unwrap_or(0.))
+            });
+            for n in children {
+                out.push(n.clone());
+                visit(all, n["id"].as_str().unwrap(), out);
+            }
+        }
+        let mut out = vec![];
+        visit(all, "", &mut out);
+        out
+    }
+    fn legacy_removed(all: &[Value], root: &str) -> Vec<String> {
+        let mut ids = vec![root.to_string()];
+        loop {
+            let more: Vec<_> = all
+                .iter()
+                .filter(|n| {
+                    ids.contains(&n["parent"].as_str().unwrap().to_string())
+                        && !ids.contains(&n["id"].as_str().unwrap().to_string())
+                })
+                .map(|n| n["id"].as_str().unwrap().to_string())
+                .collect();
+            if more.is_empty() {
+                break;
+            }
+            ids.extend(more);
+        }
+        ids
+    }
+    fn legacy_validate_structure(s: &Value) -> Result<()> {
+        if s["schema_version"] != 1 {
+            return Err(error("VERSION", "未対応の構造バージョン"));
+        }
+        let nodes = s["nodes"]
+            .as_array()
+            .ok_or_else(|| error("SCHEMA", "nodesは配列です"))?;
+        let mut ids = std::collections::HashSet::new();
+        let mut paths = std::collections::HashSet::new();
+        for n in nodes {
+            let nid = text(n, "id")?;
+            UuidCheck::check(&nid)?;
+            if !ids.insert(nid) {
+                return Err(error("SCHEMA", "重複するID"));
+            }
+            for key in ["title", "parent", "path", "kind", "status", "memo"] {
+                text(n, key)?;
+            }
+            if !paths.insert(text(n, "path")?) {
+                return Err(error("SCHEMA", "文書パスの重複"));
+            }
+            if n["order"].as_f64().is_none() {
+                return Err(error("SCHEMA", "orderは有限の数値です"));
+            }
+        }
+        for n in nodes {
+            let mut parent = n["parent"].as_str().unwrap();
+            let mut seen = std::collections::HashSet::new();
+            seen.insert(n["id"].as_str().unwrap());
+            while !parent.is_empty() {
+                if !seen.insert(parent) {
+                    return Err(error("SCHEMA", "循環する階層"));
+                }
+                let ancestor = nodes
+                    .iter()
+                    .find(|a| a["id"] == parent)
+                    .ok_or_else(|| error("SCHEMA", "親が存在しません"))?;
+                parent = ancestor["parent"].as_str().unwrap();
+            }
+        }
+        Ok(())
+    }
+    #[test]
+    fn exhaustive_hierarchies_keep_errors_stable_order_and_removal_order() {
+        for n in 0usize..=5 {
+            for mut code in 0..(n + 2).pow(n as u32) {
+                let mut nodes = vec![];
+                for i in 0..n {
+                    let choice = code % (n + 2);
+                    code /= n + 2;
+                    let parent = if choice == n {
+                        String::new()
+                    } else {
+                        uuid::Uuid::from_u128(choice as u128 + 1).to_string()
+                    };
+                    nodes.push(node(i, parent));
+                }
+                for reverse in [false, true] {
+                    if reverse {
+                        nodes.reverse();
+                    }
+                    let structure = json!({"schema_version":1,"nodes":nodes});
+                    let expected = legacy_validate_structure(&structure);
+                    assert_eq!(validate_structure(&structure), expected);
+                    if expected.is_ok() {
+                        assert_eq!(ordered_nodes(&nodes), legacy_order(&nodes));
+                        for root in &nodes {
+                            assert_eq!(
+                                removal_ids(&nodes, root["id"].as_str().unwrap()),
+                                legacy_removed(&nodes, root["id"].as_str().unwrap())
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+    #[test]
+    fn field_errors_precede_hierarchy_errors_and_deep_chains_do_not_recurse() {
+        let mut nodes: Vec<_> = (0..2000)
+            .map(|i| {
+                node(
+                    i,
+                    if i == 0 {
+                        String::new()
+                    } else {
+                        uuid::Uuid::from_u128(i as u128).to_string()
+                    },
+                )
+            })
+            .collect();
+        let valid = json!({"schema_version":1,"nodes":nodes});
+        validate_structure(&valid).unwrap();
+        assert_eq!(ordered_nodes(&nodes).len(), 2000);
+        for mutation in [json!(null), json!("bad"), json!(true)] {
+            nodes[0]["order"] = mutation;
+            nodes[1]["parent"] = json!("missing");
+            let bad = json!({"schema_version":1,"nodes":nodes});
+            assert_eq!(validate_structure(&bad), legacy_validate_structure(&bad));
+        }
+    }
 }

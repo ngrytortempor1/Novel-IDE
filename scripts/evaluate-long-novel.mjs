@@ -2,6 +2,7 @@
 // Only the public-domain, isolated corpus is sent. Credentials remain in Main.
 import fs from "node:fs";
 import path from "node:path";
+import { createQuoteMatcher } from "./quote-matcher.mjs";
 import { _electron as electron } from "@playwright/test";
 const root = path.resolve(".tool-cache/v1.2.1-live");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json")));
@@ -91,6 +92,7 @@ try {
       ),
     ]),
   );
+  const matchesQuotes = createQuoteMatcher(documents);
   const caseList = [
     {
       id: "opening-name",
@@ -214,19 +216,7 @@ try {
       ...[...answer.matchAll(/[「『]([^」』\n]{4,})[」』]/g)].map((m) => m[1]),
       ...[...answer.matchAll(/^>\s?(\S[^\n]*|　[^\n]*)/gm)].map((m) => m[1]),
     ];
-    const plain = (text) =>
-      text.replace(/\*\*|__/g, "").replace(/[｜|]([^《\s]+)《[^》]+》/g, "$1");
-    const grounded = quotations.some((q) =>
-      sources.some(
-        (source) =>
-          citedIds.includes(source.node_id) &&
-          plain(
-            Array.from(documents[source.node_id] || "")
-              .slice(source.start, source.end)
-              .join(""),
-          ).includes(plain(q)),
-      ),
-    );
+    const grounded = matchesQuotes(quotations, sources, citedIds);
     const result = {
       id: item.id,
       request,

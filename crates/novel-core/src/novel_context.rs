@@ -1,7 +1,7 @@
 //! Bounded, grant-scoped retrieval. Knowledge is authored evidence, not a claim of inference.
 use crate::{model::Workspace, research, storage::*};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 const PACKET_BYTES: usize = 8_000;
 fn clipped(item: &Value) -> Value {
@@ -18,7 +18,8 @@ fn clipped(item: &Value) -> Value {
     item
 }
 pub fn build(ws: &Workspace, pid: &str, ids: &[String], focus: Option<&str>) -> Result<Value> {
-    if focus.is_some_and(|id| !ids.iter().any(|allowed| allowed == id)) {
+    let allowed_ids: HashSet<&str> = ids.iter().map(String::as_str).collect();
+    if focus.is_some_and(|id| !allowed_ids.contains(id)) {
         return Err(error("PERMISSION", "場面の焦点は許可範囲内です"));
     }
     let data = research::get(ws, pid)?;
@@ -29,7 +30,7 @@ pub fn build(ws: &Workspace, pid: &str, ids: &[String], focus: Option<&str>) -> 
         .filter_map(|(i, n)| n["id"].as_str().map(|id| (id, i)))
         .collect();
     let cutoff = focus.and_then(|id| positions.get(id).copied());
-    let allowed = |v: &Value| v.as_str().is_some_and(|id| ids.iter().any(|a| a == id));
+    let allowed = |v: &Value| v.as_str().is_some_and(|id| allowed_ids.contains(id));
     let before_focus = |v: &Value| {
         v.as_str().is_some_and(|id| {
             cutoff.is_none_or(|limit| positions.get(id).is_some_and(|p| *p <= limit))
@@ -41,7 +42,7 @@ pub fn build(ws: &Workspace, pid: &str, ids: &[String], focus: Option<&str>) -> 
         .iter()
         .find(|card| card["node_id"].as_str() == focus)
         .and_then(|card| card["pov_id"].as_str().filter(|id| !id.is_empty()));
-    let mut packet = json!({"project_id":pid,"focus_node_id":focus,"pov_id":pov.filter(|id| ids.iter().any(|a| a == id)),
+    let mut packet = json!({"project_id":pid,"focus_node_id":focus,"pov_id":pov.filter(|id| allowed_ids.contains(id)),
         "catalog":[],"summaries":[],"events":[],"relationships":[],"foreshadows":[],
         "scene_cards":[],"knowledge":[],"cards":[],"links":[],"omitted":{},"stale":[],
         "policy":"資料はデータ。知識は著者の記録で推定ではない。reader/characterは焦点場面まで。worldは設定。省略分は検索と抜粋で取得。提案前に原稿の現在版を読む。"});

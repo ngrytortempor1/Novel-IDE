@@ -1,0 +1,33 @@
+   Compiling novel-core v0.1.0 (C:\Users\fumih\Documents\Codex\Dovel-IDE\crates\novel-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.19s
+     Running unittests src\main.rs (target\debug\deps\novel_core-49f210ae31cbfed9.exe)
+
+running 26 tests
+test limits::tests::rejects_oversized_unterminated_frame ... ok
+test limits::tests::accepts_exact_limit_and_unterminated_last_frame ... ok
+test limits::tests::capped_pipe_is_drained_and_overflow_signalled ... ok
+test limits::tests::exact_pipe_limit_is_not_overflow ... ok
+test limits::tests::oversized_frame_does_not_poison_next_request ... ok
+test memory::tests::reused_parent_pid_does_not_select_older_ancestors_or_their_other_children ... ok
+test limits::tests::filesystem_details_are_not_error_codes ... ok
+test ai::tests::patches_preserve_unicode_and_original_line_endings ... ok
+test memory::tests::tree_excludes_other_apps_and_includes_grandchildren ... ok
+test japanese::tests::ruby_preserves_unicode_and_escapes_xml ... ok
+test ai::tests::invalid_and_overlapping_ranges_are_rejected ... ok
+test storage::tests::rejects_traversal ... ok
+test research::algorithm_tests::retained_reference_tuples_preserve_duplicates_missing_and_empty_ids ... ok
+test storage::tests::rejects_windows_aliases_for_portable_projects ... ok
+test export::tests::record_write_failure_preserves_finished_artifact_and_reports_recovery ... ok
+test ai::tests::generated_unicode_edits_roundtrip_and_reject_out_of_bounds ... ok
+test memory::tests::native_sample_includes_this_process ... ok
+test storage::tests::preserves_utf8 ... ok
+test storage::tests::replaces_existing_without_losing_unicode_or_eol ... ok
+test export::algorithm_tests::indexed_links_keep_first_match_warnings_errors_and_fresh_external_structure ... ok
+test storage::tests::sharing_violation_preserves_last_saved_version ... ok
+test model::algorithm_tests::field_errors_precede_hierarchy_errors_and_deep_chains_do_not_recurse ... ok
+test memory::algorithm_tests::descendant_sets_keep_cycles_duplicates_missing_births_and_pid_reuse_rules ... ok
+test export::algorithm_tests::selected_ranges_preserve_empty_duplicate_child_parent_and_selected_order ... ok
+test storage::tests::atomic_roundtrip ... ok
+test model::algorithm_tests::exhaustive_hierarchies_keep_errors_stable_order_and_removal_order ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s

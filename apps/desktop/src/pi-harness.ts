@@ -267,41 +267,52 @@ export function readPiFrames(
   receive: (message: any) => void,
   fail: (error: Error) => void,
 ) {
-  let pending = Buffer.alloc(0),
+  let pieces: Buffer[] = [],
+    length = 0,
     failed = false;
+  const reset = () => {
+    pieces = [];
+    length = 0;
+  };
+  const reject = (message: string) => {
+    failed = true;
+    reset();
+    fail(new Error(message));
+  };
   stream.on("data", (chunk: Buffer) => {
     if (failed) return;
-    pending = Buffer.concat([pending, chunk]);
-    while (true) {
-      const end = pending.indexOf(10);
+    let start = 0;
+    while (start < chunk.length) {
+      const end = chunk.indexOf(10, start);
       if (end < 0) break;
-      if (end > 2 * 1024 * 1024) {
-        failed = true;
-        fail(new Error("BUDGET: PiのJSON行が大きすぎます"));
-        pending = Buffer.alloc(0);
+      const size = length + end - start;
+      if (size > 2 * 1024 * 1024) {
+        reject("BUDGET: PiのJSON行が大きすぎます");
         return;
       }
-      const frame = pending.subarray(0, end);
-      pending = pending.subarray(end + 1);
+      const tail = chunk.subarray(start, end);
+      const frame = pieces.length
+        ? Buffer.concat([...pieces, tail], size)
+        : tail;
+      reset();
+      start = end + 1;
       try {
         receive(JSON.parse(frame.toString("utf8")));
       } catch {
-        failed = true;
-        fail(new Error("PROTOCOL: Piの応答形式が不正です"));
-        pending = Buffer.alloc(0);
+        reject("PROTOCOL: Piの応答形式が不正です");
         return;
       }
     }
-    if (pending.length > 2 * 1024 * 1024) {
-      failed = true;
-      pending = Buffer.alloc(0);
-      fail(new Error("BUDGET: PiのJSON行が大きすぎます"));
+    if (start < chunk.length) {
+      pieces.push(chunk.subarray(start));
+      length += chunk.length - start;
     }
+    if (length > 2 * 1024 * 1024) reject("BUDGET: PiのJSON行が大きすぎます");
   });
   stream.on("end", () => {
-    if (!failed && pending.length)
+    if (!failed && length)
       fail(new Error("PROTOCOL: Piの応答が途中で終了しました"));
-    pending = Buffer.alloc(0);
+    reset();
   });
 }
 

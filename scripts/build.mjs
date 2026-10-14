@@ -70,6 +70,8 @@ await build({
 });
 for (const name of [
   "errors",
+  "collection-index",
+  "markdown-scans",
   "text-metrics",
   "self-care",
   "memory-guard",

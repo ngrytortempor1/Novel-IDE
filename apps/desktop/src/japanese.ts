@@ -1,3 +1,4 @@
+import { stripLinkText } from "./markdown-scans";
 export type WritingIssue = { line: number; message: string; rule: string };
 export function japaneseIssues(source: string, limit = 120): WritingIssue[] {
   const issues: WritingIssue[] = [];
@@ -25,9 +26,7 @@ export function japaneseIssues(source: string, limit = 120): WritingIssue[] {
       return;
     }
     if (fence || /^\s{4}|^\t/.test(raw)) return;
-    const text = raw
-      .replace(/(`+)(.*?)\1/g, "")
-      .replace(/!?\[[^\]]*\]\([^)]*\)/g, "");
+    const text = stripLinkText(raw.replace(/(`+)(.*?)\1/g, ""));
     if (/(^|[^…])…([^…]|$)/u.test(text))
       add(
         line,

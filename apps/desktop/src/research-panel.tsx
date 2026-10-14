@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { firstBy } from "./collection-index";
 type Props = {
   pid: string;
   nodes: any[];
@@ -34,8 +35,8 @@ export function ResearchPanel({
     });
     setData(saved);
   };
-  const name = (id: string) =>
-    nodes.find((n) => n.id === id)?.title || "未指定";
+  const nodeIndex = useMemo(() => firstBy(nodes, (n) => n.id), [nodes]);
+  const name = (id: string) => nodeIndex.get(id)?.title || "未指定";
   const field = (key: string, label: string, type = "text") => (
     <label>
       {label}

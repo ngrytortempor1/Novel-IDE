@@ -4,6 +4,40 @@ use std::collections::HashSet;
 use std::fs;
 use std::io::Read;
 
+const REFERENCE_FIELDS: [&str; 7] = [
+    "node_id",
+    "from",
+    "to",
+    "setup_id",
+    "payoff_id",
+    "character_id",
+    "pov_id",
+];
+
+// Shape validation permits strings or absent fields; absent/null IDs cannot
+// retain references. Keep all tuples rather than overwriting duplicate IDs.
+struct RetainedReferences<'a>(HashSet<(&'a str, &'a str, &'a str, Option<&'a str>)>);
+impl<'a> RetainedReferences<'a> {
+    fn new(old: &'a Value) -> Self {
+        let mut references = HashSet::new();
+        for key in ["cards", "events", "scene_cards"] {
+            for item in old[key].as_array().into_iter().flatten() {
+                if let Some(id) = item["id"].as_str() {
+                    for field in REFERENCE_FIELDS {
+                        references.insert((key, id, field, item[field].as_str()));
+                    }
+                }
+            }
+        }
+        Self(references)
+    }
+    fn contains(&self, key: &str, item: &Value, field: &str) -> bool {
+        item["id"]
+            .as_str()
+            .is_some_and(|id| self.0.contains(&(key, id, field, item[field].as_str())))
+    }
+}
+
 fn planning_defaults(data: &mut Value) {
     if let Some(obj) = data.as_object_mut() {
         for key in ["cards", "links", "scene_cards", "knowledge"] {
@@ -60,6 +94,20 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
         return Err(error("SCHEMA", "資料形式"));
     }
     let nodes = ws.structure(&pid)?;
+    let node_ids: HashSet<&str> = nodes["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n["id"].as_str().unwrap())
+        .collect();
+    let scene_ids: HashSet<&str> = nodes["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|n| n["kind"] == "scene")
+        .map(|n| n["id"].as_str().unwrap())
+        .collect();
+    let references = RetainedReferences::new(&old);
     let mut scene_nodes = HashSet::new();
     for card in data["scene_cards"]
         .as_array()
@@ -68,35 +116,19 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
         if !scene_nodes.insert(card["node_id"].as_str().unwrap_or("")) {
             return Err(error("SCHEMA", "同じシーンの場面カードは一つです"));
         }
-        let retained_missing = !nodes["nodes"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|n| n["id"] == card["node_id"])
-            && old["scene_cards"].as_array().unwrap().iter().any(|prior| {
-                !card["id"].is_null()
-                    && prior["id"] == card["id"]
-                    && prior["node_id"] == card["node_id"]
-            });
+        let retained_missing = !card["node_id"]
+            .as_str()
+            .is_some_and(|id| node_ids.contains(id))
+            && references.contains("scene_cards", card, "node_id");
         if !retained_missing
-            && !nodes["nodes"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|n| n["id"] == card["node_id"] && n["kind"] == "scene")
+            && !card["node_id"]
+                .as_str()
+                .is_some_and(|id| scene_ids.contains(id))
         {
             return Err(error("SCHEMA", "場面カードの対象はシーンです"));
         }
     }
-    let valid = |v: &Value| -> bool {
-        v.as_str().is_some_and(|id| {
-            nodes["nodes"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .any(|n| n["id"] == id)
-        })
-    };
+    let valid = |v: &Value| -> bool { v.as_str().is_some_and(|id| node_ids.contains(id)) };
     for key in [
         "events",
         "relationships",
@@ -116,27 +148,12 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
                 return Err(error("SCHEMA", "資料項目"));
             }
             for (field, value) in item.as_object().unwrap() {
-                if [
-                    "node_id",
-                    "from",
-                    "to",
-                    "setup_id",
-                    "payoff_id",
-                    "character_id",
-                    "pov_id",
-                ]
-                .contains(&field.as_str())
+                if REFERENCE_FIELDS.contains(&field.as_str())
                     && !value.as_str().unwrap_or("").is_empty()
                     && !valid(value)
                 {
                     let retained = matches!(key, "cards" | "events" | "scene_cards")
-                        && old[key].as_array().is_some_and(|items| {
-                            items.iter().any(|prior| {
-                                !item["id"].is_null()
-                                    && prior["id"] == item["id"]
-                                    && prior[field] == *value
-                            })
-                        });
+                        && references.contains(key, item, field);
                     if !retained {
                         return Err(error("NOT_FOUND", "資料が参照する文書がありません"));
                     }
@@ -168,12 +185,7 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
             {
                 return Err(error("SCHEMA", "要約の出典・版・本文が必要です"));
             }
-            let retained_scene = key == "scene_cards"
-                && old[key].as_array().unwrap().iter().any(|prior| {
-                    !item["id"].is_null()
-                        && prior["id"] == item["id"]
-                        && prior["node_id"] == item["node_id"]
-                });
+            let retained_scene = key == "scene_cards" && references.contains(key, item, "node_id");
             if matches!(key, "scene_cards" | "knowledge")
                 && !valid(&item["node_id"])
                 && !retained_scene
@@ -329,4 +341,54 @@ fn validate_planning(data: &Value) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod algorithm_tests {
+    use super::*;
+    #[test]
+    fn retained_reference_tuples_preserve_duplicates_missing_and_empty_ids() {
+        let old = json!({"cards":[{"id":"duplicate","node_id":"deleted-a"},{"id":"duplicate","node_id":"deleted-b"}],"events":[{"id":"","from":"a","to":"b"},{"node_id":"a"}],"scene_cards":[{"id":"same","node_id":"a"},{"id":"same","node_id":"b"},{"id":"missing-field"}]});
+        let index = RetainedReferences::new(&old);
+        for collection in ["cards", "events", "scene_cards", "knowledge"] {
+            for id in [
+                None,
+                Some(""),
+                Some("duplicate"),
+                Some("same"),
+                Some("missing-field"),
+            ] {
+                for field in REFERENCE_FIELDS {
+                    for value in [
+                        None,
+                        Some(""),
+                        Some("a"),
+                        Some("b"),
+                        Some("deleted-a"),
+                        Some("deleted-b"),
+                    ] {
+                        let mut item = json!({});
+                        if let Some(id) = id {
+                            item["id"] = json!(id);
+                        }
+                        if let Some(value) = value {
+                            item[field] = json!(value);
+                        }
+                        let expected = old[collection].as_array().is_some_and(|rows| {
+                            rows.iter().any(|prior| {
+                                !item["id"].is_null()
+                                    && prior["id"] == item["id"]
+                                    && prior[field] == item[field]
+                            })
+                        });
+                        assert_eq!(
+                            index.contains(collection, &item, field),
+                            expected,
+                            "{collection}: {item}"
+                        );
+                    }
+                }
+            }
+        }
+    }
 }

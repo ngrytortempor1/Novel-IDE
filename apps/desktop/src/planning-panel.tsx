@@ -1,3 +1,4 @@
+import { firstBy } from "./collection-index";
 import React, {
   forwardRef,
   useEffect,
@@ -329,9 +330,12 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
     const name = (id: string) => names.get(id) || "参照先が削除されています";
     const scenes = useMemo(() => orderedScenes(nodes), [nodes]);
     const sceneNumbers = new Map(scenes.map((node, i) => [node.id, i + 1]));
-    const sceneCards = data?.scene_cards || [];
-    const sceneCard = (id: string) =>
-      sceneCards.find((card: any) => card.node_id === id);
+    const sceneCardIndex = useMemo(
+      () =>
+        firstBy<any, string>(data?.scene_cards || [], (card) => card.node_id),
+      [data?.scene_cards],
+    );
+    const sceneCard = (id: string) => sceneCardIndex.get(id);
     function selectScene(id: string) {
       select(
         "scene_cards",
@@ -397,11 +401,11 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
         !filter
           ? cards
           : cards.filter((c) =>
-              `${c.title}\n${c.text}\n${names.get(c.node_id) || ""}\n${sceneCards.find((s: any) => s.node_id === c.node_id)?.title || ""}`
+              `${c.title}\n${c.text}\n${names.get(c.node_id) || ""}\n${sceneCardIndex.get(c.node_id)?.title || ""}`
                 .toLocaleLowerCase()
                 .includes(filter.toLocaleLowerCase()),
             ),
-      [cards, filter, names, sceneCards],
+      [cards, filter, names, sceneCardIndex],
     );
     const matchingIds = useMemo(
       () => new Set(matching.map((c) => c.id)),

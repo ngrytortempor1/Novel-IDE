@@ -23,40 +23,48 @@ var piBudgets = Object.freeze({
   maintenance: { durationMs: 3e4, turns: 3, tools: 6, textBytes: 64 * 1024 }
 });
 function readPiFrames(stream, receive, fail) {
-  let pending = Buffer.alloc(0), failed = false;
+  let pieces = [], length = 0, failed = false;
+  const reset = () => {
+    pieces = [];
+    length = 0;
+  };
+  const reject = (message2) => {
+    failed = true;
+    reset();
+    fail(new Error(message2));
+  };
   stream.on("data", (chunk) => {
     if (failed) return;
-    pending = Buffer.concat([pending, chunk]);
-    while (true) {
-      const end = pending.indexOf(10);
+    let start = 0;
+    while (start < chunk.length) {
+      const end = chunk.indexOf(10, start);
       if (end < 0) break;
-      if (end > 2 * 1024 * 1024) {
-        failed = true;
-        fail(new Error("BUDGET: Pi\u306EJSON\u884C\u304C\u5927\u304D\u3059\u304E\u307E\u3059"));
-        pending = Buffer.alloc(0);
+      const size = length + end - start;
+      if (size > 2 * 1024 * 1024) {
+        reject("BUDGET: Pi\u306EJSON\u884C\u304C\u5927\u304D\u3059\u304E\u307E\u3059");
         return;
       }
-      const frame = pending.subarray(0, end);
-      pending = pending.subarray(end + 1);
+      const tail = chunk.subarray(start, end);
+      const frame = pieces.length ? Buffer.concat([...pieces, tail], size) : tail;
+      reset();
+      start = end + 1;
       try {
         receive(JSON.parse(frame.toString("utf8")));
       } catch {
-        failed = true;
-        fail(new Error("PROTOCOL: Pi\u306E\u5FDC\u7B54\u5F62\u5F0F\u304C\u4E0D\u6B63\u3067\u3059"));
-        pending = Buffer.alloc(0);
+        reject("PROTOCOL: Pi\u306E\u5FDC\u7B54\u5F62\u5F0F\u304C\u4E0D\u6B63\u3067\u3059");
         return;
       }
     }
-    if (pending.length > 2 * 1024 * 1024) {
-      failed = true;
-      pending = Buffer.alloc(0);
-      fail(new Error("BUDGET: Pi\u306EJSON\u884C\u304C\u5927\u304D\u3059\u304E\u307E\u3059"));
+    if (start < chunk.length) {
+      pieces.push(chunk.subarray(start));
+      length += chunk.length - start;
     }
+    if (length > 2 * 1024 * 1024) reject("BUDGET: Pi\u306EJSON\u884C\u304C\u5927\u304D\u3059\u304E\u307E\u3059");
   });
   stream.on("end", () => {
-    if (!failed && pending.length)
+    if (!failed && length)
       fail(new Error("PROTOCOL: Pi\u306E\u5FDC\u7B54\u304C\u9014\u4E2D\u3067\u7D42\u4E86\u3057\u307E\u3057\u305F"));
-    pending = Buffer.alloc(0);
+    reset();
   });
 }
 

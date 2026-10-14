@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
+import { childrenByParent } from "./collection-index";
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
 import {
@@ -279,6 +280,7 @@ function App() {
     [exportRange, setExportRange] = useState(false),
     [jobs, setJobs] = useState<any[]>([]),
     [pdfUrl, setPdfUrl] = useState("");
+  const selectedIds = useMemo(() => new Set(selected), [selected]);
   const [snippetDraft, setSnippetDraft] = useState<SnippetDraft | null>(null);
   const [snippetEditorOpen, setSnippetEditorOpen] = useState(false),
     [snippetBusy, setSnippetBusy] = useState(false),
@@ -297,6 +299,7 @@ function App() {
   const [plugins, setPlugins] = useState<any[]>([]),
     [enabled, setEnabled] = useState<string[]>([]),
     [pluginResults, setPluginResults] = useState<Record<string, any>>({});
+  const enabledIds = useMemo(() => new Set(enabled), [enabled]);
   const [aiPrompt, setAiPrompt] = useState(""),
     [aiMode, setAiMode] = useState("proofread"),
     [provider, setProvider] = useState("mock"),
@@ -1690,7 +1693,7 @@ function App() {
         }),
     },
     ...plugins
-      .filter((pl) => enabled.includes(pl.plugin_id))
+      .filter((pl) => enabledIds.has(pl.plugin_id))
       .flatMap((pl) =>
         (pl.commands || []).map((c: any) => ({
           id: c.id,
@@ -1975,7 +1978,7 @@ function App() {
   const availableSnippets = useMemo(() => {
     const result: Snippets = { ...writingTemplates, ...snippets };
     for (const plugin of plugins.filter((pl) =>
-      enabled.includes(pl.plugin_id),
+      enabledIds.has(pl.plugin_id),
     )) {
       try {
         const data = plugin.snippets || {};
@@ -2438,12 +2441,11 @@ function App() {
       </div>
     );
   }
+  const childNodes = useMemo(() => childrenByParent(nodes), [nodes]);
   function tree(parent = "", depth = 0): React.ReactNode {
-    const siblings = nodes
-      .filter((n) => n.parent === parent)
-      .sort((a, b) => a.order - b.order);
+    const siblings = childNodes.get(parent) || [];
     return siblings.map((n) => {
-      const has = nodes.some((x) => x.parent === n.id);
+      const has = !!childNodes.get(n.id)?.length;
       return (
         <React.Fragment key={n.id}>
           <div
@@ -2925,7 +2927,7 @@ function App() {
                   {searching ? "検索中…" : `${hits.length}件の一致`}
                 </p>
                 {plugins
-                  .filter((pl) => enabled.includes(pl.plugin_id))
+                  .filter((pl) => enabledIds.has(pl.plugin_id))
                   .flatMap((pl) =>
                     (pl.search_providers || []).map((provider: any) => (
                       <button
@@ -3232,7 +3234,7 @@ function App() {
                       <label className="checkbox" key={n.id}>
                         <input
                           type="checkbox"
-                          checked={selected.includes(n.id)}
+                          checked={selectedIds.has(n.id)}
                           onChange={(e) =>
                             setSelected((prev) =>
                               e.target.checked
@@ -3339,7 +3341,7 @@ function App() {
                     <button
                       onClick={() =>
                         safe(async () => {
-                          if (enabled.includes(pl.plugin_id)) {
+                          if (enabledIds.has(pl.plugin_id)) {
                             await api.system("plugins.deactivate", {
                               plugin_id: pl.plugin_id,
                             });
@@ -3360,11 +3362,11 @@ function App() {
                         })
                       }
                     >
-                      {enabled.includes(pl.plugin_id)
+                      {enabledIds.has(pl.plugin_id)
                         ? "無効化"
                         : "権限を確認して有効化"}
                     </button>
-                    {enabled.includes(pl.plugin_id) && (
+                    {enabledIds.has(pl.plugin_id) && (
                       <button
                         onClick={() =>
                           safe(async () => {
@@ -3397,7 +3399,7 @@ function App() {
                     >
                       アンインストール
                     </button>
-                    {enabled.includes(pl.plugin_id) && (
+                    {enabledIds.has(pl.plugin_id) && (
                       <>
                         {Object.entries(pl.settings?.properties || {}).map(
                           ([key, spec]: [string, any]) => (
@@ -3526,7 +3528,7 @@ function App() {
                     {pluginResults[pl.plugin_id] && (
                       <pre>{JSON.stringify(pluginResults[pl.plugin_id])}</pre>
                     )}
-                    {enabled.includes(pl.plugin_id) &&
+                    {enabledIds.has(pl.plugin_id) &&
                       pl.views?.map((view: any) => (
                         <div key={view.id} className="plugin-view">
                           <h3>{view.title}</h3>
@@ -5109,7 +5111,7 @@ function App() {
                   {plugins
                     .filter(
                       (pl) =>
-                        enabled.includes(pl.plugin_id) &&
+                        enabledIds.has(pl.plugin_id) &&
                         pl.capabilities.includes("ai.tool"),
                     )
                     .flatMap((pl) => pl.agent_tools || [])

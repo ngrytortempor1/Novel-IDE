@@ -1,8 +1,10 @@
 // Re-score captured, real model responses without performing or substituting inference.
 import fs from "node:fs";
 import path from "node:path";
+import { createQuoteMatcher } from "./quote-matcher.mjs";
 const root = path.resolve(".tool-cache/v1.2.1-live");
-const output = path.resolve("docs/quality/v1.2.1");
+const output = path.resolve(process.env.NOVEL_SCORE_OUTPUT || "docs/quality/v1.2.1");
+fs.mkdirSync(output, { recursive: true });
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json")));
 const documents = Object.fromEntries(
   manifest.scenes.map((scene) => [
@@ -14,6 +16,7 @@ const documents = Object.fromEntries(
   ]),
 );
 const inputs = process.argv.slice(2);
+const matchesQuotes = createQuoteMatcher(documents);
 if (!inputs.length) throw new Error("Specify captured real-AI report paths");
 const reports = inputs.map((file) => JSON.parse(fs.readFileSync(file)));
 const cases = new Map();
@@ -24,20 +27,8 @@ for (const report of reports) {
   )
     throw new Error("Corpus mismatch");
   for (const item of report.cases) {
-    const plain = (text) =>
-      text.replace(/\*\*|__/g, "").replace(/[｜|]([^《\s]+)《[^》]+》/g, "$1");
     if (item.id !== "unsupported")
-      item.exact_quote_and_source_check = item.quotations.some((quote) =>
-        (item.read_ranges || []).some(
-          (source) =>
-            item.cited_source_ids.includes(source.node_id) &&
-            plain(
-              Array.from(documents[source.node_id] || "")
-                .slice(source.start, source.end)
-                .join(""),
-            ).includes(plain(quote)),
-        ),
-      );
+      item.exact_quote_and_source_check = matchesQuotes(item.quotations, item.read_ranges || [], item.cited_source_ids);
     cases.set(item.id, {
       ...item,
       model: report.model,

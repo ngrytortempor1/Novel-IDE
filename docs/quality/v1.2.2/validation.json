@@ -1,0 +1,104 @@
+{
+  "version": "1.2.2",
+  "state": "source_verified_packaging_pending",
+  "base_commit": "0b7bf0101e553bf2adfe9b1392bb6cb5dfccfbd6",
+  "requirements": {
+    "A01": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A02": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A03": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A04": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A05": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A06": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A07": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A08": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A09": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A10": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A11": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A12": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A13": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A14": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A15": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A16": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A17": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    },
+    "A18": {
+      "implemented": true,
+      "evidence": "../../release-1.2.2.md implementation and verification table"
+    }
+  },
+  "platform": "Windows 11 Home x64 10.0.26300; Linux creation excluded by user request",
+  "checks": {
+    "typecheck": "passed",
+    "clippy": "passed_without_warnings",
+    "rust": 26,
+    "python": {
+      "passed": 83,
+      "skipped": 11,
+      "total": 94
+    },
+    "node": 102,
+    "auth_sdk": {
+      "passed": 66,
+      "skipped": 1
+    },
+    "source_gui": 82,
+    "quote_rescore": "all report fields equal except scored_at; existing 1.2.1 inference only"
+  },
+  "performance_evidence": "core-scaling.json; Core structure validation only",
+  "packaged_evidence_scope": "Final package/distribution and delivery receipts are generated after packaging; bundled docs are a build-time snapshot",
+  "limitations": [
+    "Unsigned candidate; existing Word/EPUB-reader/print/native installer lifecycle remain unverified",
+    "A08 preserves returned sets, not the capped Windows sampler selection order",
+    "No whole-app speed or general AI accuracy guarantee"
+  ]
+}

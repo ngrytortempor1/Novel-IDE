@@ -1,6 +1,6 @@
 # Windows 11 x64版の起動
 
-現在の候補は **Ver1.2.1**。`release\v1.2.1\win-unpacked` の **Novel IDE.exe** を起動します。[変更と検証範囲](release-1.2.1.md)。本人認証と実AIの公開作品に対する回答・引用を確認済みです。利用者の指定によりWindows 11を対象とし、Linux版は作成しません。未署名の検証候補で、Word実表示などの残事項は変更記録に記載しています。以前の1.1の起動・配信記録は以下に保持します。
+現在の候補は **Ver1.2.2**。`release\v1.2.2\win-unpacked` の **Novel IDE.exe** を起動します。[変更と検証範囲](release-1.2.2.md)。1.2.1の接続と機能を保持し、Algorithm.mdの18案を実装しました。Windows 11を対象とし、Linux版は作成しません。未署名の検証候補です。以前の1.1の記録は以下に保持します。
 
 以前の完成版は**個人利用1.1.0**です。`release\chatgpt-1.1.0\win-unpacked` フォルダーの **Novel IDE.exe** を起動します。`resources` などの付属ファイルも一緒に保持してください。AI接続で「ChatGPTプラン」を選び、**Sign in with ChatGPT**から本人ログインを行います。[接続手順](chatgpt-integration.md)と[1.1の変更](release-1.1.md)。同じ利用者プロファイルの1.0が起動中なら保存して通常終了してから1.1を開きます。
 

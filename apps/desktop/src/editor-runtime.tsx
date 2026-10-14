@@ -4,6 +4,7 @@ import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js";
 import "monaco-editor/esm/vs/basic-languages/markdown/markdown.contribution";
 import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import { countCodePoints } from "./text-metrics";
+import { unclosedFenceOffset } from "./markdown-scans";
 (self as any).MonacoEnvironment = { getWorker: () => new editorWorker() };
 loader.config({ monaco });
 export interface EditorEngine {
@@ -403,9 +404,9 @@ export function registerDocumentLinks(
         endColumn: pos.column + match[1].length + 6,
       });
     }
-    const fences = [...text.matchAll(/^\s*```/gm)];
-    if (fences.length % 2) {
-      const pos = model.getPositionAt(fences.at(-1)!.index!);
+    const unclosed = unclosedFenceOffset(text);
+    if (unclosed !== null) {
+      const pos = model.getPositionAt(unclosed);
       markers.push({
         severity: monaco.MarkerSeverity.Warning,
         message: "コードブロックを閉じてください",
