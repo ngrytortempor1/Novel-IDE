@@ -104,5 +104,6 @@
     "Human browser sign-in and real ChatGPT subscription inference were not exercised",
     "Installer lifecycle is outside this local directory build",
     "Unsigned validation build"
-  ]
+  ],
+  "implementation_commit": "a2820f41cc04a4a65cc6a820c93c1a0121d0ccbe"
 }
