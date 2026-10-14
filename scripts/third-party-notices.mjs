@@ -45,6 +45,7 @@ function add(name, version, license, directory, fallback) {
   components.push(entry);
 }
 const lock = JSON.parse(fs.readFileSync("package-lock.json"));
+add("Sign in with ChatGPT DevKit (local)", "0.1.0 (0a36fef)", "DevKit Noncommercial License v1.0", "vendor/siwc-local");
 const awsLicense = Object.keys(lock.packages)
   .filter((p) => p.endsWith("/@aws-sdk/client-bedrock-runtime"))
   .map((p) => path.join(p, "LICENSE"))

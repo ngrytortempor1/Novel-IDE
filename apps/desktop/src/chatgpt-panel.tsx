@@ -1,0 +1,184 @@
+import React, { useEffect, useState, useRef } from "react";
+
+type Status = {
+  busy: boolean;
+  connected: boolean;
+  planUsageEnabled: boolean;
+  account: { id: string; email: string | null } | null;
+};
+type Profile = {
+  id: string;
+  label: string;
+  status: string;
+  identity?: { email?: string };
+  pending?: boolean;
+};
+type Model = { slug: string; displayName: string };
+export function ChatGPTPanel({
+  model,
+  onModel,
+  disabled,
+}: {
+  model: string;
+  onModel: (value: string) => void;
+  disabled: boolean;
+}) {
+  const [status, setStatus] = useState<Status>();
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [models, setModels] = useState<Model[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const mounted = useRef(true);
+  const system = window.novel.system;
+  async function refresh() {
+    const next = await system("auth.chatgpt.status");
+    setStatus(next);
+    setProfiles(await system("auth.chatgpt.profiles"));
+    if (next.planUsageEnabled) {
+      const available: Model[] = await system("auth.chatgpt.models");
+      setModels(available);
+      if (mounted.current && !available.some((item) => item.slug === model))
+        onModel(available[0]?.slug ?? "");
+    } else {
+      setModels([]);
+      if (mounted.current) onModel("");
+    }
+  }
+  useEffect(() => {
+    mounted.current = true;
+    void refresh().catch(() =>
+      setError("ChatGPTの接続を確認できません。再ログインしてください。"),
+    );
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  async function run(action: string, params = {}) {
+    setError("");
+    setBusy(true);
+    try {
+      await system(action, params);
+    } catch (cause) {
+      const message = String(cause);
+      if (!message.includes("CANCELLED"))
+        setError(
+          action.endsWith("signout")
+            ? "サインアウトの確認に失敗しました。ChatGPTの設定でも接続を確認してください。"
+            : "ChatGPTに接続できませんでした。ブラウザーのログインとプラン利用の許可を確認してください。",
+        );
+    } finally {
+      try {
+        await refresh();
+      } catch {
+        setModels([]);
+        if (mounted.current) onModel("");
+        setError(
+          "モデル一覧を取得できません。接続とプラン利用を確認し、再読込してください。",
+        );
+      }
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="chatgpt-account" aria-label="ChatGPTアカウント">
+      <strong>ChatGPT</strong>
+      <p role="status">
+        {busy
+          ? "ブラウザーでのログイン・接続確認を待っています…"
+          : status?.connected
+            ? `${status.account?.email ?? "接続済みアカウント"} · ${status.planUsageEnabled ? "ChatGPTプラン利用が有効" : "プラン利用の許可が必要"}`
+            : "ChatGPTプランでAIを利用できます。"}
+      </p>
+      {profiles.filter((profile) => !profile.pending).length > 1 && (
+        <select
+          aria-label="ChatGPTアカウントを選択"
+          disabled={disabled || busy}
+          value={status?.account?.id ?? ""}
+          onChange={(event) =>
+            void run("auth.chatgpt.select", { profileId: event.target.value })
+          }
+        >
+          {!status?.account && <option value="">アカウントを選択</option>}
+          {profiles
+            .filter((profile) => !profile.pending)
+            .map((profile) => (
+              <option key={profile.id} value={profile.id}>
+                {profile.identity?.email ?? profile.label}
+              </option>
+            ))}
+        </select>
+      )}
+      {!busy && (
+        <button
+          disabled={disabled}
+          onClick={() =>
+            void run(
+              "auth.chatgpt.signin",
+              status?.connected ? { reconsent: true } : {},
+            )
+          }
+        >
+          {status?.connected ? "ChatGPTへ再接続" : "Sign in with ChatGPT"}
+        </button>
+      )}
+      {busy && (
+        <button onClick={() => void system("auth.chatgpt.cancel")}>
+          ログインを中止
+        </button>
+      )}
+      {profiles.length > 0 && (
+        <button
+          disabled={disabled || busy}
+          onClick={() => void run("auth.chatgpt.signin", { newProfile: true })}
+        >
+          アカウントを追加
+        </button>
+      )}
+      {status?.connected && (
+        <>
+          <button
+            disabled={disabled || busy}
+            onClick={() => void run("auth.chatgpt.signout")}
+          >
+            ChatGPTからサインアウト
+          </button>
+        </>
+      )}
+      {status?.planUsageEnabled && (
+        <>
+          <select
+            aria-label="ChatGPTモデル"
+            disabled={disabled || busy || !models.length}
+            value={model}
+            onChange={(event) => onModel(event.target.value)}
+          >
+            {!models.length && (
+              <option value="">モデルを確認してください</option>
+            )}
+            {models.map((item) => (
+              <option value={item.slug} key={item.slug}>
+                {item.displayName}
+              </option>
+            ))}
+          </select>
+          <button
+            disabled={disabled || busy}
+            onClick={() => void run("auth.chatgpt.status")}
+          >
+            モデル一覧を再読込
+          </button>
+        </>
+      )}
+      <button
+        onClick={() =>
+          void system("auth.chatgpt.usage").catch(() =>
+            setError("利用状況を開けませんでした。"),
+          )
+        }
+      >
+        ChatGPTの利用状況
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
+}

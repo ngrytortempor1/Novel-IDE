@@ -308,6 +308,22 @@ async function prompt(input) {
       await modelRuntime.setRuntimeApiKey("openai", input.key);
       model = registry.find("openai", input.model);
       if (!model) throw new Error("MODEL: \u672A\u767B\u9332\u306E\u30E2\u30C7\u30EB\u540D\u3067\u3059");
+    } else if (input.provider === "chatgpt") {
+      registry.registerProvider("novel-chatgpt", {
+        api: "openai-responses",
+        apiKey: input.key,
+        baseUrl: input.endpoint,
+        models: [{
+          id: input.model,
+          name: input.model,
+          reasoning: false,
+          input: ["text"],
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+          contextWindow: 32768,
+          maxTokens: 4096
+        }]
+      });
+      model = registry.find("novel-chatgpt", input.model);
     } else throw new Error("SCHEMA: \u672A\u767B\u9332\u306E\u63A5\u7D9A\u5148\u3067\u3059");
     const execute = (name, method) => async (_id, args, signal) => {
       ensure(run);
@@ -485,7 +501,9 @@ async function prompt(input) {
     session = created.session;
     const contextLimit = Math.min(24e3, model.contextWindow - 8192);
     const checkContext = () => {
-      const hasSystemHeader = session.messages.some((m) => m.role === "system");
+      const hasSystemHeader = session.messages.some(
+        (m) => m.role === "system"
+      );
       const bytes = Buffer.byteLength(JSON.stringify(session.messages)) + (hasSystemHeader ? 0 : Buffer.byteLength(
         JSON.stringify(
           enabled.map((t) => ({

@@ -31,6 +31,8 @@ import {
 import { manifestSchema as pluginSchema } from "../../../packages/plugin-sdk/src/index";
 import { relativeWithin } from "./path-security";
 import { ChatGPTAuth } from "./chatgpt-auth";
+import { OfficialChatGPTConnector, createChatGPT } from "./chatgpt-connector";
+import { ChatGPTBridge } from "./chatgpt-bridge";
 import { MemoryGuard, type MemorySample } from "./memory-guard";
 import {
   writeMemoryDiagnostic,
@@ -72,9 +74,9 @@ let win: BrowserWindow,
   switching = false,
   closing = false;
 let token = "";
-// Only a trusted Main-side official SDK wrapper may supply this connector.
-// Preparation does not install a connector, open OAuth, or read credentials.
-const chatgptAuth = new ChatGPTAuth();
+let chatgptAuth = new ChatGPTAuth();
+let chatgptConnector: OfficialChatGPTConnector;
+let chatgptBridge: ChatGPTBridge | undefined;
 let piBusy = false;
 let piGeneration = 0;
 export const piHarness = new PiHarness();
@@ -966,6 +968,7 @@ function updateCareAI() {
   notify("care-ai", careAIState());
 }
 function stopPi(reason = "CANCELLED: Pi処理を停止しました", graceful = false) {
+  chatgptBridge?.close(); chatgptBridge = undefined;
   const active = piHarness.current();
   const progress = active
     ? piProgress(
@@ -1351,6 +1354,7 @@ async function piMessage(host: ChildProcess, message: any) {
       ),
     );
     piHarness.finish(run);
+    chatgptBridge?.close(); chatgptBridge = undefined;
     piBusy = false;
     piContexts.delete(run.id);
     clearTimeout(piWatchdog);
@@ -1476,7 +1480,7 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
       mode: z
         .enum(["proofread", "critique", "consistency", "structure", "generate"])
         .default("critique"),
-      provider: z.enum(["mock", "openai", "local"]),
+      provider: z.enum(["mock", "openai", "local", "chatgpt"]),
       model: z.string().min(1).max(200),
       endpoint: z.string().max(2048).optional(),
       consented: z.literal(true),
@@ -1485,10 +1489,21 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
   if (profile === "author" && (!input.project_id || !input.node_ids))
     throw new Error("SCHEMA: 作品と原稿を指定してください");
   let key = "";
+  let chatgptProfile: string | undefined;
   if (input.provider === "openai") {
     key = providerSecret();
     if (!key)
-      throw new Error("AUTH: 認証作業は後回しです。接続を設定してください");
+      throw new Error("AUTH: OpenAI APIキーを設定してください");
+  }
+  if (input.provider === "chatgpt") {
+    await chatgptAuth.restore();
+    if (!chatgptAuth.status().planUsageEnabled)
+      throw new Error("AUTH: ChatGPTにログインしてプラン利用を有効にしてください");
+    chatgptProfile = chatgptAuth.status().account?.id;
+    const models = await chatgptConnector.client.listModels().catch(() => { throw new Error("AUTH: ChatGPTのモデル一覧を取得できません。接続を確認してください"); });
+    if (chatgptProfile !== chatgptAuth.status().account?.id || chatgptAuth.status().busy)
+      throw new Error("CANCELLED: ChatGPTのアカウントが変わりました。再度送信してください");
+    if (!models.some(model => model.slug === input.model)) throw new Error("MODEL: このChatGPTアカウントでは選択したモデルを利用できません");
   }
   if (input.provider === "local") {
     const url = new URL(input.endpoint || "http://127.0.0.1:11434/v1");
@@ -1505,6 +1520,7 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
     input.endpoint = url.href;
   }
   const nodeIds = profile === "author" ? [...new Set(input.node_ids)] : [];
+  if (piBusy || piHarness.current()) throw new Error("BUSY: Piは処理中です");
   const agentTools: any[] = [];
   piToolRegistry.clear();
   piGeneration++;
@@ -1551,6 +1567,7 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
         nodes: [...nodeIds].sort(),
         mode: profile === "author" ? input.mode : "maintenance",
         provider: input.provider,
+        chatgpt_profile: chatgptProfile,
         model: input.model,
         endpoint: input.endpoint,
         plugins: [...piToolRegistry.entries()],
@@ -1670,6 +1687,12 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
           "対象・モード・接続先が変わったため、AIの文脈を新しくしました。表示用の会話履歴は保持しています。",
       });
     const host = startPi();
+    if (input.provider === "chatgpt") {
+      chatgptBridge = await new ChatGPTBridge(chatgptConnector.client, input.model, () => piHarness.ensure(run)).start();
+      piHarness.ensure(run);
+      input.endpoint = chatgptBridge.endpoint;
+      key = chatgptBridge.key;
+    }
     host.stdin!.write(
       JSON.stringify({
         type: "prompt",
@@ -1726,6 +1749,24 @@ app.whenReady().then(async () => {
     win.show();
     win.focus();
   });
+  chatgptConnector = new OfficialChatGPTConnector(createChatGPT({
+    appName: "Novel IDE", appId: "jp.novel.ide", redirectPort: 0,
+    sendHostId: true, storageDir: path.join(app.getPath("userData"), "chatgpt"),
+    credentialEncryption: {
+      id: "electron-safe-storage-v1",
+      isAvailable: () => safeStorage.isEncryptionAvailable() &&
+        (process.platform !== "linux" || safeStorage.getSelectedStorageBackend() !== "basic_text"),
+      encrypt: text => safeStorage.encryptString(text),
+      decrypt: bytes => safeStorage.decryptString(Buffer.from(bytes)),
+    },
+    openBrowser: async url => {
+      const target = new URL(url);
+      if (target.origin !== "https://auth.openai.com") throw new Error("Invalid authorization origin");
+      await shell.openExternal(url);
+    },
+  }));
+  chatgptAuth = new ChatGPTAuth(chatgptConnector, 600_000);
+  await chatgptAuth.restore().catch(() => {});
   let previous = "";
   try {
     previous = JSON.parse(
@@ -2099,15 +2140,32 @@ app.whenReady().then(async () => {
             safeStorage.isEncryptionAvailable() &&
             (process.platform !== "linux" ||
               safeStorage.getSelectedStorageBackend() !== "basic_text"),
-          siwc: "prepared",
+          siwc: "available",
           chatgpt: chatgptAuth.status(),
         };
       case "auth.chatgpt.status":
         z.object({}).strict().parse(p);
-        return chatgptAuth.status();
+        return chatgptAuth.status().busy ? chatgptAuth.status() : chatgptAuth.restore();
       case "auth.chatgpt.signin":
+        p = z.object({ newProfile: z.boolean().optional(), reconsent: z.boolean().optional() }).strict().parse(p);
+        stopPi("CANCELLED: ChatGPTの接続を変更します");
+        if (core) await rpc("ai.revoke");
+        return chatgptAuth.signIn(p);
+      case "auth.chatgpt.profiles":
         z.object({}).strict().parse(p);
-        return chatgptAuth.signIn();
+        return chatgptConnector.client.listProfiles().catch(() => { throw new Error("AUTH: 保存したアカウントを確認できません"); });
+      case "auth.chatgpt.select":
+        p = z.object({ profileId: uuid }).strict().parse(p);
+        stopPi("CANCELLED: ChatGPTのアカウントを変更しました");
+        if (core) await rpc("ai.revoke");
+        return chatgptAuth.select(p.profileId);
+      case "auth.chatgpt.models":
+        z.object({}).strict().parse(p);
+        return chatgptConnector.client.listModels().catch(() => { throw new Error("AUTH: モデル一覧を取得できません。ログインとプラン利用を確認してください"); });
+      case "auth.chatgpt.usage":
+        z.object({}).strict().parse(p);
+        await shell.openExternal("https://chatgpt.com/settings/usage");
+        return { opened: true };
       case "auth.chatgpt.cancel":
         z.object({}).strict().parse(p);
         return chatgptAuth.cancel();

@@ -1,6 +1,8 @@
 # Windows 11 x64版の起動
 
-現在は**個人利用1.0.0**です。`release\win-unpacked` フォルダーの **Novel IDE.exe** を起動します。`resources` などの付属ファイルも一緒に保持してください。内容照合53件・本体GUI75件とCore／補助検査が成功。[最終監査](quality/personal-1.0-audit.json)と[成果物の識別](quality/personal-1.0/candidate-assets.json)を保存しました。新しいRelease配信は行いません。正式AI認証は保留です。
+現在の手元版は**個人利用1.1.0**です。`release\chatgpt-1.1.0\win-unpacked` フォルダーの **Novel IDE.exe** を起動します。`resources` などの付属ファイルも一緒に保持してください。AI接続で「ChatGPTプラン」を選び、**Sign in with ChatGPT**から本人ログインを行います。[接続手順](chatgpt-integration.md)と[1.1の変更](release-1.1.md)。同じ利用者プロファイルの1.0が起動中なら保存して通常終了してから1.1を開きます。
+
+以前の完成した1.0.0と非公開GitHub Releaseは保持しています。[1.0の最終監査](quality/personal-1.0-audit.json)と[成果物の識別](quality/personal-1.0/candidate-assets.json)は当時の記録です。今回の1.1は手元の新版で、新しいReleaseは発行していません。
 
 ## 過去の0.4.3 Setup / ZIP
 

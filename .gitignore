@@ -10,3 +10,4 @@ __pycache__/
 resources/platforms/
 .tool-cache/
 .quality-soak/
+vendor/siwc-local/dist/

@@ -109,6 +109,7 @@ try {
     targets,
     publish: "never",
     config: {
+      ...(process.env.NOVEL_PACKAGE_OUTPUT ? { directories: { output: path.resolve(process.env.NOVEL_PACKAGE_OUTPUT) } } : {}),
       publish: [],
       copyright: "",
       electronDist:
@@ -117,6 +118,7 @@ try {
           ? "node_modules/electron/dist"
           : undefined),
       extraResources: [
+        { from: "vendor/siwc-local", to: "licenses/siwc-local", filter: ["LICENSE", "UPSTREAM.md", "THIRD_PARTY_NOTICES.md"] },
         { from: "build/icon.png", to: "icon.png" },
         {
           from: core,

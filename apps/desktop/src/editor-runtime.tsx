@@ -60,13 +60,17 @@ function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
     replaceAllUndoable: (text) => {
       const model = ed.getModel();
       if (!model) return;
+      // Model edits normalize newlines. Comparing the incoming LF proposal to
+      // a CRLF model otherwise creates a second, empty Undo step on render.
+      const normalized = text.replace(/\r\n|\r|\n/g, model.getEOL());
+      if (model.getValue() === normalized) return;
       // Approved replacements run while the UI is read-only. executeEdits
       // refuses that state; React's fallback value update would clear Undo.
       // Model edits preserve Undo without unlocking keyboard/IME input.
       model.pushStackElement();
       model.pushEditOperations(
         ed.getSelections() || [],
-        [{ range: model.getFullModelRange(), text }],
+        [{ range: model.getFullModelRange(), text: normalized }],
         () => null,
       );
       model.pushStackElement();

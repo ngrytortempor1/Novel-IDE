@@ -1,11 +1,13 @@
 import { z } from "zod";
 
-// This is Novel IDE's Main-only port. A future official DevKit wrapper must
-// validate identity/permission and retain credentials privately before mapping
-// its result here. It is deliberately not a guessed DevKit API implementation.
+// Main-only port. The official DevKit owns identity validation and credentials.
 export interface ChatGPTConnector {
   restore(signal: AbortSignal): Promise<unknown>;
-  signIn(signal: AbortSignal): Promise<unknown>;
+  signIn(
+    signal: AbortSignal,
+    options?: { newProfile?: boolean; reconsent?: boolean },
+  ): Promise<unknown>;
+  select?(profileId: string, signal: AbortSignal): Promise<unknown>;
   signOut(signal: AbortSignal): Promise<void>;
 }
 
@@ -13,15 +15,20 @@ const accountSchema = z.object({
   id: z.string().min(1).max(256),
   email: z.string().email().max(320).nullable(),
 });
-const sessionSchema = z.object({
-  connected: z.boolean(),
-  sharing: z.boolean(),
-  account: accountSchema.nullable(),
-}).refine(value => !value.connected || value.account !== null);
+const sessionSchema = z
+  .object({
+    connected: z.boolean(),
+    sharing: z.boolean(),
+    account: accountSchema.nullable(),
+  })
+  .refine((value) => !value.connected || value.account !== null);
 type Session = z.infer<typeof sessionSchema>;
 
 export class ChatGPTAuthError extends Error {
-  constructor(readonly code: string, message: string) {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
     super(`${code}: ${message}`);
   }
 }
@@ -48,15 +55,18 @@ export class ChatGPTAuth {
       busy: this.busy,
       connected,
       planUsageEnabled: connected && this.session?.sharing === true,
-      account: connected && this.session?.account
-        ? { id: this.session.account.id, email: this.session.account.email }
-        : null,
+      account:
+        connected && this.session?.account
+          ? { id: this.session.account.id, email: this.session.account.email }
+          : null,
     };
   }
 
   cancel() {
     this.generation++;
-    this.controller?.abort(new ChatGPTAuthError("CANCELLED", "認証を中止しました"));
+    this.controller?.abort(
+      new ChatGPTAuthError("CANCELLED", "認証を中止しました"),
+    );
     this.controller = undefined;
     this.busy = false;
     return this.status();
@@ -64,11 +74,15 @@ export class ChatGPTAuth {
 
   async restore() {
     if (!this.connector) return this.status();
-    return this.run(signal => this.connector!.restore(signal));
+    return this.run((signal) => this.connector!.restore(signal));
   }
 
-  async signIn() {
-    return this.run(signal => this.connector!.signIn(signal));
+  async signIn(options?: { newProfile?: boolean; reconsent?: boolean }) {
+    return this.run((signal) => this.connector!.signIn(signal, options));
+  }
+
+  async select(profileId: string) {
+    return this.run((signal) => this.connector!.select!(profileId, signal));
   }
 
   async signOut() {
@@ -76,7 +90,7 @@ export class ChatGPTAuth {
     // Stop considering the account connected even if remote revocation fails.
     this.session = null;
     if (!this.connector) return this.status();
-    return this.run(async signal => {
+    return this.run(async (signal) => {
       await this.connector!.signOut(signal);
       return { connected: false, sharing: false, account: null };
     });
@@ -84,35 +98,46 @@ export class ChatGPTAuth {
 
   private async run(request: (signal: AbortSignal) => Promise<unknown>) {
     if (!this.connector)
-      throw new ChatGPTAuthError("AUTH_NOT_CONFIGURED", "Sign in with ChatGPTの接続部は未導入です");
-    if (this.busy)
-      throw new ChatGPTAuthError("BUSY", "認証処理が進行中です");
+      throw new ChatGPTAuthError(
+        "AUTH_NOT_CONFIGURED",
+        "Sign in with ChatGPTの接続部は未導入です",
+      );
+    if (this.busy) throw new ChatGPTAuthError("BUSY", "認証処理が進行中です");
     const generation = ++this.generation;
     const controller = new AbortController();
     this.controller = controller;
     this.busy = true;
-    const timeout = setTimeout(() => controller.abort(
-      new ChatGPTAuthError("TIMEOUT", "認証が時間切れになりました"),
-    ), this.timeoutMs);
+    const timeout = setTimeout(
+      () =>
+        controller.abort(
+          new ChatGPTAuthError("TIMEOUT", "認証が時間切れになりました"),
+        ),
+      this.timeoutMs,
+    );
     let onAbort!: () => void;
     const cancelled = new Promise<never>((_, reject) => {
       onAbort = () => reject(controller.signal.reason);
       controller.signal.addEventListener("abort", onAbort, { once: true });
     });
     try {
-      const work = Promise.resolve().then(() => {
-        controller.signal.throwIfAborted();
-        return request(controller.signal);
-      }).catch(() => {
-        if (controller.signal.aborted) throw controller.signal.reason;
-        throw new ChatGPTAuthError("AUTH", "ChatGPTの認証処理に失敗しました");
-      });
+      const work = Promise.resolve()
+        .then(() => {
+          controller.signal.throwIfAborted();
+          return request(controller.signal);
+        })
+        .catch(() => {
+          if (controller.signal.aborted) throw controller.signal.reason;
+          throw new ChatGPTAuthError("AUTH", "ChatGPTの認証処理に失敗しました");
+        });
       const result = await Promise.race([work, cancelled]);
       if (controller.signal.aborted || generation !== this.generation)
         throw new ChatGPTAuthError("CANCELLED", "認証を中止しました");
       const validated = sessionSchema.safeParse(result);
       if (!validated.success)
-        throw new ChatGPTAuthError("AUTH_SESSION", "認証状態を確認できませんでした");
+        throw new ChatGPTAuthError(
+          "AUTH_SESSION",
+          "認証状態を確認できませんでした",
+        );
       // Zod strips unknown fields; status projects only account metadata.
       this.session = validated.data;
       this.busy = false;

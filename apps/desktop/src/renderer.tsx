@@ -13,6 +13,7 @@ import {
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import { PiProgressMeter } from "./pi-progress";
+import { ChatGPTPanel } from "./chatgpt-panel";
 import type { PiProgress } from "./pi-harness";
 import { DocumentOutline } from "./document-outline";
 import { documentHeadings } from "./document-headings";
@@ -3657,7 +3658,7 @@ function App() {
                       ? "デモ（外部送信なし）"
                       : provider === "local"
                         ? `${endpoint} · ${model}`
-                        : `OpenAI API · ${model}`
+                        : `${provider === "chatgpt" ? "ChatGPTプラン" : "OpenAI API"} · ${model}`
                   }
                   analyze={() => setModal({ type: "care-consent" })}
                   approve={(id) =>
@@ -4185,8 +4186,10 @@ function App() {
                 <option value="mock">デモ · 外部送信なし</option>
                 <option value="local">ローカルモデル</option>
                 <option value="openai">OpenAI API</option>
+                <option value="chatgpt">ChatGPTプラン</option>
               </select>
-              {provider !== "mock" && (
+              {provider === "chatgpt" && <ChatGPTPanel model={model} onModel={setModel} disabled={!!(aiBusy || careAnalysis?.busy)} />}
+              {provider !== "mock" && provider !== "chatgpt" && (
                 <input
                   aria-label="モデル名"
                   disabled={aiBusy || careAnalysis?.busy}
@@ -4946,7 +4949,7 @@ function App() {
                       ? "デモ（外部送信なし）"
                       : provider === "local"
                         ? `${endpoint} · ${model}`
-                        : `OpenAI API · ${model}`}
+                        : `${provider === "chatgpt" ? "ChatGPTプラン" : "OpenAI API"} · ${model}`}
                   </strong>
                 </p>
                 <p>
@@ -4983,7 +4986,7 @@ function App() {
                       ? "デモ（外部送信なし）"
                       : provider === "local"
                         ? endpoint
-                        : "OpenAI API"}
+                        : provider === "chatgpt" ? "ChatGPTプラン · api.openai.com" : "OpenAI API"}
                   </strong>
                 </p>
                 <p>モード: {modeNames[aiMode]}</p>
@@ -5328,7 +5331,7 @@ function App() {
                         setSessionId(s.id);
                         setModal(null);
                         if (modeNames[data.mode]) setAiMode(data.mode);
-                        if (["mock", "local", "openai"].includes(data.provider))
+                        if (["mock", "local", "openai", "chatgpt"].includes(data.provider))
                           setProvider(data.provider);
                       })
                     }

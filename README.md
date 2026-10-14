@@ -1,5 +1,7 @@
 # Novel IDE
 
+手元の新版は **1.1.0**。Sign in with ChatGPTのログインとChatGPTプランでのPi推論を追加しました。`release/chatgpt-1.1.0/win-unpacked/Novel IDE.exe`を起動し、AI接続で「ChatGPTプラン」を選びます。[接続手順](docs/chatgpt-integration.md)。同じ利用者プロファイルで1.0が起動中なら、保存して通常終了してから1.1を開いてください。以下の1.0完成・配信記録は履歴です。
+
 完成品の個人利用1.0.0は[非公開GitHub Release v1.0.0](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.0.0)から取得できます。2026-10-14の利用者依頼でZIPと起動手順・ハッシュを保存し、再取得して照合済みです。[配信記録](docs/quality/github-delivery-1.0.0.json)。後から追加したChatGPT認証準備はmainのソースにあり、この1.0.0本体には含めていません。
 
 個人利用向け **1.0.0が完成しました**。手元のWindows11 x64で使用するローカル版です。配布せず、正式AI認証は保留しています。 内容照合53件・本体GUI75件・Rust19件・Core Python73件（適用外11件）・Node66件が成功。[最終監査](docs/quality/personal-1.0-audit.json)と[成果物の識別](docs/quality/personal-1.0/candidate-assets.json)を保存しました。既存0.4.2 Releaseは履歴です。
@@ -11,7 +13,7 @@
 
 ## 起動
 
-個人利用1.0.0のWindows11 x64版は `release/win-unpacked/Novel IDE.exe` を起動します。フォルダー内の付属ファイルも保持してください。[Windowsの起動手順](docs/windows11.md)にPDF用ランタイムと検証範囲を記載しています。認証の必要な作業は保留のままです。以前の0.4.5は `release/win-unpacked-0.4.5-pre-personal-1.0` に保管しています。
+個人利用1.1.0のWindows11 x64版は `release/chatgpt-1.1.0/win-unpacked/Novel IDE.exe` を起動します。フォルダー内の付属ファイルも保持してください。[Windowsの起動手順](docs/windows11.md)にPDF用ランタイムと検証範囲を記載しています。以前の1.0は `release/win-unpacked`、0.4.5は `release/win-unpacked-0.4.5-pre-personal-1.0` に保管しています。
 
 この作業環境では、依存関係と出力エンジンを準備済みです。
 

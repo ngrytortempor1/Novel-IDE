@@ -2004,3 +2004,9 @@ kbd {
 .session-history-row small {
   color: var(--muted);
 }
+/* ChatGPT connection controls share the writing assistant's compact layout. */
+.chatgpt-account { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+.chatgpt-account p { margin: 6px 0; line-height: 1.5; overflow-wrap: anywhere; }
+.chatgpt-account button { margin: 4px 4px 4px 0; }
+.chatgpt-account select { width: 100%; margin: 4px 0; }
+.chatgpt-account [role="alert"] { color: var(--danger, #d76a6a); }

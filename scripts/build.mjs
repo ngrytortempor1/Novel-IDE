@@ -67,6 +67,8 @@ for (const name of [
   "pi-harness",
   "document-headings",
   "chatgpt-auth",
+  "chatgpt-connector",
+  "chatgpt-bridge",
 ])
   await build({
     entryPoints: [`apps/desktop/src/${name}.ts`],

@@ -204,6 +204,13 @@ async function prompt(input: any) {
       await modelRuntime.setRuntimeApiKey("openai", input.key);
       model = registry.find("openai", input.model)!;
       if (!model) throw new Error("MODEL: 未登録のモデル名です");
+    } else if (input.provider === "chatgpt") {
+      registry.registerProvider("novel-chatgpt", {
+        api: "openai-responses", apiKey: input.key, baseUrl: input.endpoint,
+        models: [{ id: input.model, name: input.model, reasoning: false, input: ["text"],
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: 32768, maxTokens: 4096 }],
+      });
+      model = registry.find("novel-chatgpt", input.model)!;
     } else throw new Error("SCHEMA: 未登録の接続先です");
     const execute =
       (name: string, method: string) =>

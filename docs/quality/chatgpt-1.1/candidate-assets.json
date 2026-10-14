@@ -1,0 +1,25 @@
+{
+  "github_published": false,
+  "preserved_1_0_asar_sha256": "4639ec43ca9e00e5d77d2d3063eba0412d69955b1fa623a2085bafd2fa753b35",
+  "version": "1.1.0",
+  "checked_at": "2026-10-14T01:18:39.5970158Z",
+  "root": "C:\\Users\\fumih\\Documents\\小説\\Dovel-IDE\\release\\chatgpt-1.1.0\\win-unpacked",
+  "assets": [
+    {
+      "path": "Novel IDE.exe",
+      "sha256": "9a21a109d6bf821cb66e1f254d111b2fc2de19a50bdc6a1270e330864010a8ce",
+      "bytes": 246327296
+    },
+    {
+      "path": "resources/app.asar",
+      "sha256": "9a0bdcdca28b7224bab5da53239d55d00a17e1bf6532797b9a24606bfeec7f9e",
+      "bytes": 225265029
+    },
+    {
+      "path": "resources/bin/novel-core.exe",
+      "sha256": "6be13bdb4c3e95f7608b28748c0428266410343ad8300b4ba1f828d60a126ef2",
+      "bytes": 2132992
+    }
+  ],
+  "human_account_authenticated": false
+}

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 
-test("ChatGPT導入準備は認証・送信を開始せず、原稿編集と保存を維持する", async () => {
+test("ChatGPT接続部は操作前に認証・送信を開始せず、原稿編集と保存を維持する", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "novel-chatgpt-preparation-"));
   const app = await electron.launch({
     executablePath: process.env.NOVEL_TEST_EXECUTABLE,
@@ -19,9 +19,8 @@ test("ChatGPT導入準備は認証・送信を開始せず、原稿編集と保�
     const call = (method: string, params = {}) => page.evaluate(({ method, params }) => (window as any).novel.call(method, params), { method, params });
     await expect(page.getByRole("button", { name: "新しい作品をはじめる" })).toBeVisible();
     const status = await system("auth.chatgpt.status");
-    expect(status).toEqual({ prepared: true, connectorInstalled: false, busy: false, connected: false, planUsageEnabled: false, account: null });
-    expect((await system("auth.status")).siwc).toBe("prepared");
-    await expect(system("auth.chatgpt.signin")).rejects.toThrow("AUTH_NOT_CONFIGURED");
+    expect(status).toEqual({ prepared: true, connectorInstalled: true, busy: false, connected: false, planUsageEnabled: false, account: null });
+    expect((await system("auth.status")).siwc).toBe("available");
     await expect(system("auth.chatgpt.signin", { access_token: "test-secret" })).rejects.toThrow();
     expect(await system("auth.chatgpt.cancel")).toEqual(status);
     expect(await system("auth.chatgpt.signout")).toEqual(status);

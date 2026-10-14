@@ -9,7 +9,7 @@ if (!["linux", "win32"].includes(platform))
   throw new Error("Specify linux or win32");
 const pkg = JSON.parse(fs.readFileSync("package.json"));
 const root = path.resolve(
-  "release",
+  process.env.NOVEL_PACKAGE_OUTPUT || "release",
   platform === "win32" ? "win-unpacked" : "linux-unpacked",
 );
 const archive = path.join(root, "resources/app.asar");
@@ -55,6 +55,10 @@ for (const file of [
   "THIRD-PARTY-NOTICES.txt",
   "docs/recovery.md",
   "docs/release-1.0.md",
+  "docs/release-1.1.md",
+  "docs/chatgpt-integration.md",
+  "resources/licenses/siwc-local/LICENSE",
+  "resources/licenses/siwc-local/UPSTREAM.md",
   "docs/pi-harness.md",
   "demo-workspace",
   "resources/tools/licenses/GPL-2.0.txt",
@@ -92,6 +96,7 @@ const report = {
   checked_at: new Date().toISOString(),
   version: pkg.version,
   platform,
+  package_root: root,
   source_base_commit: execFileSync("git", ["rev-parse", "HEAD"], {
     encoding: "utf8",
   }).trim(),
@@ -103,7 +108,8 @@ const report = {
   limits:
     platform === "win32"
       ? [
-          "Windows 11 native GUI/IME/DPAPI/installer lifecycle remains unverified",
+          "Human browser sign-in and real ChatGPT subscription inference were not exercised",
+          "Installer lifecycle is outside this local directory build",
           "Unsigned validation build",
         ]
       : ["Linux Xvfb checks do not establish other OS acceptance"],

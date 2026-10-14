@@ -1,9 +1,20 @@
 {
-  "checked_at": "2026-10-13T10:28:41.699Z",
+  "checked_at": "2026-10-14T01:14:06.716Z",
   "cargo_target": "x86_64-pc-windows-msvc",
-  "package_lock_sha256": "537aec184d62c06ec870a489420ac2c5e88767a2a5da1a8f0f42ecbe1d007ed0",
+  "package_lock_sha256": "54f2b4a04a8c4082f9157b9310a9c6293df8a53c74f3f547fb0563f8554c7db4",
   "cargo_lock_sha256": "8e3d82ef4347a11980d21786ccc708bc9cac4897f935c449351783227b74ec00",
   "components": [
+    {
+      "name": "Sign in with ChatGPT DevKit (local)",
+      "version": "0.1.0 (0a36fef)",
+      "license": "DevKit Noncommercial License v1.0",
+      "texts": [
+        {
+          "file": "LICENSE",
+          "sha256": "d9e6108614830cd36b06f475960cfd3bae7236db5d67d615874ec0d3646a4e5d"
+        }
+      ]
+    },
     {
       "name": "npm:@aws-sdk/core",
       "version": "3.978.1",
@@ -1032,6 +1043,17 @@
       ]
     },
     {
+      "name": "npm:jose",
+      "version": "6.1.3",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "LICENSE.md",
+          "sha256": "8078b0829d6c3e9ecde2f003e1966e4cad3efc6e7a640efbab0313cc166b1af1"
+        }
+      ]
+    },
+    {
       "name": "npm:json-bigint",
       "version": "1.0.0",
       "license": "MIT",
@@ -1182,6 +1204,17 @@
         {
           "file": "LICENSE.md",
           "sha256": "3e2c11dcf3f17ab585baab8faba54772d7872f1c6e026022acd4b4006665efb0"
+        }
+      ]
+    },
+    {
+      "name": "npm:openai",
+      "version": "7.21.0",
+      "license": "Apache-2.0",
+      "texts": [
+        {
+          "file": "LICENSE",
+          "sha256": "636eb7d79da9bb6d515a4b3fd417aa26679eb3cf16396ddab4bc55fa74e616e4"
         }
       ]
     },
