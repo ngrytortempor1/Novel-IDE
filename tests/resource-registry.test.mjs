@@ -42,3 +42,17 @@ test("queue admission is bounded; cancelling removes waiting work", async () => 
   release();
   assert.equal(gate.stats().active, 0);
 });
+test("shrinking concurrency preserves active work and only admits at the new limit", async () => {
+  const gate = new BoundedGate(2, 4),
+    first = await gate.acquire(),
+    second = await gate.acquire();
+  gate.configure(1);
+  const pending = gate.acquire();
+  first();
+  assert.deepEqual(gate.stats(), { active: 1, waiting: 1 });
+  second();
+  const third = await pending;
+  assert.deepEqual(gate.stats(), { active: 1, waiting: 0 });
+  third();
+  assert.equal(gate.stats().active, 0);
+});

@@ -6,14 +6,26 @@ import {
   protocol,
   safeStorage,
   shell,
+  powerMonitor,
+  screen,
 } from "electron";
 import { spawn, ChildProcess } from "node:child_process";
 import { createInterface } from "node:readline";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 import path from "node:path";
 import fs from "node:fs";
+import os from "node:os";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { z } from "zod";
+import {
+  HardwareProfileStore,
+  overrideSchema,
+  digest,
+} from "./hardware-profile";
+import { HardwareCalibration } from "./hardware-calibration";
+import { HardwareRuntime } from "./hardware-runtime";
+import { AdmissionLedger } from "./admission-ledger";
+import { BoundedGate } from "./resource-registry";
 import { AppUpdater } from "./updater";
 import { ResearchBrowser } from "./research-browser";
 import { NativeSpeech } from "./speech";
@@ -183,6 +195,284 @@ const artifacts = new Map<string, string>();
 const activePlugins = new Map<string, any>();
 const pluginHosts = new Set<ChildProcess>();
 let selfCare: SelfCareLoop;
+export let hardwareRuntime: HardwareRuntime;
+let hardwareTimer: NodeJS.Timeout | undefined;
+let hardwareMaintenance = false;
+let hardwareClosing = false;
+const hardwareAdmission = new AdmissionLedger();
+const hardwareExportGate = new BoundedGate(1, 4);
+let hardwareAdmissionAbort = new AbortController();
+function configureAdmission() {
+  if (!hardwareRuntime) return;
+  const settings = hardwareRuntime.effective(),
+    sample = memoryGuard.getState().sample;
+  hardwareExportGate.configure(settings.exportJobs);
+  const baseline = sample?.complete
+    ? sample.totalBytes
+    : settings.softTargetMiB * 1024 ** 2;
+  let availableBudget = 512 * 1024 ** 2;
+  try {
+    availableBudget = Math.floor(os.freemem() / 2);
+  } catch {
+    /* Unknown availability keeps one conservative reservation. */
+  }
+  hardwareAdmission.configure(
+    Math.min(4, settings.exportJobs + 1),
+    Math.max(
+      512 * 1024 ** 2,
+      Math.min(
+        2048 * 1024 ** 2,
+        availableBudget,
+        settings.softTargetMiB * 1024 ** 2 - baseline,
+      ),
+    ),
+  );
+}
+async function acquireHardware(bytes: number) {
+  configureAdmission();
+  const abort = new AbortController();
+  const cancel = () => abort.abort();
+  hardwareAdmissionAbort.signal.addEventListener("abort", cancel, {
+    once: true,
+  });
+  const timer = setTimeout(cancel, 15000);
+  try {
+    return await hardwareAdmission.acquire(bytes, abort.signal);
+  } finally {
+    clearTimeout(timer);
+    hardwareAdmissionAbort.signal.removeEventListener("abort", cancel);
+  }
+}
+async function acquireHardwareExport() {
+  configureAdmission();
+  const signal = new AbortController();
+  const cancel = () => signal.abort();
+  hardwareAdmissionAbort.signal.addEventListener("abort", cancel, {
+    once: true,
+  });
+  const timer = setTimeout(cancel, 15000);
+  try {
+    return await hardwareExportGate.acquire(signal.signal);
+  } finally {
+    clearTimeout(timer);
+    hardwareAdmissionAbort.signal.removeEventListener("abort", cancel);
+  }
+}
+function trackHardwareExport(
+  owner: ChildProcess,
+  id: string,
+  release: () => void,
+) {
+  let finished = false,
+    timer: NodeJS.Timeout | undefined;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    owner.removeListener("close", finish);
+    release();
+  };
+  owner.once("close", finish);
+  const poll = async () => {
+    if (finished) return;
+    try {
+      if (core === owner) {
+        const status = await rawRPC(
+          "export.status",
+          { job_id: id },
+          "ui",
+          2000,
+        );
+        if (["succeeded", "failed", "cancelled"].includes(status.state)) {
+          finish();
+          return;
+        }
+      }
+    } catch {
+      /* Retain reservation until terminal state or owner close is confirmed. */
+    }
+    if (!finished) {
+      timer = setTimeout(poll, 1000);
+      timer.unref();
+    }
+  };
+  void poll();
+}
+function createHardwareRuntime() {
+  const value = <T>(read: () => T, fallback: T): T => {
+    try {
+      return read();
+    } catch {
+      return fallback;
+    }
+  };
+  const display = value(() => screen.getPrimaryDisplay(), null);
+  const graphics = value(() => {
+    const g = app.getGPUFeatureStatus();
+    return JSON.stringify({
+      compositing: g.gpu_compositing || "unknown",
+      rasterization: g.rasterization || "unknown",
+      webgl: g.webgl || "unknown",
+    });
+  }, "unknown").slice(0, 256);
+  const store = new HardwareProfileStore(
+    app.getPath("userData"),
+    {
+      platform: process.platform,
+      arch: process.arch,
+      cpu: value(() => os.cpus()[0]?.model || "unknown", "unknown").slice(
+        0,
+        160,
+      ),
+      parallelism: Math.max(
+        1,
+        Math.min(
+          1024,
+          value(() => os.availableParallelism(), 1),
+        ),
+      ),
+      ramBytes: value(() => os.totalmem() || null, null),
+      availableBytes: value(() => os.freemem(), null),
+      processConstraintBytes: value(
+        () => process.constrainedMemory() || null,
+        null,
+      ),
+      graphics,
+      displayKey: digest({
+        graphics,
+        scale: display?.scaleFactor ?? null,
+        width: display?.size.width ?? null,
+        height: display?.size.height ?? null,
+      }),
+    },
+    {
+      app: app.getVersion(),
+      electron: process.versions.electron,
+      fixture: "ja-retrieval-v1",
+    },
+  );
+  if (!fs.existsSync(store.file)) {
+    try {
+      store.commit(store.get(), store.get().profile_revision);
+    } catch {
+      store.notices.push(
+        "端末設定を保存できないため、今回だけ初期値を使います",
+      );
+    }
+  }
+  const changed = () => {
+    if (!hardwareRuntime) return;
+    notify("hardware-state", hardwareRuntime.status());
+    void configureHardwareCore().catch(() => {});
+  };
+  const calibration = new HardwareCalibration(store, {
+    changed,
+    safe: () =>
+      !closing &&
+      hardwareRuntime.safe() &&
+      !careBusy() &&
+      !selfCare.getState().running &&
+      hardwareAdmission.stats().active === 0 &&
+      !researchBrowser?.hasProtected() &&
+      !memoryGuard.isLocked(),
+    conditions: () => hardwareRuntime.conditions(),
+    executable: process.execPath,
+    worker: path.join(__dirname, "hardware-calibration-worker.mjs"),
+    core: corePath,
+    tools,
+  });
+  hardwareRuntime = new HardwareRuntime(store, calibration, changed);
+  try {
+    store.beginBoot();
+  } catch {
+    store.notices.push(
+      "端末設定の起動確認を保存できません。初期値で続行します",
+    );
+  }
+  hardwareRuntime.power(value(() => powerMonitor.isOnBatteryPower(), null));
+  const power = () =>
+    hardwareRuntime.power(value(() => powerMonitor.isOnBatteryPower(), null));
+  powerMonitor.on("on-ac", power);
+  powerMonitor.on("on-battery", power);
+  powerMonitor.on("speed-limit-change", (details) =>
+    hardwareRuntime.power(
+      value(() => powerMonitor.isOnBatteryPower(), null),
+      details.limit,
+    ),
+  );
+  powerMonitor.on("suspend", () =>
+    calibration.cancel("端末の休止に合わせて調整を中止しました"),
+  );
+  powerMonitor.on("resume", () => {
+    calibration.cancel("復帰後の再調整は手動で開始してください");
+    power();
+  });
+  screen.on("display-metrics-changed", () =>
+    calibration.cancel("表示環境が変わったため設定を保持しました"),
+  );
+  let automaticAttempted = store.get().state !== "provisional";
+  hardwareTimer = setInterval(() => {
+    const sample = memoryGuard.getState().sample;
+    hardwareRuntime.observe(
+      sample?.complete ? sample.totalBytes : null,
+      value(() => os.freemem(), null),
+    );
+    if (
+      !automaticAttempted &&
+      store.get().enabled &&
+      hardwareRuntime.canBackground() &&
+      !careBusy() &&
+      !memoryGuard.isLocked()
+    ) {
+      automaticAttempted = true;
+      try {
+        calibration.start();
+      } catch {
+        /* Author activity always wins. */
+      }
+    }
+    const target = hardwareRuntime.effective().softTargetMiB * 1024 ** 2;
+    if (
+      !hardwareMaintenance &&
+      store.get().enabled &&
+      selfCare.getState().config.enabled &&
+      sample?.complete &&
+      sample.totalBytes > target &&
+      hardwareRuntime.canBackground() &&
+      !careBusy()
+    ) {
+      hardwareMaintenance = true;
+      void rendererHealth(true, true)
+        .then(async (health) => {
+          if (
+            !health.busy &&
+            !health.composing &&
+            hardwareRuntime.canBackground()
+          ) {
+            await researchBrowser?.trim(
+              hardwareRuntime.effective().reclaimIdleMs,
+            );
+            await rpc("runtime.trim_memory", {});
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          hardwareMaintenance = false;
+        });
+    }
+  }, 20000);
+  hardwareTimer.unref();
+}
+async function configureHardwareCore() {
+  configureAdmission();
+  if (hardwareRuntime && core)
+    await rpc(
+      "runtime.configure",
+      { export_jobs: hardwareRuntime.effective().exportJobs },
+      "main",
+      2000,
+    );
+}
 // Exported only to the trusted Node Main module; never bridged to Renderer.
 export let memoryGuard: MemoryGuard;
 let memoryMonitor: ChildProcess | null = null;
@@ -212,6 +502,9 @@ const memoryAllowedSystem = new Set([
   "research.browser.hide",
   "speech.stop",
   "speech.status",
+  "hardware.status",
+  "hardware.activity",
+  "hardware.cancel",
 ]);
 const memorySampleSchema = z
   .object({
@@ -247,10 +540,17 @@ function memoryLogsDirectory() {
 }
 function createMemoryGuard() {
   return new MemoryGuard({
-    changed: (state) => notify("memory-state", state),
+    changed: (state) => {
+      if (state.sample?.complete)
+        hardwareRuntime?.calibration.observeResident(state.sample.totalBytes);
+      notify("memory-state", state);
+    },
     settled: (file, after, actions) =>
       finishMemoryDiagnostic(memoryLogsDirectory(), file, after, actions),
     pause: async () => {
+      hardwareAdmissionAbort.abort();
+      hardwareAdmissionAbort = new AbortController();
+      hardwareRuntime?.calibration.cancel("メモリ保護のため調整を中止しました");
       // Ordered IPC: the lock event arrives before this nonce-protected report.
       await rendererHealth().catch(() => undefined);
     },
@@ -1198,8 +1498,42 @@ function startCore(root: string) {
     path.join(app.getPath("userData"), "workspace.json"),
     JSON.stringify({ root }),
   );
+  void configureHardwareCore().catch(() => {});
 }
 function rpc(
+  method: string,
+  params: object = {},
+  actor = "ui",
+  timeoutMs?: number,
+): Promise<any> {
+  if (method !== "export.submit" || !hardwareRuntime)
+    return rawRPC(method, params, actor, timeoutMs);
+  return (async () => {
+    const owner = core;
+    if (!owner) throw Error("CORE_STOPPED: Coreに再接続してください");
+    const exportRelease = await acquireHardwareExport();
+    let reservationRelease: (() => void) | undefined;
+    const release = () => {
+      reservationRelease?.();
+      exportRelease();
+    };
+    try {
+      reservationRelease = await acquireHardware(512 * 1024 ** 2);
+      if (core !== owner)
+        throw Error("STALE: 処理待ちの間に執筆フォルダーが変わりました");
+      await configureHardwareCore();
+      if (core !== owner)
+        throw Error("STALE: 実行枠の確認中に執筆フォルダーが変わりました");
+      const result = await rawRPC(method, params, actor, timeoutMs);
+      trackHardwareExport(owner, result.job_id, release);
+      return result;
+    } catch (error) {
+      release();
+      throw error;
+    }
+  })();
+}
+function rawRPC(
   method: string,
   params: object = {},
   actor = "ui",
@@ -2512,7 +2846,7 @@ async function piMessage(host: ChildProcess, message: any) {
         pi = null;
         host.kill();
       }
-    }, 15_000);
+    }, hardwareRuntime?.effective().piIdleMs ?? 15_000);
     if (run.profile === "maintenance") {
       careAI.busy = false;
       careAI.error =
@@ -3348,6 +3682,7 @@ app.whenReady().then(async () => {
   });
   selfCare = createSelfCare();
   memoryGuard = createMemoryGuard();
+  createHardwareRuntime();
   ipcMain.handle(
     "novel:call",
     async (event, method: string, params: unknown) => {
@@ -3436,6 +3771,54 @@ app.whenReady().then(async () => {
         "MEMORY_LIMIT: メモリ保護のため新しい処理を停止しています",
       );
     switch (action) {
+      case "hardware.status":
+        return {
+          ...hardwareRuntime.status(),
+          admission: hardwareAdmission.stats(),
+        };
+      case "hardware.activity":
+        hardwareRuntime.report(p);
+        return { recorded: true };
+      case "hardware.calibrate":
+        z.object({ mode: z.literal("quick") })
+          .strict()
+          .parse(p);
+        return hardwareRuntime.calibration.start();
+      case "hardware.cancel":
+        z.object({}).strict().parse(p);
+        return hardwareRuntime.calibration.cancel();
+      case "hardware.reset": {
+        const request = z
+          .object({ expected_profile_revision: z.number().int().nonnegative() })
+          .strict()
+          .parse(p);
+        hardwareRuntime.calibration.cancel("設定を初期値に戻しました");
+        await hardwareRuntime.calibration.settled();
+        hardwareRuntime.store.reset(request.expected_profile_revision);
+        notify("hardware-state", hardwareRuntime.status());
+        await configureHardwareCore();
+        return hardwareRuntime.status();
+      }
+      case "hardware.override": {
+        const request = z
+          .object({
+            values: overrideSchema,
+            expected_profile_revision: z.number().int().nonnegative(),
+            enabled: z.boolean().optional(),
+          })
+          .strict()
+          .parse(p);
+        hardwareRuntime.calibration.cancel("端末設定を変更しました");
+        await hardwareRuntime.calibration.settled();
+        hardwareRuntime.store.override(
+          request.values,
+          request.expected_profile_revision,
+          request.enabled,
+        );
+        notify("hardware-state", hardwareRuntime.status());
+        await configureHardwareCore();
+        return hardwareRuntime.status();
+      }
       case "review.run":
         return startReview(p);
       case "review.cancel":
@@ -3542,8 +3925,14 @@ app.whenReady().then(async () => {
         );
       case "research.browser.capture":
         return researchBrowser?.capture(p);
-      case "research.browser.reader":
-        return researchBrowser?.capture(p, true);
+      case "research.browser.reader": {
+        const release = await acquireHardware(128 * 1024 ** 2);
+        try {
+          return await researchBrowser?.capture(p, true);
+        } finally {
+          release();
+        }
+      }
       case "research.browser.discard": {
         researchBrowser?.releaseCapture(z.string().uuid().parse(p.capture_id));
         return { discarded: true };
@@ -4258,7 +4647,18 @@ app.on("before-quit", (event) => {
     return;
   }
   closing = true;
+  hardwareAdmissionAbort.abort();
+  hardwareAdmissionAbort.abort();
+  if (hardwareRuntime?.calibration.status().running && !hardwareClosing) {
+    event.preventDefault();
+    hardwareClosing = true;
+    hardwareRuntime.calibration.cancel("アプリを終了します");
+    void hardwareRuntime.calibration.settled().finally(() => app.quit());
+    return;
+  }
   selfCare?.stop();
+  clearInterval(hardwareTimer);
+  hardwareRuntime?.calibration.cancel("アプリを終了します");
   memoryGuard?.stop();
   clearTimeout(memoryRestart);
   clearInterval(memoryWatchdog);

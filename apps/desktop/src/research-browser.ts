@@ -603,7 +603,7 @@ export class ResearchBrowser {
       .filter((t) => t.owner === owner)
       .map((t) => this.public(t));
   }
-  async trim() {
+  async trim(idleMs = 60000) {
     const now = Date.now();
     for (const t of this.tabs.values()) {
       if (t.loading) t.pins.add("loading");
@@ -615,7 +615,7 @@ export class ResearchBrowser {
         t.resource.lastUsed = t.lastUsed;
       }
     }
-    const result = await this.resources.trim(now, 60000, Infinity);
+    const result = await this.resources.trim(now, idleMs, Infinity);
     return { ...result, remaining: this.tabs.size };
   }
   cleanup(emergency = false) {

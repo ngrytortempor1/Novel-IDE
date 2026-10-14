@@ -7,7 +7,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
         Arc, Mutex,
     },
     thread,
@@ -29,6 +29,7 @@ pub struct Jobs {
     tools: PathBuf,
     records: Arc<Mutex<HashMap<String, PathBuf>>>,
     targets: Arc<Mutex<std::collections::HashSet<PathBuf>>>,
+    concurrency: Arc<AtomicUsize>,
 }
 impl Jobs {
     pub fn new(tools: PathBuf) -> Self {
@@ -38,7 +39,19 @@ impl Jobs {
             tools,
             records: Default::default(),
             targets: Default::default(),
+            concurrency: Arc::new(AtomicUsize::new(4)),
         }
+    }
+    pub fn configure(&self, p: &Value) -> Result<Value> {
+        if p.as_object().is_none_or(|o| o.len() != 1) {
+            return Err(error("SCHEMA", "実行枠の設定形式"));
+        }
+        let limit = p["export_jobs"]
+            .as_u64()
+            .filter(|n| [1, 2, 4].contains(n))
+            .ok_or_else(|| error("SCHEMA", "出力の実行枠"))?;
+        self.concurrency.store(limit as usize, Ordering::Relaxed);
+        Ok(json!({"export_jobs":limit,"active_exports":self.cancels.lock().unwrap().len()}))
     }
     pub fn release_memory(&self) -> Value {
         let cancels = self.cancels.lock().unwrap();
@@ -201,10 +214,10 @@ impl Jobs {
         Ok(json!({"requested":true}))
     }
     pub fn submit(&self, ws: &Workspace, p: &Value) -> Result<Value> {
-        if self.cancels.lock().unwrap().len() >= 4 {
+        if self.cancels.lock().unwrap().len() >= self.concurrency.load(Ordering::Relaxed) {
             return Err(error(
                 "BUSY",
-                "出力は同時に4件までです。完了またはキャンセルしてから再試行してください",
+                "この端末の出力枠が使用中です。完了またはキャンセルしてから再試行してください",
             ));
         }
         let pid = text(p, "project_id")?;

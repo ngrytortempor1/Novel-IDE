@@ -80,6 +80,12 @@ impl Core {
         Ok(proposal)
     }
     fn dispatch(&mut self, method: &str, p: &Value, actor: &str) -> Result<Value> {
+        if method == "runtime.configure" {
+            if actor != "main" {
+                return Err(error("PERMISSION", "Main専用の実行枠設定"));
+            }
+            return self.jobs.configure(p);
+        }
         if actor != "ui" {
             if actor == "pi" {
                 return self.pi(method, p);

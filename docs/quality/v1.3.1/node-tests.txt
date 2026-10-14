@@ -1,0 +1,732 @@
+TAP version 13
+# Subtest: A09–A13: indices keep first match, stable sibling order and original selected/plugin order
+ok 1 - A09–A13: indices keep first match, stable sibling order and original selected/plugin order
+  ---
+  duration_ms: 19.4215
+  type: 'test'
+  ...
+# Subtest: A17: linear fence scan preserves the old regex offset across all whitespace and line boundaries
+ok 2 - A17: linear fence scan preserves the old regex offset across all whitespace and line boundaries
+  ---
+  duration_ms: 79.2045
+  type: 'test'
+  ...
+# Subtest: A18: link removal matches malformed/nested/image/Unicode string-level regex semantics
+ok 3 - A18: link removal matches malformed/nested/image/Unicode string-level regex semantics
+  ---
+  duration_ms: 28.872
+  type: 'test'
+  ...
+# Subtest: A14: UTF-8 splits, CRLF, callback errors, EOF and exact byte limits match legacy events
+ok 4 - A14: UTF-8 splits, CRLF, callback errors, EOF and exact byte limits match legacy events
+  ---
+  duration_ms: 36.9111
+  type: 'test'
+  ...
+# Subtest: A14: fragmented frames copy bytes once rather than copying every unfinished prefix
+ok 5 - A14: fragmented frames copy bytes once rather than copying every unfinished prefix
+  ---
+  duration_ms: 17.6207
+  type: 'test'
+  ...
+# Subtest: A15: head-index FIFO preserves workspace/dev-edge/duplicate/cycle visitation order
+ok 6 - A15: head-index FIFO preserves workspace/dev-edge/duplicate/cycle visitation order
+  ---
+  duration_ms: 4.6487
+  type: 'test'
+  ...
+# Subtest: A16: cached Unicode ranges preserve slice-before-normalization, missing sources and lazy matching
+ok 7 - A16: cached Unicode ranges preserve slice-before-normalization, missing sources and lazy matching
+  ---
+  duration_ms: 5.7891
+  type: 'test'
+  ...
+# Subtest: ZIP tools: extract Japanese paths and text
+ok 8 - ZIP tools: extract Japanese paths and text
+  ---
+  duration_ms: 123.9139
+  type: 'test'
+  ...
+# Subtest: ZIP tools: reject traversal without overwriting outside the destination
+ok 9 - ZIP tools: reject traversal without overwriting outside the destination
+  ---
+  duration_ms: 101.8763
+  type: 'test'
+  ...
+# Subtest: ZIP tools: reject symlink without overwriting outside the destination
+ok 10 - ZIP tools: reject symlink without overwriting outside the destination
+  ---
+  duration_ms: 89.6241
+  type: 'test'
+  ...
+# Subtest: ZIP tools: reject existing-link without overwriting outside the destination
+ok 11 - ZIP tools: reject existing-link without overwriting outside the destination
+  ---
+  duration_ms: 87.3449
+  type: 'test'
+  ...
+# Subtest: 未導入では準備状態だけを返し、ログインせず資格情報を受け取らない
+ok 12 - 未導入では準備状態だけを返し、ログインせず資格情報を受け取らない
+  ---
+  duration_ms: 1.5787
+  type: 'test'
+  ...
+# Subtest: 本人確認とプラン利用を区別し、資格情報と未検証の状態を公開しない
+ok 13 - 本人確認とプラン利用を区別し、資格情報と未検証の状態を公開しない
+  ---
+  duration_ms: 3.085
+  type: 'test'
+  ...
+# Subtest: 取消後の遅延応答を採用せず、新しい認証へ混ぜない
+ok 14 - 取消後の遅延応答を採用せず、新しい認証へ混ぜない
+  ---
+  duration_ms: 2.482
+  type: 'test'
+  ...
+# Subtest: 時間切れは一度停止し、上流の秘密を含む例外を表示しない
+ok 15 - 時間切れは一度停止し、上流の秘密を含む例外を表示しない
+  ---
+  duration_ms: 13.703
+  type: 'test'
+  ...
+# Subtest: 失効確認に失敗しても接続を解除し、別の認証情報へ切り替えない
+ok 16 - 失効確認に失敗しても接続を解除し、別の認証情報へ切り替えない
+  ---
+  duration_ms: 0.5414
+  type: 'test'
+  ...
+# Subtest: ChatGPT preview payload groups native tools and omits unsupported fields
+ok 17 - ChatGPT preview payload groups native tools and omits unsupported fields
+  ---
+  duration_ms: 0.7429
+  type: 'test'
+  ...
+# Subtest: partial, incomplete and failed streams cannot succeed; diagnostics are scrubbed
+ok 18 - partial, incomplete and failed streams cannot succeed; diagnostics are scrubbed
+  ---
+  duration_ms: 4.8288
+  type: 'test'
+  ...
+# Subtest: bridge refuses browser requests, wrong capability/model and invalidated runs
+ok 19 - bridge refuses browser requests, wrong capability/model and invalidated runs
+  ---
+  duration_ms: 50.3288
+  type: 'test'
+  ...
+# Subtest: 現在の依頼だけで文脈上限を超えたら、実SDKでもBUDGETとして停止する
+ok 20 - 現在の依頼だけで文脈上限を超えたら、実SDKでもBUDGETとして停止する
+  ---
+  duration_ms: 899.6852
+  type: 'test'
+  ...
+# Subtest: Pi 1.xで圧縮後も実ツールが実行され、SDKのsystem宣言をチェックポイントに保存しない
+ok 21 - Pi 1.xで圧縮後も実ツールが実行され、SDKのsystem宣言をチェックポイントに保存しない
+  ---
+  duration_ms: 927.7953
+  type: 'test'
+  ...
+# Subtest: 完了turn単位で自動圧縮し直近の依頼とUnicodeを維持する
+ok 22 - 完了turn単位で自動圧縮し直近の依頼とUnicodeを維持する
+  ---
+  duration_ms: 5.7753
+  type: 'test'
+  ...
+# Subtest: ツール呼出しと結果のペアを維持し、旧ツール本文を記憶にしない
+ok 23 - ツール呼出しと結果のペアを維持し、旧ツール本文を記憶にしない
+  ---
+  duration_ms: 0.9943
+  type: 'test'
+  ...
+# Subtest: 今回の情報だけで上限超過の場合は捨てずに停止する
+ok 24 - 今回の情報だけで上限超過の場合は捨てずに停止する
+  ---
+  duration_ms: 0.4817
+  type: 'test'
+  ...
+# Subtest: 同一依頼で本文を繰り返し取得しても、位置とツール対応を保持して古い本文だけを省略する
+ok 25 - 同一依頼で本文を繰り返し取得しても、位置とツール対応を保持して古い本文だけを省略する
+  ---
+  duration_ms: 1.5902
+  type: 'test'
+  ...
+# Subtest: 圧縮を繰り返しても上限と会話形式を維持する
+ok 26 - 圧縮を繰り返しても上限と会話形式を維持する
+  ---
+  duration_ms: 13.8148
+  type: 'test'
+  ...
+# Subtest: 大きなプロバイダー署名も完了ツール群ごと整理し、残す呼出しの署名と現在の依頼を変更しない
+ok 27 - 大きなプロバイダー署名も完了ツール群ごと整理し、残す呼出しの署名と現在の依頼を変更しない
+  ---
+  duration_ms: 1.6194
+  type: 'test'
+  ...
+# Subtest: Bundled Pandoc converts Japanese without host data files
+ok 28 - Bundled Pandoc converts Japanese without host data files
+  ---
+  duration_ms: 204.1401
+  type: 'test'
+  ...
+# Subtest: 見出しの行位置・階層・CRLF・Unicodeを保ち、コードブロックを除外する
+ok 29 - 見出しの行位置・階層・CRLF・Unicodeを保ち、コードブロックを除外する
+  ---
+  duration_ms: 1.4109
+  type: 'test'
+  ...
+# Subtest: 短い閉じフェンスでコード領域を終了せず、引用・リストをSetextにしない
+ok 30 - 短い閉じフェンスでコード領域を終了せず、引用・リストをSetextにしない
+  ---
+  duration_ms: 0.2528
+  type: 'test'
+  ...
+# Subtest: 数万件の見出しでも保持を256件に制限し、末尾を検索できる
+ok 31 - 数万件の見出しでも保持を256件に制限し、末尾を検索できる
+  ---
+  duration_ms: 21.9636
+  type: 'test'
+  ...
+# Subtest: 巨大な行の表示名をコードポイント120文字に制限する
+ok 32 - 巨大な行の表示名をコードポイント120文字に制限する
+  ---
+  duration_ms: 0.8332
+  type: 'test'
+  ...
+# Subtest: opaque evidence binds run/scope/revision and quotes to actual retrieved text
+ok 33 - opaque evidence binds run/scope/revision and quotes to actual retrieved text
+  ---
+  duration_ms: 1.8218
+  type: 'test'
+  ...
+# Subtest: coverage merges overlaps without increasing proposal authority or claiming understanding
+ok 34 - coverage merges overlaps without increasing proposal authority or claiming understanding
+  ---
+  duration_ms: 0.8633
+  type: 'test'
+  ...
+# Subtest: fingerprint excludes transient memory and display; app updates invalidate processing
+ok 35 - fingerprint excludes transient memory and display; app updates invalidate processing
+  ---
+  duration_ms: 1.4171
+  type: 'test'
+  ...
+# Subtest: validated atomic profile keeps previous state and CAS rejects an external replacement
+ok 36 - validated atomic profile keeps previous state and CAS rejects an external replacement
+  ---
+  duration_ms: 36.4855
+  type: 'test'
+  ...
+# Subtest: invalid schema/checksum preserves the file and requires explicit reset
+ok 37 - invalid schema/checksum preserves the file and requires explicit reset
+  ---
+  duration_ms: 12.7617
+  type: 'test'
+  ...
+# Subtest: startup failure rolls a calibrated profile back once; normal ready preserves it
+ok 38 - startup failure rolls a calibrated profile back once; normal ready preserves it
+  ---
+  duration_ms: 42.2854
+  type: 'test'
+  ...
+# Subtest: display-only stale preserves retrieval and resets only display choice
+ok 39 - display-only stale preserves retrieval and resets only display choice
+  ---
+  duration_ms: 8.0737
+  type: 'test'
+  ...
+# Subtest: selector keeps equality/noise/bad content/bad tail and accepts substantial repeatable gain
+ok 40 - selector keeps equality/noise/bad content/bad tail and accepts substantial repeatable gain
+  ---
+  duration_ms: 0.4482
+  type: 'test'
+  ...
+# Subtest: saved text cache is bounded, LRU, byte-aware and clears all owned resources
+ok 41 - saved text cache is bounded, LRU, byte-aware and clears all owned resources
+  ---
+  duration_ms: 0.5371
+  type: 'test'
+  ...
+# Subtest: shared reservations queue finitely, cancel and preserve active leases while shrinking
+ok 42 - shared reservations queue finitely, cancel and preserve active leases while shrinking
+  ---
+  duration_ms: 1.1979
+  type: 'test'
+  ...
+# Subtest: power/three-window pressure throttle new work; five-minute recovery does not rewrite the profile
+ok 43 - power/three-window pressure throttle new work; five-minute recovery does not rewrite the profile
+  ---
+  duration_ms: 1.862
+  type: 'test'
+  ...
+# Subtest: scratch quota retains unowned data and never starts a ninth calibration
+ok 44 - scratch quota retains unowned data and never starts a ninth calibration
+  ---
+  duration_ms: 21.0281
+  type: 'test'
+  ...
+# Subtest: 日本語の括弧と約物を点検するがコードは点検しない
+ok 45 - 日本語の括弧と約物を点検するがコードは点検しない
+  ---
+  duration_ms: 2.2266
+  type: 'test'
+  ...
+# Subtest: ルビの読みと空白を除いたUnicode文字数を計算する
+ok 46 - ルビの読みと空白を除いたUnicode文字数を計算する
+  ---
+  duration_ms: 0.7316
+  type: 'test'
+  ...
+# Subtest: 4GiB到達で同期的に入力停止し、ログの保存完了後にだけ整理する
+ok 47 - 4GiB到達で同期的に入力停止し、ログの保存完了後にだけ整理する
+  ---
+  duration_ms: 2.0778
+  type: 'test'
+  ...
+# Subtest: 上限未満は停止せず、4GiB保護を設定から解除できない
+ok 48 - 上限未満は停止せず、4GiB保護を設定から解除できない
+  ---
+  duration_ms: 0.2414
+  type: 'test'
+  ...
+# Subtest: ログ書込み失敗なら整理しない。低い使用量だけでは入力再開しない
+ok 49 - ログ書込み失敗なら整理しない。低い使用量だけでは入力再開しない
+  ---
+  duration_ms: 1.2494
+  type: 'test'
+  ...
+# Subtest: 3.5GiB以下の新しい完全な2計測後に再開し、途中の増加で連続数をリセット
+ok 50 - 3.5GiB以下の新しい完全な2計測後に再開し、途中の増加で連続数をリセット
+  ---
+  duration_ms: 0.3747
+  type: 'test'
+  ...
+# Subtest: 不完全・古い計測と監視停止は入力停止を解除しない
+ok 51 - 不完全・古い計測と監視停止は入力停止を解除しない
+  ---
+  duration_ms: 0.3067
+  type: 'test'
+  ...
+# Subtest: 重複した再点検は1処理を共有し、診断中の変動でも到達時のログを残す
+ok 52 - 重複した再点検は1処理を共有し、診断中の変動でも到達時のログを残す
+  ---
+  duration_ms: 0.2889
+  type: 'test'
+  ...
+# Subtest: 高メモリが続く自動整理は5秒間隔・3回まで。手動再点検は継続できる
+ok 53 - 高メモリが続く自動整理は5秒間隔・3回まで。手動再点検は継続できる
+  ---
+  duration_ms: 0.6474
+  type: 'test'
+  ...
+# Subtest: 整理失敗は成功扱いせず、停止中の未確認計測でも入力再開しない
+ok 54 - 整理失敗は成功扱いせず、停止中の未確認計測でも入力再開しない
+  ---
+  duration_ms: 0.3065
+  type: 'test'
+  ...
+# Subtest: 終了中は対処を開始せず、後続計測も受け付けない
+ok 55 - 終了中は対処を開始せず、後続計測も受け付けない
+  ---
+  duration_ms: 0.4742
+  type: 'test'
+  ...
+# Subtest: 原因ログは最大8件、各256KiBまで。無関係なファイルは削除しない
+ok 56 - 原因ログは最大8件、各256KiBまで。無関係なファイルは削除しない
+  ---
+  duration_ms: 32.6056
+  type: 'test'
+  ...
+# Subtest: 独立したネイティブ監視は指定アプリの子孫だけを計測し、stdin終了で停止
+ok 57 - 独立したネイティブ監視は指定アプリの子孫だけを計測し、stdin終了で停止
+  ---
+  duration_ms: 1062.3278
+  type: 'test'
+  ...
+# Subtest: 入力再開時に対処と再計測結果を同じ原因ログへ追記する
+ok 58 - 入力再開時に対処と再計測結果を同じ原因ログへ追記する
+  ---
+  duration_ms: 6.5371
+  type: 'test'
+  ...
+# Subtest: 一括受信した次の低い計測でも、上限に達した最初の値を原因ログに残す
+ok 59 - 一括受信した次の低い計測でも、上限に達した最初の値を原因ログに残す
+  ---
+  duration_ms: 0.2716
+  type: 'test'
+  ...
+# Subtest: 広い長編検索は省略を明示し、位置を変えず次の本文取得の容量を残す
+ok 60 - 広い長編検索は省略を明示し、位置を変えず次の本文取得の容量を残す
+  ---
+  duration_ms: 1.6131
+  type: 'test'
+  ...
+# Subtest: キャンセルした読取の応答を次のrunへ混ぜず、開始の重複と順序違反を拒否する
+ok 61 - キャンセルした読取の応答を次のrunへ混ぜず、開始の重複と順序違反を拒否する
+  ---
+  duration_ms: 0.7059
+  type: 'test'
+  ...
+# Subtest: 保守は原稿・提案・検索へアクセスできず、批評と抜粋外の変更も拒否する
+ok 62 - 保守は原稿・提案・検索へアクセスできず、批評と抜粋外の変更も拒否する
+  ---
+  duration_ms: 0.5875
+  type: 'test'
+  ...
+# Subtest: 容量・回数・実時間の上限を、モデルの自己申告なしで適用する
+ok 63 - 容量・回数・実時間の上限を、モデルの自己申告なしで適用する
+  ---
+  duration_ms: 1.3624
+  type: 'test'
+  ...
+# Subtest: 抜粋の位置はUTF-16ではなくコードポイントで、UTF-8の容量を守る
+ok 64 - 抜粋の位置はUTF-16ではなくコードポイントで、UTF-8の容量を守る
+  ---
+  duration_ms: 0.3356
+  type: 'test'
+  ...
+# Subtest: JSONLの分割Unicodeを維持し、巨大な行と不完全な末尾を拒否する
+ok 65 - JSONLの分割Unicodeを維持し、巨大な行と不完全な末尾を拒否する
+  ---
+  duration_ms: 3.6628
+  type: 'test'
+  ...
+# Subtest: 実Pi SDKの会話をチェックポイントから別Hostへ復元し、ツール副作用を再実行しない
+ok 66 - 実Pi SDKの会話をチェックポイントから別Hostへ復元し、ツール副作用を再実行しない
+  ---
+  duration_ms: 1992.4811
+  type: 'test'
+  ...
+# Subtest: 実Pi SDKの保守プロファイルには執筆ツールを渡さず、執筆チェックポイントを拒否する
+ok 67 - 実Pi SDKの保守プロファイルには執筆ツールを渡さず、執筆チェックポイントを拒否する
+  ---
+  duration_ms: 1657.6283
+  type: 'test'
+  ...
+# Subtest: 実Pi SDKは周辺の資格・設定・拡張を取り込まず、固定したツールだけを使う
+ok 68 - 実Pi SDKは周辺の資格・設定・拡張を取り込まず、固定したツールだけを使う
+  ---
+  duration_ms: 918.212
+  type: 'test'
+  ...
+# Subtest: 非表示の推論・ツール引数にも容量上限を適用し、ターンの上限と順序を検査する
+ok 69 - 非表示の推論・ツール引数にも容量上限を適用し、ターンの上限と順序を検査する
+  ---
+  duration_ms: 0.4563
+  type: 'test'
+  ...
+# Subtest: 進行表示は許可された読取版のメタデータだけで、保守へ原稿名を渡さない
+ok 70 - 進行表示は許可された読取版のメタデータだけで、保守へ原稿名を渡さない
+  ---
+  duration_ms: 0.2949
+  type: 'test'
+  ...
+# Subtest: 同じ文書を追加取得しても、進行表示には以前の出典位置を残し、提案権限は最後の読取だけに保つ
+ok 71 - 同じ文書を追加取得しても、進行表示には以前の出典位置を残し、提案権限は最後の読取だけに保つ
+  ---
+  duration_ms: 0.1612
+  type: 'test'
+  ...
+# Subtest: Windows: Rustの長いパス形式、空白、日本語を同じ作品として扱う
+ok 72 - Windows: Rustの長いパス形式、空白、日本語を同じ作品として扱う
+  ---
+  duration_ms: 1.6122
+  type: 'test'
+  ...
+# Subtest: Windows: ドライブ、別ルート、親への移動、ルートそのものを拒否
+ok 73 - Windows: ドライブ、別ルート、親への移動、ルートそのものを拒否
+  ---
+  duration_ms: 0.5587
+  type: 'test'
+  ...
+# Subtest: Windows: 大文字小文字をOSのパス規則で比較
+ok 74 - Windows: 大文字小文字をOSのパス規則で比較
+  ---
+  duration_ms: 0.0899
+  type: 'test'
+  ...
+# Subtest: Linux: ルート境界と大文字小文字を維持
+ok 75 - Linux: ルート境界と大文字小文字を維持
+  ---
+  duration_ms: 0.19
+  type: 'test'
+  ...
+# Subtest: Windows短縮名を解決し、同じ物理workspaceの成果物を開く
+ok 76 - Windows短縮名を解決し、同じ物理workspaceの成果物を開く
+  ---
+  duration_ms: 0.2972
+  type: 'test'
+  ...
+# Subtest: 解決先がworkspace内でも元のパスにシンボリックリンクがあれば拒否する
+ok 77 - 解決先がworkspace内でも元のパスにシンボリックリンクがあれば拒否する
+  ---
+  duration_ms: 0.1788
+  type: 'test'
+  ...
+# Subtest: dirty/IME/Undo pins survive normal trimming; disposal must confirm
+ok 78 - dirty/IME/Undo pins survive normal trimming; disposal must confirm
+  ---
+  duration_ms: 9.2895
+  type: 'test'
+  ...
+# Subtest: queue admission is bounded; cancelling removes waiting work
+ok 79 - queue admission is bounded; cancelling removes waiting work
+  ---
+  duration_ms: 1.1959
+  type: 'test'
+  ...
+# Subtest: shrinking concurrency preserves active work and only admits at the new limit
+ok 80 - shrinking concurrency preserves active work and only admits at the new limit
+  ---
+  duration_ms: 0.2959
+  type: 'test'
+  ...
+# Subtest: 手編集された設定の不正なタブ・ショートカット・表示値でも復元を妨げない
+ok 81 - 手編集された設定の不正なタブ・ショートカット・表示値でも復元を妨げない
+  ---
+  duration_ms: 1.9157
+  type: 'test'
+  ...
+# Subtest: 有効な旧設定・Plugin設定を保持し、呼出元のオブジェクトを変更しない
+ok 82 - 有効な旧設定・Plugin設定を保持し、呼出元のオブジェクトを変更しない
+  ---
+  duration_ms: 0.1833
+  type: 'test'
+  ...
+# Subtest: 文字サイズの異常値がMonacoのレイアウトへ伝わらない
+ok 83 - 文字サイズの異常値がMonacoのレイアウトへ伝わらない
+  ---
+  duration_ms: 0.2115
+  type: 'test'
+  ...
+# Subtest: 文字数と選択位置は非BMP・結合文字・CRLFを維持
+ok 84 - 文字数と選択位置は非BMP・結合文字・CRLFを維持
+  ---
+  duration_ms: 0.2655
+  type: 'test'
+  ...
+# Subtest: 文字数はJavaScriptの全BMP空白規則と一致
+ok 85 - 文字数はJavaScriptの全BMP空白規則と一致
+  ---
+  duration_ms: 9.7311
+  type: 'test'
+  ...
+# Subtest: Electronのエラーから競合と復旧手順を取り出す
+ok 86 - Electronのエラーから競合と復旧手順を取り出す
+  ---
+  duration_ms: 0.4296
+  type: 'test'
+  ...
+# Subtest: Windowsパスをエラーコードと誤認しない
+ok 87 - Windowsパスをエラーコードと誤認しない
+  ---
+  duration_ms: 0.2701
+  type: 'test'
+  ...
+# Subtest: 診断表示の巨大なメッセージを制限
+ok 88 - 診断表示の巨大なメッセージを制限
+  ---
+  duration_ms: 0.318
+  type: 'test'
+  ...
+# (node:42592) ExperimentalWarning: The MockTimers API is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: 停止Coreを復旧してから再点検し、本文を状態記録に含めない
+ok 89 - 停止Coreを復旧してから再点検し、本文を状態記録に含めない
+  ---
+  duration_ms: 2.7162
+  type: 'test'
+  ...
+# Subtest: IME・入力・保存・未初期化の画面では対処を延期
+ok 90 - IME・入力・保存・未初期化の画面では対処を延期
+  ---
+  duration_ms: 1.4743
+  type: 'test'
+  ...
+# Subtest: 点検後に新しい操作が始まった場合も復旧を延期する
+ok 91 - 点検後に新しい操作が始まった場合も復旧を延期する
+  ---
+  duration_ms: 0.5357
+  type: 'test'
+  ...
+# Subtest: 手動と自動が重なっても同じ実行を共有する
+ok 92 - 手動と自動が重なっても同じ実行を共有する
+  ---
+  duration_ms: 0.6485
+  type: 'test'
+  ...
+# Subtest: 3回の失敗で自動停止し、間隔を2倍・4倍にする
+ok 93 - 3回の失敗で自動停止し、間隔を2倍・4倍にする
+  ---
+  duration_ms: 1.5515
+  type: 'test'
+  ...
+# Subtest: 自動停止状態を復元し、手動点検で再開できる
+ok 94 - 自動停止状態を復元し、手動点検で再開できる
+  ---
+  duration_ms: 0.5713
+  type: 'test'
+  ...
+# Subtest: 点検中にOFFへ切り替えると自動対処を実行しない
+ok 95 - 点検中にOFFへ切り替えると自動対処を実行しない
+  ---
+  duration_ms: 0.5565
+  type: 'test'
+  ...
+# Subtest: メモリが下がらなければ要確認とし、整理の自動反復を5分抑える
+ok 96 - メモリが下がらなければ要確認とし、整理の自動反復を5分抑える
+  ---
+  duration_ms: 0.5562
+  type: 'test'
+  ...
+# Subtest: 閉じた文書だけの整理後にモデル数を再確認する
+ok 97 - 閉じた文書だけの整理後にモデル数を再確認する
+  ---
+  duration_ms: 0.4591
+  type: 'test'
+  ...
+# Subtest: 保存失敗・競合を自動で上書きせず、要確認として返す
+ok 98 - 保存失敗・競合を自動で上書きせず、要確認として返す
+  ---
+  duration_ms: 0.4161
+  type: 'test'
+  ...
+# Subtest: 点検履歴は32回に制限し、保存失敗からも復帰する
+ok 99 - 点検履歴は32回に制限し、保存失敗からも復帰する
+  ---
+  duration_ms: 27.1693
+  type: 'test'
+  ...
+# Subtest: 自動実行OFFでも明示的な手動点検は利用できる
+ok 100 - 自動実行OFFでも明示的な手動点検は利用できる
+  ---
+  duration_ms: 0.4461
+  type: 'test'
+  ...
+# Subtest: 終了時に進行中の点検から対処へ進まず、タイマーを解除する
+ok 101 - 終了時に進行中の点検から対処へ進まず、タイマーを解除する
+  ---
+  duration_ms: 0.4749
+  type: 'test'
+  ...
+# Subtest: 常駐タイマーが自動点検を繰り返し、停止後は実行しない
+ok 102 - 常駐タイマーが自動点検を繰り返し、停止後は実行しない
+  ---
+  duration_ms: 1.0345
+  type: 'test'
+  ...
+# Subtest: Windows OS音声を無音のWAVへ出力し一時停止・移動・原稿変更・終了で旧位置を無効化
+ok 103 - Windows OS音声を無音のWAVへ出力し一時停止・移動・原稿変更・終了で旧位置を無効化
+  ---
+  duration_ms: 437.2167
+  type: 'test'
+  ...
+# Subtest: ruby readings take priority; longest dictionary entries map to raw codepoints
+ok 104 - ruby readings take priority; longest dictionary entries map to raw codepoints
+  ---
+  duration_ms: 1.792
+  type: 'test'
+  ...
+# Subtest: conflicting entries and oversized blocks are rejected before speaking
+ok 105 - conflicting entries and oversized blocks are rejected before speaking
+  ---
+  duration_ms: 0.3852
+  type: 'test'
+  ...
+# Subtest: semver比較で同じ版・ダウングレード・pre-releaseを更新として扱わない
+ok 106 - semver比較で同じ版・ダウングレード・pre-releaseを更新として扱わない
+  ---
+  duration_ms: 0.8948
+  type: 'test'
+  ...
+# Subtest: 検証付きダウンロードと実行直前の改ざん検出
+ok 107 - 検証付きダウンロードと実行直前の改ざん検出
+  ---
+  duration_ms: 31.6234
+  type: 'test'
+  ...
+# Subtest: SHA-256の不一致では成果物を残さない
+ok 108 - SHA-256の不一致では成果物を残さない
+  ---
+  duration_ms: 5.8189
+  type: 'test'
+  ...
+# Subtest: 配信先の転送でHTTP・別ホストを拒否する
+ok 109 - 配信先の転送でHTTP・別ホストを拒否する
+  ---
+  duration_ms: 4.2758
+  type: 'test'
+  ...
+# Subtest: digestなし・パス偽装・別リポジトリのassetは自動取得しない
+ok 110 - digestなし・パス偽装・別リポジトリのassetは自動取得しない
+  ---
+  duration_ms: 5.0258
+  type: 'test'
+  ...
+# Subtest: 非公開リリース・ネットワークエラーを最新と誤表示しない
+ok 111 - 非公開リリース・ネットワークエラーを最新と誤表示しない
+  ---
+  duration_ms: 1.4899
+  type: 'test'
+  ...
+# Subtest: 非公開assetのAPI読取でだけ資格を送り、転送先には送らない
+ok 112 - 非公開assetのAPI読取でだけ資格を送り、転送先には送らない
+  ---
+  duration_ms: 6.0806
+  type: 'test'
+  ...
+# Subtest: Windows Job Object: cancelで変換エンジンと孫プロセスを停止
+ok 113 - Windows Job Object: cancelで変換エンジンと孫プロセスを停止
+  ---
+  duration_ms: 930.5578
+  type: 'test'
+  ...
+# Subtest: Windows Job Object: memory-releaseで変換エンジンと孫プロセスを停止
+ok 114 - Windows Job Object: memory-releaseで変換エンジンと孫プロセスを停止
+  ---
+  duration_ms: 905.4363
+  type: 'test'
+  ...
+# Subtest: Windows Job Object: crashで変換エンジンと孫プロセスを停止
+ok 115 - Windows Job Object: crashで変換エンジンと孫プロセスを停止
+  ---
+  duration_ms: 860.8836
+  type: 'test'
+  ...
+# Subtest: Windows Job Object: parent-crashで変換エンジンと孫プロセスを停止
+ok 116 - Windows Job Object: parent-crashで変換エンジンと孫プロセスを停止
+  ---
+  duration_ms: 879.075
+  type: 'test'
+  ...
+# Subtest: Windows: Converterの大量出力と5件目の並列起動を制限
+ok 117 - Windows: Converterの大量出力と5件目の並列起動を制限
+  ---
+  duration_ms: 378.2966
+  type: 'test'
+  ...
+# Subtest: Windows: junctionで作品外へ抜ける原稿パスを拒否
+ok 118 - Windows: junctionで作品外へ抜ける原稿パスを拒否
+  ---
+  duration_ms: 47.9963
+  type: 'test'
+  ...
+# Subtest: Windows: Pi SDK模擬HostがCoreへ提案し、承認前の原稿を維持
+ok 119 - Windows: Pi SDK模擬HostがCoreへ提案し、承認前の原稿を維持
+  ---
+  duration_ms: 915.805
+  type: 'test'
+  ...
+# Subtest: Windows: WASM HostのWorkerで日本語JSON ABIを往復
+ok 120 - Windows: WASM HostのWorkerで日本語JSON ABIを往復
+  ---
+  duration_ms: 62.4115
+  type: 'test'
+  ...
+1..120
+# tests 120
+# suites 0
+# pass 120
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5143.0769

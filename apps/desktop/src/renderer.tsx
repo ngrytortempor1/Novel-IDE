@@ -67,6 +67,8 @@ import { PlanningPanel, type PlanningHandle } from "./planning-panel";
 import { countNonWhitespace } from "./text-metrics";
 import { describeError } from "./errors";
 import { SelfCarePanel } from "./self-care-panel";
+import { HardwarePanel } from "./hardware-panel";
+import type { HardwareSettings } from "./hardware-profile";
 import { type CareState, type RendererHealth } from "./self-care";
 import { type MemoryState } from "./memory-guard";
 import type { CareAIState } from "./pi-harness";
@@ -226,6 +228,17 @@ function App() {
     [hits, setHits] = useState<any[]>([]),
     [searching, setSearching] = useState(false),
     [searchAll, setSearchAll] = useState(false);
+  const [hardwareSettings, setHardwareSettings] = useState<HardwareSettings>({
+    softTargetMiB: 256,
+    cacheMiB: 0,
+    reclaimIdleMs: 30000,
+    exportJobs: 1,
+    searchDebounceMs: 250,
+    previewDebounceMs: 200,
+    continuousOverscan: 1,
+    continuousCacheChunks: 0,
+    piIdleMs: 15000,
+  });
   const [startupError, setStartupError] = useState<{
     code: string;
     message: string;
@@ -528,6 +541,39 @@ function App() {
       rendererJSHeapBytes: (performance as any).memory?.usedJSHeapSize,
     };
   }
+  useEffect(() => {
+    const send = (input = false) => {
+      const health = collectCare(false, false);
+      void api
+        .system("hardware.activity", {
+          ready: health.ready,
+          busy: health.busy,
+          composing: health.composing,
+          dirty: health.unsavedDocuments > 0,
+          input_recent: input,
+        })
+        .catch(() => {});
+    };
+    const input = (e: Event) => {
+      if (
+        e.target instanceof Element &&
+        !e.target.closest('[aria-label="端末に合わせた調整"]')
+      )
+        send(true);
+    };
+    const timer = setInterval(() => send(), 1000);
+    document.addEventListener("input", input, true);
+    document.addEventListener("compositionstart", input, true);
+    document.addEventListener("keydown", input, true);
+    document.addEventListener("pointerdown", input, true);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("input", input, true);
+      document.removeEventListener("compositionstart", input, true);
+      document.removeEventListener("keydown", input, true);
+      document.removeEventListener("pointerdown", input, true);
+    };
+  }, []);
   const settings = () => ({
     panel,
     sidebar,
@@ -856,6 +902,7 @@ function App() {
     setJobs(await api.call("export.list", { project_id: id }));
   }
   async function initialize() {
+    setHardwareSettings((await api.system("hardware.status")).settings);
     setCareState(await api.system("self-care.status"));
     setCareAnalysis(await api.system("self-care.ai-status"));
     applyMemoryState(await api.system("memory.status"));
@@ -1386,6 +1433,8 @@ function App() {
     () =>
       api.onEvent((msg) => {
         if (msg.event === "memory-state") applyMemoryState(msg.data);
+        if (msg.event === "hardware-state")
+          setHardwareSettings(msg.data.settings);
         if (msg.event === "self-care-state") setCareState(msg.data);
         if (msg.event === "care-ai") setCareAnalysis(msg.data);
         if (msg.event === "self-care-request") {
@@ -2225,10 +2274,13 @@ function App() {
   }
   useEffect(() => {
     if (panel === "search") {
-      const timer = setTimeout(() => safe(search), 250);
+      const timer = setTimeout(
+        () => safe(search),
+        hardwareSettings.searchDebounceMs,
+      );
       return () => clearTimeout(timer);
     }
-  }, [query, searchAll, panel, pid]);
+  }, [query, searchAll, panel, pid, hardwareSettings.searchDebounceMs]);
   async function showHistory(d: Doc) {
     const files = await api.call("history.list", {
       project_id: d.pid,
@@ -2667,10 +2719,30 @@ function App() {
     });
   }
   const explorerTree = useMemo(() => tree(), [nodes, expanded, active, pid]);
+  const [previewSource, setPreviewSource] = useState({ id: "", content: "" });
+  const previewKey = current ? `${workspace}:${current.pid}:${current.id}` : "";
+  useEffect(() => {
+    if (!preview || planningOpen || !current) {
+      setPreviewSource({ id: "", content: "" });
+      return;
+    }
+    const next = { id: previewKey, content: current.content };
+    const timer = setTimeout(
+      () => setPreviewSource(next),
+      hardwareSettings.previewDebounceMs,
+    );
+    return () => clearTimeout(timer);
+  }, [
+    preview,
+    planningOpen,
+    previewKey,
+    current?.content,
+    hardwareSettings.previewDebounceMs,
+  ]);
   const markdownHTML = useMemo(() => {
     // Parsing creates large temporary DOM trees; only build a visible preview.
-    if (!preview || planningOpen) return "";
-    const html = marked.parse(current?.content || "", {
+    if (!preview || planningOpen || previewSource.id !== previewKey) return "";
+    const html = marked.parse(previewSource.content, {
       breaks: true,
     }) as string;
     const clean = DOMPurify.sanitize(html, {
@@ -2699,7 +2771,8 @@ function App() {
   }, [
     preview,
     planningOpen,
-    current?.content,
+    previewSource,
+    previewKey,
     current?.pid,
     current?.node.path,
   ]);
@@ -3878,6 +3951,7 @@ function App() {
                   編集・保存・出力にアカウントは不要です。AIの実モデルを使う場合は、接続先の設定が必要です。
                 </p>
                 <UpdatePanel safe={safe} />
+                <HardwarePanel />
                 <SelfCarePanel
                   memory={memoryState}
                   state={careState}
@@ -4276,6 +4350,7 @@ function App() {
                 key={pid}
                 projectId={pid}
                 nodeIds={continuousIds}
+                settings={hardwareSettings}
                 open={(id) => safe(() => openNode(id))}
                 close={() => setContinuousOpen(false)}
               />

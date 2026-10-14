@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { BoundedGate } from "./resource-registry";
+import { TextCache } from "./text-cache";
+import type { HardwareSettings } from "./hardware-profile";
 type Row = {
   node_id: string;
   title: string;
@@ -13,6 +15,7 @@ export function ContinuousManuscript(p: {
   nodeIds?: string[];
   open: (id: string) => void;
   close: () => void;
+  settings: HardwareSettings;
 }) {
   const [rows, setRows] = useState<Row[]>([]),
     [error, setError] = useState(""),
@@ -22,10 +25,22 @@ export function ContinuousManuscript(p: {
   const [gate] = useState(() => new BoundedGate(2, 4));
   const scroll = useRef<HTMLDivElement>(null),
     generation = useRef(0),
-    cache = useRef(new Map<string, string>());
+    cache = useRef(
+      new TextCache(
+        p.settings.continuousCacheChunks,
+        Math.min(1024 ** 2, p.settings.cacheMiB * 1024 ** 2),
+      ),
+    );
+  useEffect(() => {
+    cache.current.configure(
+      p.settings.continuousCacheChunks,
+      Math.min(1024 ** 2, p.settings.cacheMiB * 1024 ** 2),
+    );
+  }, [p.settings.continuousCacheChunks, p.settings.cacheMiB]);
   useEffect(() => {
     const gen = ++generation.current;
     setLoading(true);
+    setRows([]);
     setSegment(0);
     cache.current.clear();
     void window.novel
@@ -69,7 +84,7 @@ export function ContinuousManuscript(p: {
     count: pageRows.length,
     getScrollElement: () => scroll.current,
     estimateSize: () => 280,
-    overscan: 1,
+    overscan: p.settings.continuousOverscan,
     getItemKey: (i) =>
       pageRows[i] ? `${pageRows[i].node_id}:${pageRows[i].start}` : i,
   });
@@ -156,7 +171,7 @@ export function ContinuousManuscript(p: {
 function ReadChunk(p: {
   projectId: string;
   row: Row;
-  cache: Map<string, string>;
+  cache: TextCache;
   gate: BoundedGate;
   open: (id: string) => void;
 }) {
@@ -189,7 +204,6 @@ function ReadChunk(p: {
       .then((doc) => {
         if (!alive) return;
         p.cache.set(key, doc.content);
-        while (p.cache.size > 16) p.cache.delete(p.cache.keys().next().value!);
         setContent(doc.content);
       })
       .catch((e) => {

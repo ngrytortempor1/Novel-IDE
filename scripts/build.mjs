@@ -25,6 +25,14 @@ if (
   );
 fs.mkdirSync("dist", { recursive: true });
 await build({
+  entryPoints: ["apps/desktop/src/hardware-calibration-worker.ts"],
+  platform: "node",
+  bundle: true,
+  format: "esm",
+  outfile: "dist/hardware-calibration-worker.mjs",
+  target: "node22",
+});
+await build({
   entryPoints: ["apps/desktop/src/research-reader-worker.ts"],
   platform: "node",
   bundle: true,
@@ -91,6 +99,11 @@ await build({
 for (const name of [
   "errors",
   "resource-registry",
+  "admission-ledger",
+  "text-cache",
+  "hardware-profile",
+  "hardware-calibration",
+  "hardware-runtime",
   "speech-text",
   "evidence",
   "collection-index",

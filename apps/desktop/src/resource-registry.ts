@@ -115,6 +115,12 @@ export class BoundedGate {
   ) {
     if (concurrency < 1 || waitingLimit < 0) throw new Error("SCHEMA: 処理枠");
   }
+  configure(concurrency: number) {
+    if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 4)
+      throw Error("SCHEMA: 処理枠");
+    this.concurrency = concurrency;
+    this.drain();
+  }
   acquire(signal?: AbortSignal): Promise<() => void> {
     if (signal?.aborted)
       return Promise.reject(new Error("CANCELLED: 中止しました"));
@@ -144,12 +150,17 @@ export class BoundedGate {
     return () => {
       if (done) return;
       done = true;
-      const next = this.queue.shift();
-      if (next) {
-        next.signal?.removeEventListener("abort", next.abort);
-        next.resolve(this.release());
-      } else this.active--;
+      this.active--;
+      this.drain();
     };
+  }
+  private drain() {
+    while (this.active < this.concurrency && this.queue.length) {
+      const next = this.queue.shift()!;
+      next.signal?.removeEventListener("abort", next.abort);
+      this.active++;
+      next.resolve(this.release());
+    }
   }
   stats() {
     return { active: this.active, waiting: this.queue.length };
