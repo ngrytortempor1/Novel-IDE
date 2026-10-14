@@ -15,6 +15,9 @@ import fs from "node:fs";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { z } from "zod";
 import { AppUpdater } from "./updater";
+import { ResearchBrowser } from "./research-browser";
+import { NativeSpeech } from "./speech";
+import { EvidenceRegistry } from "./evidence";
 import {
   PiHarness,
   piBudgets,
@@ -51,6 +54,9 @@ const repo = app.isPackaged
   ? process.resourcesPath
   : path.resolve(__dirname, "..");
 let updater: AppUpdater;
+let researchBrowser: ResearchBrowser | undefined;
+let nativeSpeech: NativeSpeech | undefined;
+const detachedResearch = new Set<BrowserWindow>();
 function updateTokenPath(): string {
   return path.join(app.getPath("userData"), "update-github.enc");
 }
@@ -132,6 +138,25 @@ const piProposalSchema = z
       .optional(),
     patches: z.array(patchSchema).min(1).max(64).optional(),
     reason: z.string().max(4000),
+    claims: z
+      .array(
+        z
+          .object({
+            category: z.enum([
+              "quote",
+              "interpretation",
+              "contradiction",
+              "question",
+            ]),
+            claim: z.string().max(2048),
+            evidence_ids: z.array(z.string().uuid()).max(32),
+            uncertainty: z.string().max(512),
+            suggested_action: z.string().max(1024),
+          })
+          .strict(),
+      )
+      .max(16)
+      .optional(),
   })
   .strict()
   .refine(
@@ -184,6 +209,9 @@ const memoryAllowedSystem = new Set([
   "self-care.ai-status",
   "self-care.renderer-report",
   "close",
+  "research.browser.hide",
+  "speech.stop",
+  "speech.status",
 ]);
 const memorySampleSchema = z
   .object({
@@ -237,6 +265,8 @@ function createMemoryGuard() {
       piQueuedBytes: piQueue.bytes,
       pluginHosts: pluginHosts.size,
       openWindows: BrowserWindow.getAllWindows().length,
+      researchBrowser: researchBrowser?.stats(),
+      speech: nativeSpeech?.status(),
     }),
     writeLog: async (incident) =>
       writeMemoryDiagnostic(memoryLogsDirectory(), incident),
@@ -258,6 +288,8 @@ function createMemoryGuard() {
       }
       for (const browser of BrowserWindow.getAllWindows())
         if (browser !== win) browser.destroy();
+      researchBrowser?.cleanup(true);
+      nativeSpeech?.dispose();
       const renderer = await rendererHealth(true, true, true);
       if (renderer.composing || renderer.busy || !renderer.ready)
         actions.push("IME・保存処理の完了まで画面の整理を延期");
@@ -489,6 +521,12 @@ async function repairCare(
   const actions: string[] = [];
   if (renderer.cleaned) actions.push("closed-documents");
   if (renderer.cacheCleared) actions.push("memory-cache");
+  if (cleanMemory && researchBrowser && (await researchBrowser.trim()).released)
+    actions.push("research-tabs");
+  if (cleanMemory && core) {
+    const trim = await rpc("runtime.trim_memory", {});
+    if (trim.released_reference_documents) actions.push("reference-index");
+  }
   if (cleanMemory && artifacts.size > 256) {
     for (const id of artifacts.keys()) {
       if (artifacts.size <= 256) break;
@@ -675,6 +713,7 @@ const schemas: Record<string, z.ZodTypeAny> = {
   "document.write": doc.extend({
     revision: z.string().regex(/^[a-f0-9]{64}$/),
     content: z.string().max(20_000_000),
+    operation_id: uuid.optional(),
   }),
   "recovery.list": z.object({}),
   "recovery.read": doc,
@@ -748,7 +787,7 @@ const schemas: Record<string, z.ZodTypeAny> = {
     base_revision: z.string().regex(/^[a-f0-9]{64}$/),
   }),
   "ai.reject": z.object({ proposal_id: uuid }),
-  "ai.proposals": z.object({}),
+  "ai.proposals": z.object({ session_id: uuid.optional() }),
   "ai.revoke": z.object({}),
   "session.list": z.object({
     project_id: uuid,
@@ -760,12 +799,324 @@ const schemas: Record<string, z.ZodTypeAny> = {
     session_id: uuid,
     data: z.unknown(),
   }),
+  "annotations.list": z.object({ project_id: uuid }),
+  "aliases.get": z.object({ project_id: uuid }),
+  "speech.dictionary.get": z.object({ project_id: uuid }),
+  "series.create": z.object({ name: z.string().min(1).max(256) }).strict(),
+  "series.list": z.object({}).strict(),
+  "series.read": z
+    .object({
+      series_id: uuid,
+      cursor: z.number().int().min(0).max(1024).optional(),
+    })
+    .strict(),
+  "series.entity.get": z
+    .object({
+      series_id: uuid,
+      entity_id: uuid,
+      entity_revision: revisionSchema.optional(),
+    })
+    .strict(),
+  "series.entity.update": z
+    .object({
+      series_id: uuid,
+      entity_id: uuid,
+      series_revision: revisionSchema,
+      revision: z.string().max(64),
+      name: z.string().min(1).max(256),
+      kind: z.enum(["character", "world", "place", "term"]),
+      fields: z.record(z.string().max(8192)),
+    })
+    .strict(),
+  "series.bindings": z.object({ project_id: uuid }),
+  "series.attach": z
+    .object({
+      project_id: uuid,
+      series_id: uuid,
+      entity_id: uuid,
+      entity_revision: revisionSchema,
+      revision: z.string().max(64),
+      overrides: z.record(z.unknown()),
+    })
+    .strict(),
+  "series.view": z
+    .object({ project_id: uuid, series_id: uuid, entity_id: uuid })
+    .strict(),
+  "series.compare": z
+    .object({
+      project_id: uuid,
+      series_id: uuid,
+      entity_id: uuid,
+      new_revision: revisionSchema,
+    })
+    .strict(),
+  "series.adopt": z
+    .object({
+      project_id: uuid,
+      series_id: uuid,
+      entity_id: uuid,
+      new_revision: revisionSchema,
+      revision: z.string().max(64),
+      resolutions: z.record(z.enum(["keep_override", "use_new_base"])),
+    })
+    .strict(),
+  "series.dependencies": z
+    .object({ series_id: uuid, entity_id: uuid })
+    .strict(),
+  "speech.dictionary.set": z
+    .object({
+      project_id: uuid,
+      revision: z.string().max(64),
+      items: z
+        .array(
+          z
+            .object({
+              text: z.string().min(1).max(128),
+              reading: z.string().min(1).max(256),
+            })
+            .strict(),
+        )
+        .max(256),
+    })
+    .strict(),
+  "aliases.update": doc
+    .extend({
+      revision: z.string().max(64),
+      names: z.array(z.string().min(1).max(256)).max(32),
+    })
+    .strict(),
+  "links.backlinks": z
+    .object({
+      project_id: uuid,
+      target_id: uuid,
+      node_ids: z.array(uuid).max(10000).optional(),
+      cursor: z.number().int().min(0).max(100000).optional(),
+      limit: z.number().int().min(1).max(100).optional(),
+    })
+    .strict(),
+  "mentions.query": z
+    .object({
+      project_id: uuid,
+      node_ids: z.array(uuid).max(10000).optional(),
+      cursor: z.number().int().min(0).max(10000).optional(),
+      limit: z.number().int().min(1).max(100).optional(),
+    })
+    .strict(),
+  "timeline.layout": z.object({ project_id: uuid }),
+  "timeline.update": z
+    .object({
+      project_id: uuid,
+      revision: z.string().max(64),
+      event_id: z.string().min(1).max(128),
+      change: z.record(z.string().max(8192)),
+    })
+    .strict(),
+  "manuscript.index": z
+    .object({ project_id: uuid, node_ids: z.array(uuid).max(10000).optional() })
+    .strict(),
+  "document.read_range": doc
+    .extend({
+      revision: revisionSchema,
+      start: z.number().int().nonnegative(),
+      end: z.number().int().nonnegative(),
+    })
+    .strict(),
+  "annotations.upsert": z
+    .object({
+      project_id: uuid,
+      revision: z.string().max(64),
+      annotation: z.record(z.unknown()),
+    })
+    .strict(),
+  "annotations.resolve": z
+    .object({
+      project_id: uuid,
+      revision: z.string().max(64),
+      annotation_id: uuid,
+      resolved: z.boolean(),
+    })
+    .strict(),
+  "annotations.locate": z
+    .object({ project_id: uuid, annotation_id: uuid })
+    .strict(),
+  "annotations.track": doc
+    .extend({
+      revision: z.string().max(64),
+      body_revision: revisionSchema,
+      anchors: z
+        .array(
+          z
+            .object({
+              id: uuid,
+              start: z.number().int().nonnegative(),
+              end: z.number().int().nonnegative(),
+              exact: z.string().max(65536),
+              changed: z.boolean(),
+              deleted: z.boolean(),
+            })
+            .strict(),
+        )
+        .max(10000),
+    })
+    .strict(),
+  "writing.memory.list": z.object({ project_id: uuid }),
+  "writing.memory.propose": z
+    .object({
+      project_id: uuid,
+      revision: z.string().max(64),
+      entry: z.record(z.unknown()),
+    })
+    .strict(),
+  "writing.memory.decide": z
+    .object({
+      project_id: uuid,
+      revision: z.string().max(64),
+      memory_id: uuid,
+      decision: z.enum(["accepted", "rejected", "revoked"]),
+    })
+    .strict(),
+  "writing.memory.context": z
+    .object({ project_id: uuid, node_ids: z.array(uuid).max(10000) })
+    .strict(),
+  "metadata.schema.get": z.object({ project_id: uuid }),
+  "metadata.schema.set": z
+    .object({
+      project_id: uuid,
+      revision: z.string().max(64),
+      fields: z.array(z.record(z.unknown())).max(64),
+    })
+    .strict(),
+  "metadata.update": doc
+    .extend({ revision: z.string().max(64), values: z.record(z.unknown()) })
+    .strict(),
+  "collections.save": z
+    .object({
+      project_id: uuid,
+      revision: z.string().max(64),
+      collection: z.record(z.unknown()),
+    })
+    .strict(),
+  "collections.query": z
+    .object({
+      project_id: uuid,
+      collection_id: uuid.optional(),
+      predicate: z.record(z.unknown()).optional(),
+    })
+    .strict(),
+  "collections.delete": z
+    .object({
+      project_id: uuid,
+      revision: z.string().max(64),
+      collection_id: uuid,
+    })
+    .strict(),
+  "milestone.list": z.object({ project_id: uuid }),
+  "milestone.unpin": z
+    .object({ project_id: uuid, milestone_id: uuid, revision: revisionSchema })
+    .strict(),
+  "milestone.gc": z.object({ project_id: uuid }).strict(),
+  "milestone.read": doc.extend({ milestone_id: uuid }).strict(),
+  "milestone.create": z
+    .object({
+      project_id: uuid,
+      name: z.string().min(1).max(256),
+      note: z.string().max(16384).optional(),
+      node_id: uuid.optional(),
+      structure_revision: revisionSchema,
+      document_revisions: z.record(revisionSchema),
+    })
+    .strict(),
+  "milestone.restore": z
+    .object({
+      project_id: uuid,
+      milestone_id: uuid,
+      structure_revision: revisionSchema,
+      document_revisions: z.record(revisionSchema),
+    })
+    .strict(),
+  "milestone.recover": z.object({ project_id: uuid }),
+  "writing.goals.get": z.object({ project_id: uuid }),
+  "writing.goals.set": z
+    .object({
+      project_id: uuid,
+      revision: z.string().max(64),
+      data: z.record(z.unknown()),
+    })
+    .strict(),
+  "writing.progress.query": z
+    .object({
+      project_id: uuid,
+      from: z.string().max(10).optional(),
+      to: z.string().max(10).optional(),
+    })
+    .strict(),
+  "writing_task.plan": z
+    .object({
+      project_id: uuid,
+      task_id: uuid,
+      goal: z.string().min(1).max(4096),
+      scope: z.array(uuid).min(1).max(10000),
+      steps: z.array(z.string().min(1).max(512)).min(1).max(32),
+      parent_session_id: uuid.optional(),
+    })
+    .strict(),
+  "writing_task.list": z.object({ project_id: uuid }),
+  "artifact.list": z
+    .object({
+      project_id: uuid,
+      task_id: uuid,
+      node_ids: z.array(uuid).min(1).max(128),
+    })
+    .strict(),
+  "artifact.describe": z
+    .object({
+      project_id: uuid,
+      task_id: uuid,
+      node_ids: z.array(uuid).min(1).max(128),
+      artifact_id: uuid,
+    })
+    .strict(),
+  "artifact.read_page": z
+    .object({
+      project_id: uuid,
+      task_id: uuid,
+      node_ids: z.array(uuid).min(1).max(128),
+      artifact_id: uuid,
+      page: z.number().int().min(0).max(4095),
+    })
+    .strict(),
+  "writing_task.get": z.object({ project_id: uuid, task_id: uuid }).strict(),
+  "writing_task.resume": z
+    .object({
+      project_id: uuid,
+      task_id: uuid,
+      revision: z.string().max(64),
+      node_ids: z.array(uuid).min(1).max(10000).optional(),
+    })
+    .strict(),
+  "writing_task.answer": z
+    .object({
+      project_id: uuid,
+      task_id: uuid,
+      revision: z.string().max(64),
+      question_id: uuid,
+      answer_id: uuid,
+      answer: z.string().min(1).max(4096),
+    })
+    .strict(),
+  "writing_task.cancel": z
+    .object({ project_id: uuid, task_id: uuid, revision: z.string().max(64) })
+    .strict(),
+  "writing_task.finish": z
+    .object({ project_id: uuid, task_id: uuid, revision: revisionSchema })
+    .strict(),
 };
 function notify(event: string, data: any) {
   if (win && !win.isDestroyed())
     win.webContents.send("novel:event", { event, data });
 }
 function stopCore() {
+  nativeSpeech?.dispose();
   stopPi("CORE_STOPPED: Coreの接続を切り替えました");
   carePlans.clear();
   updateCareAI();
@@ -779,6 +1130,13 @@ function stopCore() {
 }
 function startCore(root: string) {
   if (!path.isAbsolute(root)) throw new Error("PATH");
+  if (workspace && path.resolve(root) !== path.resolve(workspace)) {
+    if (researchBrowser?.hasProtected())
+      throw new Error(
+        "STATE: 資料ページの入力・取り込み確認を完了して閉じてから執筆フォルダーを変更してください",
+      );
+    researchBrowser?.dispose();
+  }
   stopCore();
   workspace = root;
   artifacts.clear();
@@ -928,8 +1286,100 @@ const piContexts = new Map<
     deltaTimer?: NodeJS.Timeout;
     progressTimer?: NodeJS.Timeout;
     progressAt?: number;
+    evidence?: EvidenceRegistry;
+    task?: any;
+    reserved?: boolean;
+    startedAt?: number;
+    question?: any;
+    instructions?: number;
+    instructionBytes?: number;
+    savedFindings?: number;
+    submitted?: boolean;
+    reviewStep?: number;
+    artifactId?: string;
+    contextCapacity?: number;
+    cancelling?: boolean;
+    hostStarted?: boolean;
   }
 >();
+type RunOutcome = {
+  run_id: string;
+  failed: boolean;
+  cancelled: boolean;
+  waiting: boolean;
+  task_id?: string;
+  findings: any[];
+  coverage: any[];
+  submitted?: boolean;
+};
+const outcomes = new Map<string, RunOutcome>();
+const outcomeWaiters = new Map<
+  string,
+  { resolve: (result: RunOutcome) => void; timer: NodeJS.Timeout }[]
+>();
+let reviewWork:
+  { id: string; projectId: string; cancelled: boolean } | undefined;
+function runOutcome(
+  run: PiRun,
+  message: any,
+  context = piContexts.get(run.id),
+): RunOutcome {
+  return {
+    run_id: run.id,
+    failed: message.type === "error",
+    cancelled: !!message.cancelled,
+    waiting: !!message.waiting,
+    task_id: context?.task?.data.id,
+    findings: context?.evidence?.listFindings() || [],
+    coverage: context?.evidence?.coverage() || [],
+    submitted: context?.submitted,
+  };
+}
+function publishOutcome(outcome: RunOutcome) {
+  outcomes.set(outcome.run_id, outcome);
+  while (outcomes.size > 32) outcomes.delete(outcomes.keys().next().value!);
+  const waiters = outcomeWaiters.get(outcome.run_id);
+  if (waiters) {
+    outcomeWaiters.delete(outcome.run_id);
+    for (const waiter of waiters) {
+      clearTimeout(waiter.timer);
+      waiter.resolve(outcome);
+    }
+  }
+}
+function completeRun(
+  run: PiRun,
+  message: any,
+  context = piContexts.get(run.id),
+) {
+  publishOutcome(runOutcome(run, message, context));
+}
+function waitRun(runId: string) {
+  const result = outcomes.get(runId);
+  if (result) return Promise.resolve(result);
+  if ((outcomeWaiters.get(runId)?.length || 0) >= 4)
+    throw new Error("BUSY: 実行結果の待機枠の上限です");
+  return new Promise<RunOutcome>((resolve) => {
+    const timer = setTimeout(() => {
+      const remaining =
+        outcomeWaiters.get(runId)?.filter((w) => w.resolve !== resolve) || [];
+      if (remaining.length) outcomeWaiters.set(runId, remaining);
+      else outcomeWaiters.delete(runId);
+      resolve({
+        run_id: runId,
+        failed: true,
+        cancelled: false,
+        waiting: false,
+        findings: [],
+        coverage: [],
+      });
+    }, 121000);
+    outcomeWaiters.set(runId, [
+      ...(outcomeWaiters.get(runId) || []),
+      { resolve, timer },
+    ]);
+  });
+}
 function flushPiText(run: PiRun) {
   const context = piContexts.get(run.id);
   if (!context) return;
@@ -986,6 +1436,7 @@ function updateCareAI() {
   notify("care-ai", careAIState());
 }
 function stopPi(reason = "CANCELLED: Pi処理を停止しました", graceful = false) {
+  if (reviewWork) reviewWork.cancelled = true;
   chatgptBridge?.close();
   chatgptBridge = undefined;
   const active = piHarness.current();
@@ -996,13 +1447,20 @@ function stopPi(reason = "CANCELLED: Pi処理を停止しました", graceful = 
       )
     : undefined;
   const run = piHarness.invalidate();
+  if (run)
+    completeRun(run, {
+      type: "error",
+      cancelled: reason.startsWith("CANCELLED:"),
+    });
   if (run) flushPiText(run);
   clearTimeout(piWatchdog);
   clearTimeout(piIdleTimer);
   piIdleTimer = undefined;
   piWatchdog = undefined;
-  for (const context of piContexts.values())
+  for (const context of piContexts.values()) {
     clearTimeout(context.progressTimer);
+    context.evidence?.dispose();
+  }
   piContexts.clear();
   piToolRegistry.clear();
   piGeneration++;
@@ -1034,6 +1492,59 @@ function stopPi(reason = "CANCELLED: Pi処理を停止しました", graceful = 
         : { type: "error", message: reason },
     );
   return !!child;
+}
+async function cancelPi() {
+  if (reviewWork) reviewWork.cancelled = true;
+  const run = piHarness.current(),
+    host = pi;
+  if (!run) {
+    stopPi("CANCELLED: Piの開始準備を中止しました");
+    if (core) await rpc("ai.revoke").catch(() => {});
+    return { cancelled: true };
+  }
+  const context = piContexts.get(run.id);
+  if (context) context.cancelling = true;
+  if (!host || !context?.hostStarted) {
+    stopPi("CANCELLED: Piの開始準備を中止しました");
+    if (context?.task) {
+      const latest = await rpc("writing_task.get", {
+        project_id: run.projectId,
+        task_id: context.task.data.id,
+      });
+      const lease = latest.data.leases?.find((l: any) => l.run_id === run.id);
+      if (lease && !lease.settled)
+        await rpc("writing_task.settle", {
+          project_id: run.projectId,
+          task_id: latest.data.id,
+          revision: latest.revision,
+          run_id: run.id,
+          outcome: "interrupted",
+          actual: {
+            turns: 0,
+            tools: 0,
+            wall_ms: Math.min(
+              run.limits.durationMs,
+              Math.max(0, Date.now() - (context.startedAt || Date.now())),
+            ),
+          },
+        });
+    }
+    if (core) await rpc("ai.revoke").catch(() => {});
+    return { cancelled: true };
+  }
+  await rpc("ai.revoke").catch(() => {});
+  if (piHarness.current() !== run) return { cancelled: true };
+  host.stdin?.write(JSON.stringify({ type: "cancel", run_id: run.id }) + "\n");
+  const timer = setTimeout(() => {
+    if (piHarness.current() === run)
+      stopPi("CANCELLED: Piの中止応答を確認できないため停止しました");
+  }, 2000);
+  try {
+    await waitRun(run.id);
+  } finally {
+    clearTimeout(timer);
+  }
+  return { cancelled: true };
 }
 function careCheckpointFile() {
   return path.join(app.getPath("userData"), "maintenance-checkpoint.json");
@@ -1115,6 +1626,163 @@ function proposalMetadata(proposal: any) {
     digest: proposal.digest,
     title: proposal.title,
     reason: proposal.reason,
+    claims: proposal.claims,
+  };
+}
+async function recordTask(
+  run: PiRun,
+  kind: string,
+  key: string,
+  reference: string,
+  stepIndex?: number,
+) {
+  const context = piContexts.get(run.id);
+  if (!context?.task) throw new Error("STATE: 作業記録がありません");
+  const latest = await rpc("writing_task.get", {
+    project_id: run.projectId,
+    task_id: context.task.data.id,
+  });
+  piHarness.ensure(run);
+  context.task = await rpc("writing_task.record", {
+    project_id: run.projectId,
+    task_id: latest.data.id,
+    revision: latest.revision,
+    receipt: {
+      id: randomUUID(),
+      kind,
+      key,
+      reference,
+      ...(latest.data.plan_declared ||
+      stepIndex === undefined ||
+      stepIndex >= latest.data.steps.length - 1
+        ? {}
+        : { step_index: stepIndex }),
+    },
+  });
+}
+async function persistFindings(run: PiRun) {
+  const context = piContexts.get(run.id);
+  if (!context?.task || !context.evidence) return;
+  const findings = context.evidence.listFindings();
+  if ((context.savedFindings || 0) === findings.length && context.artifactId)
+    return;
+  if (!context.submitted && !findings.length) return;
+  const sources: Record<string, string> = {},
+    items: any[] = [];
+  for (const source of context.evidence.sources())
+    sources[source.node_id] = source.revision;
+  for (const f of findings) {
+    items.push({
+      kind: "finding",
+      id: f.id,
+      category: f.category,
+      claim: f.claim,
+      evidence_ids: f.evidence_ids,
+    });
+    if (f.uncertainty)
+      items.push({
+        kind: "finding_note",
+        id: f.id,
+        uncertainty: f.uncertainty,
+      });
+    if (f.suggested_action)
+      items.push({
+        kind: "finding_action",
+        id: f.id,
+        suggested_action: f.suggested_action,
+      });
+  }
+  for (const source of context.evidence.sources())
+    items.push({ kind: "evidence", source });
+  const artifact = await rpc("artifact.create", {
+    project_id: run.projectId,
+    task_id: context.task.data.id,
+    node_ids: run.nodeIds,
+    source_revisions: sources,
+    kind: "findings",
+    items,
+  });
+  piHarness.ensure(run);
+  context.artifactId = artifact.artifact_id;
+  context.savedFindings = findings.length;
+  await recordTask(
+    run,
+    "findings",
+    run.id + ":" + findings.length,
+    artifact.artifact_id,
+    context.reviewStep === undefined ? 1 : undefined,
+  );
+  piNotice(run, { type: "artifact", artifact });
+}
+async function finishTask(run: PiRun, completed: boolean) {
+  const context = piContexts.get(run.id);
+  if (!context?.reserved || !context.task) return;
+  let persistenceError: unknown;
+  try {
+    await persistFindings(run);
+  } catch (e) {
+    persistenceError = e;
+  }
+  const current = await rpc("writing_task.get", {
+    project_id: run.projectId,
+    task_id: context.task.data.id,
+  });
+  context.task = await rpc("writing_task.settle", {
+    project_id: run.projectId,
+    task_id: current.data.id,
+    revision: current.revision,
+    run_id: run.id,
+    outcome: context.question
+      ? "waiting"
+      : completed
+        ? "completed"
+        : "interrupted",
+    actual: {
+      turns: Math.min(run.turns, run.limits.turns),
+      tools: Math.min(run.tools, run.limits.tools),
+      wall_ms: Math.min(
+        run.limits.durationMs,
+        Math.max(0, Date.now() - (context.startedAt || Date.now())),
+      ),
+    },
+  });
+  context.reserved = false;
+  if (completed && !context.question && context.artifactId)
+    await recordTask(
+      run,
+      context.reviewStep === undefined ? "findings" : "review",
+      "complete:" + run.id,
+      context.artifactId,
+      context.reviewStep === undefined ? 2 : context.reviewStep,
+    );
+  piNotice(run, {
+    type: "task",
+    task_id: current.data.id,
+    task_revision: context.task.revision,
+    budget: context.task.data.budget,
+    state: context.task.data.state,
+  });
+  if (persistenceError)
+    piNotice(run, {
+      type: "instruction-error",
+      message:
+        "途中結果の保存を確認できません。予算は精算し、原稿を保持しました。",
+    });
+}
+function toolResult(run: PiRun, result: any) {
+  piHarness.ensure(run);
+  piHarness.result(run, result);
+  reportPiProgress(run);
+  return {
+    ...result,
+    run_budget: {
+      remaining_model_turns: run.limits.turns - run.turns,
+      remaining_tools: run.limits.tools - run.tools,
+      remaining_seconds: Math.max(
+        0,
+        Math.floor((run.expiresAt - Date.now()) / 1000),
+      ),
+    },
   };
 }
 function piToolNames(run: PiRun) {
@@ -1131,6 +1799,14 @@ function piToolNames(run: PiRun) {
           "get_character",
           "get_world_setting",
           "query_context",
+          "ask_author",
+          "submit_findings",
+          "propose_memory",
+          ...(run.mode === "structure"
+            ? ["declare_plan", "update_task_step"]
+            : []),
+          "describe_artifact",
+          "read_artifact_page",
           ...(run.mode === "critique" ? [] : ["propose_edit"]),
           ...piToolRegistry.keys(),
         ],
@@ -1141,6 +1817,290 @@ async function piTool(run: PiRun, message: any) {
     throw new Error("MEMORY_LIMIT: 保護中はPiのツールを停止しています");
   piHarness.tool(run, message.method, message.params);
   const p = message.params || {};
+  const context = piContexts.get(run.id);
+  if (context?.cancelling)
+    throw new Error("CANCELLED: 著者が実行を中止しました");
+  if (context?.question && run.profile === "author")
+    throw new Error(
+      "WAITING: 著者の回答を待っています。新しい提案は作れません",
+    );
+  const revision = async (nodeId: string) =>
+    (
+      await rpc("document.check", {
+        project_id: run.projectId,
+        node_id: nodeId,
+      })
+    ).revision;
+  if (
+    run.profile === "author" &&
+    ["writing_task.declare", "writing_task.step"].includes(message.method)
+  ) {
+    if (run.mode !== "structure" || !context?.task)
+      throw new Error("PERMISSION: 作業計画は構成モードで行います");
+    const latest = await rpc("writing_task.get", {
+      project_id: run.projectId,
+      task_id: context.task.data.id,
+    });
+    piHarness.ensure(run);
+    if (message.method === "writing_task.declare") {
+      const request = z
+        .object({
+          project_id: uuid,
+          steps: z
+            .array(
+              z
+                .object({
+                  title: z.string().min(1).max(160),
+                  kind: z.enum(["read", "verify", "propose"]),
+                  node_ids: z.array(uuid).min(1).max(32),
+                })
+                .strict(),
+            )
+            .min(1)
+            .max(31),
+        })
+        .strict()
+        .parse(p);
+      context.task = await rpc("writing_task.declare", {
+        project_id: run.projectId,
+        task_id: latest.data.id,
+        revision: latest.revision,
+        steps: request.steps,
+      });
+    } else {
+      const request = z
+        .object({
+          project_id: uuid,
+          step_id: uuid,
+          state: z.enum(["pending", "running", "done"]),
+          evidence_ids: z.array(uuid).max(32),
+        })
+        .strict()
+        .parse(p);
+      const step = latest.data.steps.find((s: any) => s.id === request.step_id);
+      if (
+        !step ||
+        step.kind === "author_review" ||
+        step.id === latest.data.steps.at(-1).id
+      )
+        throw new Error("PERMISSION: 著者の確認はAIが更新できません");
+      if (request.state === "done") {
+        const sources = await context.evidence!.verify(
+          request.evidence_ids,
+          revision,
+        );
+        if (
+          step.node_ids?.some(
+            (id: string) => !sources.some((s) => s.nodeId === id),
+          )
+        )
+          throw new Error("EVIDENCE: 手順の対象を取得した根拠が不足しています");
+      }
+      piHarness.ensure(run);
+      context.task = await rpc("writing_task.update", {
+        project_id: run.projectId,
+        task_id: latest.data.id,
+        revision: latest.revision,
+        change: {
+          step_id: request.step_id,
+          state: request.state,
+          evidence_refs: request.evidence_ids,
+          operation_id: randomUUID(),
+          budget_delta: { turns: 0, tools: 0, wall_ms: 0 },
+        },
+      });
+    }
+    piHarness.ensure(run);
+    piNotice(run, {
+      type: "task",
+      task_id: context.task.data.id,
+      task_revision: context.task.revision,
+      state: context.task.data.state,
+    });
+    return toolResult(run, {
+      task_id: context.task.data.id,
+      steps: context.task.data.steps
+        .filter(
+          (s: any) =>
+            !s.node_ids ||
+            s.node_ids.every((id: string) => run.nodeIds.includes(id)),
+        )
+        .slice(0, 8)
+        .map((s: any) => ({
+          id: s.id,
+          title: String(s.title).slice(0, 60),
+          kind: s.kind,
+          state: s.state,
+        })),
+      omitted_steps: Math.max(0, context.task.data.steps.length - 8),
+      author_review_required: true,
+    });
+  }
+  if (run.profile === "author" && message.method === "writing_task.ask") {
+    const question = z
+      .object({
+        project_id: uuid,
+        question: z.string().min(1).max(4096),
+        options: z.array(z.string().max(512)).max(8),
+        reason: z.string().min(1).max(2048),
+      })
+      .strict()
+      .parse(p);
+    const task = context?.task;
+    if (!task) throw new Error("STATE: 今回のAI作業がありません");
+    const latest = await rpc("writing_task.get", {
+      project_id: run.projectId,
+      task_id: task.data.id,
+    });
+    piHarness.ensure(run);
+    const saved = await rpc("writing_task.ask", {
+      project_id: run.projectId,
+      task_id: task.data.id,
+      revision: latest.revision,
+      question: {
+        id: randomUUID(),
+        question: question.question,
+        options: question.options,
+        reason: question.reason,
+      },
+    });
+    piHarness.ensure(run);
+    context!.task = saved;
+    context!.question = saved.data.question;
+    piNotice(run, {
+      type: "question",
+      task_id: task.data.id,
+      task_revision: saved.revision,
+      question: saved.data.question,
+    });
+    return toolResult(run, {
+      question_id: saved.data.question.id,
+      state: "waiting",
+      instruction:
+        "著者の回答を待って正常な会話境界で終了してください。新しい提案や取得をしません。",
+    });
+  }
+  if (run.profile === "author" && message.method === "findings.submit") {
+    const request = z
+      .object({
+        project_id: uuid,
+        findings: z
+          .array(
+            z
+              .object({
+                category: z.enum([
+                  "quote",
+                  "interpretation",
+                  "contradiction",
+                  "question",
+                ]),
+                claim: z.string().max(2048),
+                evidence_ids: z.array(uuid).max(32),
+                uncertainty: z.string().max(512),
+                suggested_action: z.string().max(1024),
+              })
+              .strict(),
+          )
+          .max(32),
+      })
+      .strict()
+      .parse(p);
+    if (!context?.evidence) throw new Error("EVIDENCE: 根拠の管理がありません");
+    const findings = await context.evidence.submit(request.findings, revision);
+    piHarness.ensure(run);
+    context.submitted = true;
+    await persistFindings(run);
+    piHarness.ensure(run);
+    piNotice(run, {
+      type: "findings",
+      findings: context.evidence.listFindings(),
+      coverage: context.evidence.coverage(),
+    });
+    return toolResult(run, {
+      finding_ids: findings.map((f) => f.id),
+      state: "recorded",
+      meaning_validation:
+        "出典・版・範囲と引用の一致を検査しました。解釈の正しさは著者が確認します。",
+    });
+  }
+  if (
+    run.profile === "author" &&
+    message.method === "writing.memory.candidate"
+  ) {
+    if (context?.reviewStep !== undefined)
+      throw new Error("PERMISSION: 独立レビューは記憶候補を変更しません");
+    const request = z
+      .object({
+        project_id: uuid,
+        kind: z.enum(["style", "decision", "constraint"]),
+        value: z.string().min(1).max(8192),
+        node_ids: z.array(uuid).min(1).max(32),
+        evidence_ids: z.array(uuid).min(1).max(32),
+      })
+      .strict()
+      .parse(p);
+    if (!context?.evidence || !context.task)
+      throw new Error("STATE: 記憶候補の作業がありません");
+    if (request.node_ids.some((id) => !run.nodeIds.includes(id)))
+      throw new Error("PERMISSION: 記憶の対象は今回の許可範囲内です");
+    const sources = await context.evidence.verify(
+      request.evidence_ids,
+      revision,
+    );
+    piHarness.ensure(run);
+    const state = await rpc("writing.memory.list", {
+      project_id: run.projectId,
+    });
+    piHarness.ensure(run);
+    const mid = randomUUID();
+    await rpc("writing.memory.propose", {
+      project_id: run.projectId,
+      revision: state.revision,
+      entry: {
+        id: mid,
+        kind: request.kind,
+        value: request.value,
+        scope: request.node_ids,
+        source_refs: [
+          ...new Map(
+            sources.map((s) => [
+              s.nodeId,
+              { node_id: s.nodeId, revision: s.revision },
+            ]),
+          ).values(),
+        ],
+      },
+    });
+    await recordTask(run, "memory", mid, mid);
+    piNotice(run, { type: "memory-candidate", memory_id: mid });
+    return toolResult(run, {
+      memory_id: mid,
+      status: "candidate",
+      requires_author_decision: true,
+    });
+  }
+  if (
+    run.profile === "author" &&
+    ["artifact.describe", "artifact.read_page"].includes(message.method)
+  ) {
+    const request = z
+      .object({
+        project_id: uuid,
+        artifact_id: uuid,
+        page: z.number().int().min(0).max(4095).optional(),
+      })
+      .strict()
+      .parse(p);
+    if (!context?.task) throw new Error("STATE: 成果物の作業がありません");
+    return toolResult(
+      run,
+      await rpc(message.method, {
+        ...request,
+        task_id: context.task.data.id,
+        node_ids: run.nodeIds,
+      }),
+    );
+  }
   if (run.profile === "maintenance") {
     const snapshot = piContexts.get(run.id)?.snapshot;
     if (!snapshot) throw new Error("STALE_RUN: 点検記録は失効しました");
@@ -1200,7 +2160,7 @@ async function piTool(run: PiRun, message: any) {
     if (params.node_id && !run.nodeIds.includes(params.node_id))
       throw new Error("PERMISSION: 対象原稿は承認範囲外です");
     if (method === "ai.propose") {
-      params = piProposalSchema.parse(params);
+      params = { ...piProposalSchema.parse(params), session_id: run.sessionId };
       piHarness.proposal(run, params);
     }
     const generation = piGeneration;
@@ -1218,6 +2178,7 @@ async function piTool(run: PiRun, message: any) {
           project_id: uuid,
           node_id: uuid,
           start: z.number().int().nonnegative().optional(),
+          max_bytes: z.number().int().min(512).max(4096).optional(),
         })
         .strict()
         .parse(p);
@@ -1232,24 +2193,70 @@ async function piTool(run: PiRun, message: any) {
         .parse(p);
     else if (method === "research.context")
       params = z
-        .object({ project_id: uuid, focus_node_id: uuid.optional() })
+        .object({
+          project_id: uuid,
+          focus_node_id: uuid.optional(),
+          query: z.string().max(1000).optional(),
+        })
         .strict()
         .parse(p);
-    else if (method === "ai.propose") params = piProposalSchema.parse(p);
-    else throw new Error("PERMISSION: 未登録のPiツールです");
+    else if (method === "ai.propose") {
+      params = { ...piProposalSchema.parse(p), session_id: run.sessionId };
+      if (params.claims?.length) {
+        if (!context?.evidence)
+          throw new Error("EVIDENCE: 根拠の管理がありません");
+        await context.evidence.submit(params.claims, revision);
+        piHarness.ensure(run);
+        params = {
+          ...params,
+          claims: context.evidence.listFindings().slice(-params.claims.length),
+        };
+        piNotice(run, {
+          type: "findings",
+          findings: context.evidence.listFindings(),
+          coverage: context.evidence.coverage(),
+        });
+      }
+    } else throw new Error("PERMISSION: 未登録のPiツールです");
+    if (method === "ai.propose" && context?.task) {
+      params = {
+        ...params,
+        task_id: context.task.data.id,
+        operation_key: createHash("sha256")
+          .update(
+            JSON.stringify({
+              node_id: params.node_id,
+              revision: params.base_revision,
+              after: params.after,
+              patches: params.patches,
+            }),
+          )
+          .digest("hex"),
+      };
+    }
     piHarness.ensure(run);
     result = await rpc(method, params, "pi");
   }
   if (method === "ai.propose") proposal = result;
   try {
     piHarness.ensure(run);
+    if (context?.cancelling)
+      throw new Error("CANCELLED: 著者が実行を中止しました");
   } catch (error) {
-    if (proposal?.id)
+    if (proposal?.id && !proposal.replayed)
       await rpc("ai.reject", { proposal_id: proposal.id }).catch(() => {});
     throw error;
   }
   if (method === "document.read") {
-    const excerpt = sceneExcerpt(result.content, params.start || 0, 4096);
+    const available =
+      context?.contextCapacity === undefined
+        ? 4096
+        : Math.max(512, Math.floor(context.contextCapacity / 2));
+    const excerpt = sceneExcerpt(
+      result.content,
+      params.start || 0,
+      Math.min(params.max_bytes || 4096, available),
+    );
     piHarness.ensure(run);
     run.reads.set(params.node_id, {
       title: String(
@@ -1276,12 +2283,52 @@ async function piTool(run: PiRun, message: any) {
         title: source.title || params.node_id.slice(0, 8),
       });
     result = { ...result, ...excerpt };
+    if (context?.evidence) {
+      const evidence = context.evidence.register(
+        params.node_id,
+        result.revision,
+        excerpt.range.start,
+        excerpt.range.end,
+        excerpt.complete,
+        excerpt.content,
+      );
+      result = { ...result, ...evidence };
+      await recordTask(
+        run,
+        "read",
+        run.id + ":" + params.node_id,
+        result.revision,
+        context.reviewStep === undefined ? 0 : undefined,
+      );
+      piHarness.ensure(run);
+      piNotice(run, {
+        type: "coverage",
+        coverage: context.evidence.coverage(),
+      });
+    }
   } else if (method === "search" && Array.isArray(result)) {
     const scope = {
       document_count: params.node_id ? 1 : run.nodeIds.length,
       complete: result.length < 50,
     };
     result = { ...boundedSearchResults(result), query: params.query, scope };
+  } else if (method === "research.context") {
+    piNotice(run, {
+      type: "context-map",
+      selection_reasons: result.selection_reasons || [],
+      selection_summary: result.selection_summary,
+      omitted: result.omitted,
+      stale: result.stale,
+      memory_revision: result.writing_memory?.memory_revision,
+      writing_memory: result.writing_memory
+        ? {
+            accepted_count: result.writing_memory.accepted.length,
+            stale_count: result.writing_memory.stale_count,
+            stale_ids: result.writing_memory.stale_ids,
+          }
+        : undefined,
+      map_is_body_evidence: false,
+    });
   } else if (method === "ai.propose") {
     result = proposalMetadata(proposal);
   }
@@ -1289,8 +2336,8 @@ async function piTool(run: PiRun, message: any) {
     result = {
       ...result,
       run_budget: {
-        remaining_model_turns: piBudgets[run.profile].turns - run.turns,
-        remaining_tools: piBudgets[run.profile].tools - run.tools,
+        remaining_model_turns: run.limits.turns - run.turns,
+        remaining_tools: run.limits.tools - run.tools,
         remaining_seconds: Math.max(
           0,
           Math.floor((run.expiresAt - Date.now()) / 1000),
@@ -1298,13 +2345,24 @@ async function piTool(run: PiRun, message: any) {
       },
     };
   piHarness.result(run, result);
-  if (proposal) piNotice(run, { type: "proposal", proposal });
+  if (proposal) {
+    await recordTask(
+      run,
+      "proposal",
+      params.operation_key || proposal.id,
+      proposal.id,
+      2,
+    );
+    piHarness.ensure(run);
+    piNotice(run, { type: "proposal", proposal });
+  }
   reportPiProgress(run);
   return result;
 }
 async function piMessage(host: ChildProcess, message: any) {
   if (pi !== host) return;
   let run: PiRun;
+  let terminalOutcome: RunOutcome | undefined;
   try {
     run = piHarness.event(message);
   } catch (error) {
@@ -1361,6 +2419,26 @@ async function piMessage(host: ChildProcess, message: any) {
     reportPiProgress(run);
     return;
   }
+  if (message.type === "context-size" && run.profile === "author") {
+    const sizes = z
+      .object({
+        header_bytes: z.number().int().min(0).max(1048576),
+        conversation_bytes: z.number().int().min(0).max(2097152),
+        limit_bytes: z.number().int().min(1).max(1000000),
+      })
+      .parse(message);
+    const context = piContexts.get(run.id);
+    if (context)
+      context.contextCapacity = Math.max(
+        0,
+        sizes.limit_bytes -
+          sizes.header_bytes -
+          sizes.conversation_bytes -
+          2000,
+      );
+    piNotice(run, { type: "context-size", ...sizes });
+    return;
+  }
   if (message.type === "output-size") {
     reportPiProgress(run);
     return;
@@ -1398,7 +2476,16 @@ async function piMessage(host: ChildProcess, message: any) {
     return;
   }
   if (message.type === "done" || message.type === "error") {
+    const cancelled = piContexts.get(run.id)?.cancelling;
+    if (cancelled) message = { ...message, type: "done", cancelled: true };
     flushPiText(run);
+    if (run.profile === "author")
+      await finishTask(
+        run,
+        message.type === "done" && !message.cancelled && !message.waiting,
+      );
+    terminalOutcome = runOutcome(run, message);
+    piContexts.get(run.id)?.evidence?.dispose();
     if (run.profile === "author") await rpc("ai.revoke").catch(() => {});
     piHarness.ensure(run);
     reportPiProgress(
@@ -1440,6 +2527,7 @@ async function piMessage(host: ChildProcess, message: any) {
     }
   }
   if (run.profile === "author") piNotice(run, message);
+  if (terminalOutcome) publishOutcome(terminalOutcome);
 }
 function startPi() {
   if (memoryGuard?.isLocked()) throw new Error("MEMORY_LIMIT");
@@ -1524,8 +2612,18 @@ function startPi() {
   });
   return host;
 }
-async function startPiRun(p: any, profile: "author" | "maintenance") {
-  if (piBusy || piHarness.current()) throw new Error("BUSY: Piは処理中です");
+async function startPiRun(
+  p: any,
+  profile: "author" | "maintenance",
+  options?: {
+    reviewPass?: "orthography" | "perspective" | "causality";
+    passesLeft?: number;
+    withoutCheckpoint?: boolean;
+    reviewStep?: number;
+  },
+) {
+  if (piBusy || piHarness.current() || (reviewWork && !options?.reviewPass))
+    throw new Error("BUSY: Piは処理中です");
   clearTimeout(piIdleTimer);
   piIdleTimer = undefined;
   if (memoryGuard.isLocked()) throw new Error("MEMORY_LIMIT");
@@ -1537,6 +2635,7 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
       node_ids: z.array(uuid).min(1).max(128).optional(),
       focus_node_id: uuid.optional(),
       session_id: uuid.optional(),
+      task_id: uuid.optional(),
       prompt: z.string().min(1).max(20_000),
       mode: z
         .enum(["proofread", "critique", "consistency", "structure", "generate"])
@@ -1601,6 +2700,12 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
   )
     throw new Error("PERMISSION: 焦点場面は選択した原稿の範囲内です");
   if (piBusy || piHarness.current()) throw new Error("BUSY: Piは処理中です");
+  let writingMemoryRevision =
+    profile === "author"
+      ? (await rpc("writing.memory.revision", { project_id: input.project_id }))
+          .revision
+      : undefined;
+  if (piBusy || piHarness.current()) throw new Error("BUSY: Piは処理中です");
   const agentTools: any[] = [];
   piToolRegistry.clear();
   piGeneration++;
@@ -1638,6 +2743,71 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
     profile === "maintenance"
       ? previous?.id || randomUUID()
       : input.session_id || randomUUID();
+  let taskState: any,
+    runLimits = { ...piBudgets[profile] };
+  if (profile === "author") {
+    const preparation = piGeneration;
+    piBusy = true;
+    try {
+      await rpc("milestone.recover", { project_id: input.project_id });
+      await rpc("session.branch.recover", { project_id: input.project_id });
+      const memory = await rpc("writing.memory.preflight", {
+        project_id: input.project_id,
+        node_ids: nodeIds,
+        ...(input.focus_node_id ? { focus_node_id: input.focus_node_id } : {}),
+      });
+      writingMemoryRevision = memory.memory_revision;
+      if (input.task_id) {
+        taskState = await rpc("writing_task.get", {
+          project_id: input.project_id,
+          task_id: input.task_id,
+        });
+        if (!taskState.data) throw new Error("NOT_FOUND: AI作業がありません");
+        taskState = await rpc("writing_task.resume", {
+          project_id: input.project_id,
+          task_id: input.task_id,
+          revision: taskState.revision,
+          node_ids: nodeIds,
+        });
+      } else {
+        taskState = await rpc("writing_task.plan", {
+          project_id: input.project_id,
+          task_id: randomUUID(),
+          parent_session_id: sessionId,
+          scope: nodeIds,
+          goal: input.prompt,
+          steps: [
+            "対象の原稿を取得",
+            "根拠を点検",
+            "結果・提案を整理",
+            "著者が比較",
+          ],
+        });
+      }
+      if (preparation !== piGeneration)
+        throw new Error("CANCELLED: AI作業の準備を中止しました");
+      runLimits = {
+        ...runLimits,
+        turns: 10 - taskState.data.budget.turns,
+        tools: 32 - taskState.data.budget.tools,
+        durationMs: 120000 - taskState.data.budget.wall_ms,
+      };
+      if (options?.passesLeft) {
+        runLimits = {
+          ...runLimits,
+          turns: Math.ceil(runLimits.turns / options.passesLeft),
+          tools: Math.ceil(runLimits.tools / options.passesLeft),
+          durationMs: Math.ceil(runLimits.durationMs / options.passesLeft),
+        };
+      }
+    } catch (e) {
+      if (preparation === piGeneration) {
+        piBusy = false;
+        piToolRegistry.clear();
+      }
+      throw e;
+    }
+  }
   const contextKey = createHash("sha256")
     .update(
       JSON.stringify({
@@ -1652,6 +2822,8 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
         model: input.model,
         endpoint: input.endpoint,
         plugins: [...piToolRegistry.entries()],
+        writing_memory_revision: writingMemoryRevision,
+        review_pass: options?.reviewPass,
       }),
     )
     .digest("hex");
@@ -1662,9 +2834,19 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
     nodeIds,
     mode: profile === "author" ? input.mode : "maintenance",
     contextKey,
+    limits: runLimits,
   });
   piBusy = true;
-  piContexts.set(run.id, { revision: "" });
+  piContexts.set(run.id, {
+    revision: "",
+    task: taskState,
+    startedAt: Date.now(),
+    reviewStep: options?.reviewStep,
+    evidence:
+      profile === "author"
+        ? new EvidenceRegistry(run.id, input.project_id!, nodeIds)
+        : undefined,
+  });
   piWatchdog = setTimeout(
     () => {
       if (piHarness.current() === run)
@@ -1681,22 +2863,49 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
   reportPiProgress(run);
   try {
     if (profile === "author") {
+      const context = piContexts.get(run.id)!;
+      context.task = await rpc("writing_task.reserve", {
+        project_id: input.project_id,
+        task_id: taskState.data.id,
+        revision: taskState.revision,
+        run_id: run.id,
+        limits: {
+          turns: run.limits.turns,
+          tools: run.limits.tools,
+          wall_ms: run.limits.durationMs,
+        },
+      });
+      piHarness.ensure(run);
+      context.reserved = true;
+      piNotice(run, {
+        type: "task",
+        task_id: context.task.data.id,
+        task_revision: context.task.revision,
+      });
       await rpc("ai.grant", {
         project_id: input.project_id,
         node_ids: nodeIds,
       });
       piHarness.ensure(run);
-      try {
-        const saved = await rpc("session.checkpoint.read", {
-          project_id: input.project_id,
-          session_id: sessionId,
-        });
-        piHarness.ensure(run);
-        previous = validateCheckpoint(saved.data);
-        piContexts.get(run.id)!.revision = saved.revision;
-      } catch (error) {
-        if (!String(error).includes("NOT_FOUND:")) throw error;
-      }
+      if (options?.withoutCheckpoint) {
+        piContexts.get(run.id)!.revision = (
+          await rpc("session.checkpoint.revision", {
+            project_id: input.project_id,
+            session_id: sessionId,
+          })
+        ).revision;
+      } else
+        try {
+          const saved = await rpc("session.checkpoint.read", {
+            project_id: input.project_id,
+            session_id: sessionId,
+          });
+          piHarness.ensure(run);
+          previous = validateCheckpoint(saved.data);
+          piContexts.get(run.id)!.revision = saved.revision;
+        } catch (error) {
+          if (!String(error).includes("NOT_FOUND:")) throw error;
+        }
     } else {
       const renderer = await rendererHealth();
       piHarness.ensure(run);
@@ -1757,8 +2966,26 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
       piContexts.get(run.id)!.snapshot = snapshot;
     }
     piHarness.ensure(run);
+    const artifactHandles =
+      profile === "author" && !options?.reviewPass
+        ? await rpc("artifact.list", {
+            project_id: input.project_id,
+            task_id: piContexts.get(run.id)!.task.data.id,
+            node_ids: nodeIds,
+          })
+        : undefined;
+    const reviewContext = options?.reviewPass
+      ? await rpc(
+          "research.context",
+          { project_id: input.project_id, focus_node_id: input.focus_node_id },
+          "pi",
+        )
+      : undefined;
+    piHarness.ensure(run);
     const checkpoint =
-      previous?.context_key === contextKey && previous.profile === profile
+      !options?.withoutCheckpoint &&
+      previous?.context_key === contextKey &&
+      previous.profile === profile
         ? previous
         : undefined;
     if (previous && !checkpoint && profile === "author")
@@ -1778,6 +3005,9 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
       input.endpoint = chatgptBridge.endpoint;
       key = chatgptBridge.key;
     }
+    if (piContexts.get(run.id)?.cancelling)
+      throw new Error("CANCELLED: Piの開始準備を中止しました");
+    piContexts.get(run.id)!.hostStarted = true;
     host.stdin!.write(
       JSON.stringify({
         type: "prompt",
@@ -1788,8 +3018,22 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
         run_id: run.id,
         generation: run.generation,
         context_key: contextKey,
+        run_limits: run.limits,
+        task_id: piContexts.get(run.id)?.task?.data.id,
+        artifact_handles: artifactHandles,
+        review_pass: options?.reviewPass,
+        ...(options?.reviewPass
+          ? { agent_tools: [] }
+          : { agent_tools: agentTools }),
+        ...(options?.reviewPass
+          ? {
+              prompt:
+                input.prompt +
+                "\n\n今回の許可範囲の資料データ（本文取得の根拠ではありません）：" +
+                JSON.stringify(reviewContext),
+            }
+          : {}),
         key,
-        agent_tools: agentTools,
         checkpoint,
         ...(profile === "maintenance"
           ? {
@@ -1807,6 +3051,150 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
     if (owned && profile === "author") await rpc("ai.revoke").catch(() => {});
     throw error;
   }
+}
+async function startReview(p: any) {
+  const input = z
+    .object({
+      project_id: uuid,
+      node_ids: z.array(uuid).min(1).max(128),
+      focus_node_id: uuid.optional(),
+      session_id: uuid.optional(),
+      prompt: z.string().min(1).max(4000),
+      provider: z.enum(["mock", "openai", "local", "chatgpt"]),
+      model: z.string().min(1).max(200),
+      endpoint: z.string().max(2048).optional(),
+      consented: z.literal(true),
+      passes: z
+        .array(z.enum(["orthography", "perspective", "causality"]))
+        .min(1)
+        .max(3),
+    })
+    .strict()
+    .parse(p);
+  if (reviewWork || piBusy || piHarness.current())
+    throw new Error("BUSY: AIの処理中です");
+  if (new Set(input.passes).size !== input.passes.length)
+    throw new Error("SCHEMA: 点検の観点が重複しています");
+  const mine = {
+    id: randomUUID(),
+    projectId: input.project_id,
+    cancelled: false,
+  };
+  reviewWork = mine;
+  let state: any;
+  const logicalSession = input.session_id || randomUUID();
+  try {
+    state = await rpc("writing_task.plan", {
+      project_id: input.project_id,
+      task_id: randomUUID(),
+      scope: input.node_ids,
+      goal: input.prompt,
+      steps: [
+        ...input.passes.map(
+          (pass) =>
+            ({
+              orthography: "表記・文体",
+              perspective: "人物の知識・視点",
+              causality: "時間・因果",
+            })[pass],
+        ),
+        "著者が比較",
+      ],
+    });
+  } catch (e) {
+    reviewWork = undefined;
+    throw e;
+  }
+  const results: any[] = [];
+  notify("review.state", {
+    id: mine.id,
+    project_id: mine.projectId,
+    task_id: state.data.id,
+    busy: true,
+    passes: input.passes,
+    results,
+  });
+  void (async () => {
+    try {
+      for (let i = 0; i < input.passes.length; i++) {
+        if (mine.cancelled)
+          throw new Error("CANCELLED: 直列レビューを中止しました");
+        for (const [nid, revision] of Object.entries(
+          state.data.source_revisions,
+        )) {
+          const current = await rpc("document.check", {
+            project_id: input.project_id,
+            node_id: nid,
+          });
+          if (current.revision !== revision)
+            throw new Error(
+              "CONFLICT: 点検中に原稿が更新されました。前の結果を保持し、最新の範囲で再開してください",
+            );
+        }
+        if (mine.cancelled)
+          throw new Error("CANCELLED: 直列レビューを中止しました");
+        const started = await startPiRun(
+          {
+            ...input,
+            task_id: state.data.id,
+            session_id: logicalSession,
+            mode: "critique",
+          },
+          "author",
+          {
+            reviewPass: input.passes[i],
+            passesLeft: input.passes.length - i,
+            withoutCheckpoint: true,
+            reviewStep: i,
+          },
+        );
+        const outcome = await waitRun(started.run_id);
+        results.push({ pass: input.passes[i], ...outcome });
+        notify("review.state", {
+          id: mine.id,
+          project_id: mine.projectId,
+          task_id: state.data.id,
+          busy: true,
+          passes: input.passes,
+          results: [...results],
+        });
+        if (
+          outcome.failed ||
+          outcome.cancelled ||
+          outcome.waiting ||
+          !outcome.submitted ||
+          !outcome.coverage.length
+        )
+          throw new Error(
+            outcome.waiting
+              ? "WAITING: 著者の回答が必要です。質問と結果を保存して待機します"
+              : "MODEL: この観点の点検を完了できませんでした",
+          );
+      }
+      notify("review.state", {
+        id: mine.id,
+        project_id: mine.projectId,
+        task_id: state.data.id,
+        busy: false,
+        passes: input.passes,
+        results: [...results],
+        note: "同じモデルによる複数の指摘は事実の証明ではありません。出典と不確実性を著者が比較してください。",
+      });
+    } catch (e: any) {
+      notify("review.state", {
+        id: mine.id,
+        project_id: mine.projectId,
+        task_id: state.data.id,
+        busy: false,
+        passes: input.passes,
+        results: [...results],
+        error: e.message,
+      });
+    } finally {
+      if (reviewWork === mine) reviewWork = undefined;
+    }
+  })();
+  return { started: true, review_id: mine.id, task_id: state.data.id };
 }
 protocol.registerSchemesAsPrivileged([
   {
@@ -1949,6 +3337,9 @@ app.whenReady().then(async () => {
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.webContents.on("will-attach-webview", (e) => e.preventDefault());
+  researchBrowser = new ResearchBrowser(win, notify, __dirname);
+  nativeSpeech = new NativeSpeech(tools, (method, p) => rpc(method, p), notify);
+  win.on("closed", () => researchBrowser?.dispose());
   win.on("close", (event) => {
     if (!closing) {
       event.preventDefault();
@@ -1963,15 +3354,60 @@ app.whenReady().then(async () => {
       sender(event);
       if (!schemas[method]) throw new Error("METHOD: 許可されていません");
       const parsed = schemas[method].parse(params);
+      if (method === "project.structure") {
+        for (const operation of [
+          "milestone.recover",
+          "session.branch.recover",
+        ]) {
+          try {
+            await rpc(operation, parsed);
+          } catch (error) {
+            notify("writing.recovery.warning", {
+              project_id: (parsed as any).project_id,
+              message: String(error).slice(0, 1200),
+            });
+          }
+        }
+      }
+      if (
+        method === "writing.memory.decide" &&
+        piHarness.current()?.projectId === (parsed as any).project_id
+      )
+        await cancelPi();
       if (method === "ai.revoke")
         stopPi("PERMISSION: 原稿の読取許可を取り消しました");
+      if (method === "writing_task.cancel" && piHarness.current()) {
+        const active = piHarness.current()!;
+        if (
+          piContexts.get(active.id)?.task?.data.id === (parsed as any).task_id
+        )
+          stopPi("CANCELLED: AI作業と質問を取り消しました");
+      }
       const result = await rpc(method, parsed);
+      if (
+        [
+          "annotations.upsert",
+          "annotations.resolve",
+          "annotations.track",
+        ].includes(method)
+      )
+        notify("annotations.changed", {
+          project_id: (parsed as any).project_id,
+        });
       if (method === "document.write" || method === "ai.apply")
         notify("document.saved", {
           project_id: (parsed as any).project_id,
           node_id: (parsed as any).node_id,
           revision: result.revision,
         });
+      if (method === "document.write")
+        nativeSpeech?.changed(
+          (parsed as any).project_id,
+          (parsed as any).node_id,
+          result.revision,
+        );
+      if (method === "ai.apply" && nativeSpeech?.status().playing)
+        void nativeSpeech.stop();
       if (
         ["node.create", "node.update", "node.delete", "node.reorder"].includes(
           method,
@@ -2000,6 +3436,160 @@ app.whenReady().then(async () => {
         "MEMORY_LIMIT: メモリ保護のため新しい処理を停止しています",
       );
     switch (action) {
+      case "review.run":
+        return startReview(p);
+      case "review.cancel":
+        if (reviewWork) reviewWork.cancelled = true;
+        return cancelPi();
+      case "ai.checkpoint.status": {
+        const request = z
+          .object({ project_id: uuid, session_id: uuid })
+          .strict()
+          .parse(p);
+        const saved = await rpc("session.checkpoint.read", request);
+        validateCheckpoint(saved.data);
+        return { revision: saved.revision, branchable: true };
+      }
+      case "ai.branch": {
+        const request = z
+          .object({
+            project_id: uuid,
+            parent_id: uuid,
+            checkpoint_revision: revisionSchema,
+            label: z.string().min(1).max(256),
+          })
+          .strict()
+          .parse(p);
+        if (piHarness.current()?.sessionId === request.parent_id)
+          throw new Error("BUSY: 完了した会話から分岐してください");
+        const saved = await rpc("session.checkpoint.read", {
+          project_id: request.project_id,
+          session_id: request.parent_id,
+        });
+        if (saved.revision !== request.checkpoint_revision)
+          throw new Error("CONFLICT: 分岐元の会話が更新されています");
+        validateCheckpoint(saved.data);
+        return rpc("session.branch", { ...request, session_id: randomUUID() });
+      }
+      case "pi.steer":
+      case "pi.follow_up": {
+        const request = z
+          .object({
+            run_id: uuid,
+            text: z.string().min(1).max(4096),
+            kind: z.literal("content"),
+          })
+          .strict()
+          .parse(p);
+        const run = piHarness.current();
+        if (
+          !run ||
+          run.id !== request.run_id ||
+          run.profile !== "author" ||
+          !pi
+        )
+          throw new Error("STALE_RUN: 途中指示の送信先が失効しました");
+        piHarness.ensure(run);
+        const context = piContexts.get(run.id)!;
+        if (context.question)
+          throw new Error("WAITING: 著者の回答を待っています");
+        const bytes = Buffer.byteLength(request.text);
+        if (
+          (context.instructions || 0) >= 8 ||
+          (context.instructionBytes || 0) + bytes > 8192
+        )
+          throw new Error("BUDGET: 途中指示は1実行8件・8 KiBまでです");
+        context.instructions = (context.instructions || 0) + 1;
+        context.instructionBytes = (context.instructionBytes || 0) + bytes;
+        const id = randomUUID();
+        pi.stdin!.write(
+          JSON.stringify({
+            type: action === "pi.steer" ? "steer" : "follow-up",
+            run_id: run.id,
+            generation: run.generation,
+            instruction_id: id,
+            text: request.text,
+          }) + "\n",
+        );
+        return { queued: true, instruction_id: id, run_id: run.id };
+      }
+      case "speech.voices":
+        return nativeSpeech?.voices();
+      case "speech.status":
+        return nativeSpeech?.status();
+      case "speech.play":
+        return nativeSpeech?.play(p);
+      case "speech.pause":
+        return nativeSpeech?.pause();
+      case "speech.resume":
+        return nativeSpeech?.resume();
+      case "speech.stop":
+        return nativeSpeech?.stop();
+      case "speech.previous":
+        return nativeSpeech?.paragraph(-1);
+      case "speech.next":
+        return nativeSpeech?.paragraph(1);
+      case "research.browser.open":
+        return researchBrowser?.open(p);
+      case "research.browser.list":
+        return researchBrowser?.list(p);
+      case "research.browser.bounds":
+        return researchBrowser?.bounds(p);
+      case "research.browser.close":
+        return researchBrowser?.close(
+          p,
+          z.boolean().optional().parse(p.discard_form) || false,
+        );
+      case "research.browser.capture":
+        return researchBrowser?.capture(p);
+      case "research.browser.reader":
+        return researchBrowser?.capture(p, true);
+      case "research.browser.discard": {
+        researchBrowser?.releaseCapture(z.string().uuid().parse(p.capture_id));
+        return { discarded: true };
+      }
+      case "research.browser.clip": {
+        if (!researchBrowser) throw new Error("NOT_READY: 資料ブラウザー");
+        const capture = researchBrowser.confirmed(p);
+        const quote =
+          Buffer.byteLength(capture.quote) > 65536
+            ? Array.from(capture.quote).slice(0, 16000).join("")
+            : capture.quote;
+        const source = {
+          id: capture.id,
+          url: capture.url,
+          title: capture.title,
+          retrieved_at: capture.retrieved_at,
+          quote,
+          selector: { type: "TextQuoteSelector", exact: quote },
+          content_hash: createHash("sha256").update(quote).digest("hex"),
+          source_type: capture.source_type,
+        };
+        const saved = await rpc("sources.clip.create", {
+          project_id: capture.project_id,
+          revision: z.string().max(64).parse(p.research_revision),
+          source,
+          ...(capture.markdown ? { markdown: capture.markdown } : {}),
+        });
+        researchBrowser.releaseCapture(capture.id);
+        notify("research.changed", { project_id: capture.project_id });
+        return saved;
+      }
+      case "research.browser.hide":
+        researchBrowser?.hideAll();
+        return { hidden: true };
+      case "research.browser.stats":
+        return researchBrowser?.stats();
+      case "research.browser.back":
+      case "research.browser.forward":
+      case "research.browser.navigate":
+      case "research.browser.reload":
+      case "research.browser.stop":
+      case "research.browser.find":
+      case "research.browser.stopFind":
+      case "research.browser.external":
+      case "research.browser.pin":
+        return researchBrowser?.action(action.split(".").at(-1)!, p);
       case "update.status":
         return updater.getStatus();
       case "update.check":
@@ -2148,6 +3738,8 @@ app.whenReady().then(async () => {
           url.password
         )
           throw new Error("NETWORK: HTTP(S)資料のみです");
+        if (detachedResearch.size >= 3)
+          throw new Error("LIMIT: 資料ウィンドウは3件までです");
         const browser = new BrowserWindow({
           parent: win,
           width: 1000,
@@ -2157,25 +3749,54 @@ app.whenReady().then(async () => {
             sandbox: true,
             contextIsolation: true,
             nodeIntegration: false,
-            partition: `research-${randomUUID()}`,
+            partition: "novel-research-detached-v1",
           },
         });
+        detachedResearch.add(browser);
+        browser.once("closed", () => detachedResearch.delete(browser));
+        browser.webContents.session.setPermissionCheckHandler(() => false);
+        browser.webContents.session.setDevicePermissionHandler(() => false);
+        browser.webContents.session.removeAllListeners("will-download");
+        browser.webContents.session.on("will-download", (event) =>
+          event.preventDefault(),
+        );
         browser.webContents.session.setPermissionRequestHandler(
           (_wc, _permission, callback) => callback(false),
         );
         browser.webContents.session.webRequest.onBeforeRequest(
-          (details, callback) =>
-            callback({
-              cancel: !["http:", "https:"].includes(
-                new URL(details.url).protocol,
-              ),
-            }),
+          (details, callback) => {
+            try {
+              const u = new URL(details.url);
+              callback({
+                cancel:
+                  !["http:", "https:"].includes(u.protocol) ||
+                  !!u.username ||
+                  !!u.password,
+              });
+            } catch {
+              callback({ cancel: true });
+            }
+          },
         );
         browser.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-        browser.webContents.on("will-navigate", (event, next) => {
-          if (!["http:", "https:"].includes(new URL(next).protocol))
+        const safeNavigation = (event: Electron.Event, next: string) => {
+          try {
+            const u = new URL(next);
+            if (
+              !["http:", "https:"].includes(u.protocol) ||
+              u.username ||
+              u.password
+            )
+              event.preventDefault();
+          } catch {
             event.preventDefault();
-        });
+          }
+        };
+        browser.webContents.on("will-navigate", safeNavigation);
+        browser.webContents.on("will-redirect", safeNavigation);
+        browser.webContents.on("will-frame-navigate", (event) =>
+          safeNavigation(event, event.url),
+        );
         browser.webContents.on("will-attach-webview", (e) =>
           e.preventDefault(),
         );
@@ -2364,11 +3985,10 @@ app.whenReady().then(async () => {
         if (core) await rpc("ai.revoke");
         return {};
       case "ai.send":
+        if (reviewWork) throw new Error("BUSY: 直列レビューの処理中です");
         return startPiRun(p, "author");
       case "ai.cancel":
-        stopPi("CANCELLED: Pi処理を中止しました", true);
-        if (core) await rpc("ai.revoke");
-        return {};
+        return cancelPi();
       case "ai.stop":
         stopPi("CANCELLED: Piを停止しました");
         if (core) await rpc("ai.revoke");
@@ -2649,6 +4269,7 @@ app.on("before-quit", (event) => {
     request.reject(new Error("CANCELLED"));
   }
   careRequests.clear();
+  researchBrowser?.dispose();
   stopCore();
   pi?.kill();
   for (const host of pluginHosts) host.kill();

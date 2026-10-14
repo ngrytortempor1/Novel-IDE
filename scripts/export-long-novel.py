@@ -1,5 +1,6 @@
 """Export the full prepared long novel through the production Core converters."""
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -10,10 +11,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tests'))
 from test_core import RPC
 cache = ROOT / '.tool-cache/v1.2.1-live'
-output = ROOT / 'docs/quality/v1.2.1'
+output = Path(os.environ.get('NOVEL_TYPESET_OUTPUT',ROOT / 'docs/quality/v1.2.1'))
+output.mkdir(parents=True,exist_ok=True)
 manifest = json.loads((cache / 'manifest.json').read_text(encoding='utf-8'))
 rpc = RPC(cache / 'workspace')
-report = dict(corpus_sha256=manifest['source_sha256'], full_novel=True, formats={}, gaiji_policy='JIS X 0213 image gaiji decoded using ISO-2022-JP-2004 with round-trip validation; unresolved alternative text recorded in corpus.json')
+report = dict(version=os.environ.get('NOVEL_TYPESET_VERSION','1.2.1'),corpus_sha256=manifest['source_sha256'], full_novel=True, formats={}, gaiji_policy='JIS X 0213 image gaiji decoded using ISO-2022-JP-2004 with round-trip validation; unresolved alternative text recorded in corpus.json')
 try:
     for fmt in ['pdf', 'docx', 'html', 'epub']:
         mode = 'horizontal' if fmt == 'pdf' else 'vertical'

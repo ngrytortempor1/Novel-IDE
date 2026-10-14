@@ -1,0 +1,2636 @@
+[
+  {
+    "type": "started",
+    "phase": "preparing",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "接続を準備",
+      "expires_at": 1791988959582,
+      "turns": 0,
+      "tools": 0,
+      "generated_bytes": 0,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "task",
+    "task_id": "26b30882-277b-4334-a8bf-584656966ad1",
+    "task_revision": "cd267b339085f4518989fa22df99d569b5f11fb7f2972e6d02f5b3ce0ea1537e",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "started",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author",
+    "seq": 1
+  },
+  {
+    "type": "context-size",
+    "header_bytes": 7470,
+    "conversation_bytes": 2,
+    "limit_bytes": 24000,
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 0,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "context-size",
+    "header_bytes": 7647,
+    "conversation_bytes": 523,
+    "limit_bytes": 24000,
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 2,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 19,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 25,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 44,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 56,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 71,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 74,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 98,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 113,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 119,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 125,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 131,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 137,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 146,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 170,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 188,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 209,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 221,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 224,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 227,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 233,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 242,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 245,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 254,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 258,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 0,
+      "generated_bytes": 262,
+      "result_bytes": 0,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "tool-log",
+    "name": "query_context",
+    "state": "start",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author",
+    "seq": 92
+  },
+  {
+    "type": "context-map",
+    "selection_reasons": [
+      {
+        "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+        "reason": "焦点場面",
+        "score": 100
+      }
+    ],
+    "selection_summary": {
+      "approved_documents": 45,
+      "excluded_by_focus": 44,
+      "query_terms": 2,
+      "related_candidates": 1,
+      "searched_body": false,
+      "visible_documents": 1
+    },
+    "omitted": {},
+    "stale": [],
+    "memory_revision": "",
+    "map_is_body_evidence": false,
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "資料を確認",
+      "expires_at": 1791988959582,
+      "turns": 1,
+      "tools": 1,
+      "generated_bytes": 262,
+      "result_bytes": 1692,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "tool-log",
+    "name": "query_context",
+    "state": "done",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author",
+    "seq": 94
+  },
+  {
+    "type": "context-size",
+    "header_bytes": 7647,
+    "conversation_bytes": 3483,
+    "limit_bytes": 24000,
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 2,
+      "tools": 1,
+      "generated_bytes": 262,
+      "result_bytes": 1692,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 2,
+      "tools": 1,
+      "generated_bytes": 264,
+      "result_bytes": 1692,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 2,
+      "tools": 1,
+      "generated_bytes": 275,
+      "result_bytes": 1692,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 2,
+      "tools": 1,
+      "generated_bytes": 288,
+      "result_bytes": 1692,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 2,
+      "tools": 1,
+      "generated_bytes": 294,
+      "result_bytes": 1692,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 2,
+      "tools": 1,
+      "generated_bytes": 299,
+      "result_bytes": 1692,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 2,
+      "tools": 1,
+      "generated_bytes": 305,
+      "result_bytes": 1692,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 2,
+      "tools": 1,
+      "generated_bytes": 310,
+      "result_bytes": 1692,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 2,
+      "tools": 1,
+      "generated_bytes": 314,
+      "result_bytes": 1692,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 2,
+      "tools": 1,
+      "generated_bytes": 322,
+      "result_bytes": 1692,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 2,
+      "tools": 1,
+      "generated_bytes": 327,
+      "result_bytes": 1692,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 2,
+      "tools": 1,
+      "generated_bytes": 329,
+      "result_bytes": 1692,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "tool-log",
+    "name": "search_manuscript",
+    "state": "start",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author",
+    "seq": 129
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "原稿を検索",
+      "expires_at": 1791988959582,
+      "turns": 2,
+      "tools": 2,
+      "generated_bytes": 329,
+      "result_bytes": 5703,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "tool-log",
+    "name": "search_manuscript",
+    "state": "done",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author",
+    "seq": 131
+  },
+  {
+    "type": "context-size",
+    "header_bytes": 7647,
+    "conversation_bytes": 8600,
+    "limit_bytes": 24000,
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 3,
+      "tools": 2,
+      "generated_bytes": 329,
+      "result_bytes": 5703,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 3,
+      "tools": 2,
+      "generated_bytes": 331,
+      "result_bytes": 5703,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 3,
+      "tools": 2,
+      "generated_bytes": 372,
+      "result_bytes": 5703,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 3,
+      "tools": 2,
+      "generated_bytes": 373,
+      "result_bytes": 5703,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 3,
+      "tools": 2,
+      "generated_bytes": 388,
+      "result_bytes": 5703,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 3,
+      "tools": 2,
+      "generated_bytes": 401,
+      "result_bytes": 5703,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 3,
+      "tools": 2,
+      "generated_bytes": 405,
+      "result_bytes": 5703,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": []
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "tool-log",
+    "name": "read_scene",
+    "state": "start",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author",
+    "seq": 170
+  },
+  {
+    "type": "coverage",
+    "coverage": [
+      {
+        "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+        "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+        "ranges": [
+          {
+            "start": 0,
+            "end": 172
+          }
+        ],
+        "retrieved_codepoints": 172,
+        "label": "取得した範囲。理解・点検完了率ではありません"
+      }
+    ],
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "原稿を読み取り",
+      "expires_at": 1791988959582,
+      "turns": 3,
+      "tools": 3,
+      "generated_bytes": 405,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "tool-log",
+    "name": "read_scene",
+    "state": "done",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author",
+    "seq": 172
+  },
+  {
+    "type": "context-size",
+    "header_bytes": 7647,
+    "conversation_bytes": 10882,
+    "limit_bytes": 24000,
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 405,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "冒頭では語",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 420,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "り手は",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 429,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "「｜吾",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 438,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "輩《わが",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 450,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "はい》」と記されています。",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 489,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "続",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 492,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "け",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 495,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "て「名前はまだ無い」と",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 528,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "述べられているため",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 555,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "、本文上",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 567,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "、固有の",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 579,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "名前は",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 588,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "まだ示されていません。  \n出",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 627,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "典：node_id `",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 642,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "24b7908",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 649,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "e-9191",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 655,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "-484d",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 660,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "-8b54",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 665,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "-045864d",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 673,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "8cd65",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 678,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "`「｜吾",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 688,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "輩《わ",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 697,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "がはい》は猫",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 715,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "である",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 724,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "。名前はまだ",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 742,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "無い",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 748,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "text",
+    "text": "。」",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "応答を生成",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 754,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "context-size",
+    "header_bytes": 7647,
+    "conversation_bytes": 11837,
+    "limit_bytes": 24000,
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "running",
+      "phase": "会話を記録",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 754,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "task",
+    "task_id": "26b30882-277b-4334-a8bf-584656966ad1",
+    "task_revision": "a771c8785f1600288f34753e7c02d60142bfc080b79f32333b813f12f6d05335",
+    "budget": {
+      "tools": 3,
+      "turns": 4,
+      "wall_ms": 18255
+    },
+    "state": "running",
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "progress",
+    "progress": {
+      "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+      "state": "done",
+      "phase": "会話を記録",
+      "expires_at": 1791988959582,
+      "turns": 4,
+      "tools": 3,
+      "generated_bytes": 754,
+      "result_bytes": 6941,
+      "limits": {
+        "durationMs": 120000,
+        "turns": 10,
+        "tools": 32,
+        "textBytes": 262144
+      },
+      "sources": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "title": "第一章・区分01",
+          "revision": "7b49610276c72e038fcaa54cb7b2ac25bbe4c2d39f5410371aa13f27d9570321",
+          "start": 0,
+          "end": 172,
+          "complete": false
+        }
+      ]
+    },
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author"
+  },
+  {
+    "type": "done",
+    "cancelled": false,
+    "sdk_session_id": "01a13adb-b717-74c6-8ebd-632094604f56",
+    "turns": 4,
+    "tools": 3,
+    "run_id": "05742a05-d44e-4b35-9f75-3b73f783b409",
+    "generation": 4,
+    "session_id": "09124561-2547-49e7-9fa7-3ada94ef38c2",
+    "profile": "author",
+    "seq": 280
+  }
+]

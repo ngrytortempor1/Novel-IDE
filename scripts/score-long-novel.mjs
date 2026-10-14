@@ -47,7 +47,7 @@ const passed =
     (item) => item.keyword_check && item.exact_quote_and_source_check !== false,
   );
 const report = {
-  version: "1.2.1",
+  version: process.env.NOVEL_SCORE_VERSION || "1.2.1",
   provider: "chatgpt-plan",
   models: [...new Set(ordered.map((item) => item.model))],
   source_sha256: manifest.source_sha256,

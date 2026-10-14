@@ -93,6 +93,14 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
     if !data.is_object() {
         return Err(error("SCHEMA", "資料形式"));
     }
+    if data["events"].as_array().is_some_and(|items| {
+        items.iter().any(|item| {
+            item.as_object()
+                .is_some_and(|obj| obj.keys().any(|key| key.starts_with("timeline_")))
+        })
+    }) {
+        crate::timeline::validate(data["events"].as_array().unwrap())?;
+    }
     let nodes = ws.structure(&pid)?;
     let node_ids: HashSet<&str> = nodes["nodes"]
         .as_array()
@@ -253,10 +261,19 @@ fn validate_shape(data: &Value) -> Result<()> {
             let obj = item.as_object().ok_or("SCHEMA: research item")?;
             for (field, value) in obj {
                 if field != "annotations"
-                    && (!value.is_string() || value.as_str().unwrap().len() > 100000)
+                    && (!value.is_string()
+                        || value.as_str().unwrap().len()
+                            > if key == "sources" && field == "selector_json" {
+                                400000
+                            } else {
+                                100000
+                            })
                 {
                     return Err(error("SCHEMA", "資料テキスト形式"));
                 }
+            }
+            if key == "sources" {
+                crate::source_clips::validate_record(item)?;
             }
             if let Some(value) = obj.get("annotations") {
                 let annotations = value.as_array().ok_or("SCHEMA: annotations")?;

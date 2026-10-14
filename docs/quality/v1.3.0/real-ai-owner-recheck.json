@@ -1,0 +1,46 @@
+{
+  "version": "1.3.0",
+  "provider": "chatgpt-plan",
+  "model": "gpt-5.6-sol",
+  "source_sha256": "6d6f183529b1c4d87941e5d8c44a8d012beeedaba1cbe0fb5e586fcf38bd46df",
+  "normalization_version": 4,
+  "source_codepoints": 323517,
+  "scope_document_count": 45,
+  "started_at": "2026-10-14T14:13:51.856Z",
+  "cases": [
+    {
+      "id": "owner-health",
+      "request": "冒頭で主人の職業と健康についてどう記されているか。\n作品の全体地図と焦点はツールで確認してください。検索のcontext_startをread_sceneのstartに使えます。モデルの記憶ではなく、取得した現在版の本文だけを根拠にし、短い直接引用とnode_idを付けてください。資料にない情報を補わず、事実と推測を区別してください。回答は600字以内。",
+      "answer": "冒頭では、主人の職業は「**職業は教師だそうだ**」と、伝聞の形で記されています。\n\n健康については、「**彼は胃弱で皮膚の色が淡黄色を帯びて弾力のない不活溌な徴候をあらわしている**」と描写されています。また、大飯を食べた後に消化薬「タカジヤスターゼ」を飲む習慣もあります。\n\n以上は本文上の事実です。具体的な病名や重症度までは記されていません。  \n（node_id: `24b7908e-9191-484d-8b54-045864d8cd65`）",
+      "terminal": "done",
+      "keyword_check": true,
+      "exact_quote_and_source_check": true,
+      "read_source_ids": [
+        "24b7908e-9191-484d-8b54-045864d8cd65"
+      ],
+      "cited_source_ids": [
+        "24b7908e-9191-484d-8b54-045864d8cd65"
+      ],
+      "quotations": [
+        "**職業は教師だそうだ**",
+        "**彼は胃弱で皮膚の色が淡黄色を帯びて弾力のない不活溌な徴候をあらわしている**",
+        "タカジヤスターゼ"
+      ],
+      "turns": 6,
+      "tools": 5,
+      "generated_bytes": 1704,
+      "read_ranges": [
+        {
+          "node_id": "24b7908e-9191-484d-8b54-045864d8cd65",
+          "start": 2082,
+          "end": 3451
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "One model and one public-domain novel; no statistical generalization",
+    "A familiar novel may be present in model training; exact retrieved quotations and source IDs are checked separately"
+  ],
+  "completed_at": "2026-10-14T14:14:27.821Z"
+}

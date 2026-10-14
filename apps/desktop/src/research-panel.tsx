@@ -7,6 +7,7 @@ type Props = {
   safe: (fn: () => Promise<any>) => Promise<any>;
   pdf: (url: string) => void;
   planning: () => void;
+  browse: (url:string)=>void;
 };
 const api = window.novel;
 export function ResearchPanel({
@@ -16,6 +17,7 @@ export function ResearchPanel({
   safe,
   pdf,
   planning,
+  browse,
 }: Props) {
   const [data, setData] = useState<any>(null),
     [tab, setTab] = useState("events"),
@@ -343,11 +345,7 @@ export function ResearchPanel({
               <>
                 {item.url && (
                   <button
-                    onClick={() =>
-                      safe(() =>
-                        api.system("research.browse", { url: item.url }),
-                      )
-                    }
+                    onClick={() => browse(item.url)}
                   >
                     Web資料をアプリ内で開く
                   </button>

@@ -59,6 +59,7 @@ for (const file of [
   "docs/release-1.1.md",
   `docs/release-${pkg.version}.md`,
   "Algorithm.md",
+  "Report.md",
   "docs/chatgpt-integration.md",
   "resources/licenses/siwc-local/LICENSE",
   "resources/licenses/siwc-local/UPSTREAM.md",

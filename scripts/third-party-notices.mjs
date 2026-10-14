@@ -50,7 +50,12 @@ function add(name, version, license, directory, fallback) {
   components.push(entry);
 }
 const lock = JSON.parse(fs.readFileSync("package-lock.json"));
-add("Sign in with ChatGPT DevKit (local)", "0.1.0 (0a36fef)", "DevKit Noncommercial License v1.0", "vendor/siwc-local");
+add(
+  "Sign in with ChatGPT DevKit (local)",
+  "0.1.0 (0a36fef)",
+  "DevKit Noncommercial License v1.0",
+  "vendor/siwc-local",
+);
 const awsLicense = Object.keys(lock.packages)
   .filter((p) => p.endsWith("/@aws-sdk/client-bedrock-runtime"))
   .map((p) => path.join(p, "LICENSE"))
@@ -83,6 +88,8 @@ for (const [directory, item] of Object.entries(lock.packages).sort(([a], [b]) =>
   )
     fallback = piLicense;
   if (/^@aws-sdk\//.test(pkg.name)) fallback = awsLicense;
+  if (pkg.name === "saxes" && pkg.version === "6.0.0")
+    fallback = "resources/licenses/Saxes-6.0.0.txt";
   if (/^@esbuild\//.test(pkg.name)) {
     const parent = "node_modules/esbuild/package.json";
     if (

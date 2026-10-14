@@ -156,6 +156,7 @@ try {
       afterPack: async ({ appOutDir }) => {
         fs.copyFileSync("HANDOFF.md", path.join(appOutDir, "HANDOFF.md"));
         fs.copyFileSync("Algorithm.md", path.join(appOutDir, "Algorithm.md"));
+        fs.copyFileSync("Report.md",path.join(appOutDir,"Report.md"));
         fs.copyFileSync(
           "docs/third-party-notices.txt",
           path.join(appOutDir, "THIRD-PARTY-NOTICES.txt"),

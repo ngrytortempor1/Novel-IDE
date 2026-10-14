@@ -45,6 +45,16 @@ type Run = {
   ended: boolean;
   failure: string;
   strict: boolean;
+  limits: {
+    durationMs: number;
+    turns: number;
+    tools: number;
+    textBytes: number;
+  };
+  waiting: boolean;
+  questionId?: string;
+  queuedInstructions: number;
+  queuedBytes: number;
 };
 let active: Run | undefined;
 let session: AgentSession | undefined;
@@ -88,7 +98,8 @@ function cancel(run: Run, reason = "CANCELLED") {
 }
 async function tool(run: Run, method: string, params: object): Promise<any> {
   ensure(run);
-  if (++run.tools > piBudgets[run.profile].tools)
+  if (run.waiting) throw new Error("WAITING: 著者の回答を待っています");
+  if (++run.tools > run.limits.tools)
     throw new Error("BUDGET: ツール回数の上限です");
   return new Promise((resolve, reject) => {
     const id = randomUUID();
@@ -114,6 +125,23 @@ const proposalParameters = Type.Object({
   after: Type.Optional(Type.String()),
   patches: Type.Optional(patches),
   reason: Type.String({ maxLength: 4000 }),
+  claims: Type.Optional(
+    Type.Array(
+      Type.Object({
+        category: Type.Union([
+          Type.Literal("quote"),
+          Type.Literal("interpretation"),
+          Type.Literal("contradiction"),
+          Type.Literal("question"),
+        ]),
+        claim: Type.String({ maxLength: 2048 }),
+        evidence_ids: Type.Array(Type.String(), { maxItems: 32 }),
+        uncertainty: Type.String({ maxLength: 512 }),
+        suggested_action: Type.String({ maxLength: 1024 }),
+      }),
+      { maxItems: 16 },
+    ),
+  ),
 });
 async function prompt(input: any) {
   const run: Run = {
@@ -131,11 +159,19 @@ async function prompt(input: any) {
     ended: false,
     failure: "",
     strict: !!input.run_id,
+    limits: {
+      ...piBudgets[(input.profile as PiProfile) || "author"],
+      ...input.run_limits,
+    },
+    waiting: false,
+    queuedInstructions: 0,
+    queuedBytes: 0,
   };
   if (active) return; // Main rejects a second start before writing to this pipe.
   active = run;
   let unsubscribe: (() => void) | undefined;
   let timer: NodeJS.Timeout | undefined;
+  let finishWaiting: (() => void) | undefined;
   try {
     if (
       !["author", "maintenance"].includes(run.profile) ||
@@ -143,10 +179,18 @@ async function prompt(input: any) {
       input.prompt.length > 20_000
     )
       throw new Error("SCHEMA: Piの入力形式");
+    for (const key of ["durationMs", "turns", "tools", "textBytes"] as const) {
+      if (
+        !Number.isSafeInteger(run.limits[key]) ||
+        run.limits[key] < 1 ||
+        run.limits[key] > piBudgets[run.profile][key]
+      )
+        throw new Error("BUDGET: 実行枠が不正です");
+    }
     emit(run, { type: "started" });
     timer = setTimeout(
       () => cancel(run, "TIMEOUT: Piの実行期限です"),
-      piBudgets[run.profile].durationMs,
+      run.limits.durationMs,
     );
     session?.dispose();
     session = undefined;
@@ -247,6 +291,10 @@ async function prompt(input: any) {
             : args,
         );
         ensure(run);
+        if (method === "writing_task.ask" && result.state === "waiting") {
+          run.waiting = true;
+          run.questionId = result.question_id;
+        }
         // Standalone legacy test hosts receive full proposals; the application
         // Broker delivers its verified comparison directly and returns metadata.
         if (!run.strict && method === "ai.propose")
@@ -296,6 +344,9 @@ async function prompt(input: any) {
               parameters: Type.Object({
                 node_id: Type.String(),
                 start: Type.Optional(Type.Integer({ minimum: 0 })),
+                max_bytes: Type.Optional(
+                  Type.Integer({ minimum: 512, maximum: 4096 }),
+                ),
               }),
               execute: execute("read_scene", "document.read"),
             }),
@@ -329,7 +380,9 @@ async function prompt(input: any) {
               label: "関連情報",
               description:
                 "長編の場面カード・現在版の要約・人物の知識・時系列・関係・伏線・構成ボードを予算内で取得。省略件数と古い要約を確認する。人物・読者の知識は焦点場面まで。",
-              parameters: Type.Object({}),
+              parameters: Type.Object({
+                query: Type.Optional(Type.String({ maxLength: 1000 })),
+              }),
               execute: execute("query_context", "research.context"),
             }),
             defineTool({
@@ -339,6 +392,126 @@ async function prompt(input: any) {
                 "読んだ版の抜粋範囲内へ非重複のpatchesを提案する。start/endはUnicodeコードポイントの半開区間。全文を読めた小さな原稿だけafterを使える。原稿への直接適用はできない。",
               parameters: proposalParameters,
               execute: execute("propose_edit", "ai.propose"),
+            }),
+            defineTool({
+              name: "ask_author",
+              label: "著者への質問",
+              description:
+                "創作上の重要な不明点だけを著者に質問する。通常の読取は質問しない。質問を保存したら取得・提案を止め、待機する。",
+              parameters: Type.Object({
+                question: Type.String({ maxLength: 4096 }),
+                options: Type.Array(Type.String({ maxLength: 512 }), {
+                  maxItems: 8,
+                }),
+                reason: Type.String({ maxLength: 2048 }),
+              }),
+              execute: execute("ask_author", "writing_task.ask"),
+            }),
+            defineTool({
+              name: "submit_findings",
+              label: "根拠付き指摘",
+              description:
+                "読んだ本文のevidence_idを使い指摘を記録する。引用は原文と一致させる。解釈・矛盾は著者が判断する。metadataは本文の根拠ではない。",
+              parameters: Type.Object({
+                findings: Type.Array(
+                  Type.Object({
+                    category: Type.Union([
+                      Type.Literal("quote"),
+                      Type.Literal("interpretation"),
+                      Type.Literal("contradiction"),
+                      Type.Literal("question"),
+                    ]),
+                    claim: Type.String({ maxLength: 2048 }),
+                    evidence_ids: Type.Array(Type.String(), { maxItems: 32 }),
+                    uncertainty: Type.String({ maxLength: 512 }),
+                    suggested_action: Type.String({ maxLength: 1024 }),
+                  }),
+                  { maxItems: 32 },
+                ),
+              }),
+              execute: execute("submit_findings", "findings.submit"),
+            }),
+            defineTool({
+              name: "propose_memory",
+              label: "執筆記憶の候補",
+              description:
+                "取得した原稿から著者の文体・決定・制約の記憶候補を作る。確定は著者だけが行う。未採用案を確定方針にしない。",
+              parameters: Type.Object({
+                kind: Type.Union([
+                  Type.Literal("style"),
+                  Type.Literal("decision"),
+                  Type.Literal("constraint"),
+                ]),
+                value: Type.String({ maxLength: 8192 }),
+                node_ids: Type.Array(Type.String(), {
+                  minItems: 1,
+                  maxItems: 32,
+                }),
+                evidence_ids: Type.Array(Type.String(), {
+                  minItems: 1,
+                  maxItems: 32,
+                }),
+              }),
+              execute: execute("propose_memory", "writing.memory.candidate"),
+            }),
+            defineTool({
+              name: "declare_plan",
+              label: "作業手順を保存",
+              description:
+                "構成モードで作業の手順を保存する。完了・再確認の手順と予算を保持し、最後の著者確認は変更しない。",
+              parameters: Type.Object({
+                steps: Type.Array(
+                  Type.Object({
+                    title: Type.String({ minLength: 1, maxLength: 160 }),
+                    kind: Type.Union([
+                      Type.Literal("read"),
+                      Type.Literal("verify"),
+                      Type.Literal("propose"),
+                    ]),
+                    node_ids: Type.Array(Type.String(), {
+                      minItems: 1,
+                      maxItems: 32,
+                    }),
+                  }),
+                  { minItems: 1, maxItems: 31 },
+                ),
+              }),
+              execute: execute("declare_plan", "writing_task.declare"),
+            }),
+            defineTool({
+              name: "update_task_step",
+              label: "作業手順の進捗",
+              description:
+                "保存した手順を更新する。doneには今回取得した各対象のevidence_idが必要。著者の確認は完了できない。",
+              parameters: Type.Object({
+                step_id: Type.String(),
+                state: Type.Union([
+                  Type.Literal("pending"),
+                  Type.Literal("running"),
+                  Type.Literal("done"),
+                ]),
+                evidence_ids: Type.Array(Type.String(), { maxItems: 32 }),
+              }),
+              execute: execute("update_task_step", "writing_task.step"),
+            }),
+            defineTool({
+              name: "describe_artifact",
+              label: "成果物の説明",
+              description:
+                "今回の作業の成果物IDから説明とページ数を取得する。古い版や違う許可範囲の成果物は使えない。",
+              parameters: Type.Object({ artifact_id: Type.String() }),
+              execute: execute("describe_artifact", "artifact.describe"),
+            }),
+            defineTool({
+              name: "read_artifact_page",
+              label: "成果物の区間",
+              description:
+                "今回の作業の成果物を4 KiB以下の一ページずつ取得する。原稿はread_sceneで現在版を取得する。",
+              parameters: Type.Object({
+                artifact_id: Type.String(),
+                page: Type.Integer({ minimum: 0, maximum: 4095 }),
+              }),
+              execute: execute("read_artifact_page", "artifact.read_page"),
             }),
           ];
     if (run.profile === "author")
@@ -373,9 +546,12 @@ async function prompt(input: any) {
         );
     const enabled = tools.filter(
       (t) =>
-        run.profile !== "author" ||
-        input.mode !== "critique" ||
-        t.name !== "propose_edit",
+        (!["declare_plan", "update_task_step"].includes(t.name) ||
+          input.mode === "structure") &&
+        !(input.review_pass && t.name === "propose_memory") &&
+        (run.profile !== "author" ||
+          input.mode !== "critique" ||
+          t.name !== "propose_edit"),
     );
     const resourceLoader: ResourceLoader = {
       getExtensions: () => ({
@@ -445,7 +621,7 @@ async function prompt(input: any) {
           maxRetries: 0,
           provider: {
             maxRetries: 0,
-            timeoutMs: piBudgets[run.profile].durationMs,
+            timeoutMs: run.limits.durationMs,
           },
         },
         compaction: { enabled: false },
@@ -453,6 +629,73 @@ async function prompt(input: any) {
       }),
     });
     session = created.session;
+    const ownedSession = session;
+    finishWaiting = () => {
+      const messages = ownedSession.messages.filter(
+        (m) =>
+          m.role !== "system" &&
+          !(
+            m.role === "assistant" &&
+            ["error", "aborted"].includes(m.stopReason)
+          ),
+      );
+      if (messages.at(-1)?.role !== "assistant")
+        messages.push({
+          role: "assistant",
+          content: [
+            {
+              type: "text",
+              text: "著者の回答を待っています。原稿への新しい提案や適用はしていません。",
+            },
+          ],
+          api: model.api,
+          provider: model.provider,
+          model: model.id,
+          usage: {
+            input: 0,
+            output: 0,
+            cacheRead: 0,
+            cacheWrite: 0,
+            totalTokens: 0,
+            cost: {
+              input: 0,
+              output: 0,
+              cacheRead: 0,
+              cacheWrite: 0,
+              total: 0,
+            },
+          },
+          stopReason: "stop",
+          timestamp: Date.now(),
+        });
+      try {
+        const checkpoint = validateCheckpoint(
+          {
+            checkpoint_version: 1,
+            id: run.sessionId,
+            profile: run.profile,
+            context_key: input.context_key || "0".repeat(64),
+            messages,
+          },
+          new Set(enabled.map((t) => t.name)),
+        );
+        if (run.strict) emit(run, { type: "checkpoint", checkpoint });
+      } catch {
+        emit(run, {
+          type: "waiting-boundary",
+          message:
+            "最後の正常な会話記録と質問を保持します。未完了のツールは再実行しません。",
+        });
+      }
+      emit(run, {
+        type: "done",
+        cancelled: false,
+        waiting: true,
+        question_id: run.questionId,
+        turns: run.turns,
+        tools: run.tools,
+      });
+    };
     const compressContext = (
       messages: NonNullable<typeof session>["agent"]["state"]["messages"],
       preserveCurrent = false,
@@ -464,19 +707,22 @@ async function prompt(input: any) {
       const fixed = header
         ? Buffer.byteLength(JSON.stringify([header]))
         : overhead;
-      emit(run, {
-        type: "context-size",
-        header_bytes: fixed,
-        conversation_bytes: Buffer.byteLength(
-          JSON.stringify(messages.filter((m) => m.role !== "system")),
-        ),
-        limit_bytes: contextLimit,
-      });
       const compressed = compressMessages(
         messages.filter((m) => m.role !== "system") as PiCheckpoint["messages"],
         contextLimit - fixed - 1000,
         preserveCurrent,
       );
+      emit(run, {
+        type: "context-size",
+        header_bytes: fixed,
+        conversation_bytes: Buffer.byteLength(
+          JSON.stringify(compressed.messages),
+        ),
+        before_conversation_bytes: Buffer.byteLength(
+          JSON.stringify(messages.filter((m) => m.role !== "system")),
+        ),
+        limit_bytes: contextLimit,
+      });
       if (compressed.report)
         emit(run, { type: "context-compressed", ...compressed.report });
       return compressed.report
@@ -504,6 +750,7 @@ async function prompt(input: any) {
     // provider-bound messages rather than only mutating the displayed state.
     session.agent.transformContext = async (messages, signal) => {
       ensure(run);
+      if (run.waiting) throw new Error("WAITING: 著者の回答を待っています");
       const original = sdkTransform
         ? await sdkTransform(messages, signal)
         : messages;
@@ -522,7 +769,7 @@ async function prompt(input: any) {
       if (run.ended || run.cancelled || active !== run) return;
       if (e.type === "turn_start") {
         try {
-          if (++run.turns > piBudgets[run.profile].turns)
+          if (++run.turns > run.limits.turns)
             throw new Error("BUDGET: モデル呼出し回数の上限です");
           emit(run, { type: "turn", turn: run.turns });
         } catch (error) {
@@ -539,7 +786,7 @@ async function prompt(input: any) {
         if (!("delta" in event) || typeof event.delta !== "string") return;
         const bytes = Buffer.byteLength(event.delta);
         run.textBytes += bytes;
-        if (run.textBytes > piBudgets[run.profile].textBytes)
+        if (run.textBytes > run.limits.textBytes)
           cancel(run, "BUDGET: 生成データの上限です");
         else if (event.type === "text_delta")
           emit(run, { type: "text", text: event.delta });
@@ -564,6 +811,11 @@ async function prompt(input: any) {
     });
     ensure(run);
     await session.prompt(input.prompt, { expandPromptTemplates: false });
+    await session.waitForIdle();
+    if (run.waiting && !run.cancelled) {
+      finishWaiting();
+      return;
+    }
     if (session.state.errorMessage)
       run.failure ||=
         "MODEL: モデル処理を完了できませんでした。接続先・資格・利用制限を確認してください";
@@ -598,6 +850,10 @@ async function prompt(input: any) {
       });
     }
   } catch (error) {
+    if (run.waiting && !run.cancelled && finishWaiting) {
+      finishWaiting();
+      return;
+    }
     const code =
       /(?:^|\s)(BUDGET|TIMEOUT|CANCELLED|SCHEMA|PERMISSION|CONFLICT|MODEL):?/.exec(
         String(error),
@@ -781,7 +1037,50 @@ readPiFrames(
       (!active.strict || m.run_id === active.id)
     )
       cancel(active);
-    else if (m.type === "prompt") void prompt(m);
+    else if (
+      (m.type === "steer" || m.type === "follow-up") &&
+      active &&
+      session
+    ) {
+      const run = active;
+      if (
+        m.run_id !== run.id ||
+        m.generation !== run.generation ||
+        run.ended ||
+        run.cancelled ||
+        run.waiting
+      )
+        return;
+      if (
+        typeof m.text !== "string" ||
+        Buffer.byteLength(m.text) > 4096 ||
+        run.queuedInstructions >= 8 ||
+        run.queuedBytes + Buffer.byteLength(m.text) > 8192
+      ) {
+        emit(run, {
+          type: "instruction-error",
+          message: "BUDGET: 途中指示は1実行8件・合計8 KiBまでです",
+        });
+        return;
+      }
+      run.queuedInstructions++;
+      run.queuedBytes += Buffer.byteLength(m.text);
+      const delivery =
+        m.type === "steer" ? session.steer(m.text) : session.followUp(m.text);
+      void delivery
+        .then(() =>
+          emit(run, {
+            type: "instruction-queued",
+            instruction_id: m.instruction_id,
+          }),
+        )
+        .catch(() =>
+          emit(run, {
+            type: "instruction-error",
+            message: "STATE: 途中指示を受け付けられませんでした",
+          }),
+        );
+    } else if (m.type === "prompt") void prompt(m);
   },
   () => {
     if (active) cancel(active, "PROTOCOL: Host入力形式エラー");

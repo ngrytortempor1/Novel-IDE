@@ -3,7 +3,7 @@ import http from "node:http";
 import path from "node:path";
 import os from "node:os";
 import { _electron as electron } from "@playwright/test";
-const output = path.resolve("docs/quality/v1.2.1");
+const output = path.resolve(process.env.NOVEL_TYPESET_OUTPUT || "docs/quality/v1.2.1");
 const server = http.createServer((request, response) => {
   if (request.url !== "/novel.html") {
     response.writeHead(404).end();

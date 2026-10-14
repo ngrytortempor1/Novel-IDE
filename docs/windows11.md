@@ -1,6 +1,6 @@
 # Windows 11 x64版の起動
 
-現在の候補は **Ver1.2.2**。`release\v1.2.2\win-unpacked` の **Novel IDE.exe** を起動します。[変更と検証範囲](release-1.2.2.md)。1.2.1の接続と機能を保持し、Algorithm.mdの18案を実装しました。Windows 11を対象とし、Linux版は作成しません。未署名の検証候補です。以前の1.1の記録は以下に保持します。
+現在の候補は **Ver1.3.0**。`release\v1.3.0\win-unpacked` の **Novel IDE.exe** を起動します。[変更と検証範囲](release-1.3.0.md)。Report.mdの執筆支援10機能とPiハーネス8案を実装し、正式ChatGPT接続・保存・復旧・日本語出力を保持しています。執筆管理、通し原稿、Web資料、保存したAI作業と観点別点検を追加しました。Windows 11を対象とし、Linux版は作成しません。未署名の検証候補です。以前の1.1の記録は以下に保持します。
 
 以前の完成版は**個人利用1.1.0**です。`release\chatgpt-1.1.0\win-unpacked` フォルダーの **Novel IDE.exe** を起動します。`resources` などの付属ファイルも一緒に保持してください。AI接続で「ChatGPTプラン」を選び、**Sign in with ChatGPT**から本人ログインを行います。[接続手順](chatgpt-integration.md)と[1.1の変更](release-1.1.md)。同じ利用者プロファイルの1.0が起動中なら保存して通常終了してから1.1を開きます。
 

@@ -346,6 +346,10 @@ impl Workspace {
         let n = self.node(&pid, &nid)?;
         let path = safe(&r, n["path"].as_str().ok_or("SCHEMA: path")?)?;
         let old = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+        let (operation_id, replay) = crate::writing_progress::prepare(self, p, &old, &content)?;
+        if let Some(saved) = replay {
+            return Ok(saved);
+        }
         if hash(old.as_bytes()) != text(p, "revision")? {
             return Err(error(
                 "CONFLICT",
@@ -354,8 +358,11 @@ impl Workspace {
         }
         snapshot(&r, &nid, &old)?;
         atomic(&path, content.as_bytes())?;
-        snapshot(&r, &nid, &content)?;
-        Ok(json!({"revision":hash(content.as_bytes()),"saved_at":timestamp()}))
+        let history_warning = snapshot(&r, &nid, &content).err();
+        crate::writing_progress::recover(self, &pid)?;
+        Ok(
+            json!({"revision":hash(content.as_bytes()),"saved_at":timestamp(),"operation_id":operation_id,"history_warning":history_warning}),
+        )
     }
     pub fn search(&self, p: &Value) -> Result<Value> {
         let q = text(p, "query")?;

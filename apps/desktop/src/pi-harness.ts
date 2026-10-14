@@ -60,6 +60,7 @@ export type PiRun = {
   textBytes: number;
   resultBytes: number;
   terminal: boolean;
+  limits:{durationMs:number;turns:number;tools:number;textBytes:number};
   readHistory: PiProgress["sources"];
   reads: Map<
     string,
@@ -85,14 +86,18 @@ export class PiHarness {
     nodeIds?: string[];
     mode: string;
     contextKey: string;
+    limits?:Partial<{durationMs:number;turns:number;tools:number;textBytes:number}>;
   }): PiRun {
     if (this.active) throw new Error("BUSY: Piは処理中です");
+    const limits={...piBudgets[input.profile],...input.limits};
+    for(const key of ["durationMs","turns","tools","textBytes"] as const){if(!Number.isSafeInteger(limits[key])||limits[key]<1||limits[key]>piBudgets[input.profile][key])throw new Error("BUDGET: 実行枠は既定の予算以下です");}
     const run: PiRun = {
       id: randomUUID(),
       generation: ++this.generation,
       ...input,
       nodeIds: Object.freeze([...(input.nodeIds || [])]),
-      expiresAt: this.now() + piBudgets[input.profile].durationMs,
+      limits,
+      expiresAt: this.now() + limits.durationMs,
       seq: 0,
       tools: 0,
       turns: 0,
@@ -136,7 +141,7 @@ export class PiHarness {
     if (message.type === "turn") {
       if (!Number.isSafeInteger(message.turn) || message.turn !== run.turns + 1)
         throw new Error("PROTOCOL: モデルのターン順が不正です");
-      if (message.turn > piBudgets[run.profile].turns)
+      if (message.turn > run.limits.turns)
         throw new Error("BUDGET: モデル呼出し回数の上限です");
       run.turns = message.turn;
     }
@@ -150,13 +155,13 @@ export class PiHarness {
         throw new Error("SCHEMA: Piの応答形式");
       run.textBytes += Buffer.byteLength(message.text);
     }
-    if (run.textBytes > piBudgets[run.profile].textBytes)
+    if (run.textBytes > run.limits.textBytes)
       throw new Error("BUDGET: 生成データの上限を超えました");
     return run;
   }
   tool(run: PiRun, method: string, params: any) {
     this.ensure(run);
-    if (++run.tools > piBudgets[run.profile].tools)
+    if (++run.tools > run.limits.tools)
       throw new Error("BUDGET: ツール実行回数の上限を超えました");
     if (run.profile === "maintenance") {
       if (!["care.health", "care.actions", "care.propose"].includes(method))
@@ -170,6 +175,13 @@ export class PiHarness {
         "research.context",
         "ai.propose",
         "plugin.tool",
+        "writing_task.ask",
+        "writing_task.declare",
+        "writing_task.step",
+        "findings.submit",
+        "writing.memory.candidate",
+        "artifact.describe",
+        "artifact.read_page",
       ].includes(method)
     )
       throw new Error("PERMISSION: 未承認のPiツールです");
@@ -241,7 +253,7 @@ export function piProgress(
     tools: run.tools,
     generated_bytes: run.textBytes,
     result_bytes: run.resultBytes,
-    limits: { ...piBudgets[run.profile] },
+    limits: { ...run.limits },
     sources:
       run.profile === "author"
         ? (run.readHistory.length

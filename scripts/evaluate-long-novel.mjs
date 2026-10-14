@@ -2,11 +2,14 @@
 // Only the public-domain, isolated corpus is sent. Credentials remain in Main.
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { createQuoteMatcher } from "./quote-matcher.mjs";
 import { _electron as electron } from "@playwright/test";
 const root = path.resolve(".tool-cache/v1.2.1-live");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json")));
-const output = path.resolve("docs/quality/v1.2.1");
+const output = path.resolve(
+  process.env.NOVEL_EVAL_OUTPUT || "docs/quality/v1.2.1",
+);
 fs.mkdirSync(output, { recursive: true });
 const app = await electron.launch({
   args: [".", "--disable-gpu"],
@@ -56,6 +59,8 @@ try {
   await page.getByLabel("作品を切替").waitFor({ timeout: 30000 });
   const status = await system("auth.chatgpt.status");
   if (!status.planUsageEnabled) {
+    if (process.env.NOVEL_EVAL_REQUIRE_EXISTING_AUTH === "1")
+      throw new Error("AUTH: 既存のChatGPT接続を確認できません");
     if (process.argv.includes("--manual-login")) {
       await page.getByLabel("作品を切替").selectOption(manifest.project_id);
       await page.getByLabel("AI接続").selectOption("chatgpt");
@@ -127,7 +132,7 @@ try {
   );
   if (!caseList.length) throw new Error("No evaluation case selected");
   const report = {
-    version: "1.2.1",
+    version: process.env.NOVEL_EVAL_VERSION || "1.2.1",
     provider: "chatgpt-plan",
     model: selected.slug,
     source_sha256: manifest.source_sha256,
@@ -140,6 +145,16 @@ try {
       "One model and one public-domain novel; no statistical generalization",
       "A familiar novel may be present in model training; exact retrieved quotations and source IDs are checked separately",
     ],
+    runtime_sha256: Object.fromEntries(
+      [
+        "dist/main.cjs",
+        "dist/pi-host.mjs",
+        "target/release/novel-core.exe",
+      ].map((file) => [
+        file,
+        createHash("sha256").update(fs.readFileSync(file)).digest("hex"),
+      ]),
+    ),
   };
   for (const item of caseList) {
     await page.evaluate(() => {
