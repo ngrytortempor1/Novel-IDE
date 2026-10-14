@@ -34,3 +34,5 @@ Windows 11 x64向け。Strata.mdの設計から、初回検出、保守的な初
 前の1.3では『吾輩は猫である』全編の組版・公式ChatGPTでの実推論を検証し、失敗した試行も残した。[1.3の検証範囲](release-1.3.0.md)。今回のハードウェア調整で新たな実モデル推論を行ったとは扱わない。Windowsインストーラーの中身は照合するが、インストール/削除の全操作は別の確認範囲。配布版は未署名。
 
 設計と出典：[Strata.md](../Strata.md)、[元の固定commitの校正処理](https://github.com/Niko1221/Strata/blob/296b59d2f73c8f04a805df29c2fa97655adace78/tools/calibrate.py)、[Electron powerMonitor](https://www.electronjs.org/docs/latest/api/power-monitor)。
+
+GitHubの画面検証で、Windowsの8.3短縮名による出力境界の誤判定を再現し、native realpathで解決した。リンクと範囲の検査を維持する。OAuthの検証用初期設定を待つこと、小さい画面では仮想表示の末尾へ移動して承認済みの追記を確認することも検証へ追加。実Windowsの短縮名試験7件、4倍のCPU制限・1024×768の画面で関連20件が成功。最終の配布版は修正版で再作成する。

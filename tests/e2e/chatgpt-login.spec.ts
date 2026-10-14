@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { generateKeyPairSync, randomBytes } from "node:crypto";
+import { waitForStartupSettings } from "./startup-settings";
 const fixtureEncryptionKey = randomBytes(32).toString("hex");
 
 // Only this test process replaces browser/provider boundaries. Production has
@@ -302,6 +303,7 @@ test("実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・�
     await expect(
       page.getByRole("button", { name: "新しい作品をはじめる" }),
     ).toBeVisible();
+    await waitForStartupSettings(page);
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     const system = (action: string, params = {}) =>
@@ -334,6 +336,9 @@ test("実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・�
       aiVisible: true,
     });
     await page.reload();
+    await expect(
+      page.locator('.editor-pane[data-pane="main"] .breadcrumbs'),
+    ).toContainText("承認対象");
     await page.getByLabel("AI接続").selectOption("chatgpt");
     await page
       .getByRole("button", { name: "Sign in with ChatGPT", exact: true })
@@ -477,12 +482,14 @@ test("実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・�
       consented: true,
     });
     await expect
-      .poll(async () =>
-        page.evaluate(() =>
-          (window as any).__events.some(
-            (event: any) => event.event === "ai" && event.data.type === "done",
+      .poll(
+        async () =>
+          page.evaluate(() =>
+            (window as any).__events.some(
+              (event: any) =>
+                event.event === "ai" && event.data.type === "done",
+            ),
           ),
-        ),
         { timeout: 30_000 },
       )
       .toBe(true);

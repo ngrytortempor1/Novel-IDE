@@ -45,5 +45,22 @@
   "required_scope": "quick saved-range retrieval calibration; other performance groups remain explicitly unmeasured",
   "runtime_build_commit": "6a20c50afd4272addf8545a074525a9c8565149a",
   "lock_completion_commit": "9c1362f2c27c4b1f32e5e0333ed6255684e7bf97",
-  "ci": "pending latest head; initial lockfile missing optional dev tools was fixed and npm 11.19 ci dry-run passed"
+  "ci": "pending latest head; initial lockfile missing optional dev tools was fixed and npm 11.19 ci dry-run passed",
+  "ci_recovery": {
+    "failed_run": 38632546963,
+    "failures": 3,
+    "passed": 76,
+    "not_run": 11,
+    "production_bug": "Windows DOS 8.3 aliases preserved by JS realpath caused workspace path rejection; native realpath now resolves both shapes without weakening link or boundary checks",
+    "fixture_fixes": [
+      "await initial settings persistence before seeding OAuth fixture",
+      "scroll to appended proposal before inspecting virtual Monaco viewport"
+    ],
+    "local_native_path_tests": 7,
+    "local_slow_compact_gui_tests": 20,
+    "conditions": {
+      "renderer_cpu_rate": 4,
+      "window": "1024x768"
+    }
+  }
 }

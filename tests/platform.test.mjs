@@ -1,6 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
+import fs from "node:fs";
+import os from "node:os";
+import { execFileSync } from "node:child_process";
 import { relativeWithin, trustedPathWithin } from "../dist/path-security.mjs";
 
 test("Windows: Rustの長いパス形式、空白、日本語を同じ作品として扱う", () => {
@@ -88,3 +91,50 @@ test("解決先がworkspace内でも元のパスにシンボリックリンク�
     "/work/exports/作品.pdf",
   );
 });
+test(
+  "実Windowsの8.3別名と通常パスを同じ物理作品として扱う",
+  { skip: process.platform !== "win32" },
+  (t) => {
+    const root = fs.mkdtempSync(
+        path.join(os.tmpdir(), "novel-native-alias-test-"),
+      ),
+      file = path.join(root, "fixture.txt");
+    fs.writeFileSync(file, "synthetic fixture");
+    try {
+      const short = execFileSync(
+        "powershell.exe",
+        [
+          "-NoProfile",
+          "-File",
+          path.resolve("tests/fixtures/windows-short-path.ps1"),
+          "-LiteralDirectory",
+          root,
+        ],
+        { encoding: "utf8", windowsHide: true },
+      ).trim();
+      if (short === root) {
+        t.skip("このvolumeは8.3別名を生成しません");
+        return;
+      }
+      assert.equal(
+        trustedPathWithin(short, file),
+        fs.realpathSync.native(file),
+      );
+      assert.throws(
+        () =>
+          trustedPathWithin(
+            root,
+            path.join(os.tmpdir(), "outside-fixture.txt"),
+          ),
+        /ENOENT|PATH/,
+      );
+    } finally {
+      if (
+        path.dirname(root) !== path.resolve(os.tmpdir()) ||
+        !path.basename(root).startsWith("novel-native-alias-test-")
+      )
+        throw Error("Unexpected cleanup");
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  },
+);

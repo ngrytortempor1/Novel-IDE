@@ -5,6 +5,13 @@ type PathInspection = {
   realpathSync: (file: string) => string;
   lstatSync: (file: string) => { isSymbolicLink(): boolean };
 };
+const physicalInspection: PathInspection = {
+  // JS realpath preserves DOS 8.3 aliases. GetFinalPathNameByHandle-backed
+  // native realpath expands them so Rust and Node compare the same location.
+  realpathSync:
+    process.platform === "win32" ? fs.realpathSync.native : fs.realpathSync,
+  lstatSync: fs.lstatSync,
+};
 
 /** Resolve Windows short-name aliases while rejecting every linked component
  * beneath the physical workspace. A canonical target alone cannot prove that
@@ -12,7 +19,7 @@ type PathInspection = {
 export function trustedPathWithin(
   rootPath: string,
   file: string,
-  io: PathInspection = fs,
+  io: PathInspection = physicalInspection,
   flavor = path,
 ): string {
   const root = io.realpathSync(rootPath);

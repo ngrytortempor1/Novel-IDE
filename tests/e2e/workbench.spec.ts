@@ -175,6 +175,10 @@ test("Pi SDK模擬プロバイダー、承認前不変、差分適用とUndo", a
     .toContain("模擬修正提案");
   // Core persistence can precede the renderer/model update on a busy runner.
   // Wait until the approved edit is actually visible before sending Undo.
+  // A hosted Windows desktop can be short enough that the appended comment
+  // is outside Monaco's virtual viewport even after the model is updated.
+  await (await text()).focus();
+  await page.keyboard.press("Control+End");
   await expect(
     page.locator('.editor-pane[data-pane="main"] .view-lines'),
   ).toContainText("模擬修正提案");
