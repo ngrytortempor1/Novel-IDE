@@ -17,52 +17,84 @@ async function fixture(openDocument = true) {
       NOVEL_WORKSPACE: path.join(root, "workspace"),
     },
   });
-  const page = await desktop.firstWindow();
-  const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(e.stack || e.message));
-  const call = (method: string, params = {}) =>
-    page.evaluate(
-      ({ method, params }) => (window as any).novel.call(method, params),
-      {
-        method,
-        params,
-      },
-    );
-  await expect(
-    page.getByRole("button", { name: "新しい作品をはじめる" }),
-  ).toBeVisible();
-  const project = await call("project.create", {
-    name: "検索フォーカスの検査",
-  });
-  const node = await call("node.create", {
-    project_id: project.id,
-    title: "第一場面",
-    kind: "scene",
-    content: baseline,
-  });
-  await call("settings.set", {
-    active_project: project.id,
-    tabs: openDocument ? [{ id: node.id, project_id: project.id }] : [],
-    active: openDocument ? node.id : "",
-    panel: "explorer",
-    aiVisible: false,
-    bottom: false,
-  });
-  await page.reload();
-  const editor = page.locator(".editor-pane textarea.inputarea").first();
-  if (openDocument) {
-    await expect(editor).toBeAttached();
-    await editor.focus();
+  try {
+    const page = await desktop.firstWindow();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.stack || e.message));
+    const call = (method: string, params = {}) =>
+      page.evaluate(
+        ({ method, params }) => (window as any).novel.call(method, params),
+        {
+          method,
+          params,
+        },
+      );
+    await expect(
+      page.getByRole("button", { name: "新しい作品をはじめる" }),
+    ).toBeVisible();
+    // Create the project through the UI so its pending settings save cannot
+    // overwrite out-of-band fixture tabs during startup or reload.
+    await page.getByRole("button", { name: "新しい作品をはじめる" }).click();
+    await page.getByLabel("作品名").fill("検索フォーカスの検査");
+    await page.getByRole("button", { name: "作品を作成", exact: true }).click();
+    await expect(page.getByLabel("作品を切替")).toHaveValue(/.+/);
+    const project = (await call("workspace.list"))[0];
+    await page
+      .getByRole("button", { name: "シーンを追加", exact: true })
+      .click();
+    await page.getByLabel("タイトル", { exact: true }).fill("第一場面");
+    await page.getByRole("button", { name: "追加", exact: true }).click();
+    const node = (
+      await call("project.structure", { project_id: project.id })
+    ).nodes.find((item: any) => item.title === "第一場面");
+    await expect(
+      page.getByRole("tab", { name: "第一場面", exact: true }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "閉じる 第一場面", exact: true })
+      .click();
+    await expect(
+      page.getByRole("tab", { name: "第一場面", exact: true }),
+    ).toHaveCount(0);
+    const saved = await call("document.read", {
+      project_id: project.id,
+      node_id: node.id,
+    });
+    await call("document.write", {
+      project_id: project.id,
+      node_id: node.id,
+      revision: saved.revision,
+      content: baseline,
+    });
+    const editor = page.locator(".editor-pane textarea.inputarea").first();
+    if (openDocument) {
+      await page.getByRole("button", { name: "第一場面", exact: true }).click();
+      await expect(editor).toBeAttached();
+      await editor.focus();
+    }
+    await expect
+      .poll(async () => {
+        const settings = await call("settings.get");
+        const persisted = (settings.tabs || []).some(
+          (tab: any) => tab.id === node.id,
+        );
+        return persisted === openDocument;
+      })
+      .toBe(true);
+    return {
+      desktop,
+      page,
+      root,
+      editor,
+      errors,
+      read: () =>
+        call("document.read", { project_id: project.id, node_id: node.id }),
+    };
+  } catch (error) {
+    await desktop.close().catch(() => {});
+    fs.rmSync(root, { recursive: true, force: true });
+    throw error;
   }
-  return {
-    desktop,
-    page,
-    root,
-    editor,
-    errors,
-    read: () =>
-      call("document.read", { project_id: project.id, node_id: node.id }),
-  };
 }
 
 test("Quick Openの本文検索へ移動したら元の原稿へフォーカスを戻さず検索欄で入力を続けられる", async () => {
@@ -123,8 +155,10 @@ test("変更した全文検索ショートカットを再起動後も使え、�
     await f.page.getByLabel("search", { exact: true }).fill("Ctrl+Alt+f");
     await expect
       .poll(() =>
-        f.page.evaluate(async () =>
-          (await (window as any).novel.call("settings.get")).keybindings?.search,
+        f.page.evaluate(
+          async () =>
+            (await (window as any).novel.call("settings.get")).keybindings
+              ?.search,
         ),
       )
       .toBe("Ctrl+Alt+f");
@@ -173,58 +207,69 @@ test("変更した全文検索ショートカットを再起動後も使え、�
 });
 
 for (const initiallyOpen of [true, false])
-test(`Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタ${initiallyOpen ? "あり" : "なし"}）`, async () => {
-  const f = await fixture(initiallyOpen);
-  try {
-    const targets = await f.page.evaluate(async () => {
-      const api = (window as any).novel;
-      const project = (await api.call("workspace.list"))[0];
-      const original = (await api.call("project.structure", {
-        project_id: project.id,
-      })).nodes.find((n: any) => n.title === "第一場面");
-      const second = await api.call("node.create", {
-        project_id: project.id,
-        title: "選び直す第二場面",
-        kind: "scene",
-        content: "別の人工原稿。\r\n",
+  test(`Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタ${initiallyOpen ? "あり" : "なし"}）`, async () => {
+    const f = await fixture(initiallyOpen);
+    try {
+      const targets = await f.page.evaluate(async () => {
+        const api = (window as any).novel;
+        const project = (await api.call("workspace.list"))[0];
+        const original = (
+          await api.call("project.structure", {
+            project_id: project.id,
+          })
+        ).nodes.find((n: any) => n.title === "第一場面");
+        const second = await api.call("node.create", {
+          project_id: project.id,
+          title: "選び直す第二場面",
+          kind: "scene",
+          content: "別の人工原稿。\r\n",
+        });
+        return { project_id: project.id, original, second };
       });
-      return { project_id: project.id, original, second };
-    });
-    await f.page.reload();
-    if (initiallyOpen) await expect(f.editor).toBeAttached();
-    const read = (node_id: string) => f.page.evaluate(
-      ({ project_id, node_id }) => (window as any).novel.call("document.read", {
-        project_id, node_id,
-      }),
-      { project_id: targets.project_id, node_id },
-    );
-    for (const [node, initial] of [
-      [targets.original, baseline],
-      [targets.second, "別の人工原稿。\r\n"],
-    ] as const) {
-      await f.page.getByRole("button", {
-        name: /^コマンドを検索、文書を開く/,
-      }).focus();
-      await f.page.keyboard.press("Control+p");
-      await expect(f.page.getByLabel("コマンドパレット")).toBeFocused();
-      await f.page.keyboard.insertText(node.title);
-      await f.page.keyboard.press("Enter");
-      await expect(f.page.locator(".editor-pane .breadcrumbs").first())
-        .toContainText(node.title);
-      await expect(f.editor).toBeFocused();
-      await f.page.keyboard.press("Control+End");
-      await f.page.keyboard.insertText("選んだ原稿への追記。");
-      await f.page.keyboard.press("Control+s");
-      await expect.poll(async () => (await read(node.id)).content)
-        .toBe(initial + "選んだ原稿への追記。");
-      await f.page.keyboard.press("Control+z");
-      await f.page.keyboard.press("Control+s");
-      await expect.poll(async () => (await read(node.id)).content).toBe(initial);
+      await f.page.reload();
+      if (initiallyOpen) await expect(f.editor).toBeAttached();
+      const read = (node_id: string) =>
+        f.page.evaluate(
+          ({ project_id, node_id }) =>
+            (window as any).novel.call("document.read", {
+              project_id,
+              node_id,
+            }),
+          { project_id: targets.project_id, node_id },
+        );
+      for (const [node, initial] of [
+        [targets.original, baseline],
+        [targets.second, "別の人工原稿。\r\n"],
+      ] as const) {
+        await f.page
+          .getByRole("button", {
+            name: /^コマンドを検索、文書を開く/,
+          })
+          .focus();
+        await f.page.keyboard.press("Control+p");
+        await expect(f.page.getByLabel("コマンドパレット")).toBeFocused();
+        await f.page.keyboard.insertText(node.title);
+        await f.page.keyboard.press("Enter");
+        await expect(
+          f.page.locator(".editor-pane .breadcrumbs").first(),
+        ).toContainText(node.title);
+        await expect(f.editor).toBeFocused();
+        await f.page.keyboard.press("Control+End");
+        await f.page.keyboard.insertText("選んだ原稿への追記。");
+        await f.page.keyboard.press("Control+s");
+        await expect
+          .poll(async () => (await read(node.id)).content)
+          .toBe(initial + "選んだ原稿への追記。");
+        await f.page.keyboard.press("Control+z");
+        await f.page.keyboard.press("Control+s");
+        await expect
+          .poll(async () => (await read(node.id)).content)
+          .toBe(initial);
+      }
+      expect((await read(targets.original.id)).content).toBe(baseline);
+      expect(f.errors).toEqual([]);
+    } finally {
+      await f.desktop.close();
+      await fs.promises.rm(f.root, { recursive: true, force: true });
     }
-    expect((await read(targets.original.id)).content).toBe(baseline);
-    expect(f.errors).toEqual([]);
-  } finally {
-    await f.desktop.close();
-    await fs.promises.rm(f.root, { recursive: true, force: true });
-  }
-});
+  });

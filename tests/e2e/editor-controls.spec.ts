@@ -162,6 +162,7 @@ test("人物・世界観・用語・メモを画面で作り、並列編集とAI
       shell.openPath = async (file: string) => { (globalThis as any).__openedArtifact = file; return ""; };
     });
     await f.page.locator(".job").first().getByRole("button", { name: "開く", exact: true }).click();
+    await expect.poll(() => f.app.evaluate(() => (globalThis as any).__openedArtifact as string)).toMatch(/\.pdf$/);
     const opened = await f.app.evaluate(() => (globalThis as any).__openedArtifact as string);
     expect(path.extname(opened)).toBe(".pdf");
     expect(path.relative(path.join(f.root, "workspace"), opened)).not.toMatch(/^\.\.|^[A-Za-z]:/);
