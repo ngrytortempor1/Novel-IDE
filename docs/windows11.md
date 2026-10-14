@@ -1,5 +1,7 @@
 # Windows 11 x64版の起動
 
+Ver1.2.0のローカル検証ビルドは `Novel-IDE-1.2.0-windows-x64-Setup.exe` / `Novel-IDE-1.2.0-windows-x64.zip` です。以下の0.4.1は過去の公開検証版の記録です。新機能の操作・検証範囲は [Ver1.2](release-1.2.md) を参照してください。
+
 **Novel-IDE-0.4.1-windows-x64-Setup.exe** を実行し、日本語の導入画面でインストール先を選びます。標準では現在のユーザー用にインストールします。アプリ本体・変換ツール・フォント・README・詳しい説明・デモ作品をまとめて導入するため、導入時のネット接続、Node.js、Rust、Python、Gitは不要です。
 
 完了画面の「README（使い方）を開く」で日本語の説明をメモ帳で開けます。アプリの起動は同画面のチェックか、デスクトップ／スタートメニューの **Novel IDE** から行います。スタートメニューの **Novel IDE → README-ja** でも説明を開けます。インストール先に `README-ja.txt` と `README-ja.md`、詳細を `docs` に保存します。

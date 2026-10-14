@@ -215,6 +215,15 @@ impl Jobs {
         }
         let preset = p["preset"].clone();
         validate_preset(&preset)?;
+        if fmt == "pdf"
+            && preset["writing_mode"] == "vertical"
+            && preset["pdf_engine"] != "libreoffice"
+        {
+            return Err(error(
+                "SCHEMA",
+                "縦書きPDFはDOCX → LibreOfficeを選択してください",
+            ));
+        }
         let selected = p["node_ids"]
             .as_array()
             .map(|a| {
@@ -402,6 +411,18 @@ impl Jobs {
 }
 
 fn validate_preset(p: &Value) -> Result<()> {
+    if p.get("writing_mode").is_some()
+        && !matches!(p["writing_mode"].as_str(), Some("horizontal" | "vertical"))
+    {
+        return Err(error("SCHEMA", "組方向は横書き・縦書きです"));
+    }
+    if p.get("line_height").is_some()
+        && !p["line_height"]
+            .as_f64()
+            .is_some_and(|v| (1.2..=2.5).contains(&v))
+    {
+        return Err(error("SCHEMA", "行の高さは1.2〜2.5です"));
+    }
     if let Some(engine) = p["pdf_engine"].as_str() {
         if !["typst", "libreoffice"].contains(&engine) {
             return Err(error("SCHEMA", "PDFエンジン"));
@@ -760,6 +781,7 @@ fn convert(
                 cancel,
             )?;
             let mut ast: Value = serde_json::from_slice(&raw).map_err(|e| e.to_string())?;
+            crate::japanese::ruby_inlines(&mut ast["blocks"], fmt);
             api = ast["pandoc-api-version"].clone();
             let base = Path::new(n["path"].as_str().unwrap())
                 .parent()
@@ -786,6 +808,7 @@ fn convert(
         let margin = p["margin_mm"].as_f64().unwrap_or(25.);
         let size = p["font_size"].as_f64().unwrap_or(11.);
         let font = p["font"].as_str().unwrap_or("Noto Serif CJK JP");
+        let leading = p["line_height"].as_f64().unwrap_or(1.8) - 1.0;
         let num = if p["page_numbers"].as_bool().unwrap_or(true) {
             "\"1\""
         } else {
@@ -794,11 +817,12 @@ fn convert(
         let header = if let Some(template) = p["pdf_template"].as_str().filter(|s| !s.is_empty()) {
             fs::read_to_string(safe(root, template)?).map_err(|e| e.to_string())?
         } else {
-            format!("#set text(font: {}, lang: \"ja\", size: {size}pt)\n#set page(paper: \"{paper}\", margin: {margin}mm, numbering: {num})\n#set par(justify: false)\n",serde_json::to_string(font).unwrap())
+            format!("#set text(font: {}, lang: \"ja\", size: {size}pt)\n#set page(paper: \"{paper}\", margin: {margin}mm, numbering: {num})\n#set par(justify: true, leading: {leading}em)\n",serde_json::to_string(font).unwrap())
         };
         let source = work.join("document.typ");
         let mut content = header.into_bytes();
         content.extend(b"\n#let horizontalrule = line(length: 70%, stroke: 0.5pt)\n#let endnote(num, contents) = [#super[#num] #contents]\n");
+        content.extend(b"#let novelruby(base, reading) = box(stack(dir: ttb, spacing: 0pt, align(center, text(size: 0.5em, reading)), align(center, base)))\n");
         content.extend(body);
         atomic(&source, &content)?;
         let fonts = tools.join("fonts");
@@ -832,6 +856,17 @@ fn convert(
             .arg(&temp);
         if fmt == "html" {
             cmd.arg("--embed-resources");
+        }
+        if matches!(fmt, "html" | "epub") {
+            let direction = if p["writing_mode"] == "vertical" {
+                "vertical-rl"
+            } else {
+                "horizontal-tb"
+            };
+            let leading = p["line_height"].as_f64().unwrap_or(1.8);
+            let css = work.join("japanese.css");
+            atomic(&css, format!("body {{ writing-mode: {direction}; line-height: {leading}; line-break: strict; word-break: normal; overflow-wrap: break-word; font-family: serif; }} rt {{ font-size: 0.5em; }} ruby {{ ruby-align: center; }}").as_bytes())?;
+            cmd.arg("--css=japanese.css").args(["-M", "lang=ja"]);
         }
         if fmt == "docx" {
             if let Some(reference) = p["reference_doc"].as_str().filter(|s| !s.is_empty()) {
@@ -889,6 +924,16 @@ fn patch_docx(path: &Path, p: &Value) -> Result<()> {
             let m = (p["margin_mm"].as_f64().unwrap_or(25.) * 1440. / 25.4).round() as i32;
             s = replace_xml_tag(s, "w:pgSz", &format!("<w:pgSz w:w=\"{w}\" w:h=\"{h}\"/>"));
             s=replace_xml_tag(s,"w:pgMar",&format!("<w:pgMar w:top=\"{m}\" w:right=\"{m}\" w:bottom=\"{m}\" w:left=\"{m}\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>"));
+            let direction = if p["writing_mode"] == "vertical" {
+                "tbRl"
+            } else {
+                "lrTb"
+            };
+            s = replace_xml_tag(
+                s,
+                "w:textDirection",
+                &format!("<w:textDirection w:val=\"{direction}\"/>"),
+            );
             if page_numbers {
                 s = replace_xml_tag(
                     s,
@@ -921,6 +966,12 @@ fn patch_docx(path: &Path, p: &Value) -> Result<()> {
                 .replace('"', "&quot;")
                 .replace('<', "&lt;");
             let size = (p["font_size"].as_f64().unwrap_or(11.) * 2.).round() as i32;
+            let line = (p["line_height"].as_f64().unwrap_or(1.8) * 240.).round() as i32;
+            if let Some(start) = s.find("<w:pPrDefault>") {
+                if let Some(end) = s[start..].find("</w:pPrDefault>") {
+                    s.replace_range(start..start+end+15, &format!(r#"<w:pPrDefault><w:pPr><w:kinsoku/><w:overflowPunct/><w:spacing w:line="{line}" w:lineRule="auto"/></w:pPr></w:pPrDefault>"#));
+                }
+            }
             if let Some(start) = s.find("<w:rPrDefault>") {
                 if let Some(end) = s[start..].find("</w:rPrDefault>") {
                     s.replace_range(start..start+end+15,&format!(r#"<w:rPrDefault><w:rPr><w:rFonts w:ascii="{font}" w:eastAsia="{font}" w:hAnsi="{font}" w:cs="{font}"/><w:sz w:val="{size}"/><w:szCs w:val="{size}"/><w:lang w:val="ja-JP" w:eastAsia="ja-JP"/></w:rPr></w:rPrDefault>"#));

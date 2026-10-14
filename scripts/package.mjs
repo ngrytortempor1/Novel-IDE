@@ -5,6 +5,7 @@ import { promisify } from "node:util";
 import { build, Platform, Arch } from "electron-builder";
 import { prepareTools } from "./prepare-tools.mjs";
 import { createRequire } from "node:module";
+import { prepareBuilderTools } from "./prepare-builder-tools.mjs";
 
 const platform = process.argv.includes("--win")
   ? "win32"
@@ -13,6 +14,7 @@ const platform = process.argv.includes("--win")
     : process.platform;
 if (!["linux", "win32"].includes(platform))
   throw new Error("Supported package targets: Windows x64, Linux x64");
+if (platform === "win32" && process.platform === "win32") prepareBuilderTools();
 if (
   platform === "win32" &&
   process.platform !== "win32" &&
@@ -150,6 +152,7 @@ try {
         include: "build/installer.nsh",
       },
       afterPack: async ({ appOutDir }) => {
+        fs.copyFileSync("HANDOFF.md", path.join(appOutDir, "HANDOFF.md"));
         fs.copyFileSync(
           "docs/third-party-notices.txt",
           path.join(appOutDir, "THIRD-PARTY-NOTICES.txt"),

@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-10-11T00:50:13.023Z",
+  "checked_at": "2026-10-14T04:10:59.989Z",
   "engine": {
     "name": "axe-core",
     "version": "4.10.3"
@@ -15,9 +15,6 @@
         ],
         [
           "button[aria-label=\"お気に入り 会話\"]"
-        ],
-        [
-          "article:nth-child(9) > strong"
         ],
         [
           ".job-list > .muted"

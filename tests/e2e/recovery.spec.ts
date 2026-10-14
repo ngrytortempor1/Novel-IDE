@@ -8,7 +8,8 @@ import {
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, execFile } from "node:child_process";
+import { promisify } from "node:util";
 
 test.describe.configure({ mode: "serial" });
 let desktop: ElectronApplication, page: Page, dir: string;
@@ -70,7 +71,16 @@ async function create() {
 async function crash() {
   const proc = desktop.process();
   const exited = new Promise((resolve) => proc.once("exit", resolve));
-  proc.kill("SIGKILL");
+  if (process.platform === "win32") {
+    // Terminate this fixture's application tree. Killing only the parent can
+    // leave Chromium children holding the profile lock during immediate restart.
+    if (!proc.pid) throw new Error("Missing fixture process ID");
+    await promisify(execFile)(
+      "taskkill",
+      ["/PID", String(proc.pid), "/T", "/F"],
+      { windowsHide: true },
+    );
+  } else proc.kill("SIGKILL");
   await exited;
 }
 async function review() {

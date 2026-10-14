@@ -5,11 +5,22 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { prepareTools } from "./prepare-tools.mjs";
+import { verifyTools } from "./verify-tools.mjs";
 if (
   process.platform === "win32" ||
   process.env.NOVEL_CORE_TARGET?.includes("windows")
 )
   await prepareTools("win32-x64");
+// Cross builds prepare Windows tools but cannot execute them on the Linux host.
+if (
+  !process.env.NOVEL_CORE_TARGET?.includes("windows") ||
+  process.platform === "win32"
+)
+  verifyTools(
+    process.platform === "win32"
+      ? "resources/platforms/win32-x64"
+      : "resources",
+  );
 fs.mkdirSync("dist", { recursive: true });
 for (const [file, out] of [
   ["main", "main.cjs"],
@@ -66,6 +77,8 @@ for (const name of [
   "workbench-settings",
   "pi-harness",
   "document-headings",
+  "japanese",
+  "updater",
 ])
   await build({
     entryPoints: [`apps/desktop/src/${name}.ts`],
@@ -74,6 +87,14 @@ for (const name of [
     format: "esm",
     outfile: `dist/${name}.mjs`,
   });
+await build({
+  entryPoints: ["services/pi-host/compaction.ts"],
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  outfile: "dist/pi-compaction.mjs",
+  target: "node22",
+});
 await viteBuild();
 const cargo = spawnSync(
   process.env.CARGO ||

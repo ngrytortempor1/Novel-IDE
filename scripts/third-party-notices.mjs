@@ -36,7 +36,11 @@ function add(name, version, license, directory, fallback) {
   for (const { file, label } of files) {
     const text = fs.readFileSync(file, "utf8");
     entry.texts.push({ file: label, sha256: sha(text) });
-    notices.push(`\n--- ${label} ---\n${text}\n`);
+    // Keep the inventory hash of the original license file, but avoid mixed
+    // CRLF/LF in the generated repository document on native Windows.
+    notices.push(
+      `\n--- ${label} ---\n${text.replace(/\r\n/g, "\n").replace(/[ \t]+$/gm, "")}\n`,
+    );
   }
   if (!files.length)
     notices.push(

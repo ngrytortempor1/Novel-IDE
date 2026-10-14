@@ -3,6 +3,7 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { extractFile } from "@electron/asar";
+import { verifyTools } from "./verify-tools.mjs";
 
 const platform = process.argv[2];
 if (!["linux", "win32"].includes(platform))
@@ -29,7 +30,7 @@ for (const file of fs
   .readdirSync("dist", { recursive: true })
   .filter((file) => fs.statSync(path.join("dist", file)).isFile())
   .sort()) {
-  const packaged = extractFile(archive, `dist/${file}`);
+  const packaged = extractFile(archive, path.join("dist", file));
   hashes[file] = sha(packaged);
   ensure(
     `source:${file}`,
@@ -80,6 +81,10 @@ if (platform === "win32") {
       .subarray(0, 2)
       .toString() === "MZ",
   );
+}
+if (platform === process.platform) {
+  verifyTools(path.join(root, "resources/tools"));
+  ensure("bundled-tools:embedded-data", true);
 }
 const report = {
   checked_at: new Date().toISOString(),

@@ -13,6 +13,9 @@ import {
 import { marked } from "marked";
 import DOMPurify from "dompurify";
 import { PiProgressMeter } from "./pi-progress";
+import { UpdatePanel } from "./update-panel";
+import { JapanesePanel } from "./japanese-panel";
+import { rubyToken, escapeRubyHtml } from "./japanese";
 import type { PiProgress } from "./pi-harness";
 import { DocumentOutline } from "./document-outline";
 import { documentHeadings } from "./document-headings";
@@ -91,6 +94,22 @@ declare global {
   }
 }
 const api = window.novel;
+marked.use({
+  extensions: [
+    {
+      name: "japaneseRuby",
+      level: "inline",
+      start: (source: string) => source.search(/[｜|]/u),
+      tokenizer(source: string) {
+        const token = rubyToken(source);
+        if (token) return { type: "japaneseRuby", ...token };
+      },
+      renderer(token) {
+        return `<ruby>${escapeRubyHtml(token.base)}<rt>${escapeRubyHtml(token.reading)}</rt></ruby>`;
+      },
+    },
+  ],
+});
 // Native memory samples update the parent every second. Preserve the parsed
 // document and its scroll/layout state until the actual preview HTML changes.
 const MarkdownProse = React.memo(function MarkdownProse({
@@ -1321,6 +1340,11 @@ function App() {
           }
           if (m.run_id !== aiRun.current) return;
           if (m.type === "context-reset") setMessage(m.message);
+          if (m.type === "context-compressed") {
+            setMessage(
+              `会話の文脈を自動圧縮しました（${Math.ceil(m.before_bytes / 1024)} → ${Math.ceil(m.after_bytes / 1024)} KiB）。機械的抜粋のため省略があります。表示用の履歴は保持しています。`,
+            );
+          }
           if (m.type === "progress") setAiProgress(m.progress);
           if (m.type === "text") {
             setChat((prev) => {
@@ -2129,6 +2153,9 @@ function App() {
         project_id: pid,
         session_id: sessionId,
         node_ids: ids,
+        ...(current && ids.includes(current.id)
+          ? { focus_node_id: current.id }
+          : {}),
         prompt: aiPrompt,
         mode: aiMode,
         provider,
@@ -2914,6 +2941,16 @@ function App() {
             )}
             {panel === "export" && (
               <div className="panel-content export-form">
+                {current && (
+                  <JapanesePanel
+                    content={current.content}
+                    jump={(line) =>
+                      void safe(() =>
+                        openNode(current.id, focusPane, current.pid, line),
+                      )
+                    }
+                  />
+                )}
                 <p className="muted">
                   Markdownを正本として、提出用の原稿を生成します。
                 </p>
@@ -2953,6 +2990,39 @@ function App() {
                     value={preset.name}
                     onChange={(e) =>
                       setPreset({ ...preset, name: e.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  組方向
+                  <select
+                    aria-label="組方向"
+                    value={preset.writing_mode || "horizontal"}
+                    onChange={(e) =>
+                      setPreset({ ...preset, writing_mode: e.target.value })
+                    }
+                  >
+                    <option value="horizontal">横書き</option>
+                    <option value="vertical">縦書き（DOCX・HTML・EPUB）</option>
+                  </select>
+                </label>
+                {preset.writing_mode === "vertical" && format === "pdf" && (
+                  <p className="muted">
+                    縦書きPDFは「DOCX →
+                    LibreOffice」を選択してください。TypstのPDFは横書きに対応しています。
+                  </p>
+                )}
+                <label>
+                  行の高さ（倍率）
+                  <input
+                    aria-label="行の高さ"
+                    type="number"
+                    min="1.2"
+                    max="2.5"
+                    step="0.1"
+                    value={preset.line_height || 1.8}
+                    onChange={(e) =>
+                      setPreset({ ...preset, line_height: +e.target.value })
                     }
                   />
                 </label>
@@ -3592,6 +3662,7 @@ function App() {
                 <p className="muted">
                   編集・保存・出力にアカウントは不要です。AIの実モデルを使う場合は、接続先の設定が必要です。
                 </p>
+                <UpdatePanel safe={safe} />
                 <SelfCarePanel
                   memory={memoryState}
                   state={careState}
@@ -4146,12 +4217,42 @@ function App() {
                   読取対象を選択{" "}
                   <small>{aiScope.length || Number(!!current)}文書</small>
                 </summary>
+                <button
+                  disabled={aiBusy || careAnalysis?.busy || !current}
+                  onClick={() => {
+                    const focus = current?.id;
+                    const priority = [
+                      focus,
+                      ...nodes
+                        .filter((n) =>
+                          ["character", "world", "chapter", "part"].includes(
+                            n.kind,
+                          ),
+                        )
+                        .map((n) => n.id),
+                      ...nodes.map((n) => n.id),
+                    ].filter(Boolean) as string[];
+                    setAiScope([...new Set(priority)].slice(0, 128));
+                    setMessage(
+                      "長編用の読取候補を選択しました。送信前に対象を確認してください（最大128文書）。",
+                    );
+                  }}
+                >
+                  長編の文脈を選択
+                </button>
+                <p className="muted">
+                  開いている文書が焦点場面です。本文を一括送信せず、資料と現在版の要約から必要な抜粋を取得します。
+                </p>
                 <div className="ai-scope">
                   {nodes.map((n) => (
                     <label className="checkbox" key={n.id}>
                       <input
                         type="checkbox"
-                        disabled={aiBusy || careAnalysis?.busy}
+                        disabled={
+                          aiBusy ||
+                          careAnalysis?.busy ||
+                          (!aiScope.includes(n.id) && aiScope.length >= 128)
+                        }
                         checked={aiScope.includes(n.id)}
                         onChange={(e) =>
                           setAiScope((prev) =>
@@ -4945,7 +5046,7 @@ function App() {
                   ))}
                 </ul>
                 <p className="muted">
-                  選択した文書と、現在版の要約・関連時系列を読取・検索できます。本文の変更は別途、差分の承認が必要です。
+                  選択した文書と、その範囲の場面カード・現在版の要約・知識・時系列・関係・伏線・構成ボードを取得できます。開いている文書を焦点に、人物と読者の知識を場面までに制限します。本文の変更は別途、差分の承認が必要です。
                 </p>
                 <button className="primary" onClick={() => safe(confirmAi)}>
                   この範囲を承認して送信

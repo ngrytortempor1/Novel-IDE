@@ -26,7 +26,7 @@ class PlanningTests(unittest.TestCase):
   saved=self.save(old_client);self.assertEqual(saved['cards'],[a,b]);self.assertEqual(len(saved['links']),1)
   self.rpc.close();self.rpc.start();self.assertEqual(self.rpc.call('research.get',{'project_id':self.pid}),saved)
   self.rpc.call('ai.grant',{'project_id':self.pid,'node_ids':[scene['id']]})
-  context=self.rpc.call('research.context',{'project_id':self.pid},actor='pi');self.assertNotIn('cards',context);self.assertNotIn('links',context)
+  context=self.rpc.call('research.context',{'project_id':self.pid},actor='pi');self.assertEqual(context['cards'],[b]);self.assertEqual(context['links'],[]);self.assertNotIn(a['id'],json.dumps(context))
   self.rpc.call('node.delete',{'project_id':self.pid,'node_id':scene['id']})
   saved['cards'][0]['text']='参照削除後も編集可能';saved=self.save(saved)
   saved['cards'][1]['node_id']='';saved['events'][0]['node_id']='';self.save(saved)

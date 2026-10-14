@@ -6,7 +6,7 @@ use std::io::Read;
 
 fn planning_defaults(data: &mut Value) {
     if let Some(obj) = data.as_object_mut() {
-        for key in ["cards", "links"] {
+        for key in ["cards", "links", "scene_cards", "knowledge"] {
             obj.entry(key).or_insert_with(|| json!([]));
         }
     }
@@ -51,7 +51,7 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
     let mut data = p["data"].clone();
     // Older clients need not send the new collections; preserve stored boards.
     if let Some(obj) = data.as_object_mut() {
-        for key in ["cards", "links"] {
+        for key in ["cards", "links", "scene_cards", "knowledge"] {
             obj.entry(key).or_insert_with(|| old[key].clone());
         }
     }
@@ -76,6 +76,8 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
         "sources",
         "summaries",
         "cards",
+        "scene_cards",
+        "knowledge",
     ] {
         let items = data[key].as_array().ok_or("SCHEMA: research list")?;
         if items.len() > 5000 {
@@ -86,7 +88,16 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
                 return Err(error("SCHEMA", "資料項目"));
             }
             for (field, value) in item.as_object().unwrap() {
-                if ["node_id", "from", "to", "setup_id", "payoff_id"].contains(&field.as_str())
+                if [
+                    "node_id",
+                    "from",
+                    "to",
+                    "setup_id",
+                    "payoff_id",
+                    "character_id",
+                    "pov_id",
+                ]
+                .contains(&field.as_str())
                     && !value.as_str().unwrap_or("").is_empty()
                     && !valid(value)
                 {
@@ -129,6 +140,20 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
             {
                 return Err(error("SCHEMA", "要約の出典・版・本文が必要です"));
             }
+            if matches!(key, "scene_cards" | "knowledge") && !valid(&item["node_id"]) {
+                return Err(error("SCHEMA", "場面カード・知識の出典が必要です"));
+            }
+            if key == "knowledge"
+                && (!item["text"].is_string()
+                    || !matches!(
+                        item["kind"].as_str(),
+                        Some("world" | "reader" | "character")
+                    )
+                    || item["revision"].as_str().is_none_or(|s| s.len() != 64)
+                    || (item["kind"] == "character" && !valid(&item["character_id"])))
+            {
+                return Err(error("SCHEMA", "知識の分類・本文・出典版・人物が必要です"));
+            }
             if key == "events" {
                 if let Some(order) = item["order"].as_str().filter(|s| !s.trim().is_empty()) {
                     if !order
@@ -158,27 +183,6 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
     write_json(&safe(&root, ".novel/research.json")?, &data)?;
     get(ws, &pid)
 }
-pub fn context(ws: &Workspace, pid: &str, ids: &[String]) -> Result<Value> {
-    let data = get(ws, pid)?;
-    let mut summaries = vec![];
-    for summary in data["summaries"].as_array().unwrap() {
-        if ids.iter().any(|id| summary["node_id"] == *id) {
-            let doc = ws.read(&json!({"project_id":pid,"node_id":summary["node_id"]}))?;
-            if summary["revision"] == doc["revision"] {
-                summaries.push(summary.clone());
-            }
-        }
-    }
-    let events = data["events"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|event| ids.iter().any(|id| event["node_id"] == *id))
-        .cloned()
-        .collect::<Vec<_>>();
-    Ok(json!({"project_id":pid,"summaries":summaries,"events":events}))
-}
-
 fn validate_shape(data: &Value) -> Result<()> {
     if !data.is_object() {
         return Err(error("SCHEMA", "資料形式"));
@@ -189,6 +193,8 @@ fn validate_shape(data: &Value) -> Result<()> {
         "foreshadows",
         "sources",
         "summaries",
+        "scene_cards",
+        "knowledge",
     ] {
         let items = data[key].as_array().ok_or("SCHEMA: research list")?;
         if items.len() > 5000 {
@@ -250,14 +256,14 @@ fn validate_planning(data: &Value) -> Result<()> {
             || !card["title"]
                 .as_str()
                 .is_some_and(|s| !s.trim().is_empty() && s.len() <= 600)
-            || !card["text"].as_str().is_some_and(|s| s.len() <= 16000)
+            || card["text"].as_str().is_none_or(|s| s.len() > 16000)
             || !card["node_id"].is_string()
         {
             return Err(error("SCHEMA", "付箋・ノードの形式"));
         }
         for (key, value) in obj {
             if matches!(key.as_str(), "x" | "y") {
-                if !value.as_u64().is_some_and(|v| v <= 3800) {
+                if value.as_u64().is_none_or(|v| v > 3800) {
                     return Err(error("SCHEMA", "ボード座標"));
                 }
             } else if !["id", "kind", "title", "text", "node_id", "color"].contains(&key.as_str()) {
@@ -280,7 +286,7 @@ fn validate_planning(data: &Value) -> Result<()> {
             || !edge["from"].as_str().is_some_and(|id| ids.contains(id))
             || !edge["to"].as_str().is_some_and(|id| ids.contains(id))
             || edge["from"] == edge["to"]
-            || !edge["label"].as_str().is_some_and(|s| s.len() <= 600)
+            || edge["label"].as_str().is_none_or(|s| s.len() > 600)
         {
             return Err(error("SCHEMA", "ノードの接続先・ラベル"));
         }

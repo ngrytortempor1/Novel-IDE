@@ -167,6 +167,32 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
   const editor = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const disposed = useRef(p.onDispose);
   disposed.current = p.onDispose;
+  const synchronize = () => {
+    const ed = editor.current;
+    const model = ed?.getModel();
+    const current = latest.current;
+    if (!model || model.uri.toString() !== current.path) return;
+    const ending = current.eol === "CRLF" ? "\r\n" : "\n";
+    if (model.getEOL() !== ending)
+      model.setEOL(
+        current.eol === "CRLF"
+          ? monaco.editor.EndOfLineSequence.CRLF
+          : monaco.editor.EndOfLineSequence.LF,
+      );
+    // The React wrapper calls setValue even for equal values while read-only,
+    // clearing Undo after an approved edit. Synchronize through the model only
+    // when the text differs, preserving the stack and the input lock.
+    if (model.getValue() !== current.value) {
+      model.pushStackElement();
+      model.pushEditOperations(
+        ed?.getSelections() || [],
+        [{ range: model.getFullModelRange(), text: current.value }],
+        () => null,
+      );
+      model.pushStackElement();
+    }
+  };
+  useEffect(synchronize, [p.path, p.value]);
   useEffect(
     () => () => {
       const ed = editor.current;
@@ -210,7 +236,7 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
       path={p.path}
       language="markdown"
       theme={p.theme === "dark" ? "novel-dark" : "vs"}
-      value={p.value}
+      defaultValue={p.value}
       keepCurrentModel
       saveViewState={false}
       onChange={(v) => {
@@ -247,17 +273,24 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
           const state = uri && viewStates.get(uri);
           if (state) ed.restoreViewState(state);
         };
-        ed.onDidChangeModel(restore);
+        ed.onDidChangeModel(() => {
+          synchronize();
+          restore();
+        });
         ed.onDidBlurEditorText(() => {
           const uri = ed.getModel()?.uri.toString();
           const state = ed.saveViewState();
           if (uri && state) viewStates.set(uri, state);
         });
         restore();
-        if (p.eol === "CRLF")
-          ed.getModel()?.setEOL(monaco.editor.EndOfLineSequence.CRLF);
+        ed.getModel()?.setEOL(
+          p.eol === "CRLF"
+            ? monaco.editor.EndOfLineSequence.CRLF
+            : monaco.editor.EndOfLineSequence.LF,
+        );
         ed.onDidFocusEditorText(p.onFocus);
         engine.current = adapter(ed);
+        synchronize();
         p.onReady(engine.current);
       }}
       options={options}

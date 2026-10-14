@@ -14,6 +14,7 @@ import path from "node:path";
 import fs from "node:fs";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { z } from "zod";
+import { AppUpdater } from "./updater";
 import {
   PiHarness,
   piBudgets,
@@ -45,6 +46,24 @@ import {
 const repo = app.isPackaged
   ? process.resourcesPath
   : path.resolve(__dirname, "..");
+let updater: AppUpdater;
+function updateTokenPath(): string {
+  return path.join(app.getPath("userData"), "update-github.enc");
+}
+function updateToken(): string {
+  if (!fs.existsSync(updateTokenPath())) return "";
+  if (
+    !safeStorage.isEncryptionAvailable() ||
+    (process.platform === "linux" &&
+      safeStorage.getSelectedStorageBackend() === "basic_text")
+  )
+    throw new Error("UPDATE: OSの暗号化ストレージを利用できません");
+  try {
+    return safeStorage.decryptString(fs.readFileSync(updateTokenPath()));
+  } catch {
+    throw new Error("UPDATE: 更新用のGitHub接続を保存し直してください");
+  }
+}
 const tools = app.isPackaged
   ? path.join(repo, "tools")
   : path.join(
@@ -1198,7 +1217,10 @@ async function piTool(run: PiRun, message: any) {
         .strict()
         .parse(p);
     else if (method === "research.context")
-      params = z.object({ project_id: uuid }).strict().parse(p);
+      params = z
+        .object({ project_id: uuid, focus_node_id: uuid.optional() })
+        .strict()
+        .parse(p);
     else if (method === "ai.propose") params = piProposalSchema.parse(p);
     else throw new Error("PERMISSION: 未登録のPiツールです");
     piHarness.ensure(run);
@@ -1213,7 +1235,7 @@ async function piTool(run: PiRun, message: any) {
     throw error;
   }
   if (method === "document.read") {
-    const excerpt = sceneExcerpt(result.content, params.start || 0);
+    const excerpt = sceneExcerpt(result.content, params.start || 0, 4096);
     piHarness.ensure(run);
     run.reads.set(params.node_id, {
       title: String(
@@ -1464,6 +1486,7 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
     .object({
       project_id: uuid.optional(),
       node_ids: z.array(uuid).min(1).max(128).optional(),
+      focus_node_id: uuid.optional(),
       session_id: uuid.optional(),
       prompt: z.string().min(1).max(20_000),
       mode: z
@@ -1498,6 +1521,12 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
     input.endpoint = url.href;
   }
   const nodeIds = profile === "author" ? [...new Set(input.node_ids)] : [];
+  if (
+    profile === "author" &&
+    input.focus_node_id &&
+    !nodeIds.includes(input.focus_node_id)
+  )
+    throw new Error("PERMISSION: 焦点場面は選択した原稿の範囲内です");
   const agentTools: any[] = [];
   piToolRegistry.clear();
   piGeneration++;
@@ -1542,6 +1571,7 @@ async function startPiRun(p: any, profile: "author" | "maintenance") {
         profile,
         project: profile === "author" ? input.project_id : undefined,
         nodes: [...nodeIds].sort(),
+        focus: profile === "author" ? input.focus_node_id : undefined,
         mode: profile === "author" ? input.mode : "maintenance",
         provider: input.provider,
         model: input.model,
@@ -1707,6 +1737,10 @@ protocol.registerSchemesAsPrivileged([
 app.whenReady().then(async () => {
   if (process.env.NOVEL_USER_DATA)
     app.setPath("userData", process.env.NOVEL_USER_DATA);
+  updater = new AppUpdater(
+    app.getVersion(),
+    path.join(app.getPath("userData"), "updates"),
+  );
   // One normal application instance per user-data profile. A second launch
   // focuses the owner instead of opening another Core and memory budget.
   if (!app.requestSingleInstanceLock()) {
@@ -1851,6 +1885,56 @@ app.whenReady().then(async () => {
         "MEMORY_LIMIT: メモリ保護のため新しい処理を停止しています",
       );
     switch (action) {
+      case "update.status":
+        return updater.getStatus();
+      case "update.check":
+        updater.setToken(updateToken());
+        return updater.check();
+      case "update.download":
+        return updater.download();
+      case "update.release":
+        await shell.openExternal(updater.getStatus().releaseUrl);
+        return updater.getStatus();
+      case "update.reveal":
+        shell.showItemInFolder(await updater.verifiedFile());
+        return updater.getStatus();
+      case "update.token-status":
+        return { configured: fs.existsSync(updateTokenPath()) };
+      case "update.token-save": {
+        const token = z
+          .string()
+          .min(1)
+          .max(8192)
+          .regex(/^[A-Za-z0-9_]+$/)
+          .parse(p.token);
+        if (
+          !safeStorage.isEncryptionAvailable() ||
+          (process.platform === "linux" &&
+            safeStorage.getSelectedStorageBackend() === "basic_text")
+        )
+          throw new Error("UPDATE: OSの暗号化ストレージを利用できません");
+        const directory = path.dirname(updateTokenPath());
+        fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+        const temporary = path.join(
+          directory,
+          `update-github-${randomUUID()}.tmp`,
+        );
+        try {
+          fs.writeFileSync(temporary, safeStorage.encryptString(token), {
+            mode: 0o600,
+            flag: "wx",
+          });
+          fs.renameSync(temporary, updateTokenPath());
+        } finally {
+          if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
+        }
+        updater.setToken(token);
+        return { configured: true };
+      }
+      case "update.token-clear":
+        fs.rmSync(updateTokenPath(), { force: true });
+        updater.setToken("");
+        return { configured: false };
       case "memory.status":
         return memoryGuard.getState();
       case "memory.retry":

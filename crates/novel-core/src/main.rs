@@ -4,9 +4,11 @@ mod backup;
 mod converter_supervisor;
 mod export;
 mod git;
+mod japanese;
 mod limits;
 mod memory;
 mod model;
+mod novel_context;
 mod processes;
 mod recovery;
 mod research;
@@ -361,7 +363,9 @@ impl Core {
             .cloned()
             .ok_or_else(|| error("PERMISSION", "AIへの読取範囲が未承認です"))?;
         match method {
-            "research.context" => research::context(&self.ws, &pid, &ids),
+            "research.context" => {
+                novel_context::build(&self.ws, &pid, &ids, p["focus_node_id"].as_str())
+            }
             "document.read" => {
                 if !ids.contains(&text(p, "node_id")?) {
                     return Err(error("PERMISSION", "対象文書は承認範囲外です"));

@@ -1,5 +1,7 @@
 # Novel IDE 0.4.1 → 1.0 引き継ぎ
 
+2026-10-14追記: この候補の版は1.2.0。更新機能、長編ハーネス、自動会話圧縮、日本語の点検・ルビ・縦書きとコード分離を追加した。[操作・設計・検証範囲とGitHub掲載方針](docs/release-1.2.md)。利用者の依頼で専用ブランチ・ドラフトPR・検証版Releaseへ掲載する。作業元は0.4.1時点のecf00a4で、mainに進んだ1.1.0のChatGPT認証・後続修正との統合は未完了。以下は過去の引き継ぎ記録であり、現在のmainやこの候補の検証結果とは区別する。
+
 2026-10-11（日本時間）。開発・配信先は [ngrytortempor1/Dovel-IDE](https://github.com/ngrytortempor1/Dovel-IDE)、作業ブランチは `main`。検証版は [v0.4.1 Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.1)。非公開リポジトリなのでアクセス権のあるGitHubアカウントを使う。
 
 ## 現在の停止理由と担当

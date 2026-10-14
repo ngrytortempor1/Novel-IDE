@@ -1,8 +1,8 @@
 {
-  "checked_at": "2026-10-11T00:45:04.424Z",
-  "cargo_target": "x86_64-unknown-linux-gnu",
-  "package_lock_sha256": "55215398d12de6831c27ca77038c75f08611b7c6fb10ae5ae9c97dc932cbfb0a",
-  "cargo_lock_sha256": "9a0ed2d8c55e46325df06ed58d103a317594501d3d0b8f94937d40a01110d2f3",
+  "checked_at": "2026-10-14T04:38:30.622Z",
+  "cargo_target": "x86_64-pc-windows-msvc",
+  "package_lock_sha256": "7e073d1a9ab4a68559ee456dbcbb881b9cb9abcc95c2df4e0cabd1e4b14adc5a",
+  "cargo_lock_sha256": "8e3d82ef4347a11980d21786ccc708bc9cac4897f935c449351783227b74ec00",
   "components": [
     {
       "name": "npm:@anthropic-ai/sdk",
@@ -275,13 +275,7 @@
       "texts": []
     },
     {
-      "name": "npm:@mariozechner/clipboard-linux-x64-gnu",
-      "version": "0.3.9",
-      "license": "MIT",
-      "texts": []
-    },
-    {
-      "name": "npm:@mariozechner/clipboard-linux-x64-musl",
+      "name": "npm:@mariozechner/clipboard-win32-x64-msvc",
       "version": "0.3.9",
       "license": "MIT",
       "texts": []
@@ -293,7 +287,7 @@
       "texts": [
         {
           "file": "Pi.txt",
-          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+          "sha256": "1bcbe9200876d3a558807adfd6cedc3f35632fda17d4f29f8bc81fe1f4a23005"
         }
       ]
     },
@@ -304,7 +298,7 @@
       "texts": [
         {
           "file": "Pi.txt",
-          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+          "sha256": "1bcbe9200876d3a558807adfd6cedc3f35632fda17d4f29f8bc81fe1f4a23005"
         }
       ]
     },
@@ -315,7 +309,7 @@
       "texts": [
         {
           "file": "Pi.txt",
-          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+          "sha256": "1bcbe9200876d3a558807adfd6cedc3f35632fda17d4f29f8bc81fe1f4a23005"
         }
       ]
     },
@@ -326,7 +320,7 @@
       "texts": [
         {
           "file": "Pi.txt",
-          "sha256": "0457f5bcec3b3b211605dfb5d1a49042fd638f3686a410fe099c24a25af13c48"
+          "sha256": "1bcbe9200876d3a558807adfd6cedc3f35632fda17d4f29f8bc81fe1f4a23005"
         }
       ]
     },
@@ -2813,6 +2807,51 @@
       ]
     },
     {
+      "name": "cargo:winapi-util",
+      "version": "0.1.11",
+      "license": "Unlicense OR MIT",
+      "texts": [
+        {
+          "file": "COPYING",
+          "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+        },
+        {
+          "file": "LICENSE-MIT",
+          "sha256": "cb3c929a05e6cbc9de9ab06a4c57eeb60ca8c724bef6c138c87d3a577e27aa14"
+        }
+      ]
+    },
+    {
+      "name": "cargo:windows-link",
+      "version": "0.2.1",
+      "license": "MIT OR Apache-2.0",
+      "texts": [
+        {
+          "file": "license-apache-2.0",
+          "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+        },
+        {
+          "file": "license-mit",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+        }
+      ]
+    },
+    {
+      "name": "cargo:windows-sys",
+      "version": "0.61.2",
+      "license": "MIT OR Apache-2.0",
+      "texts": [
+        {
+          "file": "license-apache-2.0",
+          "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b"
+        },
+        {
+          "file": "license-mit",
+          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+        }
+      ]
+    },
+    {
       "name": "cargo:winnow",
       "version": "0.7.15",
       "license": "MIT",
@@ -2864,12 +2903,7 @@
       "license": "MIT"
     },
     {
-      "name": "npm:@mariozechner/clipboard-linux-x64-gnu",
-      "version": "0.3.9",
-      "license": "MIT"
-    },
-    {
-      "name": "npm:@mariozechner/clipboard-linux-x64-musl",
+      "name": "npm:@mariozechner/clipboard-win32-x64-msvc",
       "version": "0.3.9",
       "license": "MIT"
     }

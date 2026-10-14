@@ -1,0 +1,33 @@
+{
+  "version": "1.2.0",
+  "date": "2026-10-14",
+  "timezone": "Asia/Tokyo",
+  "platform": "win32-x64",
+  "artifacts": [
+    {
+      "file": "release/Novel-IDE-1.2.0-windows-x64-Setup.exe",
+      "bytes": 228563379,
+      "sha256": "8db580138d1e7b5da772dffb05ac528a707aec9e52577e3aa7af1605274c7af2"
+    },
+    {
+      "file": "release/Novel-IDE-1.2.0-windows-x64.zip",
+      "bytes": 303192938,
+      "sha256": "5f3481116eeddfafd421e5c2b925a0ee5269ce7ce1c6d997204728f02c1ff248"
+    }
+  ],
+  "signature": "NotSigned",
+  "package_checks": 52,
+  "packaged_gui_checks": 3,
+  "zip_integrity": "passed",
+  "compiled_files_match_current_sources": true,
+  "package_report": "docs/quality/package-win32-1.2.0.json",
+  "published": false,
+  "installation_lifecycle": "not_run",
+  "source_base_commit": "ecf00a4aeeb13b6a5258f9e746b841123cbbf013",
+  "limitations": [
+    "Unsigned validation build",
+    "Real AI and actual GitHub credentials not exercised",
+    "Word, LibreOffice vertical PDF and manual IME acceptance not run",
+    "Commercial redistribution review remains pending"
+  ]
+}
