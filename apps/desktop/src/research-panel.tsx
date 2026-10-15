@@ -6,7 +6,7 @@ type Props = {
   open: (id: string, pane?: string) => Promise<any>;
   safe: (fn: () => Promise<any>) => Promise<any>;
   pdf: (url: string) => void;
-  planning: () => void;
+  planning?: () => void;
   browse: (url: string) => void;
 };
 const api = window.novel;
@@ -143,7 +143,9 @@ export function ResearchPanel({
     });
   return (
     <div className="panel-content research-panel">
-      <button onClick={planning}>付箋・ノード・時系列を開く</button>
+      {planning && (
+        <button onClick={planning}>付箋・ノード・時系列を開く</button>
+      )}
       <label>
         資料ビュー
         <select
@@ -233,7 +235,11 @@ export function ResearchPanel({
       {tab === "scene_cards" && (
         <>
           {choose("node_id", "カードのシーン", "scene")}
-          <button onClick={planning}>構成ボードで順序と場面カードを確認</button>
+          {planning && (
+            <button onClick={planning}>
+              構成ボードで順序と場面カードを確認
+            </button>
+          )}
           {choose("pov_id", "視点人物", "character")}
           {field("title", "場面の目的")}
           {field("conflict", "葛藤・障害")}

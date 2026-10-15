@@ -30,11 +30,11 @@
 
 ## 最初に読む資料
 
-1. [Bridge入口](../../Bridge/README.md)、[実装記録](../../Bridge/implementation/README.md)、[全項目の台帳](../../Bridge/implementation/progress.json)。
+1. [Bridge入口](../../../Bridge/README.md)、[実装記録](../../../Bridge/implementation/README.md)、[全項目の台帳](../../../Bridge/implementation/progress.json)。
 2. [本体と共通機構の実装記録](../bridge-implementation.md)。
-3. 対象のB番号の正本と、その親README。[実装順序](../../Bridge/roadmap.md)、[共通制約](../../Bridge/shared/invariants.md)、[SDK](../../Bridge/sdk/README.md)、[共通パターン](../../Bridge/patterns/README.md)は必要な範囲を読む。
+3. 対象のB番号の正本と、その親README。[実装順序](../../../Bridge/roadmap.md)、[共通制約](../../../Bridge/shared/invariants.md)、[SDK](../../../Bridge/sdk/README.md)、[共通パターン](../../../Bridge/patterns/README.md)は必要な範囲を読む。
 
-引き継ぎ前の[作業コピー一覧と主要ファイルのSHA-256](restart-2026-10-15-bridge-workspace.json)を保存した。314件の変更・未追跡ファイルを記録している。これは変更内容のバックアップや検証結果ではなく、引き継ぎ文書を書き込む前の一覧。ファイルごとに順に取得したため、その後の変更は再確認する。保存中にも `docs/bridge-implementation.md` と `Bridge/implementation/README.md` が別経路で更新され、B055の接続記録が追記された。この2ファイルのsnapshot内hashは追記前のもの。
+引き継ぎ前の[作業コピー一覧と主要ファイルのSHA-256](../../../docs/handoff/restart-2026-10-15-bridge-workspace.json)を保存した。314件の変更・未追跡ファイルを記録している。これは変更内容のバックアップや検証結果ではなく、引き継ぎ文書を書き込む前の一覧。ファイルごとに順に取得したため、その後の変更は再確認する。保存中にも `docs/bridge-implementation.md` と `Bridge/implementation/README.md` が別経路で更新され、B055の接続記録が追記された。この2ファイルのsnapshot内hashは追記前のもの。
 
 ```powershell
 Set-Location -LiteralPath 'C:\Users\fumih\Documents\Codex\Dovel-IDE'
@@ -65,7 +65,7 @@ Get-Content -LiteralPath '.\Bridge\implementation\README.md'
 
 ## 初回保存時の中断地点 B136の計測
 
-直近は[解放の効果を作業単位で測るB136](../../Bridge/api/runtime/B136.md)を追加していた。台帳のB136はまだpending・実装先空欄で、実装記録への追記と専用テスト定義も残っている。
+直近は[解放の効果を作業単位で測るB136](../../../Bridge/api/runtime/B136.md)を追加していた。台帳のB136はまだpending・実装先空欄で、実装記録への追記と専用テスト定義も残っている。
 
 ### 追加済みのソース
 

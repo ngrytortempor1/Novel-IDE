@@ -369,7 +369,7 @@ Monacoの装飾・位置変換APIは使用中の `node_modules/monaco-editor/mon
 
 ### F08技術. 共通設定の版を固定して参照する
 
-**技術／API:** 新設案 `series.create`、`series.entity.get/update`、`series.attach`、`series.dependencies`。初期版の正本は作品とは別のseriesディレクトリにJSONと版objectを保存し、既存serde/uuid/sha2/atomicを流用する。共有領域へのパスはMain/CoreがIDから解決し、Rendererに任意パスを指定させない。再利用する作品・パスの境界は既存 [model.rs](crates/novel-core/src/model.rs) と [storage.rs](crates/novel-core/src/storage.rs) を確認した。
+**技術／API:** 新設案 `series.create`、`series.entity.get/update`、`series.attach`、`series.dependencies`。初期版の正本は作品とは別のseriesディレクトリにJSONと版objectを保存し、既存serde/uuid/sha2/atomicを流用する。共有領域へのパスはMain/CoreがIDから解決し、Rendererに任意パスを指定させない。再利用する作品・パスの境界は既存 [model.rs](../crates/novel-core/src/model.rs) と [storage.rs](../crates/novel-core/src/storage.rs) を確認した。
 
 **データ／アルゴリズム:** 作品の参照を `{series_id,entity_id,pinned_revision,override}` とする。共通版に明示overrideを重ねたviewを生成し、消した項目と未設定を区別する。変更候補は旧固定版・新共通版・overrideの三者を比較し、同じ項目を双方が変えたら競合として示す。共通版を読んだだけで全作品の参照版を進めない。
 

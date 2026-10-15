@@ -37,7 +37,7 @@ Coreは提案登録時と適用時に現在の原稿版を検査する。レビ�
 
 アプリの会話UUIDを安定IDにする。実SDKの公開API `SessionManager.inMemory().appendMessage()` を使い、完了したメッセージと対応するツール結果を次のセッションへ復元する。SDK内部のsession IDは毎回新しくなる。復元はツールを再実行しない。
 
-[当初の設計案](pi-harness-design.md)のSDKディスクJSONL journalではなく、スキーマと容量を制限した独自チェックポイントを採用した。ディスク認証・拡張自動探索の経路を増やさず、Hostのメモリを解放するための変更。SDKの分岐ツリーとjournal import/exportは未実装。1.2ではSDKの`transformContext`に機械的抜粋による独自圧縮を接続し、圧縮・省略を画面で通知する。現在の依頼とツール結果だけで容量を超える場合は停止する。
+[当初の設計案](../Gomibako/docs/pi-harness-design.md)のSDKディスクJSONL journalではなく、スキーマと容量を制限した独自チェックポイントを採用した。ディスク認証・拡張自動探索の経路を増やさず、Hostのメモリを解放するための変更。SDKの分岐ツリーとjournal import/exportは未実装。1.2ではSDKの`transformContext`に機械的抜粋による独自圧縮を接続し、圧縮・省略を画面で通知する。現在の依頼とツール結果だけで容量を超える場合は停止する。
 
 執筆チェックポイントはCore経由で作品内 `.novel/sessions/checkpoints/<UUID>.json` に原子保存し、版をCAS照合する。全体バックアップに含む。表示履歴とは別ファイルで、一覧は50件ずつのメタデータだけ、本文は選んだ会話のみ取得する。表示履歴は各4MiB/1,024メッセージ・合計128MiB、チェックポイントは各1MiB・合計64MiB、それぞれ256件まで。自動削除で会話を失わず、上限を通知する。
 

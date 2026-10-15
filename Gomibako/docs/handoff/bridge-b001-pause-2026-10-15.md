@@ -13,11 +13,11 @@
 | 未着手 | 60 | 上記以外の対象項目 |
 | 検証済み | 0 | なし |
 
-正本は [進捗台帳](../../Bridge/implementation/progress.json)。共通SDKの途中実装はB案の完成数に加算しない。アプリ版は **1.3.1** のまま。Ver2.0の正式版・配布物・アップデートノートはまだ作成していない。
+正本は [進捗台帳](../../../Bridge/implementation/progress.json)。共通SDKの途中実装はB案の完成数に加算しない。アプリ版は **1.3.1** のまま。Ver2.0の正式版・配布物・アップデートノートはまだ作成していない。
 
 ## B001「今日の執筆机」の実装範囲
 
-[仕様](../../Bridge/api/workbench/B001.md)のF03・F24・F28・F43を、次の操作で接続した。
+[仕様](../../../Bridge/api/workbench/B001.md)のF03・F24・F28・F43を、次の操作で接続した。
 
 | 仕様との対応 | 実装した接続 |
 | --- | --- |
@@ -39,15 +39,15 @@
 
 ### 実装先
 
-- Core: [today_desk.rs](../../crates/novel-core/src/today_desk.rs)、[main.rs](../../crates/novel-core/src/main.rs)。
-- 画面: [today-desk-panel.tsx](../../apps/desktop/src/today-desk-panel.tsx)、[renderer.tsx](../../apps/desktop/src/renderer.tsx)。
-- 入口・設定・表示: [main.ts](../../apps/desktop/src/main.ts)、[writing-panel.tsx](../../apps/desktop/src/writing-panel.tsx)、[workbench-settings.ts](../../apps/desktop/src/workbench-settings.ts)、[style.css](../../apps/desktop/src/style.css)。
+- Core: [today_desk.rs](../../../crates/novel-core/src/today_desk.rs)、[main.rs](../../../crates/novel-core/src/main.rs)。
+- 画面: [today-desk-panel.tsx](../../../apps/desktop/src/today-desk-panel.tsx)、[renderer.tsx](../../../apps/desktop/src/renderer.tsx)。
+- 入口・設定・表示: [main.ts](../../../apps/desktop/src/main.ts)、[writing-panel.tsx](../../../apps/desktop/src/writing-panel.tsx)、[workbench-settings.ts](../../../apps/desktop/src/workbench-settings.ts)、[style.css](../../../apps/desktop/src/style.css)。
 
 ## 未実行の受入定義と検証上の限界
 
-[Coreの受入定義](../../tests/test_bridge_today_desk.py)に9ケースを用意した。締切による候補順、版付きページ、再起動と同一要求の再送、変更後の明示確認、確認後の変更、参照削除、古い保存要求、入力型とAI/拡張権限、日付と未知版の保持を対象にする。
+[Coreの受入定義](../../../tests/test_bridge_today_desk.py)に9ケースを用意した。締切による候補順、版付きページ、再起動と同一要求の再送、変更後の明示確認、確認後の変更、参照削除、古い保存要求、入力型とAI/拡張権限、日付と未知版の保持を対象にする。
 
-[画面の受入定義](../../tests/e2e/bridge-today-desk.spec.ts)は、隔離した人工の作品で、場面・参照・工程・集中表示の一括設定、再起動、変更確認、原稿と未回答工程を勝手に変更しないことを確認する予定。実行先の本体・ビルド出力との整合は最終検証時に確認する。
+[画面の受入定義](../../../tests/e2e/bridge-today-desk.spec.ts)は、隔離した人工の作品で、場面・参照・工程・集中表示の一括設定、再起動、変更確認、原稿と未回答工程を勝手に変更しないことを確認する予定。実行先の本体・ビルド出力との整合は最終検証時に確認する。
 
 **これらはテストコードの定義であり、成功結果ではない。** 今回はソースを読み、仕様と保存・UI・失敗時の分岐を対応付け、ソース整形を行った。型検査、Rustコンパイル、ビルド、単体・結合・画面テストは未実行。実アプリでの動作、Undo・IME・フォーカス・再起動を実証したという意味ではない。検証証拠は空、`verified: false` のままとする。既存の1.3.1の合格記録を今回の変更へ流用しない。
 

@@ -2077,3 +2077,93 @@ kbd {
 .speech-highlight { background:var(--accent-bg); border-bottom:2px solid var(--accent); }
 .annotation-mark { text-decoration:underline dotted var(--accent); text-underline-offset:4px; }
 .annotation-resolved { text-decoration:underline dotted var(--muted); text-underline-offset:4px; }
+
+/* Workspace appearance preferences. Keep hidden controls out of flex layouts. */
+[hidden] {
+  display: none !important;
+}
+:root[data-accent="blue"] {
+  --accent: #9dc5ff;
+  --accent-bg: #233953;
+}
+:root[data-accent="green"] {
+  --accent: #8fd6b2;
+  --accent-bg: #203e33;
+}
+:root[data-accent="amber"] {
+  --accent: #f1c179;
+  --accent-bg: #443520;
+}
+:root[data-theme="light"][data-accent="blue"] {
+  --accent: #245eaa;
+  --accent-bg: #deebfc;
+}
+:root[data-theme="light"][data-accent="green"] {
+  --accent: #24684b;
+  --accent-bg: #dbf0e5;
+}
+:root[data-theme="light"][data-accent="amber"] {
+  --accent: #83520e;
+  --accent-bg: #f8e9ce;
+}
+:root[data-theme="light"] .primary:hover {
+  background: var(--accent);
+  filter: brightness(0.95);
+}
+:root[data-density="compact"] .activity {
+  gap: 3px;
+  padding-block: 6px;
+}
+:root[data-density="compact"] .activity button {
+  height: 32px;
+}
+:root[data-density="compact"] .tree-row {
+  min-height: 26px;
+  padding-block: 1px;
+}
+:root[data-density="compact"] .panel-content {
+  padding: 8px 10px;
+}
+:root[data-density="compact"] .panel-content label {
+  gap: 4px;
+  margin-block: 7px;
+}
+:root[data-density="compact"]
+  .panel-content
+  :is(input:not([type="checkbox"]):not([type="range"]), select) {
+  padding-block: 5px;
+}
+.app[data-assistant-position="left"] .activity {
+  order: 0;
+}
+.app[data-assistant-position="left"] .sidebar {
+  order: 1;
+}
+.app[data-assistant-position="left"]
+  .workbench
+  > .panel-resizer:not(.assistant-resizer) {
+  order: 2;
+}
+.app[data-assistant-position="left"] .ai-sidebar {
+  order: 3;
+  border-left: 0;
+  border-right: 1px solid var(--line);
+}
+.app[data-assistant-position="left"] .assistant-resizer {
+  order: 4;
+}
+.app[data-assistant-position="left"] .center {
+  order: 5;
+}
+.customization {
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.customization h3 {
+  font-size: 13px;
+  margin-block: 12px;
+}
+.customization .checkbox {
+  color: var(--text);
+}

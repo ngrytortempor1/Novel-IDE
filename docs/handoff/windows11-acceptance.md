@@ -52,7 +52,7 @@ Remove-Item Env:NOVEL_USER_DATA,Env:NOVEL_WORKSPACE
 
 ## 実Microsoft IMEと実4GiBの同時検査
 
-2026-10-13の0.4.4実検査は、実IME中の停止・整理延期・更新拒否まで確認しましたが、確定イベントの `isTrusted=false` の判定で停止し、全体は未合格です。発生元と実キーの空 `code` を調べる必要があります。[調査地点と再開手順](restart-2026-10-13.md)、[失敗記録](../quality/native-0.4.4/memory-native-ime.json)。`--probe-ime` は負荷なしでイベントとuntrusted発生元stackを観測できます。引き継ぎ時の最初のプローブは実キー操作前に終了したため、実IMEの証拠にはなりません。
+2026-10-13の0.4.4実検査は、実IME中の停止・整理延期・更新拒否まで確認しましたが、確定イベントの `isTrusted=false` の判定で停止し、全体は未合格です。発生元と実キーの空 `code` を調べる必要があります。[調査地点と再開手順](../../Gomibako/docs/handoff/restart-2026-10-13.md)、[失敗記録](../quality/native-0.4.4/memory-native-ime.json)。`--probe-ime` は負荷なしでイベントとuntrusted発生元stackを観測できます。引き継ぎ時の最初のプローブは実キー操作前に終了したため、実IMEの証拠にはなりません。
 
 `scripts/memory-native-ime.mjs` は専用の短いCRLF原稿と新しい設定で起動する対話型コントローラです。Windows/RAM24GiB以上・開始時空き12GiB以上が必要です。新しい報告ファイルを指定し、既存の長時間検査や別のCDPキー操作が終了したことを実プロセス/セッションで確認してから起動します。
 
@@ -77,7 +77,7 @@ node scripts/memory-native-ime.mjs --run --output=docs/quality/native-0.4.4/memo
 
 ## 認証の保留
 
-DPAPIでの実資格保存、期限切れ、signout、失効、実モデルは現在保留。W01〜W12は認証なしで進められる。保留解除後の確認は [認証と配布](auth-and-distribution.md)。
+DPAPIでの実資格保存、期限切れ、signout、失効、実モデルは現在保留。W01〜W12は認証なしで進められる。保留解除後の確認は [認証と配布](../../Gomibako/docs/handoff/auth-and-distribution.md)。
 
 ## 提出するもの
 

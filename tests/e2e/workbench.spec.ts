@@ -327,7 +327,7 @@ test("2文書と資料を同時表示し、設定とタブを再起動で復元"
     .click({ modifiers: ["Shift"] });
   await expect(page.locator(".editor-pane")).toHaveCount(3);
   await page.getByRole("button", { name: "設定", exact: true }).click();
-  await page.locator(".panel-content select").first().selectOption("light");
+  await page.getByRole("combobox", { name: /^テーマ/ }).selectOption("light");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.waitForTimeout(600);
   await desktop.close();

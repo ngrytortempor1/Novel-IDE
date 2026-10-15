@@ -1,3 +1,5 @@
+import { schemas, revisionSchema, uuid } from "./rpc-contract";
+import { PendingRPC } from "./pending-rpc";
 import {
   app,
   BrowserWindow,
@@ -32,7 +34,6 @@ import { TaskSourceResources } from "./task-source-resources";
 import { AppUpdater } from "./updater";
 import { ResearchBrowser, researchURL } from "./research-browser";
 import { NativeSpeech } from "./speech";
-import { speechCoursePreviewSchema, speechCourseSaveSchema } from "./speech-course-contract";
 import { EvidenceRegistry } from "./evidence";
 import {
   PiHarness,
@@ -145,7 +146,6 @@ const carePlans = new Map<
   { plan: any; core: ChildProcess | null; workspace: string }
 >();
 const careAnalyses: { time: number; fingerprint: string }[] = [];
-const revisionSchema = z.string().regex(/^[a-f0-9]{64}$/);
 const patchSchema = z
   .object({
     start: z.number().int().nonnegative(),
@@ -196,15 +196,7 @@ const piToolRegistry = new Map<
     operation: { method: string; args: Record<string, unknown> };
   }
 >();
-const pending = new Map<
-  string,
-  {
-    resolve: (v: any) => void;
-    reject: (e: Error) => void;
-    timer: NodeJS.Timeout;
-    bytes: number;
-  }
->();
+const pending = new PendingRPC();
 const artifacts = new Map<string, string>();
 const activePlugins = new Map<string, any>();
 const pluginHosts = new Set<ChildProcess>();
@@ -729,7 +721,7 @@ function createMemoryGuard() {
       renderer: await rendererHealth(),
       main: process.memoryUsage(),
       pendingRequests: pending.size,
-      pendingBytes: [...pending.values()].reduce((sum, p) => sum + p.bytes, 0),
+      pendingBytes: pending.bytes,
       artifactEntries: artifacts.size,
       piActive: piBusy,
       piQueuedFrames: piQueue.frames,
@@ -977,7 +969,7 @@ async function inspectCare(): Promise<CareHealth> {
     coreResponsive,
     busy: careBusy(),
     pendingRequests: pending.size,
-    pendingBytes: [...pending.values()].reduce((sum, p) => sum + p.bytes, 0),
+    pendingBytes: pending.bytes,
     rendererWorkingSetMiB: metrics
       ? metrics.memory.workingSetSize / 1024
       : null,
@@ -1129,818 +1121,6 @@ function createSelfCare() {
     failures,
   );
 }
-const uuid = z.string().uuid();
-const doc = z.object({ project_id: uuid, node_id: uuid });
-const revisionReportSchema = doc.extend({
-  milestone_id: uuid,
-  milestone_revision: revisionSchema,
-  body_revision: revisionSchema,
-  reason: z.string().min(1).max(16384),
-  setting_ids: z.array(uuid).max(32),
-  annotation_ids: z.array(uuid).max(32),
-});
-const disagreementSchema = doc.extend({
-  body_revision: revisionSchema,
-  reason: z.string().min(1).max(2048),
-  findings: z
-    .array(
-      z
-        .object({
-          task_id: uuid,
-          artifact_id: uuid,
-          run_id: uuid,
-          finding_id: uuid,
-          decision: z.enum(["adopt", "reject", "hold"]),
-        })
-        .strict(),
-    )
-    .length(2),
-});
-const schemas: Record<string, z.ZodTypeAny> = {
-  "impact.list": z.object({ project_id: uuid }).strict(),
-  "impact.begin": doc.extend({ revision: z.string().max(64), source_revision: revisionSchema, id: uuid }).strict(),
-  "impact.remove": z.object({ project_id: uuid, revision: z.string().max(64), id: uuid }).strict(),
-  "impact.scan": z.object({ project_id: uuid, id: uuid }).strict(),
-  "impact.context": doc.extend({ id: uuid, token: revisionSchema }).strict(),
-  "impact.confirm": doc.extend({ id: uuid, revision: z.string().max(64), token: revisionSchema, note: z.string().min(1).max(4000) }).strict(),
-  "knowledge.get": z.object({ project_id: uuid }).strict(),
-  "knowledge.inspect": z.object({ project_id: uuid }).strict(),
-  "knowledge.baseline": z.object({ project_id: uuid, revision: z.string().max(64), token: revisionSchema }).strict(),
-  "knowledge.remove": z.object({ project_id: uuid, revision: z.string().max(64), id: uuid }).strict(),
-  "knowledge.view": doc.extend({ audience: z.union([z.literal("reader"), uuid]) }).strict(),
-  "knowledge.save": z.object({ project_id: uuid, revision: z.string().max(64), fact: z.object({
-    id: uuid, text: z.string().min(1).max(4000),
-    reveal: doc.omit({ project_id: true }).extend({ revision: revisionSchema }).strict().nullable(),
-    learns: z.array(z.object({ character_id: uuid, node_id: uuid, revision: revisionSchema }).strict()).max(64),
-    uses: z.array(z.object({ id: uuid, audience: z.union([z.literal("reader"), uuid]), node_id: uuid, revision: revisionSchema, start: z.number().int().nonnegative(), end: z.number().int().positive(), quote: z.string().min(1).max(16000) }).strict()).max(256),
-  }).strict() }).strict(),
-  "memory.resume.list": z.object({}).strict(),
-  "memory.resume.inspect": z.object({ id: uuid }).strict(),
-  "memory.resume.acknowledge": z
-    .object({
-      id: uuid,
-      revision: z.string().regex(/^[a-f0-9]{64}$/),
-      checks: z
-        .object({
-          drafts: z.literal(true),
-          revisions: z.literal(true),
-          questions: z.literal(true),
-          proposals: z.literal(true),
-        })
-        .strict(),
-    })
-    .strict(),
-  ping: z.object({}),
-  "workspace.list": z.object({}),
-  "project.create": z.object({ name: z.string().min(1).max(500) }),
-  "project.structure": z.object({ project_id: uuid }),
-  "bridge.state.get": z
-    .object({
-      project_id: uuid,
-      namespace: z
-        .string()
-        .min(1)
-        .max(120)
-        .regex(/^[A-Za-z0-9._-]+$/),
-    })
-    .strict(),
-  "bridge.state.list": z.object({ project_id: uuid }).strict(),
-  "bridge.state.set": z
-    .object({
-      project_id: uuid,
-      namespace: z
-        .string()
-        .min(1)
-        .max(120)
-        .regex(/^[A-Za-z0-9._-]+$/),
-      revision: z.union([z.literal(""), revisionSchema]),
-      data: z.record(z.unknown()),
-      operation_id: uuid,
-      source_revisions: z
-        .record(uuid, revisionSchema)
-        .refine((sources) => Object.keys(sources).length <= 500),
-    })
-    .strict(),
-  "bridge.sources.check": z
-    .object({
-      project_id: uuid,
-      source_revisions: z
-        .record(uuid, revisionSchema)
-        .refine((sources) => Object.keys(sources).length <= 500),
-    })
-    .strict(),
-  "bridge.documents.page": z
-    .object({
-      project_id: uuid,
-      node_ids: z.array(uuid).max(500),
-      offset: z.number().int().min(0).max(500),
-      limit: z.number().int().min(1).max(50),
-      structure_revision: revisionSchema.optional(),
-    })
-    .strict(),
-  "research.get": z.object({ project_id: uuid }),
-  "research.resume.list": z
-    .object({ project_id: uuid, task_id: uuid.optional() })
-    .strict(),
-  "research.resume.get": z.object({ project_id: uuid, id: uuid }).strict(),
-  "research.resume.finish": z
-    .object({
-      project_id: uuid,
-      id: uuid,
-      revision: z.string().max(64),
-      completed: z.boolean(),
-    })
-    .strict(),
-  "research.set": z.object({
-    project_id: uuid,
-    revision: z.string(),
-    data: z.record(z.unknown()),
-  }),
-  "git.status": z.object({ project_id: uuid }),
-  "git.init": z.object({ project_id: uuid }),
-  "git.commit": z.object({
-    project_id: uuid,
-    message: z.string().min(1).max(2000),
-  }),
-  "project.recover": z.object({ project_id: uuid }),
-  "node.create": z.object({
-    project_id: uuid,
-    kind: z.enum([
-      "part",
-      "chapter",
-      "scene",
-      "character",
-      "world",
-      "note",
-      "reference",
-      "term",
-      "timeline",
-    ]),
-    title: z.string().min(1).max(500),
-    parent: z.string().optional(),
-    content: z.string().max(20_000_000).optional(),
-  }),
-  "node.update": doc.extend({
-    title: z.string().min(1).max(500).optional(),
-    parent: z.string().optional(),
-    status: z.string().optional(),
-    memo: z.string().optional(),
-    order: z.number().finite().optional(),
-  }),
-  "node.delete": doc
-    .extend({
-      operation_id: uuid.optional(),
-      plan_revision: revisionSchema.optional(),
-      replacements: z.record(uuid, uuid).optional(),
-    })
-    .strict(),
-  "node.delete.preview": doc
-    .extend({
-      replacements: z.record(uuid, uuid).optional(),
-      scan_revision: revisionSchema.optional(),
-      offset: z.number().int().min(0).max(10000).optional(),
-    })
-    .strict(),
-  "node.delete.document_preview": doc
-    .extend({
-      replacements: z.record(uuid, uuid),
-      scan_revision: revisionSchema,
-      preview_node_id: uuid,
-      offset: z.number().int().min(0).max(20000000).optional(),
-      limit: z.number().int().min(1).max(4096).optional(),
-    })
-    .strict(),
-  "node.reorder": z.object({
-    project_id: uuid,
-    parent: z.string(),
-    revision: z.string().regex(/^[a-f0-9]{64}$/),
-    node_ids: z.array(uuid).max(10000),
-  }),
-  "document.read": doc,
-  "document.check": doc,
-  "document.propose": doc.extend({
-    revision: z.string(),
-    after: z.string().max(20000000),
-  }),
-  "document.write": doc.extend({
-    revision: z.string().regex(/^[a-f0-9]{64}$/),
-    content: z.string().max(20_000_000),
-    operation_id: uuid.optional(),
-  }),
-  "recovery.list": z.object({}),
-  "recovery.read": doc,
-  "recovery.write": doc.extend({
-    base_revision: z.string().regex(/^[a-f0-9]{64}$/),
-    revision: z.string().regex(/^(|[a-f0-9]{64})$/),
-    content: z.string().max(20_000_000),
-  }),
-  "recovery.remove": doc.extend({
-    revision: z.string().regex(/^[a-f0-9]{64}$/),
-  }),
-  search: z.object({
-    project_id: uuid.optional(),
-    query: z.string().max(1000),
-    case_sensitive: z.boolean().optional(),
-  }),
-  "settings.get": z.object({}),
-  "settings.recover": z.object({}),
-  "settings.set": z.record(z.unknown()),
-  "snippets.get": z.object({ project_id: uuid }),
-  "snippets.read": z.object({ project_id: uuid }),
-  "snippets.write": z.object({
-    project_id: uuid,
-    revision: z.string().max(128),
-    data: z.record(z.unknown()),
-  }),
-  "snippets.set": z.object({
-    project_id: uuid,
-    revision: z.string().max(128).optional(),
-    data: z.record(z.unknown()),
-  }),
-  "presets.get": z.object({ project_id: uuid }),
-  "presets.set": z.object({ project_id: uuid, data: z.record(z.unknown()) }),
-  "history.list": z.object({ project_id: uuid, node_id: z.string() }),
-  "history.read": z.object({
-    project_id: uuid,
-    node_id: z.string(),
-    snapshot: z.string().max(200),
-  }),
-  "history.restore": z.object({
-    project_id: uuid,
-    node_id: z.string(),
-    snapshot: z.string().max(200),
-    revision: z.string().optional(),
-  }),
-  "export.submit": z.object({
-    project_id: uuid,
-    format: z.enum(["docx", "pdf", "md", "html", "epub"]),
-    node_ids: z.array(uuid).optional(),
-    selection_order: z.boolean().optional(),
-    preset: z.record(z.unknown()),
-    title: z.string().optional(),
-    range: z
-      .object({
-        node_id: uuid,
-        revision: z.string(),
-        start: z.number().int().nonnegative(),
-        end: z.number().int().positive(),
-      })
-      .optional(),
-  }),
-  "export.list": z.object({ project_id: uuid }),
-  "diagnostics.list": z.object({}),
-  "export.status": z.object({ job_id: uuid }),
-  "export.cancel": z.object({ job_id: uuid }),
-  "backup.create": z.object({}),
-  "ai.apply": z.object({
-    proposal_id: uuid,
-    approved: z.literal(true),
-    proposal_digest: z.string().regex(/^[a-f0-9]{64}$/),
-    base_revision: z.string().regex(/^[a-f0-9]{64}$/),
-  }),
-  "ai.reject": z.object({ proposal_id: uuid }),
-  "ai.proposals": z.object({ session_id: uuid.optional() }),
-  "ai.revoke": z.object({}),
-  "session.list": z.object({
-    project_id: uuid,
-    cursor: z.number().int().min(0).max(1024).optional(),
-  }),
-  "session.read": z.object({ project_id: uuid, session_id: uuid }),
-  "session.save": z.object({
-    project_id: uuid,
-    session_id: uuid,
-    data: z.unknown(),
-  }),
-  "annotations.list": z.object({ project_id: uuid }),
-  "aliases.get": z.object({ project_id: uuid }),
-  "speech.dictionary.get": z.object({ project_id: uuid }),
-  "speech.course.preview": speechCoursePreviewSchema,
-  "speech.course.save": speechCourseSaveSchema,
-  "speech.course.list": z.object({ project_id: uuid, offset: z.number().int().min(0).max(1000).optional() }).strict(),
-  "speech.course.read": z.object({ project_id: uuid, course_id: uuid, revision: revisionSchema.optional() }).strict(),
-  "speech.course.inspect": z.object({ project_id: uuid, course_id: uuid, revision: revisionSchema,
-    index: z.number().int().min(0).max(127), offset: z.number().int().min(0).max(20000000).optional() }).strict(),
-  "speech.confirmation.list": z
-    .object({
-      project_id: uuid,
-      offset: z.number().int().min(0).max(10000).optional(),
-    })
-    .strict(),
-  "series.create": z.object({ name: z.string().min(1).max(256) }).strict(),
-  "series.list": z.object({}).strict(),
-  "series.read": z
-    .object({
-      series_id: uuid,
-      cursor: z.number().int().min(0).max(1024).optional(),
-    })
-    .strict(),
-  "series.entity.get": z
-    .object({
-      series_id: uuid,
-      entity_id: uuid,
-      entity_revision: revisionSchema.optional(),
-    })
-    .strict(),
-  "series.entity.update": z
-    .object({
-      series_id: uuid,
-      entity_id: uuid,
-      series_revision: revisionSchema,
-      revision: z.string().max(64),
-      name: z.string().min(1).max(256),
-      kind: z.enum(["character", "world", "place", "term"]),
-      fields: z.record(z.string().max(8192)),
-    })
-    .strict(),
-  "series.bindings": z.object({ project_id: uuid }),
-  "series.attach": z
-    .object({
-      project_id: uuid,
-      series_id: uuid,
-      entity_id: uuid,
-      entity_revision: revisionSchema,
-      revision: z.string().max(64),
-      overrides: z.record(z.unknown()),
-    })
-    .strict(),
-  "series.view": z
-    .object({ project_id: uuid, series_id: uuid, entity_id: uuid })
-    .strict(),
-  "series.compare": z
-    .object({
-      project_id: uuid,
-      series_id: uuid,
-      entity_id: uuid,
-      new_revision: revisionSchema,
-    })
-    .strict(),
-  "series.adopt": z
-    .object({
-      project_id: uuid,
-      series_id: uuid,
-      entity_id: uuid,
-      new_revision: revisionSchema,
-      revision: z.string().max(64),
-      resolutions: z.record(z.enum(["keep_override", "use_new_base"])),
-    })
-    .strict(),
-  "series.dependencies": z
-    .object({ series_id: uuid, entity_id: uuid })
-    .strict(),
-  "speech.dictionary.set": z
-    .object({
-      project_id: uuid,
-      revision: z.string().max(64),
-      items: z
-        .array(
-          z
-            .object({
-              text: z.string().min(1).max(128),
-              reading: z.string().min(1).max(256),
-            })
-            .strict(),
-        )
-        .max(256),
-    })
-    .strict(),
-  "aliases.update": doc
-    .extend({
-      revision: z.string().max(64),
-      names: z.array(z.string().min(1).max(256)).max(32),
-    })
-    .strict(),
-  "links.backlinks": z
-    .object({
-      project_id: uuid,
-      target_id: uuid,
-      node_ids: z.array(uuid).max(10000).optional(),
-      cursor: z.number().int().min(0).max(100000).optional(),
-      limit: z.number().int().min(1).max(100).optional(),
-    })
-    .strict(),
-  "mentions.query": z
-    .object({
-      project_id: uuid,
-      node_ids: z.array(uuid).max(10000).optional(),
-      cursor: z.number().int().min(0).max(10000).optional(),
-      limit: z.number().int().min(1).max(100).optional(),
-    })
-    .strict(),
-  "timeline.layout": z.object({ project_id: uuid }),
-  "timeline.update": z
-    .object({
-      project_id: uuid,
-      revision: z.string().max(64),
-      event_id: z.string().min(1).max(128),
-      change: z.record(z.string().max(8192)),
-    })
-    .strict(),
-  "manuscript.index": z
-    .object({ project_id: uuid, node_ids: z.array(uuid).max(10000).optional() })
-    .strict(),
-  "document.read_range": doc
-    .extend({
-      revision: revisionSchema,
-      start: z.number().int().nonnegative(),
-      end: z.number().int().nonnegative(),
-    })
-    .strict(),
-  "annotations.upsert": z
-    .object({
-      project_id: uuid,
-      revision: z.string().max(64),
-      annotation: z.record(z.unknown()),
-    })
-    .strict(),
-  "annotations.resolve": z
-    .object({
-      project_id: uuid,
-      revision: z.string().max(64),
-      annotation_id: uuid,
-      resolved: z.boolean(),
-    })
-    .strict(),
-  "annotations.locate": z
-    .object({ project_id: uuid, annotation_id: uuid })
-    .strict(),
-  "annotations.reanchor": z
-    .object({
-      project_id: uuid,
-      revision: z.string().max(64),
-      annotation_id: uuid,
-      body_revision: revisionSchema,
-      start: z.number().int().nonnegative(),
-      end: z.number().int().nonnegative(),
-      exact: z.string().max(65536),
-    })
-    .strict(),
-  "annotations.defer": z
-    .object({
-      project_id: uuid,
-      revision: z.string().max(64),
-      annotation_id: uuid,
-    })
-    .strict(),
-  "annotations.track": doc
-    .extend({
-      revision: z.string().max(64),
-      body_revision: revisionSchema,
-      anchors: z
-        .array(
-          z
-            .object({
-              id: uuid,
-              start: z.number().int().nonnegative(),
-              end: z.number().int().nonnegative(),
-              exact: z.string().max(65536),
-              changed: z.boolean(),
-              deleted: z.boolean(),
-            })
-            .strict(),
-        )
-        .max(10000),
-    })
-    .strict(),
-  "writing.memory.list": z.object({ project_id: uuid }),
-  "desk.candidates": z
-    .object({
-      project_id: uuid,
-      offset: z.number().int().min(0).max(100000).optional(),
-      limit: z.number().int().min(1).max(50).optional(),
-      revision: revisionSchema.optional(),
-      query: z.string().max(1000).optional(),
-    })
-    .strict(),
-  "desk.saved": z.object({ project_id: uuid }).strict(),
-  "desk.save": z
-    .object({
-      project_id: uuid,
-      revision: z.string().max(64),
-      operation_id: uuid,
-      data_revision: revisionSchema,
-      profile: z
-        .object({
-          node_id: uuid,
-          reference_ids: z.array(uuid).max(7),
-          task_id: uuid.nullable(),
-          focus: z.boolean(),
-          show_task: z.boolean(),
-          theme: z.enum(["dark", "light"]),
-          font_size: z.number().int().min(10).max(40),
-          wrap: z.boolean(),
-          line_numbers: z.boolean(),
-        })
-        .strict(),
-      restore_from_revision: revisionSchema.optional(),
-      validation_revision: revisionSchema.optional(),
-      acknowledge_changes: z.boolean().optional(),
-    })
-    .strict(),
-  "extension.proposals.list": z
-    .object({
-      project_id: uuid,
-      offset: z.number().int().min(0).max(1000).optional(),
-      limit: z.number().int().min(1).max(50).optional(),
-      revision: revisionSchema.optional(),
-    })
-    .strict(),
-  "extension.proposal.get": z
-    .object({ project_id: uuid, proposal_id: uuid })
-    .strict(),
-  "extension.proposal.decide": z
-    .object({
-      project_id: uuid,
-      proposal_id: uuid,
-      proposal_digest: revisionSchema,
-      revision: revisionSchema,
-      decision: z.enum(["apply", "reject"]),
-      approved: z.literal(true),
-    })
-    .strict(),
-  "extension.proposal.interrupt": z
-    .object({
-      project_id: uuid,
-      proposal_id: uuid,
-      proposal_digest: revisionSchema,
-      current_revision: z.string().max(64),
-      approved: z.literal(true),
-    })
-    .strict(),
-  "writing.memory.propose": z
-    .object({
-      project_id: uuid,
-      revision: z.string().max(64),
-      entry: z.record(z.unknown()),
-    })
-    .strict(),
-  "writing.memory.decide": z
-    .object({
-      project_id: uuid,
-      revision: z.string().max(64),
-      memory_id: uuid,
-      decision: z.enum(["accepted", "rejected", "revoked"]),
-    })
-    .strict(),
-  "writing.memory.context": z
-    .object({ project_id: uuid, node_ids: z.array(uuid).max(10000) })
-    .strict(),
-  "metadata.schema.get": z.object({ project_id: uuid }),
-  "metadata.schema.set": z
-    .object({
-      project_id: uuid,
-      revision: z.string().max(64),
-      fields: z.array(z.record(z.unknown())).max(64),
-    })
-    .strict(),
-  "metadata.update": doc
-    .extend({ revision: z.string().max(64), values: z.record(z.unknown()) })
-    .strict(),
-  "collections.save": z
-    .object({
-      project_id: uuid,
-      revision: z.string().max(64),
-      collection: z.record(z.unknown()),
-    })
-    .strict(),
-  "collections.query": z
-    .object({
-      project_id: uuid,
-      collection_id: uuid.optional(),
-      predicate: z.record(z.unknown()).optional(),
-    })
-    .strict(),
-  "collections.delete": z
-    .object({
-      project_id: uuid,
-      revision: z.string().max(64),
-      collection_id: uuid,
-    })
-    .strict(),
-  "milestone.list": z.object({ project_id: uuid }),
-  "milestone.unpin": z
-    .object({ project_id: uuid, milestone_id: uuid, revision: revisionSchema })
-    .strict(),
-  "milestone.gc": z.object({ project_id: uuid }).strict(),
-  "milestone.read": doc.extend({ milestone_id: uuid }).strict(),
-  "milestone.context": z
-    .object({
-      project_id: uuid,
-      milestone_id: uuid,
-      section: z.string().max(100).optional(),
-      offset: z.number().int().min(0).max(24000000).optional(),
-      limit: z.number().int().min(1).max(16000).optional(),
-    })
-    .strict(),
-  "milestone.preflight": z
-    .object({ project_id: uuid, milestone_id: uuid })
-    .strict(),
-  "milestone.context.changes": z
-    .object({
-      project_id: uuid,
-      milestone_id: uuid,
-      group: z.enum([
-        "relationships",
-        "events",
-        "scene_cards",
-        "knowledge",
-        "cards",
-        "links",
-        "foreshadows",
-      ]),
-      offset: z.number().int().min(0).max(10000).optional(),
-      limit: z.number().int().min(1).max(50).optional(),
-      comparison_revision: revisionSchema.optional(),
-    })
-    .strict(),
-  "milestone.create": z
-    .object({
-      project_id: uuid,
-      name: z.string().min(1).max(256),
-      note: z.string().max(16384).optional(),
-      node_id: uuid.optional(),
-      structure_revision: revisionSchema,
-      document_revisions: z.record(revisionSchema),
-    })
-    .strict(),
-  "milestone.restore": z
-    .object({
-      project_id: uuid,
-      milestone_id: uuid,
-      preflight_revision: revisionSchema,
-      operation_id: uuid.optional(),
-      recheck_node_ids: z.array(uuid).max(10000).optional(),
-      structure_revision: revisionSchema,
-      document_revisions: z.record(revisionSchema),
-    })
-    .strict(),
-  "milestone.recover": z.object({ project_id: uuid }),
-  "writing.goals.get": z.object({ project_id: uuid }),
-  "revision.report.preview": revisionReportSchema.strict(),
-  "revision.report.save": revisionReportSchema
-    .extend({
-      report_id: uuid,
-      preview_digest: revisionSchema,
-    })
-    .strict(),
-  "revision.report.list": z.object({ project_id: uuid }).strict(),
-  "revision.report.read": z
-    .object({ project_id: uuid, report_id: uuid })
-    .strict(),
-  "revision.progress.snapshot": z.object({ project_id: uuid }).strict(),
-  "revision.progress.days": z
-    .object({
-      project_id: uuid,
-      local_date: z
-        .string()
-        .regex(/^\d{4}-\d{2}-\d{2}$/)
-        .optional(),
-      offset: z.number().int().min(0).max(1000).optional(),
-    })
-    .strict(),
-  "revision.disagreement.preview": disagreementSchema.strict(),
-  "revision.disagreement.propose": disagreementSchema
-    .extend({ memory_id: uuid, preview_digest: revisionSchema })
-    .strict(),
-  "revision.progress.record": z
-    .object({
-      project_id: uuid,
-      operation_id: uuid,
-      annotations_revision: z.union([z.literal(""), revisionSchema]),
-      tasks_digest: revisionSchema,
-      condition: z.string().min(1).max(8192),
-      condition_met: z.boolean(),
-      resolved_ids: z.array(uuid).max(128),
-      held_ids: z.array(uuid).max(128),
-      task_ids: z.array(uuid).max(128),
-    })
-    .strict(),
-  "writing.goals.set": z
-    .object({
-      project_id: uuid,
-      revision: z.string().max(64),
-      data: z.record(z.unknown()),
-    })
-    .strict(),
-  "writing.progress.query": z
-    .object({
-      project_id: uuid,
-      from: z.string().max(10).optional(),
-      to: z.string().max(10).optional(),
-    })
-    .strict(),
-  "writing_task.plan": z
-    .object({
-      project_id: uuid,
-      task_id: uuid,
-      goal: z.string().min(1).max(4096),
-      scope: z.array(uuid).min(1).max(10000),
-      steps: z.array(z.string().min(1).max(512)).min(1).max(32),
-      parent_session_id: uuid.optional(),
-    })
-    .strict(),
-  "writing_task.list": z.object({ project_id: uuid }),
-  "artifact.retention.list": z.object({ project_id: uuid }).strict(),
-  "artifact.retention.report": z
-    .object({ project_id: uuid, artifact_id: uuid.optional() })
-    .strict(),
-  "artifact.retention.update": z
-    .object({
-      project_id: uuid,
-      artifact_id: uuid,
-      revision: z.string().max(64),
-      kind: z.enum(["annotation", "milestone"]),
-      anchor_id: uuid,
-      anchor_revision: z.string().regex(/^[a-f0-9]{64}$/),
-      protect: z.boolean(),
-    })
-    .strict(),
-  "artifact.gc": z.object({ project_id: uuid }).strict(),
-  "artifact.list": z
-    .object({
-      project_id: uuid,
-      task_id: uuid,
-      node_ids: z.array(uuid).min(1).max(128),
-    })
-    .strict(),
-  "artifact.describe": z
-    .object({
-      project_id: uuid,
-      task_id: uuid,
-      node_ids: z.array(uuid).min(1).max(128),
-      artifact_id: uuid,
-    })
-    .strict(),
-  "artifact.read_page": z
-    .object({
-      project_id: uuid,
-      task_id: uuid,
-      node_ids: z.array(uuid).min(1).max(128),
-      artifact_id: uuid,
-      page: z.number().int().min(0).max(4095),
-    })
-    .strict(),
-  "writing_task.get": z.object({ project_id: uuid, task_id: uuid }).strict(),
-  "writing_task.sources.get": z
-    .object({ project_id: uuid, task_id: uuid, step_id: uuid })
-    .strict(),
-  "writing_task.sources.update": z
-    .object({
-      project_id: uuid,
-      task_id: uuid,
-      step_id: uuid,
-      revision: z.string().max(64),
-      task_revision: revisionSchema,
-      operation_id: uuid,
-      sources: z
-        .array(
-          z
-            .object({ source_id: uuid, source_revision: revisionSchema })
-            .strict(),
-        )
-        .max(32),
-    })
-    .strict(),
-  "sources.catalog": z
-    .object({
-      project_id: uuid,
-      query: z.string().max(256),
-      offset: z.number().int().min(0).max(5000),
-      limit: z.number().int().min(1).max(16),
-      research_revision: revisionSchema.optional(),
-    })
-    .strict(),
-  "sources.read": z
-    .object({
-      project_id: uuid,
-      source_id: uuid,
-      source_revision: revisionSchema,
-    })
-    .strict(),
-  "writing_task.resume": z
-    .object({
-      project_id: uuid,
-      task_id: uuid,
-      revision: z.string().max(64),
-      node_ids: z.array(uuid).min(1).max(10000).optional(),
-    })
-    .strict(),
-  "writing_task.answer": z
-    .object({
-      project_id: uuid,
-      task_id: uuid,
-      revision: z.string().max(64),
-      question_id: uuid,
-      answer_id: uuid,
-      answer: z.string().min(1).max(4096),
-    })
-    .strict(),
-  "writing_task.cancel": z
-    .object({ project_id: uuid, task_id: uuid, revision: z.string().max(64) })
-    .strict(),
-  "writing_task.finish": z
-    .object({ project_id: uuid, task_id: uuid, revision: revisionSchema })
-    .strict(),
-};
 function notify(event: string, data: any) {
   if (win && !win.isDestroyed())
     win.webContents.send("novel:event", { event, data });
@@ -1959,11 +1139,7 @@ function stopCore() {
   updateCareAI();
   core?.kill();
   core = null;
-  for (const p of pending.values()) {
-    clearTimeout(p.timer);
-    p.reject(new Error("CORE_STOPPED: Coreを再接続してください"));
-  }
-  pending.clear();
+  pending.rejectAll(new Error("CORE_STOPPED: Coreを再接続してください"));
 }
 function startCore(root: string) {
   if (!path.isAbsolute(root)) throw new Error("PATH");
@@ -1994,14 +1170,8 @@ function startCore(root: string) {
   createInterface({ input: child.stdout! }).on("line", (line) => {
     try {
       const res = JSON.parse(line);
-      const p = pending.get(res.id);
-      if (p) {
-        clearTimeout(p.timer);
-        pending.delete(res.id);
-        res.error
-          ? p.reject(new Error(res.error.message))
-          : p.resolve(res.result);
-      }
+      if (res.error) pending.reject(res.id, new Error(res.error.message));
+      else pending.resolve(res.id, res.result);
     } catch {
       notify("diagnostic", { message: "Core応答形式エラー" });
     }
@@ -2018,11 +1188,7 @@ function startCore(root: string) {
     stopPi("CORE_STOPPED: Coreが停止したためPiを中止しました");
     carePlans.clear();
     updateCareAI();
-    for (const p of pending.values()) {
-      clearTimeout(p.timer);
-      p.reject(new Error("CORE_STOPPED: 未保存の文書を維持しています"));
-    }
-    pending.clear();
+    pending.rejectAll(new Error("CORE_STOPPED: 未保存の文書を維持しています"));
     notify("core-stopped", {});
   });
   child.stdin!.on("error", () => {
@@ -2159,7 +1325,7 @@ function rpc(
     }
   })();
 }
-function rawRPC(
+async function rawRPC(
   method: string,
   params: object = {},
   actor = "ui",
@@ -2167,50 +1333,26 @@ function rawRPC(
   protectedRecovery = false,
 ): Promise<any> {
   if (protectedRecovery && (actor !== "ui" || !memoryRecoveryRPC.has(method)))
-    return Promise.reject(
-      new Error("PERMISSION: 保護中の退避経路は限定されています"),
-    );
+    throw new Error("PERMISSION: 保護中の退避経路は限定されています");
   if (
     memoryGuard?.isLocked() &&
     (actor !== "ui" || (!memoryAllowedRPC.has(method) && !protectedRecovery))
   )
-    return Promise.reject(
-      new Error("MEMORY_LIMIT: メモリ保護のため新しい処理を停止しています"),
-    );
-  if (!core?.stdin?.writable)
-    return Promise.reject(new Error("CORE_STOPPED: 再接続が必要です"));
-  if (pending.size >= 128)
-    return Promise.reject(new Error("BUSY: Coreの処理待ちが多すぎます"));
-  return new Promise((resolve, reject) => {
-    const id = randomUUID();
-    const line =
-      JSON.stringify({ api_version: "1.0", id, token, actor, method, params }) +
-      "\n";
-    const bytes = Buffer.byteLength(line);
-    let queuedBytes = 0;
-    for (const entry of pending.values()) queuedBytes += entry.bytes;
-    if (bytes > 64 * 1024 * 1024) {
-      reject(new Error("LIMIT: Coreへ送るデータが大きすぎます"));
-      return;
-    }
-    if (queuedBytes + bytes > 64 * 1024 * 1024) {
-      reject(new Error("BUSY: Coreの処理待ちのデータ量が多すぎます"));
-      return;
-    }
-    const timer = setTimeout(
-      () => {
-        pending.delete(id);
-        reject(new Error("TIMEOUT: Core応答期限"));
-      },
-      timeoutMs ??
-        (method.startsWith("backup.") ||
-        method.startsWith("document.import_docx")
-          ? 150_000
-          : 30_000),
-    );
-    pending.set(id, { resolve, reject, timer, bytes });
-    core!.stdin!.write(line);
-  });
+    throw new Error("MEMORY_LIMIT: メモリ保護のため新しい処理を停止しています");
+  if (!core?.stdin?.writable) throw new Error("CORE_STOPPED: 再接続が必要です");
+  if (pending.size >= 128) throw new Error("BUSY: Coreの処理待ちが多すぎます");
+  const id = randomUUID();
+  const line =
+    JSON.stringify({ api_version: "1.0", id, token, actor, method, params }) +
+    "\n";
+  const deadline =
+    timeoutMs ??
+    (method.startsWith("backup.") || method.startsWith("document.import_docx")
+      ? 150_000
+      : 30_000);
+  return pending.request(id, line, deadline, (payload) =>
+    core!.stdin!.write(payload),
+  );
 }
 function sender(event: Electron.IpcMainInvokeEvent) {
   if (
@@ -4342,7 +3484,11 @@ app.whenReady().then(async () => {
         }
       }
       if (
-        ["writing.memory.decide", "knowledge.save", "knowledge.remove"].includes(method) &&
+        [
+          "writing.memory.decide",
+          "knowledge.save",
+          "knowledge.remove",
+        ].includes(method) &&
         piHarness.current()?.projectId === (parsed as any).project_id
       )
         await cancelPi();
@@ -4356,8 +3502,21 @@ app.whenReady().then(async () => {
           stopPi("CANCELLED: AI作業と質問を取り消しました");
       }
       const result = await rpc(method, parsed);
-      if (["node.create", "node.update", "node.reorder", "node.delete", "research.set", "milestone.restore", "history.restore", "series.adopt"].includes(method))
-        notify("story.sources.changed", { project_id: (parsed as any).project_id });
+      if (
+        [
+          "node.create",
+          "node.update",
+          "node.reorder",
+          "node.delete",
+          "research.set",
+          "milestone.restore",
+          "history.restore",
+          "series.adopt",
+        ].includes(method)
+      )
+        notify("story.sources.changed", {
+          project_id: (parsed as any).project_id,
+        });
       if (method === "desk.save")
         notify("desk.changed", { project_id: (parsed as any).project_id });
       if (
@@ -4421,8 +3580,14 @@ app.whenReady().then(async () => {
           project_id: (parsed as any).project_id,
         });
       if (method === "speech.dictionary.set") {
-        notify("speech.dictionary.changed", { project_id: (parsed as any).project_id, revision: result.revision });
-        nativeSpeech?.dictionaryChanged((parsed as any).project_id, result.revision);
+        notify("speech.dictionary.changed", {
+          project_id: (parsed as any).project_id,
+          revision: result.revision,
+        });
+        nativeSpeech?.dictionaryChanged(
+          (parsed as any).project_id,
+          result.revision,
+        );
       }
       if (method === "document.write" || method === "ai.apply")
         notify("document.saved", {

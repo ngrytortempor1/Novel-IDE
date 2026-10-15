@@ -113,6 +113,9 @@ for (const name of [
   "speech-text",
   "evidence",
   "collection-index",
+  "pending-rpc",
+  "rpc-contract",
+  "scene-planning",
   "markdown-scans",
   "text-metrics",
   "self-care",
@@ -141,6 +144,14 @@ await build({
   format: "esm",
   outfile: "dist/pi-compaction.mjs",
   target: "node22",
+});
+await build({
+  entryPoints: ["apps/desktop/src/manuscript-preview.tsx"],
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  packages: "external",
+  outfile: "dist/manuscript-preview.mjs",
 });
 await viteBuild();
 const cargo = spawnSync(

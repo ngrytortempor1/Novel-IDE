@@ -1,5 +1,18 @@
+import {
+  MarkdownProse,
+  useManuscriptPreview,
+  renderExtensionMarkdown,
+} from "./manuscript-preview";
 import React, { useEffect, useRef, useState, useMemo } from "react";
-import { childrenByParent } from "./collection-index";
+import { firstBy } from "./collection-index";
+import { ExplorerTree } from "./explorer-tree";
+import { CommandPalette } from "./command-palette";
+import { useCommittedCallback } from "./use-committed-callback";
+import type {
+  WorkbenchNode as Node,
+  WorkbenchDoc as Doc,
+  WorkbenchPanel as Panel,
+} from "./workbench-types";
 import { createRoot } from "react-dom/client";
 import { createPortal } from "react-dom";
 import {
@@ -11,12 +24,9 @@ import {
   documentResourceStats,
   type EditorEngine,
 } from "./editor-adapter";
-import { marked } from "marked";
-import DOMPurify from "dompurify";
 import { PiProgressMeter } from "./pi-progress";
 import { UpdatePanel } from "./update-panel";
 import { JapanesePanel } from "./japanese-panel";
-import { rubyToken, escapeRubyHtml } from "./japanese";
 import { ChatGPTPanel } from "./chatgpt-panel";
 import type { PiProgress } from "./pi-harness";
 import { DocumentOutline } from "./document-outline";
@@ -33,23 +43,18 @@ import {
   Columns2,
   Plus,
   ChevronRight,
-  ChevronDown,
   FileText,
   Users,
   Globe,
   FolderOpen,
-  Command,
   Save,
   Clock,
   Check,
   X,
-  ArrowUp,
-  ArrowDown,
   Play,
   Square,
   Download,
   RefreshCw,
-  Link,
   Paperclip,
   Maximize2,
   Minimize2,
@@ -85,7 +90,19 @@ import { rendererReclamationMetrics } from "./reclamation-metrics";
 import type { CareAIState } from "./pi-harness";
 import { PanelResizer, clampPanelWidth } from "./panel-resizer";
 import { useDialogFocus } from "./dialog-focus";
-import { normalizeWorkbenchSettings } from "./workbench-settings";
+import {
+  normalizeWorkbenchSettings,
+  normalizeUI,
+  normalizeFeatures,
+  uiDefaults,
+  featureDefaults,
+  featureLabels,
+  commandEnabled,
+  type Feature,
+  type UIPreferences,
+  type FeatureSettings,
+} from "./workbench-settings";
+import { CustomizationPanel } from "./customization-panel";
 import {
   SnippetPanel,
   SnippetDialog,
@@ -113,61 +130,6 @@ declare global {
   }
 }
 const api = window.novel;
-marked.use({
-  extensions: [
-    {
-      name: "japaneseRuby",
-      level: "inline",
-      start: (source: string) => source.search(/[｜|]/u),
-      tokenizer(source: string) {
-        const token = rubyToken(source);
-        if (token) return { type: "japaneseRuby", ...token };
-      },
-      renderer(token) {
-        return `<ruby>${escapeRubyHtml(token.base)}<rt>${escapeRubyHtml(token.reading)}</rt></ruby>`;
-      },
-    },
-  ],
-});
-// Native memory samples update the parent every second. Preserve the parsed
-// document and its scroll/layout state until the actual preview HTML changes.
-const MarkdownProse = React.memo(function MarkdownProse({
-  html,
-}: {
-  html: string;
-}) {
-  return <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />;
-});
-type Node = {
-  id: string;
-  parent: string;
-  kind: string;
-  title: string;
-  path: string;
-  status: string;
-  memo: string;
-  order: number;
-};
-type Doc = {
-  id: string;
-  pid: string;
-  node: Node;
-  content: string;
-  revision: string;
-  eol: string;
-  dirty: boolean;
-  saving: boolean;
-  conflict?: string;
-  saveError?: string;
-};
-type Panel =
-  | "explorer"
-  | "search"
-  | "snippets"
-  | "export"
-  | "plugins"
-  | "settings"
-  | "research";
 const defaultPreset = {
   id: "default",
   name: "標準原稿",
@@ -204,10 +166,21 @@ const keyDefaults = {
   help: "F1",
 };
 function App() {
+  const [ui, setUI] = useState<UIPreferences>({ ...uiDefaults });
+  const [features, setFeatures] = useState<FeatureSettings>({
+    ...featureDefaults,
+  });
+  const featureRef = useRef(features);
+  featureRef.current = features;
   const [projects, setProjects] = useState<any[]>([]),
     [pid, setPid] = useState(""),
     [nodes, setNodes] = useState<Node[]>([]),
     [workspace, setWorkspace] = useState("");
+  const nodeIndex = useMemo(() => firstBy(nodes, (node) => node.id), [nodes]);
+  const projectIndex = useMemo(
+    () => firstBy(projects, (project) => project.id),
+    [projects],
+  );
   const [docs, setDocs] = useState<Record<string, Doc>>({}),
     docsRef = useRef(docs),
     [tabs, setTabs] = useState<string[]>([]),
@@ -312,15 +285,6 @@ function App() {
     [modal, setModal] = useState<any>(null),
     [form, setForm] = useState<any>({}),
     [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [paletteIndex, setPaletteIndex] = useState(0);
-  useEffect(() => {
-    setPaletteIndex(0);
-  }, [palette, paletteQuery]);
-  useEffect(() => {
-    document
-      .querySelector<HTMLElement>(".palette-results button[data-active=true]")
-      ?.scrollIntoView({ block: "nearest" });
-  }, [paletteIndex, palette, paletteQuery]);
   const [snippets, setSnippets] = useState<Snippets>({}),
     [snippetJSON, setSnippetJSON] = useState("{}"),
     [presets, setPresets] = useState<any[]>([]),
@@ -621,6 +585,8 @@ function App() {
     };
   }, []);
   const settings = () => ({
+    ui,
+    features,
     panel,
     sidebar,
     bottom,
@@ -969,6 +935,8 @@ function App() {
       api.system("plugins.list"),
     ]);
     const s = normalizeWorkbenchSettings(rawSettings);
+    setUI(normalizeUI(s.ui));
+    setFeatures(normalizeFeatures(s.features));
     await loadRecoveries().catch(report);
     setProjects(ps);
     setWorkspace(info.root);
@@ -1366,6 +1334,10 @@ function App() {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
   useEffect(() => {
+    document.documentElement.dataset.accent = ui.accent;
+    document.documentElement.dataset.density = ui.density;
+  }, [ui.accent, ui.density]);
+  useEffect(() => {
     if (!ready) return;
     const timer = setTimeout(
       () => safe(() => api.call("settings.set", settings())),
@@ -1374,6 +1346,8 @@ function App() {
     return () => clearTimeout(timer);
   }, [
     ready,
+    ui,
+    features,
     panel,
     sidebar,
     bottom,
@@ -1647,6 +1621,7 @@ function App() {
           void captureMemoryDrafts(msg.data.request_id).catch(() => {});
         if (
           msg.event === "research.resume.navigate" &&
+          featureRef.current.research &&
           msg.data.project_id === liveProject.current
         ) {
           setBrowserAddress(msg.data.url);
@@ -1819,6 +1794,10 @@ function App() {
     line?: number,
     focus = false,
   ) {
+    if (pane !== "main" && !features.split) {
+      setMessage("分割・資料ペインは設定でオフになっています");
+      return;
+    }
     let d = docsRef.current[id];
     if (!d) {
       const res = await api.call("document.read", {
@@ -1850,6 +1829,7 @@ function App() {
     setPlanningOpen(false);
   }
   function openTodayDesk() {
+    if (!features.writing) return;
     if (
       !pid ||
       !ready ||
@@ -1942,7 +1922,7 @@ function App() {
       setContinuousOpen(false);
       setBrowserOpen(false);
       setPdfUrl("");
-      setWritingOpen(profile.show_task);
+      setWritingOpen(features.writing && profile.show_task);
       setDeskView({
         key: Date.now(),
         tab: profile.task_id ? "tasks" : "progress",
@@ -2082,7 +2062,7 @@ function App() {
     [current?.content],
   );
   const windowTitle = current
-    ? `${current.dirty ? "● " : ""}${current.node.title} — ${projects.find((project) => project.id === current.pid)?.name || "作品"} — Novel IDE`
+    ? `${current.dirty ? "● " : ""}${current.node.title} — ${projectIndex.get(current.pid)?.name || "作品"} — Novel IDE`
     : "Novel IDE";
   useEffect(() => {
     document.title = windowTitle;
@@ -2123,6 +2103,51 @@ function App() {
   ) {
     setFocusMode(false);
     setter((value) => (focusMode ? true : !value));
+  }
+  function changeFeature(key: Feature, enabled: boolean) {
+    if (
+      !enabled &&
+      ((key === "ai" && (aiBusy || careAnalysis?.busy)) ||
+        (key === "planning" &&
+          (planningOpen ||
+            planningRef.current?.dirty() ||
+            planningRef.current?.stats().saving)) ||
+        (key === "research" && browserMounted) ||
+        (key === "writing" && writingOpen) ||
+        (key === "continuous" && continuousOpen) ||
+        (key === "snippets" && snippetEditorOpen))
+    ) {
+      setMessage(
+        `${featureLabels[key]}は使用中です。処理を終了し、入力を保存して画面を閉じてからオフにしてください。`,
+      );
+      return;
+    }
+    setFeatures((value) => ({ ...value, [key]: enabled }));
+    if (!enabled) {
+      if (key === "ai") setAiVisible(false);
+      if (key === "split") {
+        setSplit(false);
+        setReference("");
+        setFocusPane("main");
+      }
+      if (key === "preview") setPreview(false);
+      if (panel === key) setPanel("settings");
+    }
+  }
+  function resetUI() {
+    setUI({ ...uiDefaults });
+    setTheme("dark");
+    setFontSize(16);
+    setWrap(true);
+    setLineNumbers(true);
+    setSidebarWidth(275);
+    setAssistantWidth(310);
+    setSidebar(true);
+    setBottom(true);
+    setAiVisible(features.ai);
+    setFocusMode(false);
+    setDeskFocus(false);
+    setMessage("UI設定を初期値に戻しました");
   }
   function openWorkspaceSearch(query?: string) {
     if (query !== undefined) setQuery(query);
@@ -2407,21 +2432,23 @@ function App() {
       key: "",
       run: () => safe(importAsset),
     },
-  ].filter((command) =>
-    !ready
-      ? ["help", "theme"].includes(command.id)
-      : pid ||
-        ![
-          "newChapter",
-          "newScene",
-          "recover",
-          "structureHistory",
-          "export",
-          "import",
-          "importDocx",
-          "attach",
-        ].includes(command.id),
-  );
+  ]
+    .filter((command) => commandEnabled(command.id, features))
+    .filter((command) =>
+      !ready
+        ? ["help", "theme"].includes(command.id)
+        : pid ||
+          ![
+            "newChapter",
+            "newScene",
+            "recover",
+            "structureHistory",
+            "export",
+            "import",
+            "importDocx",
+            "attach",
+          ].includes(command.id),
+    );
   useEffect(() => {
     function handler(e: KeyboardEvent) {
       if (projectChangeInFlight.current) {
@@ -2550,9 +2577,10 @@ function App() {
     return result;
   }, [snippets, plugins, enabled]);
   useEffect(() => {
+    if (!features.snippets) return;
     const completion = registerSnippets(availableSnippets);
     return () => completion.dispose();
-  }, [availableSnippets]);
+  }, [availableSnippets, features.snippets]);
   useEffect(() => {
     if (!pid || !markdownTools) return;
     const links = registerDocumentLinks(pid, nodes);
@@ -2598,6 +2626,8 @@ function App() {
     }
   }
   async function importDocx() {
+    if (!features.ai)
+      throw new Error("AIアシスタントをオンにして差分を確認してください");
     if (!current) throw new Error("比較する原稿を開いてください");
     if (!(await saveAll())) throw new Error("先に保存競合を解決してください");
     const source = await api.system("import.docx", { project_id: current.pid });
@@ -2699,7 +2729,7 @@ function App() {
               },
             }
           : {}),
-        title: projects.find((p) => p.id === pid)?.name,
+        title: projectIndex.get(pid)?.name,
       });
       setJobs((prev) => [
         {
@@ -2739,6 +2769,8 @@ function App() {
     return () => clearTimeout(timer);
   }, [jobs]);
   async function sendAi(reviewMode = false) {
+    if (!features.ai)
+      throw new Error("AIアシスタントは設定でオフになっています");
     if (!current) return;
     if (current.pid !== pid)
       throw new Error("AIの対象作品を、原稿と同じ作品へ切り替えてください");
@@ -2928,7 +2960,7 @@ function App() {
         }}
       >
         <div className="breadcrumbs">
-          <span>{projects.find((p) => p.id === d.pid)?.name}</span>
+          <span>{projectIndex.get(d.pid)?.name}</span>
           <ChevronRight size={12} />
           <span>{d.node.title}</span>
           <span className="spacer" />
@@ -2947,6 +2979,7 @@ function App() {
             <Clock size={14} />
           </button>
           <button
+            hidden={!features.split}
             title="右側で開く"
             onClick={() => safe(() => openNode(d.id, "secondary", d.pid))}
           >
@@ -2974,6 +3007,8 @@ function App() {
           eol={d.eol}
           theme={theme}
           fontSize={fontSize}
+          editorFont={ui.editorFont}
+          lineHeight={ui.lineHeight}
           lineNumbers={lineNumbers}
           wrap={wrap}
           readOnly={
@@ -3022,137 +3057,27 @@ function App() {
       </div>
     );
   }
-  const childNodes = useMemo(() => childrenByParent(nodes), [nodes]);
-  function tree(parent = "", depth = 0): React.ReactNode {
-    const siblings = childNodes.get(parent) || [];
-    return siblings.map((n) => {
-      const has = !!childNodes.get(n.id)?.length;
-      return (
-        <React.Fragment key={n.id}>
-          <div
-            className={`tree-row ${active === n.id ? "selected" : ""}`}
-            style={{ paddingLeft: 12 + depth * 17 }}
-            draggable
-            onDragStart={(e) => e.dataTransfer.setData("novel-node", n.id)}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) =>
-              safe(() => dropNode(e.dataTransfer.getData("novel-node"), n))
-            }
-          >
-            <button
-              className="disclosure"
-              onClick={() =>
-                setExpanded((prev) => ({
-                  ...prev,
-                  [n.id]: !(prev[n.id] ?? true),
-                }))
-              }
-            >
-              {has ? (
-                (expanded[n.id] ?? true) ? (
-                  <ChevronDown size={12} />
-                ) : (
-                  <ChevronRight size={12} />
-                )
-              ) : (
-                <span />
-              )}
-            </button>
-            {n.kind === "character" ? (
-              <Users size={14} />
-            ) : n.kind === "world" ? (
-              <Globe size={14} />
-            ) : ["part", "chapter"].includes(n.kind) ? (
-              <BookOpen size={14} />
-            ) : (
-              <FileText size={14} />
-            )}
-            <button
-              className="tree-title"
-              title={`${n.status} · ${n.memo}`}
-              onClick={(e) =>
-                safe(() => openNode(n.id, e.shiftKey ? "reference" : "main"))
-              }
-              onDoubleClick={() => editNode(n)}
-            >
-              {n.title}
-            </button>
-            <span className={`status-dot ${n.status}`} />
-            <div className="tree-tools">
-              <button title="上へ" onClick={() => safe(() => reorder(n, -1))}>
-                <ArrowUp size={11} />
-              </button>
-              <button title="下へ" onClick={() => safe(() => reorder(n, 1))}>
-                <ArrowDown size={11} />
-              </button>
-              <button title="詳細" onClick={() => editNode(n)}>
-                ⋯
-              </button>
-            </div>
-          </div>
-          {has && (expanded[n.id] ?? true) && tree(n.id, depth + 1)}
-        </React.Fragment>
-      );
-    });
-  }
-  const explorerTree = useMemo(() => tree(), [nodes, expanded, active, pid]);
-  const [previewSource, setPreviewSource] = useState({ id: "", content: "" });
-  const previewKey = current ? `${workspace}:${current.pid}:${current.id}` : "";
-  useEffect(() => {
-    if (!preview || planningOpen || !current) {
-      setPreviewSource({ id: "", content: "" });
-      return;
-    }
-    const next = { id: previewKey, content: current.content };
-    const timer = setTimeout(
-      () => setPreviewSource(next),
-      hardwareSettings.previewDebounceMs,
-    );
-    return () => clearTimeout(timer);
-  }, [
-    preview,
-    planningOpen,
-    previewKey,
-    current?.content,
-    hardwareSettings.previewDebounceMs,
-  ]);
-  const markdownHTML = useMemo(() => {
-    // Parsing creates large temporary DOM trees; only build a visible preview.
-    if (!preview || planningOpen || previewSource.id !== previewKey) return "";
-    const html = marked.parse(previewSource.content, {
-      breaks: true,
-    }) as string;
-    const clean = DOMPurify.sanitize(html, {
-      FORBID_TAGS: ["iframe", "object", "embed", "script", "style", "form"],
-      FORBID_ATTR: ["style"],
-      ALLOWED_URI_REGEXP:
-        /^(?:(?:https?|novel):|[^a-z]|[a-z+.-]+(?:[^a-z+.-:]|$))/i,
-    });
-    const doc = new DOMParser().parseFromString(clean, "text/html");
-    doc.querySelectorAll("img").forEach((img) => {
-      const src = img.getAttribute("src") || "";
-      if (src.startsWith("http") || src.startsWith("data:")) {
-        img.remove();
-        return;
-      }
-      try {
-        const base = new URL(
-          `novel-asset://${current?.pid}/${current?.node.path}`,
-        );
-        img.src = new URL(src, base).href;
-      } catch {
-        img.remove();
-      }
-    });
-    return doc.body.innerHTML;
-  }, [
-    preview,
-    planningOpen,
-    previewSource,
-    previewKey,
-    current?.pid,
-    current?.node.path,
-  ]);
+  const treeOpen = useCommittedCallback((id: string, reference: boolean) => {
+    void safe(() => openNode(id, reference ? "reference" : "main"));
+  });
+  const treeEdit = useCommittedCallback(editNode);
+  const treeReorder = useCommittedCallback((node: Node, delta: number) => {
+    void safe(() => reorder(node, delta));
+  });
+  const treeDrop = useCommittedCallback((source: string, target: Node) => {
+    void safe(() => dropNode(source, target));
+  });
+  const treeToggle = useCommittedCallback((id: string) =>
+    setExpanded((prev) => ({ ...prev, [id]: !(prev[id] ?? true) })),
+  );
+  const markdownHTML = useManuscriptPreview({
+    enabled: preview && !planningOpen,
+    key: current ? `${workspace}:${current.pid}:${current.id}` : "",
+    content: current?.content || "",
+    projectId: current?.pid || "",
+    documentPath: current?.node.path || "",
+    delay: hardwareSettings.previewDebounceMs,
+  });
   const headingEntries = useMemo(
     () =>
       palette === "heading"
@@ -3160,12 +3085,14 @@ function App() {
         : [],
     [palette, current?.id, current?.content, paletteQuery],
   );
+  const normalizedSessionQuery = sessionQuery.toLocaleLowerCase();
+  const normalizedPaletteQuery = paletteQuery.toLowerCase();
   const filteredSessions = sessions.filter(
     (s) =>
       (!sessionQuery ||
         String(s.title || s.id)
           .toLocaleLowerCase()
-          .includes(sessionQuery.toLocaleLowerCase())) &&
+          .includes(normalizedSessionQuery)) &&
       (sessionMode === "all" || s.mode === sessionMode),
   );
   const paletteItems =
@@ -3181,7 +3108,7 @@ function App() {
         }))
       : palette === "command"
         ? commands.filter((c) =>
-            c.name.toLowerCase().includes(paletteQuery.toLowerCase()),
+            c.name.toLowerCase().includes(normalizedPaletteQuery),
           )
         : palette === "snippet"
           ? findSnippets(availableSnippets, paletteQuery)
@@ -3194,7 +3121,7 @@ function App() {
               }))
           : nodes
               .filter((n) =>
-                n.title.toLowerCase().includes(paletteQuery.toLowerCase()),
+                n.title.toLowerCase().includes(normalizedPaletteQuery),
               )
               .map((n) => ({
                 id: n.id,
@@ -3269,6 +3196,7 @@ function App() {
   return (
     <div
       className={`app${focusMode ? " is-focused" : ""}${focusMode && deskFocus ? " is-desk-focused" : ""}`}
+      data-assistant-position={ui.assistantPosition}
       style={
         {
           "--sidebar-width": `${sidebarWidth}px`,
@@ -3314,6 +3242,7 @@ function App() {
           </button>
           <button
             title="構成ボード"
+            hidden={!features.planning}
             aria-label="構成ボードを開く"
             disabled={!pid}
             onClick={() => {
@@ -3332,6 +3261,7 @@ function App() {
           </button>
           <button
             title="分割"
+            hidden={!features.split}
             disabled={!active}
             aria-label="分割"
             onClick={() => toggleSurface(setSplit)}
@@ -3347,6 +3277,7 @@ function App() {
           </button>
           <button
             title="AI"
+            hidden={!features.ai}
             aria-label="AI"
             onClick={() => toggleSurface(setAiVisible)}
           >
@@ -3379,27 +3310,29 @@ function App() {
             { id: "export", icon: FileOutput, label: "出力" },
             { id: "plugins", icon: Plus, label: "拡張" },
             { id: "research", icon: Globe, label: "資料・構成" },
-          ].map(({ id, icon: Icon, label }) => (
-            <button
-              key={id}
-              title={label}
-              aria-label={label}
-              disabled={
-                !ready ||
-                (!pid && ["snippets", "export", "research"].includes(id))
-              }
-              className={panel === id && sidebar ? "active" : ""}
-              onClick={() => {
-                if (panel === id) setSidebar((v) => !v);
-                else {
-                  setPanel(id as Panel);
-                  setSidebar(true);
+          ]
+            .filter(({ id }) => !(id in features) || features[id as Feature])
+            .map(({ id, icon: Icon, label }) => (
+              <button
+                key={id}
+                title={label}
+                aria-label={label}
+                disabled={
+                  !ready ||
+                  (!pid && ["snippets", "export", "research"].includes(id))
                 }
-              }}
-            >
-              <Icon size={21} />
-            </button>
-          ))}
+                className={panel === id && sidebar ? "active" : ""}
+                onClick={() => {
+                  if (panel === id) setSidebar((v) => !v);
+                  else {
+                    setPanel(id as Panel);
+                    setSidebar(true);
+                  }
+                }}
+              >
+                <Icon size={21} />
+              </button>
+            ))}
           <span className="spacer" />
           <button
             title="設定"
@@ -3482,13 +3415,23 @@ function App() {
                 </div>
                 <button
                   className="today-desk-launch"
+                  hidden={!features.writing}
                   disabled={!pid || !ready || coreDown || !!memoryState?.locked}
                   onClick={openTodayDesk}
                 >
                   今日の執筆机を開く
                 </button>
                 <div className="tree">
-                  {explorerTree}
+                  <ExplorerTree
+                    nodes={nodes}
+                    active={active}
+                    expanded={expanded}
+                    open={treeOpen}
+                    edit={treeEdit}
+                    reorder={treeReorder}
+                    drop={treeDrop}
+                    toggle={treeToggle}
+                  />
                   {!nodes.length && (
                     <div className="sidebar-empty">
                       <p>物語を、ここから。</p>
@@ -3578,7 +3521,7 @@ function App() {
                 ))}
               </div>
             )}
-            {panel === "snippets" && pid && (
+            {panel === "snippets" && features.snippets && pid && (
               <SnippetPanel
                 data={snippets}
                 json={snippetJSON}
@@ -3612,7 +3555,7 @@ function App() {
                 reload={() => safe(reloadSnippets)}
               />
             )}
-            {panel === "export" && (
+            {panel === "export" && features.export && (
               <div className="panel-content export-form">
                 {current && (
                   <JapanesePanel
@@ -4181,14 +4124,12 @@ function App() {
                               <div
                                 className="extension-document"
                                 dangerouslySetInnerHTML={{
-                                  __html: DOMPurify.sanitize(
-                                    marked.parse(
-                                      typeof pluginResults[pl.plugin_id]
-                                        ?.value === "string"
-                                        ? pluginResults[pl.plugin_id].value
-                                        : pluginResults[pl.plugin_id]?.data
-                                            ?.content || "",
-                                    ) as string,
+                                  __html: renderExtensionMarkdown(
+                                    typeof pluginResults[pl.plugin_id]
+                                      ?.value === "string"
+                                      ? pluginResults[pl.plugin_id].value
+                                      : pluginResults[pl.plugin_id]?.data
+                                          ?.content || "",
                                   ),
                                 }}
                               />
@@ -4247,6 +4188,10 @@ function App() {
                             if (result.open_node_id)
                               await openNode(result.open_node_id);
                             if (result.continuous_node_ids) {
+                              if (!features.continuous)
+                                throw new Error(
+                                  "通し原稿は設定でオフになっています",
+                                );
                               if (!(await saveAll()))
                                 throw new Error(
                                   "原稿を保存してから通読を開いてください",
@@ -4310,7 +4255,7 @@ function App() {
                 </button>
               </div>
             )}
-            {panel === "research" && pid && (
+            {panel === "research" && features.research && pid && (
               <ResearchPanel
                 key={pid}
                 pid={pid}
@@ -4318,7 +4263,9 @@ function App() {
                 open={openNode}
                 safe={safe}
                 pdf={setPdfUrl}
-                planning={() => setPlanningOpen(true)}
+                planning={
+                  features.planning ? () => setPlanningOpen(true) : undefined
+                }
                 browse={(url) => {
                   setBrowserAddress(url);
                   setBrowserNavigation((value) => value + 1);
@@ -4328,6 +4275,23 @@ function App() {
             )}
             {panel === "settings" && (
               <div className="panel-content">
+                <CustomizationPanel
+                  ui={ui}
+                  changeUI={setUI}
+                  features={features}
+                  changeFeature={changeFeature}
+                  sidebarWidth={sidebarWidth}
+                  assistantWidth={assistantWidth}
+                  changeSidebarWidth={setSidebarWidth}
+                  changeAssistantWidth={setAssistantWidth}
+                  sidebar={sidebar}
+                  bottom={bottom}
+                  aiVisible={aiVisible}
+                  changeSidebar={setSidebar}
+                  changeBottom={setBottom}
+                  changeAIVisible={setAiVisible}
+                  reset={resetUI}
+                />
                 <details>
                   <summary>Git連携（任意・ローカルのみ）</summary>
                   <p className="muted">
@@ -4463,7 +4427,7 @@ function App() {
                   <FolderOpen size={14} />
                   ワークスペースを開く
                 </button>
-                <button onClick={() => safe(importDocx)}>
+                <button hidden={!features.ai} onClick={() => safe(importDocx)}>
                   DOCXの編集差分を取り込む
                 </button>
                 <button onClick={() => safe(importText)}>
@@ -4482,7 +4446,7 @@ function App() {
                   memory={memoryState}
                   state={careState}
                   analysis={careAnalysis}
-                  otherBusy={aiBusy}
+                  otherBusy={aiBusy || !features.ai}
                   destination={
                     provider === "mock"
                       ? "デモ（外部送信なし）"
@@ -4490,7 +4454,9 @@ function App() {
                         ? `${endpoint} · ${model}`
                         : `${provider === "chatgpt" ? "ChatGPTプラン" : "OpenAI API"} · ${model}`
                   }
-                  analyze={() => setModal({ type: "care-consent" })}
+                  analyze={() => {
+                    if (features.ai) setModal({ type: "care-consent" });
+                  }}
                   approve={(id) =>
                     void safe(async () =>
                       setCareState(
@@ -4537,7 +4503,7 @@ function App() {
           />
         )}
         <main className="center">
-          {pid && (
+          {pid && features.planning && (
             <PlanningPanel
               key={`${workspace}/${pid}`}
               ref={planningRef}
@@ -4545,7 +4511,7 @@ function App() {
               nodes={nodes}
               visible={planningOpen}
               reorder={async (id, delta) => {
-                const node = nodes.find((n) => n.id === id);
+                const node = nodeIndex.get(id);
                 if (node) await reorder(node, delta);
               }}
               locked={!!memoryState?.locked}
@@ -4639,6 +4605,7 @@ function App() {
             <span className="spacer" />
             <button
               aria-label="執筆管理"
+              hidden={!features.writing}
               title="注釈・固定版・執筆記憶・目標"
               disabled={!pid || !ready}
               onClick={() => {
@@ -4651,6 +4618,7 @@ function App() {
             </button>
             <button
               aria-label="Web資料"
+              hidden={!features.research}
               disabled={!pid || !ready}
               onClick={() => {
                 setBrowserOpen(true);
@@ -4662,6 +4630,7 @@ function App() {
             </button>
             <button
               aria-label="通し原稿"
+              hidden={!features.continuous}
               disabled={!pid || !ready}
               onClick={() => {
                 setContinuousOpen((v) => !v);
@@ -4674,6 +4643,7 @@ function App() {
             </button>
             <button
               title="プレビュー"
+              hidden={!features.preview}
               aria-label="プレビュー"
               disabled={!active}
               onClick={() => setPreview((v) => !v)}
@@ -4688,9 +4658,10 @@ function App() {
               <Save size={15} />
             </button>
           </div>
-          {markdownTools && active && (
+          {markdownTools && ui.toolbar && active && (
             <div className="writing-tools" role="toolbar" aria-label="執筆補助">
               <button
+                hidden={!features.snippets}
                 onClick={() => {
                   setPalette("snippet");
                   setPaletteQuery("");
@@ -4713,7 +4684,12 @@ function App() {
               >
                 内部リンク
               </button>
-              <button onClick={snippetFromSelection}>選択文を定型文に</button>
+              <button
+                hidden={!features.snippets}
+                onClick={snippetFromSelection}
+              >
+                選択文を定型文に
+              </button>
             </div>
           )}
           {coreDown && (
@@ -4761,6 +4737,8 @@ function App() {
               }
               task={(stage) =>
                 safe(async () => {
+                  if (!features.writing)
+                    throw new Error("執筆管理は設定でオフになっています");
                   if (stage.project_id !== liveProject.current)
                     await switchProject(stage.project_id);
                   setMemoryTaskTarget((previous) => ({
@@ -4774,6 +4752,8 @@ function App() {
               }
               proposals={(ids) =>
                 safe(async () => {
+                  if (!features.ai)
+                    throw new Error("AIアシスタントは設定でオフになっています");
                   if (aiBusy)
                     throw new Error(
                       "BUSY: 実行中のAI作業が終わってから未適用提案を確認してください",
@@ -4909,8 +4889,8 @@ function App() {
                 </div>
               </div>
             )}
-            {split && renderEditor(secondary, "secondary")}
-            {continuousOpen && pid && (
+            {split && features.split && renderEditor(secondary, "secondary")}
+            {continuousOpen && features.continuous && pid && (
               <ContinuousManuscript
                 key={pid}
                 projectId={pid}
@@ -4921,7 +4901,7 @@ function App() {
                 close={() => setContinuousOpen(false)}
               />
             )}
-            {browserMounted && pid && (
+            {browserMounted && features.research && pid && (
               <ResearchBrowserPanel
                 key={pid}
                 projectId={pid}
@@ -4936,10 +4916,13 @@ function App() {
                   !!memoryState?.locked ||
                   !ready
                 }
-                close={() => setBrowserOpen(false)}
+                close={() => {
+                  setBrowserOpen(false);
+                  setBrowserMounted(false);
+                }}
               />
             )}
-            {writingOpen && pid && (
+            {writingOpen && features.writing && pid && (
               <WritingPanel
                 key={pid}
                 projectId={pid}
@@ -4981,13 +4964,14 @@ function App() {
                       project_id: pid,
                     });
                     setNodes(s.nodes);
+                    const restoredIds = new Set<string>(
+                      s.nodes.map((node: Node) => node.id),
+                    );
                     removeTabs(
-                      protectedIds.filter(
-                        (id) => !s.nodes.some((n: Node) => n.id === id),
-                      ),
+                      protectedIds.filter((id) => !restoredIds.has(id)),
                     );
                     for (const id of protectedIds) {
-                      if (!s.nodes.some((n: Node) => n.id === id)) continue;
+                      if (!restoredIds.has(id)) continue;
                       const d = await api.call("document.read", {
                         project_id: pid,
                         node_id: id,
@@ -5024,6 +5008,8 @@ function App() {
                   }
                 }}
                 resume={async (task) => {
+                  if (!features.ai)
+                    throw new Error("AIアシスタントは設定でオフになっています");
                   if (aiBusy)
                     throw new Error("AIの処理を終了してから再開してください");
                   if (!(await saveAll()))
@@ -5039,6 +5025,8 @@ function App() {
                   );
                 }}
                 collection={async (ids) => {
+                  if (!features.continuous)
+                    throw new Error("通し原稿は設定でオフになっています");
                   if (!(await saveAll()))
                     throw new Error("原稿を保存してください");
                   setContinuousIds(ids);
@@ -5048,7 +5036,7 @@ function App() {
                 }}
               />
             )}
-            {reference && (
+            {reference && features.split && (
               <div className="reference-pane">
                 <div className="panel-heading">
                   資料
@@ -5059,7 +5047,7 @@ function App() {
                 {renderEditor(reference, "reference")}
               </div>
             )}
-            {preview && !planningOpen && current && (
+            {preview && features.preview && !planningOpen && current && (
               <article
                 className="markdown-preview"
                 onClick={(e) => {
@@ -5187,15 +5175,16 @@ function App() {
             </section>
           )}
         </main>
-        {aiVisible && (
+        {aiVisible && features.ai && (
           <PanelResizer
             label="アシスタントの幅"
+            className="assistant-resizer"
             width={assistantWidth}
-            direction={-1}
+            direction={ui.assistantPosition === "left" ? 1 : -1}
             change={setAssistantWidth}
           />
         )}
-        {aiVisible && (
+        {aiVisible && features.ai && (
           <aside className="ai-sidebar">
             <div className="panel-heading">
               <span>
@@ -5348,7 +5337,7 @@ function App() {
                   {aiMap.selection_reasons.map((r: any) => (
                     <p key={r.node_id}>
                       <button onClick={() => safe(() => openNode(r.node_id))}>
-                        {nodes.find((n) => n.id === r.node_id)?.title ||
+                        {nodeIndex.get(r.node_id)?.title ||
                           r.node_id.slice(0, 8)}
                       </button>{" "}
                       · {r.reason}
@@ -5374,7 +5363,15 @@ function App() {
                   <h3>観点別の点検</h3>
                   <p>{review.busy ? "順番に点検中…" : "点検を終了"}</p>
                   {review.error && <p role="alert">{review.error}</p>}
-                  <ReviewListeningPanel key={review.id + ":listening"} projectId={pid} review={review} save={saveAll} openWriting={() => setWritingOpen(true)} />
+                  <ReviewListeningPanel
+                    key={review.id + ":listening"}
+                    projectId={pid}
+                    review={review}
+                    save={saveAll}
+                    openWriting={() => {
+                      if (features.writing) setWritingOpen(true);
+                    }}
+                  />
                   <ReviewDisagreementPanel
                     key={review.id}
                     projectId={pid}
@@ -5546,7 +5543,7 @@ function App() {
                   {aiCoverage.map((c: any) => (
                     <p key={c.node_id + ":" + c.revision}>
                       <button onClick={() => safe(() => openNode(c.node_id))}>
-                        {nodes.find((n) => n.id === c.node_id)?.title ||
+                        {nodeIndex.get(c.node_id)?.title ||
                           c.node_id.slice(0, 8)}
                       </button>{" "}
                       · {c.retrieved_codepoints}文字 · 版{" "}
@@ -5576,8 +5573,7 @@ function App() {
                       onClick={() => safe(() => inspectEvidence(s))}
                     >
                       出典：
-                      {nodes.find((n) => n.id === s.node_id)?.title ||
-                        s.node_id.slice(0, 8)}
+                      {nodeIndex.get(s.node_id)?.title || s.node_id.slice(0, 8)}
                       （{s.start}–{s.end}）
                     </button>
                   ))}
@@ -5852,91 +5848,15 @@ function App() {
         }}
       />
       {palette && (
-        <div
-          className="overlay palette-overlay"
-          onMouseDown={() => setPalette("")}
-        >
-          <div
-            className="palette"
-            role="dialog"
-            aria-modal="true"
-            aria-label="コマンド・文書を検索"
-            tabIndex={-1}
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            <div className="palette-input">
-              <Command size={18} />
-              <input
-                autoFocus
-                aria-label="コマンドパレット"
-                placeholder={
-                  palette === "command"
-                    ? "> コマンドを入力"
-                    : palette === "file"
-                      ? "文書名から開く"
-                      : "スニペットを挿入"
-                }
-                value={paletteQuery}
-                onChange={(e) => setPaletteQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.nativeEvent.isComposing || composing.current) return;
-                  if (e.key === "Escape") setPalette("");
-                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                    e.preventDefault();
-                    setPaletteIndex((index) =>
-                      Math.max(
-                        0,
-                        Math.min(
-                          paletteItems.length - 1,
-                          index + (e.key === "ArrowDown" ? 1 : -1),
-                        ),
-                      ),
-                    );
-                  }
-                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    paletteItems[
-                      Math.min(paletteIndex, paletteItems.length - 1)
-                    ]?.run();
-                    setPalette("");
-                  }
-                }}
-              />
-              <kbd>ESC</kbd>
-            </div>
-            <div className="palette-results">
-              {paletteItems.map((c, index) => (
-                <button
-                  key={c.id}
-                  data-active={
-                    index === Math.min(paletteIndex, paletteItems.length - 1)
-                  }
-                  aria-pressed={
-                    index === Math.min(paletteIndex, paletteItems.length - 1)
-                  }
-                  onClick={() => {
-                    setPalette("");
-                    c.run();
-                  }}
-                >
-                  <span>{c.name}</span>
-                  <kbd>{c.key}</kbd>
-                </button>
-              ))}
-              {!paletteItems.length && palette === "file" && (
-                <button
-                  onClick={() => {
-                    openWorkspaceSearch(paletteQuery);
-                    setPalette("");
-                  }}
-                >
-                  本文から「{paletteQuery}」を検索
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+        <CommandPalette
+          mode={palette}
+          query={paletteQuery}
+          items={paletteItems}
+          composing={composing}
+          changeQuery={setPaletteQuery}
+          close={() => setPalette("")}
+          search={openWorkspaceSearch}
+        />
       )}
       {modal && (
         <div
@@ -6023,8 +5943,8 @@ function App() {
                     <span>
                       <strong>{entry.title}</strong>
                       <small>
-                        {projects.find((p) => p.id === entry.project_id)
-                          ?.name || "元の作品が見つかりません"}{" "}
+                        {projectIndex.get(entry.project_id)?.name ||
+                          "元の作品が見つかりません"}{" "}
                         · {new Date(entry.saved_at).toLocaleString()} ·{" "}
                         {Math.ceil(entry.bytes / 1024)} KiB
                       </small>
@@ -6454,7 +6374,7 @@ function App() {
                 )}
                 <ul>
                   {modal.ids.map((id: string) => (
-                    <li key={id}>{nodes.find((n) => n.id === id)?.title}</li>
+                    <li key={id}>{nodeIndex.get(id)?.title}</li>
                   ))}
                 </ul>
                 <p className="muted">
@@ -6469,9 +6389,9 @@ function App() {
               <>
                 <h3>取得した出典</h3>
                 <p>
-                  文書 {nodes.find((n) => n.id === modal.source.node_id)?.title}{" "}
-                  · 版 {modal.source.revision.slice(0, 8)} ·{" "}
-                  {modal.source.start}–{modal.source.end}文字
+                  文書 {nodeIndex.get(modal.source.node_id)?.title} · 版{" "}
+                  {modal.source.revision.slice(0, 8)} · {modal.source.start}–
+                  {modal.source.end}文字
                 </p>
                 <pre className="evidence-source">{modal.content}</pre>
                 <button onClick={() => setModal(null)}>閉じる</button>

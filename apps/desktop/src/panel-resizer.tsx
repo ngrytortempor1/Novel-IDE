@@ -8,6 +8,7 @@ export function clampPanelWidth(value: unknown, fallback: number) {
 
 /** Pointer capture also makes resizing work outside the narrow grab area. */
 export function PanelResizer(p: {
+  className?: string;
   label: string;
   width: number;
   direction: 1 | -1;
@@ -16,7 +17,7 @@ export function PanelResizer(p: {
   const origin = useRef<{ x: number; width: number } | null>(null);
   return (
     <div
-      className="panel-resizer"
+      className={`panel-resizer${p.className ? ` ${p.className}` : ""}`}
       role="separator"
       aria-label={p.label}
       aria-orientation="vertical"

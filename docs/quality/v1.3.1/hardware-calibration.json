@@ -7,14 +7,14 @@
     "parallelism": 32,
     "graphics": "{\"compositing\":\"disabled_software\",\"rasterization\":\"disabled_software\",\"webgl\":\"disabled_off\"}"
   },
-  "startup_overhead_ms": 0.5593999999999824,
+  "startup_overhead_ms": 0.5831000000000017,
   "profile": {
     "schema_version": 1,
     "selector_version": 1,
     "profile_revision": 3,
-    "fingerprint": "564f6ae053e4c1f3a116d338e0003335a024ed313dd52a03797d85986a3fbf5c",
+    "fingerprint": "b923bb6ce6babc8b0595b2b5b506777c54b00ed2e9f6c22d2ce5da34864ac705",
     "compatibility": {
-      "app": "1.3.1",
+      "app": "1.4.0",
       "electron": "44.7.0",
       "fixture": "ja-retrieval-v1"
     },
@@ -57,75 +57,75 @@
       }
     },
     "displayKey": "afb7ec818e161239cac12c4e4e4886682d9667c94e4db1fb3fb9effe5add67a8",
-    "evidence": "63f87d5d-cebe-4b23-af22-17c9c8d84352"
+    "evidence": "c8dcd869-5956-42d9-be8a-a4ae5ee73823"
   },
   "report": {
-    "condition_key": "1ca2cacc8f5600d3ce434b8768bf97c53371e5b3265ab50d017c6c8c9cb39026",
+    "condition_key": "233091a11dee837324df57c65e15e11d7c52ed97c9e25812fbdcfe129badd4e0",
     "decisions": [
       {
-        "accepted": false,
+        "accepted": true,
         "baseline": {
-          "mad_ms": 0.8555999999999244,
-          "max_ms": 77.27570000000003,
-          "median_ms": 73.30219999999997,
+          "mad_ms": 3.138900000000035,
+          "max_ms": 122.38520000000005,
+          "median_ms": 119.24630000000002,
           "n": 3,
-          "p95_ms": 77.27570000000003
+          "p95_ms": 122.38520000000005
         },
         "candidate": {
-          "mad_ms": 1.511199999999974,
-          "max_ms": 78.18889999999993,
-          "median_ms": 76.67769999999996,
+          "mad_ms": 1.2048000000000343,
+          "max_ms": 115.83260000000007,
+          "median_ms": 107.52320000000003,
           "n": 3,
-          "p95_ms": 78.18889999999993
+          "p95_ms": 115.83260000000007
         },
         "chunks": 0,
         "combined_safe": true,
-        "reason": "差が小さい、またはばらつきがあるため基準を保持します",
-        "threshold_ms": 3.6651099999999985,
+        "reason": "反復比較で改善を確認しました",
+        "threshold_ms": 6.27780000000007,
         "within_cache_budget": true
       },
       {
         "accepted": false,
         "baseline": {
-          "mad_ms": 0.8555999999999244,
-          "max_ms": 77.27570000000003,
-          "median_ms": 73.30219999999997,
+          "mad_ms": 3.138900000000035,
+          "max_ms": 122.38520000000005,
+          "median_ms": 119.24630000000002,
           "n": 3,
-          "p95_ms": 77.27570000000003
+          "p95_ms": 122.38520000000005
         },
         "candidate": {
-          "mad_ms": 0.8555999999999244,
-          "max_ms": 77.27570000000003,
-          "median_ms": 73.30219999999997,
+          "mad_ms": 3.138900000000035,
+          "max_ms": 122.38520000000005,
+          "median_ms": 119.24630000000002,
           "n": 3,
-          "p95_ms": 77.27570000000003
+          "p95_ms": 122.38520000000005
         },
         "chunks": 8,
         "combined_safe": true,
         "reason": "差が小さい、またはばらつきがあるため基準を保持します",
-        "threshold_ms": 3.6651099999999985,
+        "threshold_ms": 6.27780000000007,
         "within_cache_budget": true
       },
       {
         "accepted": true,
         "baseline": {
-          "mad_ms": 0.8555999999999244,
-          "max_ms": 77.27570000000003,
-          "median_ms": 73.30219999999997,
+          "mad_ms": 3.138900000000035,
+          "max_ms": 122.38520000000005,
+          "median_ms": 119.24630000000002,
           "n": 3,
-          "p95_ms": 77.27570000000003
+          "p95_ms": 122.38520000000005
         },
         "candidate": {
-          "mad_ms": 0.347500000000025,
-          "max_ms": 12.750499999999988,
-          "median_ms": 12.402999999999963,
+          "mad_ms": 0.21279999999990196,
+          "max_ms": 15.958499999999958,
+          "median_ms": 15.745700000000056,
           "n": 3,
-          "p95_ms": 12.750499999999988
+          "p95_ms": 15.958499999999958
         },
         "chunks": 16,
         "combined_safe": true,
         "reason": "反復比較で改善を確認しました",
-        "threshold_ms": 3.6651099999999985,
+        "threshold_ms": 6.27780000000007,
         "within_cache_budget": true
       }
     ],
@@ -135,37 +135,37 @@
       "Reader, export and storage calibration"
     ],
     "expected_profile_revision": 2,
-    "id": "63f87d5d-cebe-4b23-af22-17c9c8d84352",
+    "id": "c8dcd869-5956-42d9-be8a-a4ae5ee73823",
     "observed_app_tree_resident": {
       "metric": "one-second app-tree resident samples; shared pages can be counted twice and transient peaks can be missed",
-      "peak_bytes": 690700288,
+      "peak_bytes": 693719040,
       "samples": 1
     },
-    "recorded_at": 1792020743937,
+    "recorded_at": 1792042069827,
     "result": {
       "baseline": 8,
       "fixture": "ja-retrieval-v1",
       "fixture_hash": "546e31d2f84600bc552cd434f355d72be0768daf0de68310178e2d95e4692438",
-      "fixture_setup_ms": 104.60109999999999,
+      "fixture_setup_ms": 105.7567,
       "metric": "saved-range retrieval including Core IPC; excludes DOM/paint and IME",
       "reads_per_sample": 128,
       "rounds": 3,
       "validation": {
         "0": {
           "correctness_hash": "d3af6043dac3e1ffb46561b92d5c2a1939007313e0edc71eebf384dbbaab2b43",
-          "ms": 72.8252,
+          "ms": 107.28719999999998,
           "remaining_cache_entries": 0,
           "retained_text_estimate_bytes": 0
         },
         "8": {
           "correctness_hash": "d3af6043dac3e1ffb46561b92d5c2a1939007313e0edc71eebf384dbbaab2b43",
-          "ms": 73.32169999999996,
+          "ms": 105.75549999999998,
           "remaining_cache_entries": 0,
           "retained_text_estimate_bytes": 68680
         },
         "16": {
           "correctness_hash": "d3af6043dac3e1ffb46561b92d5c2a1939007313e0edc71eebf384dbbaab2b43",
-          "ms": 11.06269999999995,
+          "ms": 15.243400000000065,
           "remaining_cache_entries": 0,
           "retained_text_estimate_bytes": 137360
         }
@@ -174,19 +174,19 @@
         "0": [
           {
             "correctness_hash": "7bce6e5692356b11298b0c4acc56625c28cbb1ea694379d1430c8565c536ec1a",
-            "ms": 76.67769999999996,
+            "ms": 107.52320000000003,
             "remaining_cache_entries": 0,
             "retained_text_estimate_bytes": 0
           },
           {
             "correctness_hash": "7bce6e5692356b11298b0c4acc56625c28cbb1ea694379d1430c8565c536ec1a",
-            "ms": 78.18889999999993,
+            "ms": 115.83260000000007,
             "remaining_cache_entries": 0,
             "retained_text_estimate_bytes": 0
           },
           {
             "correctness_hash": "7bce6e5692356b11298b0c4acc56625c28cbb1ea694379d1430c8565c536ec1a",
-            "ms": 75.05790000000002,
+            "ms": 106.3184,
             "remaining_cache_entries": 0,
             "retained_text_estimate_bytes": 0
           }
@@ -194,19 +194,19 @@
         "8": [
           {
             "correctness_hash": "7bce6e5692356b11298b0c4acc56625c28cbb1ea694379d1430c8565c536ec1a",
-            "ms": 72.44660000000005,
+            "ms": 119.24630000000002,
             "remaining_cache_entries": 0,
             "retained_text_estimate_bytes": 68680
           },
           {
             "correctness_hash": "7bce6e5692356b11298b0c4acc56625c28cbb1ea694379d1430c8565c536ec1a",
-            "ms": 77.27570000000003,
+            "ms": 122.38520000000005,
             "remaining_cache_entries": 0,
             "retained_text_estimate_bytes": 68680
           },
           {
             "correctness_hash": "7bce6e5692356b11298b0c4acc56625c28cbb1ea694379d1430c8565c536ec1a",
-            "ms": 73.30219999999997,
+            "ms": 111.6635,
             "remaining_cache_entries": 0,
             "retained_text_estimate_bytes": 68680
           }
@@ -214,19 +214,19 @@
         "16": [
           {
             "correctness_hash": "7bce6e5692356b11298b0c4acc56625c28cbb1ea694379d1430c8565c536ec1a",
-            "ms": 12.750499999999988,
+            "ms": 15.958499999999958,
             "remaining_cache_entries": 0,
             "retained_text_estimate_bytes": 137360
           },
           {
             "correctness_hash": "7bce6e5692356b11298b0c4acc56625c28cbb1ea694379d1430c8565c536ec1a",
-            "ms": 12.402999999999963,
+            "ms": 15.745700000000056,
             "remaining_cache_entries": 0,
             "retained_text_estimate_bytes": 137360
           },
           {
             "correctness_hash": "7bce6e5692356b11298b0c4acc56625c28cbb1ea694379d1430c8565c536ec1a",
-            "ms": 10.238699999999994,
+            "ms": 15.212799999999902,
             "remaining_cache_entries": 0,
             "retained_text_estimate_bytes": 137360
           }
@@ -235,7 +235,7 @@
       "warmup": 1,
       "warmup_sample": {
         "correctness_hash": "7bce6e5692356b11298b0c4acc56625c28cbb1ea694379d1430c8565c536ec1a",
-        "ms": 76.81550000000001,
+        "ms": 119.88599999999997,
         "remaining_cache_entries": 0,
         "retained_text_estimate_bytes": 68680
       }

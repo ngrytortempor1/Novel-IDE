@@ -738,8 +738,11 @@ async function prompt(input: any) {
       const fixed = header
         ? Buffer.byteLength(JSON.stringify([header]))
         : overhead;
+      const conversation = messages.filter(
+        (m) => m.role !== "system",
+      ) as PiCheckpoint["messages"];
       const compressed = compressMessages(
-        messages.filter((m) => m.role !== "system") as PiCheckpoint["messages"],
+        conversation,
         contextLimit - fixed - 1000,
         preserveCurrent,
       );
@@ -750,7 +753,7 @@ async function prompt(input: any) {
           JSON.stringify(compressed.messages),
         ),
         before_conversation_bytes: Buffer.byteLength(
-          JSON.stringify(messages.filter((m) => m.role !== "system")),
+          JSON.stringify(conversation),
         ),
         limit_bytes: contextLimit,
       });

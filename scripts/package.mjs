@@ -165,12 +165,10 @@ try {
       },
       afterPack: async ({ appOutDir }) => {
         fs.copyFileSync("HANDOFF.md", path.join(appOutDir, "HANDOFF.md"));
-        fs.copyFileSync("Algorithm.md", path.join(appOutDir, "Algorithm.md"));
-        fs.copyFileSync("Report.md", path.join(appOutDir, "Report.md"));
-        fs.copyFileSync("Strata.md", path.join(appOutDir, "Strata.md"));
         fs.copyFileSync("Bridge.md", path.join(appOutDir, "Bridge.md"));
         fs.copyFileSync("EXmemory.md", path.join(appOutDir, "EXmemory.md"));
         fs.cpSync("Bridge", path.join(appOutDir, "Bridge"), { recursive: true });
+        fs.cpSync("Gomibako", path.join(appOutDir, "Gomibako"), { recursive: true });
         fs.copyFileSync(
           "docs/third-party-notices.txt",
           path.join(appOutDir, "THIRD-PARTY-NOTICES.txt"),

@@ -1,6 +1,6 @@
 # 認証・商用配布の引き継ぎ
 
-2026-10-13の最新指定: Sign in with ChatGPTを後から導入できるようにする準備を実装した。[接続境界・公式手順・テスト](../chatgpt-integration.md)。Main側の認証窓口は用意したが、公式SDKの導入・実ログイン・資格取得・原稿送信は未実施。以下のclient ID取得が必要という旧前提より、同資料に記録した現行の公式dynamic registration手順を優先する。
+2026-10-13の最新指定: Sign in with ChatGPTを後から導入できるようにする準備を実装した。[接続境界・公式手順・テスト](../../../docs/chatgpt-integration.md)。Main側の認証窓口は用意したが、公式SDKの導入・実ログイン・資格取得・原稿送信は未実施。以下のclient ID取得が必要という旧前提より、同資料に記録した現行の公式dynamic registration手順を優先する。
 
 ## 認証は現在保留
 
@@ -21,7 +21,7 @@
 
 ## 依存の残項目（調査はこの環境でも継続可能）
 
-[D-依存監査](../dependency-review.md) と [棚卸し](../quality/third-party-inventory.json) を確認する。
+[D-依存監査](../dependency-review.md) と [棚卸し](../../../docs/quality/third-party-inventory.json) を確認する。
 
 - npm production監査は前回high 2件（Pi SDK/ZIP展開の間接影響を含む）。現行のSDK経路制限をSDK自体の修正扱いにしない。最新版/アドバイザリーを再確認し、修正版または監査できる置換を検証する。
 - MITを宣言するClipboardパッケージの原文が不足。上流に原文/著作権を確認し、推測で年/権利者を補わない。

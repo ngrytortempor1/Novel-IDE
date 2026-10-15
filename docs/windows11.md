@@ -1,6 +1,6 @@
 # Windows 11 x64版の起動
 
-現在のWindows版は **Ver1.4.0**。ZIPをすべて展開し、**Novel IDE.exe** を起動します。開発環境の完成フォルダーは `release\v1.4.0\win-unpacked`。[変更と検証範囲](release-1.4.0.md)。設定変更の影響、知識と開示順、執筆机、メモリ整理、取材・作業の再開、削除時の依存確認、推敲と拡張APIを更新しました。Windows 11 x64向け、未署名。以前の版の記録は以下に保持します。
+GitHub掲載用のWindows版は **Ver1.4.1**。ZIPをすべて展開し、**Novel IDE.exe** を起動します。開発環境の完成フォルダーは `release\v1.4.1-github\win-unpacked`。[変更と検証範囲](release-1.4.1.md)。設定からUIの配色・密度・本文書体・行間・パネル配置と、主要9機能のオン・オフを変更できます。UIカスタマイズに加え、ソース整理と処理の最適化も含みます。掲載結果は[配信記録](quality/v1.4.1/github-delivery.json)を参照してください。Windows 11 x64向け、未署名。以前の版の記録は以下に保持します。
 
 以前の完成版は**個人利用1.1.0**です。`release\chatgpt-1.1.0\win-unpacked` フォルダーの **Novel IDE.exe** を起動します。`resources` などの付属ファイルも一緒に保持してください。AI接続で「ChatGPTプラン」を選び、**Sign in with ChatGPT**から本人ログインを行います。[接続手順](chatgpt-integration.md)と[1.1の変更](release-1.1.md)。同じ利用者プロファイルの1.0が起動中なら保存して通常終了してから1.1を開きます。
 
@@ -55,7 +55,7 @@ Windows用Pandoc/Typst/ランタイムインストーラーは公式配布元か
 - 変換中のキャンセルとCore停止で子プロセスが残らず、通常の保存が継続する。
 - NTFS junctionの作品外参照を拒否し、任意のGit操作がhooksを実行しない。
 
-依存ライセンスは `resources/tools/licenses` とElectronの `LICENSE*`。Visual C++ランタイムの利用条件は公式インストーラー内で確認できます。署名、公開配布、更新機構、認証、各OSの実機検証などの残ゲートは `docs/backlog.md` を参照してください。
+依存ライセンスは `resources/tools/licenses` とElectronの `LICENSE*`。Visual C++ランタイムの利用条件は公式インストーラー内で確認できます。旧版の残ゲートは[退避した課題一覧](../Gomibako/docs/backlog.md)に保持しています。現在の検証範囲は[1.4.0の変更と検証範囲](release-1.4.0.md)を参照してください。
 
 ## アプリ内の自己改善
 

@@ -1,6 +1,6 @@
 # 現在の正式版 — Ver1.4.0
 
-2026-10-15。[1.4.0の変更](release-1.4.0.md)をmainへ統合し、GitHub正式版・Latestへ公開済み。Windows 11の配布版GUI97件、内容照合94項目、Rust63件、Python183件成功・11件対象外、JavaScript158件が成功。添付5件の再取得・全SHA-256とGitHub digestを照合した。[配信記録](quality/v1.4.0/github-delivery.json)。GitHubの追加CIは配信時点で実行中。以前の65件の実行順・テスト保留・2.0予定は履歴。150案・65件の全完成は宣言しない。
+2026-10-15。[1.4.0の変更](../../docs/release-1.4.0.md)をmainへ統合し、GitHub正式版・Latestへ公開済み。Windows 11の配布版GUI97件、内容照合94項目、Rust63件、Python183件成功・11件対象外、JavaScript158件が成功。添付5件の再取得・全SHA-256とGitHub digestを照合した。[配信記録](../../docs/quality/v1.4.0/github-delivery.json)。GitHubの追加CIは配信時点で実行中。以前の65件の実行順・テスト保留・2.0予定は履歴。150案・65件の全完成は宣言しない。
 
 ---
 
@@ -10,7 +10,7 @@
 
 ## 段階と完了条件
 
-1. 最初の便はB001–B005。各案の保存・画面操作・既存機能との連携・失敗と再開を仕上げる。完成条件は [実装台帳](../Bridge/implementation/README.md) に記載。
+1. 最初の便はB001–B005。各案の保存・画面操作・既存機能との連携・失敗と再開を仕上げる。完成条件は [実装台帳](../../Bridge/implementation/README.md) に記載。
 2. B006–B010、…、B061–B065の5件ずつ、計13便で進める。共有SDK・共通処理はその便に必要な時点で接続し、基盤だけの先行拡張を続けない。
 3. 各便で「実装済み・未検証」と「検証済み」を分けて報告する。今回の対象は `progress.json.active_delivery`、必要なSDKの依存先は各Rの `required_by_active_items` で確認する。
 4. 65件の全実装・UI接続の監査後、CLIから型・ビルド・Rust/Python/Node/Playwrightの関連検査を実行し、失敗を修正する。Windows 11で検証し、Linux版は作成しない。
@@ -55,7 +55,7 @@
 - 保存領域ごとの容量制限と操作IDの記録に加え、作品全体32 MiB・最大1000領域を確認する。保存準備後にCASと出典版を再照合する。
 - 文書集合の続きの取得は最初の構成版を必須にし、構成の途中変更・IDの重複・削除された文書を拒否する。
 
-各案の実装先・未検証の範囲は [実装台帳](../Bridge/implementation/README.md) と [150案の状態](../Bridge/implementation/progress.json) に保存する。追加中の成果物参照保護はCoreのGCと画面へ接続し、参照元・出典版・許可範囲を確認する。全実装前のテスト実行は行っていない。
+各案の実装先・未検証の範囲は [実装台帳](../../Bridge/implementation/README.md) と [150案の状態](../../Bridge/implementation/progress.json) に保存する。追加中の成果物参照保護はCoreのGCと画面へ接続し、参照元・出典版・許可範囲を確認する。全実装前のテスト実行は行っていない。
 
 各案の原文は Bridge/api 以下、共通制約は Bridge/shared/invariants.md と Bridge/patterns/T01–T12.md に従う。自動検査は確認候補を提示し、物語上の正解や人物同一性を確定しない。
 

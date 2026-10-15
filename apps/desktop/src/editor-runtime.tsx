@@ -5,6 +5,7 @@ import "monaco-editor/esm/vs/basic-languages/markdown/markdown.contribution";
 import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import { countCodePoints } from "./text-metrics";
 import { unclosedFenceOffset } from "./markdown-scans";
+import { editorFonts } from "./workbench-settings";
 (self as any).MonacoEnvironment = { getWorker: () => new editorWorker() };
 loader.config({ monaco });
 export interface EditorEngine {
@@ -374,6 +375,8 @@ export type MarkdownEditorProps = {
   eol: string;
   theme: string;
   fontSize: number;
+  editorFont?: string;
+  lineHeight?: number;
   lineNumbers: boolean;
   wrap: boolean;
   readOnly?: boolean;
@@ -436,9 +439,8 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
       // model switches. Prose uses explicit search and link diagnostics instead.
       occurrencesHighlight: "off",
       fontSize: p.fontSize,
-      fontFamily:
-        '"Noto Serif CJK JP", "Yu Mincho", "Hiragino Mincho ProN", serif',
-      lineHeight: Math.round(p.fontSize * 2),
+      fontFamily: editorFonts[p.editorFont || "serif"] || editorFonts.serif,
+      lineHeight: Math.round(p.fontSize * (p.lineHeight || 2)),
       lineNumbers: p.lineNumbers ? "on" : "off",
       wordWrap: p.wrap ? "on" : "off",
       minimap: { enabled: false },
@@ -454,7 +456,7 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
       },
       smoothScrolling: true,
     }),
-    [p.fontSize, p.lineNumbers, p.wrap, p.readOnly],
+    [p.fontSize, p.editorFont, p.lineHeight, p.lineNumbers, p.wrap, p.readOnly],
   );
   return (
     <Editor

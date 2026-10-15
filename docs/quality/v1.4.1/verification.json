@@ -1,0 +1,28 @@
+{
+  "version": "1.4.1",
+  "date": "2026-10-16",
+  "target": "Windows 11 x64",
+  "status": "github_candidate_building",
+  "source_acceptance": {
+    "javascript": {
+      "passed": 173,
+      "failed": 0
+    },
+    "source_e2e": {
+      "passed": 101,
+      "failed": 0
+    },
+    "rpc_methods": 164,
+    "rpc_compared_inputs": 5396
+  },
+  "checks": {
+    "packaged_e2e": "not_run",
+    "package_integrity": "not_run"
+  },
+  "distribution": {
+    "output": "release/v1.4.1-github",
+    "github_published": false,
+    "signed": false
+  },
+  "note": "Packaging-time snapshot; final release verification is attached to the GitHub release and recorded in the repository."
+}

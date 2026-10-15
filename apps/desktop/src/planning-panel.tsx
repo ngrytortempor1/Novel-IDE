@@ -1,4 +1,4 @@
-import { firstBy } from "./collection-index";
+import { firstBy, siblingPositions } from "./collection-index";
 import React, {
   forwardRef,
   useEffect,
@@ -356,7 +356,11 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
     );
     const name = (id: string) => names.get(id) || "参照先が削除されています";
     const scenes = useMemo(() => orderedScenes(nodes), [nodes]);
-    const sceneNumbers = new Map(scenes.map((node, i) => [node.id, i + 1]));
+    const sceneNumbers = useMemo(
+      () => new Map(scenes.map((node, i) => [node.id, i + 1])),
+      [scenes],
+    );
+    const siblingIndex = useMemo(() => siblingPositions(nodes), [nodes]);
     const sceneCardIndex = useMemo(
       () =>
         firstBy<any, string>(data?.scene_cards || [], (card) => card.node_id),
@@ -423,6 +427,7 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
     }
     const cards = data?.cards || [],
       edges = data?.links || [];
+    const normalizedFilter = filter.toLocaleLowerCase();
     const matching = useMemo(
       () =>
         !filter
@@ -430,7 +435,7 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
           : cards.filter((c) =>
               `${c.title}\n${c.text}\n${names.get(c.node_id) || ""}\n${sceneCardIndex.get(c.node_id)?.title || ""}`
                 .toLocaleLowerCase()
-                .includes(filter.toLocaleLowerCase()),
+                .includes(normalizedFilter),
             ),
       [cards, filter, names, sceneCardIndex],
     );
@@ -487,7 +492,7 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
               (!lane || e.lane === lane) &&
               `${e.title}\n${e.memo || ""}\n${e.date || ""}`
                 .toLocaleLowerCase()
-                .includes(filter.toLocaleLowerCase()),
+                .includes(normalizedFilter),
           )
           .sort((a, b) => {
             const aOrder = a.order?.trim(),
@@ -830,17 +835,12 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
                       .filter((node) =>
                         `${node.title}\n${sceneCard(node.id)?.title || ""}`
                           .toLocaleLowerCase()
-                          .includes(filter.toLocaleLowerCase()),
+                          .includes(normalizedFilter),
                       )
                       .slice(page * 50, page * 50 + 50)
                       .map((node) => {
                         const card = sceneCard(node.id);
-                        const siblings = nodes
-                          .filter((n) => n.parent === node.parent)
-                          .sort((a, b) => a.order - b.order);
-                        const index = siblings.findIndex(
-                          (n) => n.id === node.id,
-                        );
+                        const { index, count } = siblingIndex.get(node.id)!;
                         return (
                           <article key={node.id} data-scene-id={node.id}>
                             <strong>
@@ -878,9 +878,7 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
                             </button>
                             <button
                               aria-label={`下へ ${node.title}`}
-                              disabled={
-                                busy || locked || index >= siblings.length - 1
-                              }
+                              disabled={busy || locked || index >= count - 1}
                               onClick={() => void moveScene(node, 1)}
                             >
                               下へ
@@ -902,7 +900,7 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
                             scenes.filter((node) =>
                               `${node.title}\n${sceneCard(node.id)?.title || ""}`
                                 .toLocaleLowerCase()
-                                .includes(filter.toLocaleLowerCase()),
+                                .includes(normalizedFilter),
                             ).length
                           }
                           onClick={() => setPage((p) => p + 1)}

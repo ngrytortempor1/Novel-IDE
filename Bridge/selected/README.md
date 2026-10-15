@@ -1,6 +1,6 @@
 # 本気で残す2つ
 
-[Bridge入口](../README.md) / [選定チェックリスト](checklist.md)
+[Bridge入口](../README.md) / [選定チェックリスト](../../Gomibako/Bridge/selected/checklist.md)
 
 実装の確認は[実装・検証チェックリスト](implementation.md)。選定時の調査と、今回のコード・実行結果を分けて記録する。
 

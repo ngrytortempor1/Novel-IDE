@@ -1,5 +1,7 @@
 # Novel IDE
 
+**Ver1.4.1のGitHub掲載を準備中です。** UIの配色・密度・書体・行間・パネル配置と主要9機能のオン・オフに加え、ソース整理と処理の最適化を含みます。掲載用Windows版は `release/v1.4.1-github`。[変更と使い方](docs/release-1.4.1.md)。
+
 [Ver1.4.0 Windows正式版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.0)。設定変更の影響と知識・開示順の確認に加え、執筆机、こまめなメモリ整理、取材と作業の再開、削除前の依存確認、推敲記録、拡張APIを追加しました。[リリースノート](docs/release-1.4.0.md)。Windows 11 x64向け、未署名。mainへ統合・正式版Latestとして公開済み。Windows 11配布版の画面97件・内容94項目が成功し、添付5件の再取得も照合済み。[配信記録](docs/quality/v1.4.0/github-delivery.json)。以下の各版の記録は履歴です。
 
 **[1.1までの全機能とコードの詳細](docs/features-and-code-1.1.md)** — 作品管理、執筆・保存・復旧、構成・資料、出力、Pi、ChatGPT接続、WASM拡張、メモリ保護について、操作・処理の流れ・担当関数・実コードの抜粋をまとめています。
@@ -73,7 +75,7 @@ npm run package:linux
 
 ## 要件と検証
 
-[要件原文](docs/requirements.md)、[設計判断](docs/ADR.md)、[要件対応表](docs/coverage.md)、[検証記録](docs/validation.md)、[エラー・メモリ改善](docs/stability.md)、[Pi共通ハーネス設計](docs/pi-harness-design.md)、[API](docs/api.md)、[Plugin開発ガイド](docs/plugin-development.md) を参照してください。
+[要件原文](docs/requirements.md)、[設計判断](docs/ADR.md)、[要件対応表](docs/coverage.md)、[検証記録](docs/validation.md)、[エラー・メモリ改善](docs/stability.md)、[Pi共通ハーネス設計](Gomibako/docs/pi-harness-design.md)、[API](docs/api.md)、[Plugin開発ガイド](docs/plugin-development.md) を参照してください。
 
 認証の必要な作業はユーザー指示により延期しています。正式なSign in with ChatGPT、ChatGPTプランの利用資格・上限・公式client IDは未確認です。非公式なトークン流用は実装しません。モデルアダプターと暗号化ストレージのコードはありますが、実プロバイダーとの接続は未検証です。Windows x64版のビルドとWindowsバイナリの検査を追加しました。Windows/macOSの署名付き配布やOS固有IMEは各OSの実機検証が必要です。
 

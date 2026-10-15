@@ -1,6 +1,6 @@
 # Pi共通ハーネス設計 v0.1
 
-2026-10-10。対象: Novel IDE、Linux x64 / Windows 11 x64。ユーザーの選択は「執筆支援と自己改善の両方に、共通ハーネスと用途別の権限・ツールを持たせる」。本書は当初の設計案。0.3.0の実装範囲、SDK journalから制限付きチェックポイントへの変更、未完了項目は [運転仕様](pi-harness.md) を参照。認証・実モデル品質の確認は保留を継続する。
+2026-10-10。対象: Novel IDE、Linux x64 / Windows 11 x64。ユーザーの選択は「執筆支援と自己改善の両方に、共通ハーネスと用途別の権限・ツールを持たせる」。本書は当初の設計案。0.3.0の実装範囲、SDK journalから制限付きチェックポイントへの変更、未完了項目は [運転仕様](../../docs/pi-harness.md) を参照。認証・実モデル品質の確認は保留を継続する。
 
 ## 1. 採用方針
 
@@ -10,7 +10,7 @@ Pi SDKのセッション・モデル呼出し・ツール実行・イベント�
 
 アプリの定期点検と安全な復旧は、追加した `SelfCareLoop` がモデルなしで継続する。Piは必要時に診断を解釈し、構造化した対処案を返す。Piの応答を直接OS操作や本文更新として実行しない。毎回の点検でモデルを呼び出す構成にはしない。
 
-追加した [4GiBメモリ保護](memory-safety.md) は両profileより優先する独立した受付制御。上限時はauthor/maintenanceとも新規runを止め、数値ログを先に保存し、Piを停止してから整理する。モデル分析で入力停止や固定上限を解除しない。
+追加した [4GiBメモリ保護](../../docs/memory-safety.md) は両profileより優先する独立した受付制御。上限時はauthor/maintenanceとも新規runを止め、数値ログを先に保存し、Piを停止してから整理する。モデル分析で入力停止や固定上限を解除しない。
 
 ## 2. 現在の実装と差分
 
@@ -264,6 +264,6 @@ mockの合格はフローの正しさの証拠とし、文章品質・実モデ�
 ## 14. 参照
 
 - 現行実装: `services/pi-host/host.ts`, `apps/desktop/src/main.ts`, `crates/novel-core/src/main.rs`
-- 要件: [AI要件と構成](requirements.md)、[設計判断](ADR.md)
-- 自己改善: `apps/desktop/src/self-care.ts`、[安定性検証](stability.md)
+- 要件: [AI要件と構成](../../docs/requirements.md)、[設計判断](../../docs/ADR.md)
+- 自己改善: `apps/desktop/src/self-care.ts`、[安定性検証](../../docs/stability.md)
 - 調査したSDK一次資料: インストール済み `node_modules/@mariozechner/pi-coding-agent/docs/sdk.md` と同SDKの公開 `.d.ts`（session-manager / agent-session-runtime）。実ネットワークや認証は使用していない。

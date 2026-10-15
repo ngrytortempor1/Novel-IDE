@@ -72,7 +72,7 @@ OSで選択した10MBまでのDOCXをMainからCoreに渡します。Coreは一�
 
 ## アプリ内の自己改善（Main IPC）
 
-`self-care.status` は設定・フェーズ・前後の計測・直近32件の対処履歴、`self-care.configure` は自動実行・間隔・メモリ目安の設定、`self-care.run` は重複を抑止した手動点検を提供する。CoreのAPIではなく、送信元を検証するMainのsystem操作。`self-care.renderer-report` は期限5秒の点検nonceに対応する画面の数値報告だけを受け付ける。本文や資格情報を記録しない。[運転仕様](self-care.md)と[Pi共通ハーネス設計](pi-harness-design.md)を参照。
+`self-care.status` は設定・フェーズ・前後の計測・直近32件の対処履歴、`self-care.configure` は自動実行・間隔・メモリ目安の設定、`self-care.run` は重複を抑止した手動点検を提供する。CoreのAPIではなく、送信元を検証するMainのsystem操作。`self-care.renderer-report` は期限5秒の点検nonceに対応する画面の数値報告だけを受け付ける。本文や資格情報を記録しない。[運転仕様](self-care.md)と[Pi共通ハーネス設計](../Gomibako/docs/pi-harness-design.md)を参照。
 
 ## メモリ保護
 
