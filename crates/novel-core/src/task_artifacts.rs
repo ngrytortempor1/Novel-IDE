@@ -1,4 +1,6 @@
-use crate::{model::Workspace, storage::*, writing_store as store, writing_tasks};
+use crate::{
+    artifact_retention, model::Workspace, storage::*, writing_store as store, writing_tasks,
+};
 use serde_json::{json, Value};
 use std::{collections::HashSet, fs};
 const PAGE_BYTES: usize = 3600;
@@ -182,7 +184,10 @@ fn checked(ws: &Workspace, p: &Value) -> Result<Value> {
     if m["project_id"] != p["project_id"] || m["task_id"] != p["task_id"] {
         return Err(error("PERMISSION", "別の作業の成果物です"));
     }
-    if m["expires_at"].as_u64().ok_or("SCHEMA: expiry")? as u128 <= timestamp() {
+    if m["expires_at"].as_u64().ok_or("SCHEMA: expiry")? as u128 <= timestamp()
+        && !artifact_retention::protected(ws, &text(p, "project_id")?)?
+            .contains_key(&text(p, "artifact_id")?)
+    {
         return Err(error("EXPIRED", "成果物の保持期限が終了しました"));
     }
     if m["scope_fingerprint"].as_str()
@@ -254,6 +259,7 @@ pub fn list(ws: &Workspace, p: &Value) -> Result<Value> {
     let fingerprint =
         writing_tasks::fingerprint(p["node_ids"].as_array().ok_or("SCHEMA: node_ids")?)?;
     let mut rows = Vec::new();
+    let protected = artifact_retention::protected(ws, &text(p, "project_id")?)?;
     if root.is_dir() {
         for e in fs::read_dir(&root).map_err(|e| e.to_string())? {
             let e = e.map_err(|e| e.to_string())?;
@@ -269,7 +275,8 @@ pub fn list(ws: &Workspace, p: &Value) -> Result<Value> {
             if m["task_id"] != p["task_id"]
                 || m["project_id"] != p["project_id"]
                 || m["scope_fingerprint"].as_str() != Some(&fingerprint)
-                || m["expires_at"].as_u64().unwrap_or(0) as u128 <= timestamp()
+                || (m["expires_at"].as_u64().unwrap_or(0) as u128 <= timestamp()
+                    && !protected.contains_key(&aid))
             {
                 continue;
             }
@@ -286,6 +293,7 @@ pub fn list(ws: &Workspace, p: &Value) -> Result<Value> {
 }
 /// Core runs creation/GC serially. No active create lease is collected mid-write.
 pub fn gc(ws: &Workspace, p: &Value) -> Result<Value> {
+    let protected = artifact_retention::protected(ws, &text(p, "project_id")?)?;
     let root = safe(
         &ws.project(&text(p, "project_id")?)?,
         ".novel/task-artifacts",
@@ -296,6 +304,9 @@ pub fn gc(ws: &Workspace, p: &Value) -> Result<Value> {
             let e = e.map_err(|e| e.to_string())?;
             let aid = e.file_name().to_string_lossy().to_string();
             if store::uuid(&aid).is_err() {
+                continue;
+            }
+            if protected.contains_key(&aid) {
                 continue;
             }
             let dir = safe(&root, &aid)?;
@@ -331,5 +342,5 @@ pub fn gc(ws: &Workspace, p: &Value) -> Result<Value> {
             }
         }
     }
-    Ok(json!({"removed":removed}))
+    Ok(json!({"removed":removed,"protected":protected.len()}))
 }

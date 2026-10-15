@@ -1,0 +1,2717 @@
+[
+  {
+    "id": "B001",
+    "title": "今日の執筆机",
+    "owner": "core",
+    "description": "締切と未完了工程から今日の場面を選び、必要なペインと集中表示を一括で開く。",
+    "responsibility": "レイアウト・集中表示を本体の作業状態として切り替える。候補選びは拡張へ分離可能。",
+    "source": "Bridge/api/workbench/B001.md",
+    "capabilities": [],
+    "features": [
+      "03",
+      "24",
+      "28",
+      "43"
+    ],
+    "group": "workbench"
+  },
+  {
+    "id": "B002",
+    "title": "中断箇所への復帰パック",
+    "owner": "core",
+    "description": "再開する工程に原稿版・前回のタブ・未回答事項をまとめ、変更済み箇所だけ先に示す。",
+    "responsibility": "タブ・原稿版・AIチェックポイントを照合して復帰する本体の再開制御が必要。",
+    "source": "Bridge/api/workbench/B002.md",
+    "capabilities": [],
+    "features": [
+      "03",
+      "06",
+      "28",
+      "29"
+    ],
+    "group": "workbench"
+  },
+  {
+    "id": "B003",
+    "title": "一場面の作業セット",
+    "owner": "core",
+    "description": "場面を開くと、カードに指定した視点人物・場所・原因となる場面を隣に揃える。",
+    "responsibility": "場面を開く操作への介入と、既存ペイン配置の連動が必要。参照候補の選択は拡張可。",
+    "source": "Bridge/api/workbench/B003.md",
+    "capabilities": [],
+    "features": [
+      "03",
+      "12",
+      "15"
+    ],
+    "group": "workbench"
+  },
+  {
+    "id": "B004",
+    "title": "未リンク言及の整理コース",
+    "owner": "plugin",
+    "description": "言及候補を一件ずつ確認し、リンク化・保留注釈・別物の除外を同じ作業列で進める。",
+    "responsibility": "未リンク候補の順序付け・保留/除外の判断表と、既存操作へ渡す作業票。",
+    "source": "Bridge/api/documents/references/B004.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05"
+    ],
+    "features": [
+      "10",
+      "12",
+      "28"
+    ],
+    "group": "documents/references"
+  },
+  {
+    "id": "B005",
+    "title": "読書中の気付き受信箱",
+    "owner": "core",
+    "description": "通読中の注釈を場面順で作業化し、読了位置と改稿待ちを別々に記録する。",
+    "responsibility": "通読画面の位置と注釈作成を捕捉し、読了位置を保存する本体連携が必要。",
+    "source": "Bridge/api/documents/annotations/B005.md",
+    "capabilities": [],
+    "features": [
+      "09",
+      "10",
+      "28"
+    ],
+    "group": "documents/annotations"
+  },
+  {
+    "id": "B006",
+    "title": "構成と本文の往復履歴",
+    "owner": "core",
+    "description": "ボードから原稿へ移動した経路と対象カードを保持し、前の比較配置へ戻せるようにする。",
+    "responsibility": "ナビゲーション履歴とボード/エディタの表示状態を保持・復元する。",
+    "source": "Bridge/api/workbench/B006.md",
+    "capabilities": [],
+    "features": [
+      "03",
+      "15",
+      "16"
+    ],
+    "group": "workbench"
+  },
+  {
+    "id": "B007",
+    "title": "関連文書の作業机を保存",
+    "owner": "core",
+    "description": "人物や条件集合を起点に開いた原稿・設定・資料と表示配置を名前付きで再利用する。",
+    "responsibility": "既存タブ・ペインの作業机を本体状態として保存・再適用する。関連集合は拡張可。",
+    "source": "Bridge/api/workbench/B007.md",
+    "capabilities": [],
+    "features": [
+      "03",
+      "11",
+      "12",
+      "43"
+    ],
+    "group": "workbench"
+  },
+  {
+    "id": "B008",
+    "title": "版が分かる読書しおり",
+    "owner": "core",
+    "description": "通し原稿のしおりに原文範囲と版を残し、改稿後は移動先の確かさも示す。",
+    "responsibility": "通読位置・版・注釈アンカーを本体で追跡し、改稿後の復帰位置を保証する。",
+    "source": "Bridge/api/documents/annotations/B008.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "09",
+      "10"
+    ],
+    "group": "documents/annotations"
+  },
+  {
+    "id": "B009",
+    "title": "選択文からの整理メニュー",
+    "owner": "core",
+    "description": "選んだ文を、注釈・設定リンク・再利用スニペットのどれにするか選び、出所を共通保持する。",
+    "responsibility": "エディタの選択範囲と出所を捕捉し、既存の編集メニューへ統合する。",
+    "source": "Bridge/api/workbench/B009.md",
+    "capabilities": [],
+    "features": [
+      "10",
+      "12",
+      "25"
+    ],
+    "group": "workbench"
+  },
+  {
+    "id": "B010",
+    "title": "工程に合わせた画面切替",
+    "owner": "core",
+    "description": "調査・初稿・推敲・入稿の工程に連動して配置と表示項目を切り替え、元へ戻せるようにする。",
+    "responsibility": "工程に応じた本体レイアウトの切替と、元の表示状態の復元が必要。",
+    "source": "Bridge/api/workbench/B010.md",
+    "capabilities": [],
+    "features": [
+      "24",
+      "28",
+      "43"
+    ],
+    "group": "workbench"
+  },
+  {
+    "id": "B011",
+    "title": "主張と出典の対応表",
+    "owner": "plugin",
+    "description": "原稿中の事実記述と資料の引用範囲を結び、未確認・確認済みを一覧にする。",
+    "responsibility": "主張と引用の対応表・確認状態の集計。根拠IDの検証は本体へ委ねる。",
+    "source": "Bridge/api/research/sources/B011.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "10",
+      "14",
+      "31"
+    ],
+    "group": "research/sources"
+  },
+  {
+    "id": "B012",
+    "title": "資料から場面への取材束",
+    "owner": "plugin",
+    "description": "クリップを使う予定の場面へ割り当て、その場面の執筆机から必要資料だけ開く。",
+    "responsibility": "クリップと利用予定場面の対応付け、場面別資料リスト。ブラウザ取得自体は本体。",
+    "source": "Bridge/api/research/sources/B012.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "12",
+      "14",
+      "15",
+      "22"
+    ],
+    "group": "research/sources"
+  },
+  {
+    "id": "B013",
+    "title": "食い違う資料の比較机",
+    "owner": "plugin",
+    "description": "同じ論点の資料を並べ、引用ごとの相違点・採用理由・保留事項を記録する。",
+    "responsibility": "論点ごとの資料比較、相違点・採用理由・保留事項の整理。",
+    "source": "Bridge/api/research/sources/B013.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "03",
+      "10",
+      "14"
+    ],
+    "group": "research/sources"
+  },
+  {
+    "id": "B014",
+    "title": "使った資料だけの参考一覧",
+    "owner": "plugin",
+    "description": "出力対象の場面から採用した資料を辿り、出典一覧の下書きを作る。",
+    "responsibility": "使用場面から資料を抽出し、参考一覧の内容を生成する。",
+    "source": "Bridge/api/research/sources/B014.md",
+    "capabilities": [
+      "R01",
+      "R06"
+    ],
+    "features": [
+      "12",
+      "14",
+      "34"
+    ],
+    "group": "research/sources"
+  },
+  {
+    "id": "B015",
+    "title": "クリップの再確認キュー",
+    "owner": "plugin",
+    "description": "取得日と保存内容を残した資料を再確認工程へ送り、再取得との差を記録する。",
+    "responsibility": "再確認予定・差分・工程の整理。本体の確認付きブラウザ再取得を利用する。",
+    "source": "Bridge/api/research/sources/B015.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R09"
+    ],
+    "features": [
+      "10",
+      "14",
+      "22",
+      "28"
+    ],
+    "group": "research/sources"
+  },
+  {
+    "id": "B016",
+    "title": "取材不足の場面マップ",
+    "owner": "plugin",
+    "description": "資料が未割当の場面や未確認の調査項目をボード上で色分けする。",
+    "responsibility": "未割当/未確認の集計と、カードの色分け用データを生成する。",
+    "source": "Bridge/api/documents/metadata/B016.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "11",
+      "14",
+      "15",
+      "16"
+    ],
+    "group": "documents/metadata"
+  },
+  {
+    "id": "B017",
+    "title": "調査から確定設定への採用",
+    "owner": "core",
+    "description": "資料ノートの候補を、作品固有設定かシリーズ共有設定か選び、根拠付きで採用する。",
+    "responsibility": "作品設定・シリーズ設定・創作メモリへの採用を、著者確認と版照合付きで連携する。",
+    "source": "Bridge/api/series/B017.md",
+    "capabilities": [],
+    "features": [
+      "13",
+      "14",
+      "21",
+      "27"
+    ],
+    "group": "series"
+  },
+  {
+    "id": "B018",
+    "title": "資料注釈からの質問表",
+    "owner": "plugin",
+    "description": "疑問を付けた引用を論点別にまとめ、手動調査や取材で埋める質問票にする。",
+    "responsibility": "注釈から論点を集め、質問票と調査工程の下書きを作る。",
+    "source": "Bridge/api/research/sources/B018.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R06"
+    ],
+    "features": [
+      "10",
+      "14",
+      "28"
+    ],
+    "group": "research/sources"
+  },
+  {
+    "id": "B019",
+    "title": "図版の来歴付き素材台帳",
+    "owner": "plugin",
+    "description": "素材IDに出典・利用条件メモ・使用場面を関連付け、出力前に未確認項目を拾う。",
+    "responsibility": "素材の来歴と使用場面の台帳、未確認項目の集計。素材の読込み権限は本体。",
+    "source": "Bridge/api/research/sources/B019.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "11",
+      "14",
+      "35"
+    ],
+    "group": "research/sources"
+  },
+  {
+    "id": "B020",
+    "title": "外部資料を渡す範囲の選択",
+    "owner": "core",
+    "description": "AI作業の開始前に資料の採用部分と送信範囲を選び、送った根拠範囲を記録する。",
+    "responsibility": "AIへ送る直前の許可範囲と外部資料の取扱いを本体で強制する必要がある。",
+    "source": "Bridge/api/ai/permissions/B020.md",
+    "capabilities": [],
+    "features": [
+      "14",
+      "22",
+      "26",
+      "44"
+    ],
+    "group": "ai/permissions"
+  },
+  {
+    "id": "B021",
+    "title": "人物別の成長読み",
+    "owner": "plugin",
+    "description": "登場候補を人物別に集め、視点・目的の変化を横に表示して場面を順に読む。",
+    "responsibility": "人物別の場面選択と変化の表示。通読と元原稿を開く操作を本体へ渡す。",
+    "source": "Bridge/api/documents/reading/B021.md",
+    "capabilities": [
+      "R01",
+      "R03"
+    ],
+    "features": [
+      "09",
+      "12",
+      "13",
+      "15"
+    ],
+    "group": "documents/reading"
+  },
+  {
+    "id": "B022",
+    "title": "初登場と紹介情報の点検",
+    "owner": "plugin",
+    "description": "人物の最初の言及候補と読者への開示情報を照合し、紹介不足や先走りの候補を示す。",
+    "responsibility": "初登場候補と紹介情報の照合規則。必要な意味レビューは制限付き本体経由。",
+    "source": "Bridge/api/documents/references/B022.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R07"
+    ],
+    "features": [
+      "12",
+      "13",
+      "19",
+      "30"
+    ],
+    "group": "documents/references"
+  },
+  {
+    "id": "B023",
+    "title": "視点人物の知識越境レビュー",
+    "owner": "plugin",
+    "description": "場面の視点と知識境界をレビュー条件にし、知らないはずの記述候補へ根拠を付ける。",
+    "responsibility": "視点・知識境界を使う点検規則と報告。境界で絞った情報だけを受け取る。",
+    "source": "Bridge/api/research/knowledge/B023.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R07"
+    ],
+    "features": [
+      "15",
+      "19",
+      "30",
+      "31"
+    ],
+    "group": "research/knowledge"
+  },
+  {
+    "id": "B024",
+    "title": "呼称の変化年表",
+    "owner": "plugin",
+    "description": "別名・呼称の用例を時系列と関係の段階で並べ、切替候補に注記する。",
+    "responsibility": "呼称の用例を時代・関係段階で整理する。",
+    "source": "Bridge/api/documents/references/B024.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "12",
+      "13",
+      "17"
+    ],
+    "group": "documents/references"
+  },
+  {
+    "id": "B025",
+    "title": "会話の人物別聴き比べ",
+    "owner": "plugin",
+    "description": "人物に割り当てた会話範囲を抜き出し、原文位置へ戻れる聴き比べリストを作る。",
+    "responsibility": "人物別の会話範囲と再生リストを作る。音声出力・位置検証は本体。",
+    "source": "Bridge/api/speech/B025.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R08"
+    ],
+    "features": [
+      "09",
+      "13",
+      "23"
+    ],
+    "group": "speech"
+  },
+  {
+    "id": "B026",
+    "title": "人物関係の前後比較",
+    "owner": "core",
+    "description": "固定版ごとの関係カード差分を並べ、関係が変わった場面へのリンクを添える。",
+    "responsibility": "固定版には構成/関係データが一式保存されないため、過去の人物関係を版付きで捕捉する本体対応が必要。差分表示は拡張可。",
+    "source": "Bridge/api/documents/revisions/B026.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "13",
+      "16"
+    ],
+    "group": "documents/revisions"
+  },
+  {
+    "id": "B027",
+    "title": "退場後の活動候補検査",
+    "owner": "plugin",
+    "description": "退場・不在など明示した状態期間と登場場面候補を照合し、例外を著者が確認する。",
+    "responsibility": "明示された状態期間と登場候補の照合・例外候補の提示。",
+    "source": "Bridge/api/research/structure/B027.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R07"
+    ],
+    "features": [
+      "11",
+      "13",
+      "17",
+      "30"
+    ],
+    "group": "research/structure"
+  },
+  {
+    "id": "B028",
+    "title": "動機から行動への連鎖",
+    "owner": "plugin",
+    "description": "人物の欲求カードから場面の目的・行動・結果を辿れる線を作る。",
+    "responsibility": "欲求・行動・結果の関係データと、経路を辿る表示。",
+    "source": "Bridge/api/research/structure/B028.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "13",
+      "15",
+      "16"
+    ],
+    "group": "research/structure"
+  },
+  {
+    "id": "B029",
+    "title": "登場間隔と分量の地図",
+    "owner": "plugin",
+    "description": "人物に関連付いた場面の文字量・間隔を集計し、長い空白へ移動できるようにする。",
+    "responsibility": "人物別の文字量・登場間隔を集計し、移動先候補を生成する。",
+    "source": "Bridge/api/documents/references/B029.md",
+    "capabilities": [
+      "R01",
+      "R03"
+    ],
+    "features": [
+      "11",
+      "12",
+      "24"
+    ],
+    "group": "documents/references"
+  },
+  {
+    "id": "B030",
+    "title": "人物の設定変更影響セット",
+    "owner": "plugin",
+    "description": "人物設定の変更点から使用場面・シリーズ依存先を集め、確認工程を自動で下書きする。",
+    "responsibility": "依存グラフを走査して確認対象と工程の下書きを作る。確定設定の更新は本体。",
+    "source": "Bridge/api/documents/references/B030.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R05"
+    ],
+    "features": [
+      "12",
+      "13",
+      "21",
+      "28"
+    ],
+    "group": "documents/references"
+  },
+  {
+    "id": "B031",
+    "title": "作中順と提示順の二通り通読",
+    "owner": "plugin",
+    "description": "同じ場面集合を出来事順と読者への提示順で読み替え、注釈の対象IDを共通にする。",
+    "responsibility": "同じID集合の二種類の順序を作り、既存通読ビューへ渡す。",
+    "source": "Bridge/api/documents/reading/B031.md",
+    "capabilities": [
+      "R01",
+      "R03"
+    ],
+    "features": [
+      "09",
+      "17",
+      "19"
+    ],
+    "group": "documents/reading"
+  },
+  {
+    "id": "B032",
+    "title": "日付変更の影響プレビュー",
+    "owner": "core",
+    "description": "出来事の日付を変える前に依存場面と確認項目を表示し、承認した対象だけ作業化する。",
+    "responsibility": "日付を更新する前の確認と、採用した依存先の更新/工程登録を本体操作へ組み込む。",
+    "source": "Bridge/api/research/timeline/B032.md",
+    "capabilities": [],
+    "features": [
+      "15",
+      "17",
+      "28"
+    ],
+    "group": "research/timeline"
+  },
+  {
+    "id": "B033",
+    "title": "人物の年齢・経歴照合",
+    "owner": "plugin",
+    "description": "明示した生年月日・時点・年齢記述を対応付け、算定可能な範囲だけ食い違い候補を示す。",
+    "responsibility": "比較可能な日付の範囲に限り、年齢・経歴の照合候補を計算する。",
+    "source": "Bridge/api/research/timeline/B033.md",
+    "capabilities": [
+      "R01",
+      "R03"
+    ],
+    "features": [
+      "13",
+      "17",
+      "31"
+    ],
+    "group": "research/timeline"
+  },
+  {
+    "id": "B034",
+    "title": "移動に必要な時間の点検",
+    "owner": "plugin",
+    "description": "場所間の所要時間を手動属性として持ち、連続場面の空き時間との差を確認する。",
+    "responsibility": "所要時間属性の入力と、場面間の空き時間の照合。",
+    "source": "Bridge/api/research/timeline/B034.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "11",
+      "15",
+      "17"
+    ],
+    "group": "research/timeline"
+  },
+  {
+    "id": "B035",
+    "title": "秘密が伝わる経路図",
+    "owner": "plugin",
+    "description": "誰がいつ誰へ伝えたかをカードに結び、知識が増える根拠場面を辿れるようにする。",
+    "responsibility": "情報伝達の経路と根拠場面の関係図。取得できる知識範囲は本体が制限。",
+    "source": "Bridge/api/research/knowledge/B035.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "13",
+      "16",
+      "19"
+    ],
+    "group": "research/knowledge"
+  },
+  {
+    "id": "B036",
+    "title": "並行する筋の同時刻比較",
+    "owner": "plugin",
+    "description": "別の筋で同時期に起きる場面を隣に開き、共有する人物・場所を強調する。",
+    "responsibility": "同時期の場面・共有人物を選択し、比較して開く対象を作る。",
+    "source": "Bridge/api/research/timeline/B036.md",
+    "capabilities": [
+      "R01",
+      "R03"
+    ],
+    "features": [
+      "03",
+      "15",
+      "17"
+    ],
+    "group": "research/timeline"
+  },
+  {
+    "id": "B037",
+    "title": "年月不明の出来事を詰める表",
+    "owner": "plugin",
+    "description": "前後制約だけある出来事を一覧化し、確定すべき質問と保留理由を付ける。",
+    "responsibility": "未確定日付と制約の整理、著者への質問・保留リスト。",
+    "source": "Bridge/api/writing/tasks/B037.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R05"
+    ],
+    "features": [
+      "10",
+      "17",
+      "28"
+    ],
+    "group": "writing/tasks"
+  },
+  {
+    "id": "B038",
+    "title": "章末時点の知識カード",
+    "owner": "plugin",
+    "description": "章末の読者・人物の知識を要約候補にし、境界と本文版を添えて確認する。",
+    "responsibility": "章末の知識カード候補を生成する。境界と参照版の確定は本体。",
+    "source": "Bridge/api/research/summaries/B038.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R07"
+    ],
+    "features": [
+      "15",
+      "19",
+      "20"
+    ],
+    "group": "research/summaries"
+  },
+  {
+    "id": "B039",
+    "title": "再配置前後の開示差分",
+    "owner": "core",
+    "description": "場面順の変更案で初めて開示される情報がどう動くかを固定版と比較する。",
+    "responsibility": "比較元の開示・時系列データを本文固定版と対応付けて保存する本体対応が必要。差分計算は拡張可。",
+    "source": "Bridge/api/documents/revisions/B039.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "17",
+      "19"
+    ],
+    "group": "documents/revisions"
+  },
+  {
+    "id": "B040",
+    "title": "時間矛盾の確認票",
+    "owner": "plugin",
+    "description": "日付制約に反する候補と本文の引用を一件ずつ成果物にし、例外の説明も記録する。",
+    "responsibility": "時間制約の違反候補と、検証可能な引用を組にした確認票。",
+    "source": "Bridge/api/research/timeline/B040.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R06",
+      "R07"
+    ],
+    "features": [
+      "17",
+      "30",
+      "31",
+      "32"
+    ],
+    "group": "research/timeline"
+  },
+  {
+    "id": "B041",
+    "title": "巻別の設定差分机",
+    "owner": "plugin",
+    "description": "共通設定とその巻の上書きを並べ、実際の使用場面まで移動できるようにする。",
+    "responsibility": "共通設定/巻別上書きの比較と使用場面の一覧。共有版を採用する機能は本体。",
+    "source": "Bridge/api/series/B041.md",
+    "capabilities": [
+      "R01",
+      "R03"
+    ],
+    "features": [
+      "03",
+      "13",
+      "21"
+    ],
+    "group": "series"
+  },
+  {
+    "id": "B042",
+    "title": "共有設定の採用前プレビュー",
+    "owner": "core",
+    "description": "新しい共有版を採用する前に影響文書を束ね、採用・保留と確認工程を一緒に記録する。",
+    "responsibility": "シリーズ設定版の採用と依存先確認を、本体の採用・版固定の手順へ接続する。",
+    "source": "Bridge/api/series/B042.md",
+    "capabilities": [],
+    "features": [
+      "12",
+      "21",
+      "28"
+    ],
+    "group": "series"
+  },
+  {
+    "id": "B043",
+    "title": "用語と呼称の時代別一覧",
+    "owner": "plugin",
+    "description": "巻・年代ごとの有効な別名を一覧にし、使う場面への候補照合を行う。",
+    "responsibility": "年代・巻ごとの有効な用語と用例候補の照合。",
+    "source": "Bridge/api/documents/references/B043.md",
+    "capabilities": [
+      "R01",
+      "R03"
+    ],
+    "features": [
+      "12",
+      "17",
+      "21"
+    ],
+    "group": "documents/references"
+  },
+  {
+    "id": "B044",
+    "title": "世界の規則と例外帳",
+    "owner": "plugin",
+    "description": "設定の規則に例外場面と採用理由を結び、AIへ渡すときも規則と例外をセットにする。",
+    "responsibility": "規則・例外・理由をまとめ、方針候補として提案する。確定記憶や送信は本体。",
+    "source": "Bridge/api/writing/memory/B044.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R07"
+    ],
+    "features": [
+      "10",
+      "13",
+      "27"
+    ],
+    "group": "writing/memory"
+  },
+  {
+    "id": "B045",
+    "title": "巻をまたぐ未回収事項",
+    "owner": "plugin",
+    "description": "シリーズ内の伏線を巻ごとに集計し、次巻で扱う工程と予定を付ける。",
+    "responsibility": "巻ごとの未回収事項を集計し、次巻の作業計画を提案する。",
+    "source": "Bridge/api/series/B045.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R05"
+    ],
+    "features": [
+      "18",
+      "21",
+      "28"
+    ],
+    "group": "series"
+  },
+  {
+    "id": "B046",
+    "title": "年代別の場所の状態帳",
+    "owner": "plugin",
+    "description": "場所カードに時期ごとの名称・状態・関係場面を結び、指定時点の姿を表示する。",
+    "responsibility": "場所の状態を時点別に整理して表示する。",
+    "source": "Bridge/api/series/B046.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "13",
+      "16",
+      "17"
+    ],
+    "group": "series"
+  },
+  {
+    "id": "B047",
+    "title": "固有語の表記・発音セット",
+    "owner": "core",
+    "description": "シリーズの別名・表記と読み辞書候補を一緒に比較し、巻ごとに明示採用する。",
+    "responsibility": "共有設定版と作品の発音辞書の採用状態を整合させる。本体の辞書更新経路が必要。",
+    "source": "Bridge/api/series/B047.md",
+    "capabilities": [],
+    "features": [
+      "12",
+      "21",
+      "23"
+    ],
+    "group": "series"
+  },
+  {
+    "id": "B048",
+    "title": "巻別のネタバレなし設定集",
+    "owner": "plugin",
+    "description": "読了巻・章を指定し、その境界で開示済みの設定だけを抽出して出力前に確認する。",
+    "responsibility": "本体が開示範囲を絞った設定データから、読者用設定集を生成する。",
+    "source": "Bridge/api/series/B048.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R06"
+    ],
+    "features": [
+      "13",
+      "19",
+      "21",
+      "34"
+    ],
+    "group": "series"
+  },
+  {
+    "id": "B049",
+    "title": "設定の出所と改変理由帳",
+    "owner": "plugin",
+    "description": "史実資料・シリーズ規則・作品独自の改変を別々に辿れ、採用理由を残す。",
+    "responsibility": "資料・共有規則・創作上の改変理由の来歴帳。採用自体の検証は本体。",
+    "source": "Bridge/api/research/sources/B049.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "14",
+      "21",
+      "27"
+    ],
+    "group": "research/sources"
+  },
+  {
+    "id": "B050",
+    "title": "シリーズ引継ぎパック",
+    "owner": "core",
+    "description": "採用中の設定版・未完了事項・資料参照の目録を作品バックアップに添える。",
+    "responsibility": "作品バックアップと設定版・成果物目録を同じ保存対象として取りまとめる。",
+    "source": "Bridge/api/documents/recovery/B050.md",
+    "capabilities": [],
+    "features": [
+      "07",
+      "21",
+      "32",
+      "34"
+    ],
+    "group": "documents/recovery"
+  },
+  {
+    "id": "B051",
+    "title": "伏線の設置から回収まで通読",
+    "owner": "plugin",
+    "description": "一つの伏線に関係する場面を集め、読者への開示段階と共に読む。",
+    "responsibility": "伏線に関係する場面集合と順序を作り、通読へ渡す。",
+    "source": "Bridge/api/documents/reading/B051.md",
+    "capabilities": [
+      "R01",
+      "R03"
+    ],
+    "features": [
+      "09",
+      "18",
+      "19"
+    ],
+    "group": "documents/reading"
+  },
+  {
+    "id": "B052",
+    "title": "原因がない場面の点検",
+    "owner": "plugin",
+    "description": "原因・結果の未接続カードを候補化し、本文根拠を見ながら意図的な飛躍か確認する。",
+    "responsibility": "未接続の場面カードから確認候補を抽出する。",
+    "source": "Bridge/api/research/structure/B052.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R07"
+    ],
+    "features": [
+      "15",
+      "16",
+      "30"
+    ],
+    "group": "research/structure"
+  },
+  {
+    "id": "B053",
+    "title": "目的と実際の本文の照合",
+    "owner": "plugin",
+    "description": "場面カードの目的と本文要約を比較し、ズレの説明候補と原文を示す。",
+    "responsibility": "目的と要約の照合条件、ズレの候補と根拠をまとめる。",
+    "source": "Bridge/api/research/structure/B053.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R07"
+    ],
+    "features": [
+      "15",
+      "20",
+      "30",
+      "31"
+    ],
+    "group": "research/structure"
+  },
+  {
+    "id": "B054",
+    "title": "筋別の分量と間隔",
+    "owner": "plugin",
+    "description": "筋の属性で場面の文字数・配置間隔を集計し、偏りから該当原稿を開く。",
+    "responsibility": "筋の属性ごとの文字量・間隔の集計と可視化。",
+    "source": "Bridge/api/research/structure/B054.md",
+    "capabilities": [
+      "R01",
+      "R03"
+    ],
+    "features": [
+      "11",
+      "15",
+      "24"
+    ],
+    "group": "research/structure"
+  },
+  {
+    "id": "B055",
+    "title": "削除する場面の依存確認",
+    "owner": "core",
+    "description": "削除前にリンク元・伏線・知識開示の依存先をまとめ、代替する場面を指定できるようにする。",
+    "responsibility": "通常の削除操作でも依存確認を通し、削除後の参照整合を本体で保つ。",
+    "source": "Bridge/api/documents/references/B055.md",
+    "capabilities": [],
+    "features": [
+      "01",
+      "12",
+      "18",
+      "19"
+    ],
+    "group": "documents/references"
+  },
+  {
+    "id": "B056",
+    "title": "並べ替えの比較試読",
+    "owner": "core",
+    "description": "原稿をすぐ移動せず、ボード上の順序案で試読して注釈を付け、採用後に反映する。",
+    "responsibility": "試読用の仮順序と、採用後の構造更新を分離する本体の編集・版確認が必要。",
+    "source": "Bridge/api/research/structure/B056.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "09",
+      "16",
+      "17"
+    ],
+    "group": "research/structure"
+  },
+  {
+    "id": "B057",
+    "title": "章末の引きと次章の応答",
+    "owner": "plugin",
+    "description": "章末の問い・保留事項を次章冒頭や回収場面と並べ、対応を手動で付ける。",
+    "responsibility": "問いと応答の対応表、章末/次章冒頭の比較対象を生成する。",
+    "source": "Bridge/api/documents/reading/B057.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "09",
+      "15",
+      "18"
+    ],
+    "group": "documents/reading"
+  },
+  {
+    "id": "B058",
+    "title": "伏線の効き始めるまでの距離",
+    "owner": "plugin",
+    "description": "設置と回収の間の章数・文字量を集計し、離れたものを試読候補にする。",
+    "responsibility": "設置から回収までの距離を計算し、試読候補を並べる。",
+    "source": "Bridge/api/research/structure/B058.md",
+    "capabilities": [
+      "R01",
+      "R03"
+    ],
+    "features": [
+      "17",
+      "18",
+      "24"
+    ],
+    "group": "research/structure"
+  },
+  {
+    "id": "B059",
+    "title": "似た役割の場面候補",
+    "owner": "plugin",
+    "description": "場所・目的・結果が近い場面を候補として並べ、統合の可否を著者が判断する。",
+    "responsibility": "属性で似た場面を抽出し、統合候補を報告する。実際の統合は本体。",
+    "source": "Bridge/api/research/structure/B059.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R07"
+    ],
+    "features": [
+      "11",
+      "15",
+      "30"
+    ],
+    "group": "research/structure"
+  },
+  {
+    "id": "B060",
+    "title": "構成の決定理由ログ",
+    "owner": "core",
+    "description": "ボードの大きな変更に比較元と採否理由を結び、後の改稿でも参照する。",
+    "responsibility": "ボード変更前後のデータと固定版を、本体が確実に記録する必要がある。理由の整理や表示は拡張可。",
+    "source": "Bridge/api/documents/revisions/B060.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "16",
+      "27"
+    ],
+    "group": "documents/revisions"
+  },
+  {
+    "id": "B061",
+    "title": "注釈からの改稿計画",
+    "owner": "plugin",
+    "description": "未解決注釈を種類・優先度・場面でまとめ、対象範囲付きの改稿工程へ変換する。",
+    "responsibility": "注釈を種類・重要度・場面で整理し、工程の下書きを作る。",
+    "source": "Bridge/api/writing/tasks/B061.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R05"
+    ],
+    "features": [
+      "10",
+      "11",
+      "28"
+    ],
+    "group": "writing/tasks"
+  },
+  {
+    "id": "B062",
+    "title": "直した箇所の再レビュー",
+    "owner": "plugin",
+    "description": "改稿した原文範囲と未解決指摘の交差を取り、その範囲だけ再確認に回す。",
+    "responsibility": "差分と指摘範囲の交差を計算し、限定した再レビューを要求する。版と範囲は本体が検証。",
+    "source": "Bridge/api/ai/reviews/B062.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R05",
+      "R07"
+    ],
+    "features": [
+      "04",
+      "10",
+      "30",
+      "31"
+    ],
+    "group": "ai/reviews"
+  },
+  {
+    "id": "B063",
+    "title": "著者の指摘とAI指摘の統合机",
+    "owner": "core",
+    "description": "同じ原文範囲の指摘を隣に表示し、採用・保留・重複を著者がまとめて決める。",
+    "responsibility": "本体の原稿上で指摘を重ね、注釈解決と提案の採否を一貫した操作にする。",
+    "source": "Bridge/api/documents/annotations/B063.md",
+    "capabilities": [],
+    "features": [
+      "10",
+      "26",
+      "30"
+    ],
+    "group": "documents/annotations"
+  },
+  {
+    "id": "B064",
+    "title": "採用済みの文体規則で点検",
+    "owner": "plugin",
+    "description": "採用した文体方針だけをレビュー条件として渡し、違反候補と例外を表示する。",
+    "responsibility": "採用済み文体ルールに沿う点検規則やレビュー指示を生成する。",
+    "source": "Bridge/api/writing/memory/B064.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R07"
+    ],
+    "features": [
+      "02",
+      "27",
+      "30"
+    ],
+    "group": "writing/memory"
+  },
+  {
+    "id": "B065",
+    "title": "解決済み指摘の再発候補",
+    "owner": "plugin",
+    "description": "解決時の引用と修正理由を改稿版の同じ範囲と照合し、再発らしいものだけ再確認する。",
+    "responsibility": "解決時の引用と現在版を比較して再発候補を作る。自動の解決状態書換えはしない。",
+    "source": "Bridge/api/documents/annotations/B065.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R05",
+      "R07"
+    ],
+    "features": [
+      "04",
+      "10",
+      "30"
+    ],
+    "group": "documents/annotations"
+  },
+  {
+    "id": "B066",
+    "title": "読み手の疑問から説明箇所へ",
+    "owner": "plugin",
+    "description": "疑問注釈を関連設定・開示場面へ結び、説明を足すか意図的に残すか記録する。",
+    "responsibility": "疑問と開示場面・設定を対応付け、著者の説明方針を整理する。",
+    "source": "Bridge/api/documents/annotations/B066.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "10",
+      "12",
+      "19"
+    ],
+    "group": "documents/annotations"
+  },
+  {
+    "id": "B067",
+    "title": "改稿前後の根拠付き比較票",
+    "owner": "plugin",
+    "description": "差分・採用理由・影響する設定を一つの成果物にまとめ、固定版に関連付ける。",
+    "responsibility": "版を固定して取得した差分・理由・根拠を比較票へ整形する。",
+    "source": "Bridge/api/documents/revisions/B067.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R06"
+    ],
+    "features": [
+      "06",
+      "26",
+      "31",
+      "32"
+    ],
+    "group": "documents/revisions"
+  },
+  {
+    "id": "B068",
+    "title": "位置が曖昧な注釈の救済机",
+    "owner": "core",
+    "description": "追跡できない注釈へ元の引用・版・候補位置を並べ、著者が再配置か保留を選ぶ。",
+    "responsibility": "位置不明注釈の再配置を本体の版・アンカー検証付きで確定する。候補探索は拡張可。",
+    "source": "Bridge/api/documents/annotations/B068.md",
+    "capabilities": [],
+    "features": [
+      "05",
+      "10",
+      "31"
+    ],
+    "group": "documents/annotations"
+  },
+  {
+    "id": "B069",
+    "title": "指摘の割れを比較する机",
+    "owner": "plugin",
+    "description": "独立レビュー同士の矛盾する助言を同じ原文上で並べ、著者の採否理由を記憶へ提案する。",
+    "responsibility": "相反する指摘を並べ、採否理由を創作メモリ候補として提案する。",
+    "source": "Bridge/api/writing/memory/B069.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R07"
+    ],
+    "features": [
+      "10",
+      "27",
+      "30"
+    ],
+    "group": "writing/memory"
+  },
+  {
+    "id": "B070",
+    "title": "改稿の完了条件を記録",
+    "owner": "plugin",
+    "description": "文字数増だけでなく、確認した注釈・残した保留・完了工程を日別の進捗に添える。",
+    "responsibility": "完了工程・解決注釈・残した保留を、進捗の補助指標として集計する。",
+    "source": "Bridge/api/writing/progress/B070.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03"
+    ],
+    "features": [
+      "10",
+      "24",
+      "28"
+    ],
+    "group": "writing/progress"
+  },
+  {
+    "id": "B071",
+    "title": "読みながら付ける音声注釈",
+    "owner": "core",
+    "description": "再生位置の原文範囲にワン操作で確認印を付け、停止後に修正キューを開く。",
+    "responsibility": "再生中の原文位置をボタン押下時に確定し、注釈へ渡す本体イベント連携が必要。",
+    "source": "Bridge/api/speech/B071.md",
+    "capabilities": [],
+    "features": [
+      "10",
+      "23",
+      "28"
+    ],
+    "group": "speech"
+  },
+  {
+    "id": "B072",
+    "title": "改稿前後の聴き比べ",
+    "owner": "core",
+    "description": "固定版と現在版の変更段落だけを交互に再生し、元の原文へ移動できるようにする。",
+    "responsibility": "履歴版と現在版の本文を音声元として区別し、両方の原文位置へ戻す本体対応が必要。",
+    "source": "Bridge/api/speech/B072.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "09",
+      "23"
+    ],
+    "group": "speech"
+  },
+  {
+    "id": "B073",
+    "title": "固有名詞の発音確認ツアー",
+    "owner": "plugin",
+    "description": "新規採用した名前・別名の初出場面を集め、辞書候補の読みを順に試す。",
+    "responsibility": "新規固有名詞と初出の確認順を作る。発音候補の試聴と確定辞書の更新は本体経由。",
+    "source": "Bridge/api/speech/B073.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R08"
+    ],
+    "features": [
+      "12",
+      "21",
+      "23"
+    ],
+    "group": "speech"
+  },
+  {
+    "id": "B074",
+    "title": "ルビ・表記・音の三面確認",
+    "owner": "core",
+    "description": "原文のルビ、読み上げ結果、出力の試しページを同じ対象範囲で対応付ける。",
+    "responsibility": "エディタ・音声・出力プレビューの対象範囲を対応付ける本体の表示/位置連携が必要。",
+    "source": "Bridge/api/speech/B074.md",
+    "capabilities": [],
+    "features": [
+      "02",
+      "23",
+      "34"
+    ],
+    "group": "speech"
+  },
+  {
+    "id": "B075",
+    "title": "会話と地の文の聴読コース",
+    "owner": "plugin",
+    "description": "著者が指定した会話・地の文の範囲を別コースにし、速度を変えて再確認する。",
+    "responsibility": "著者指定の会話/地の文から聴読コースを構成する。",
+    "source": "Bridge/api/speech/B075.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R04",
+      "R08"
+    ],
+    "features": [
+      "02",
+      "11",
+      "23"
+    ],
+    "group": "speech"
+  },
+  {
+    "id": "B076",
+    "title": "章のつなぎ目だけを再生",
+    "owner": "plugin",
+    "description": "章末と次章冒頭を連続する短いリストにして、通し原稿の元位置へ戻れるようにする。",
+    "responsibility": "章末と次章冒頭の範囲を抽出して再生リストを作る。",
+    "source": "Bridge/api/speech/B076.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R08"
+    ],
+    "features": [
+      "01",
+      "09",
+      "23"
+    ],
+    "group": "speech"
+  },
+  {
+    "id": "B077",
+    "title": "読みにくさ候補の聴読リスト",
+    "owner": "plugin",
+    "description": "レビューが挙げた長文や繰返し候補を原文付き再生待ちにし、修正の要否を著者が決める。",
+    "responsibility": "レビュー候補を聴読順に整理し、元原稿への移動先を添える。",
+    "source": "Bridge/api/speech/B077.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R07",
+      "R08"
+    ],
+    "features": [
+      "02",
+      "23",
+      "30",
+      "31"
+    ],
+    "group": "speech"
+  },
+  {
+    "id": "B078",
+    "title": "音声確認済みの版管理",
+    "owner": "core",
+    "description": "場面ごとに聴読した版を記録し、その後に変わった場面を未確認へ戻す。",
+    "responsibility": "音声確認が完了した原稿版を確定し、後続の保存で確認状態を失効させる。",
+    "source": "Bridge/api/speech/B078.md",
+    "capabilities": [],
+    "features": [
+      "04",
+      "11",
+      "23"
+    ],
+    "group": "speech"
+  },
+  {
+    "id": "B079",
+    "title": "発音辞書変更の影響試聴",
+    "owner": "plugin",
+    "description": "読みを変更する前に用例候補を集め、誤って当たる語がないか試聴する。",
+    "responsibility": "変更する読みの用例を集め、候補辞書での試聴リストを作る。",
+    "source": "Bridge/api/speech/B079.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R08"
+    ],
+    "features": [
+      "08",
+      "12",
+      "23"
+    ],
+    "group": "speech"
+  },
+  {
+    "id": "B080",
+    "title": "投稿先別の音読最終点検",
+    "owner": "plugin",
+    "description": "出力対象の場面順で最終聴読し、未解決注釈と聴読版を出力確認票に残す。",
+    "responsibility": "提出範囲の聴読順と未解決事項をまとめる。再生済み版の確かな情報は本体から受け取る。",
+    "source": "Bridge/api/speech/B080.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R06",
+      "R08"
+    ],
+    "features": [
+      "10",
+      "23",
+      "34"
+    ],
+    "group": "speech"
+  },
+  {
+    "id": "B081",
+    "title": "変更影響を限定したAI改稿",
+    "owner": "plugin",
+    "description": "設定変更の依存先を作業範囲にし、範囲外への編集提案を分けて表示する。",
+    "responsibility": "設定変更の依存先を計画へ変換する。AIの実際の読取/提案範囲は本体が強制。",
+    "source": "Bridge/api/writing/tasks/B081.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R05",
+      "R07"
+    ],
+    "features": [
+      "12",
+      "21",
+      "26",
+      "28"
+    ],
+    "group": "writing/tasks"
+  },
+  {
+    "id": "B082",
+    "title": "不足情報だけを質問する下準備",
+    "owner": "plugin",
+    "description": "執筆指示と確定設定の空白を整理し、著者へ必要な質問をまとめてから生成へ進む。",
+    "responsibility": "設定の空白と著者への質問を整理し、生成前の確認工程を作る。",
+    "source": "Bridge/api/writing/tasks/B082.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R05",
+      "R07"
+    ],
+    "features": [
+      "15",
+      "19",
+      "27",
+      "28"
+    ],
+    "group": "writing/tasks"
+  },
+  {
+    "id": "B083",
+    "title": "調査から提案までの根拠連鎖",
+    "owner": "plugin",
+    "description": "資料引用・推論メモ・改稿提案を同じ成果物から辿れるようにする。",
+    "responsibility": "本体が発行した根拠・提案・成果物の関係を整理して表示する。",
+    "source": "Bridge/api/ai/evidence/B083.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R06",
+      "R07"
+    ],
+    "features": [
+      "14",
+      "26",
+      "31",
+      "32"
+    ],
+    "group": "ai/evidence"
+  },
+  {
+    "id": "B084",
+    "title": "ネタバレ境界付きの別案作成",
+    "owner": "core",
+    "description": "同じ開示境界から会話を分岐し、異なる展開案を原稿へ未適用のまま比較する。",
+    "responsibility": "分岐したAI会話に開示境界・読取権限を引き継ぐ処理を本体で強制する。",
+    "source": "Bridge/api/research/knowledge/B084.md",
+    "capabilities": [],
+    "features": [
+      "19",
+      "26",
+      "29"
+    ],
+    "group": "research/knowledge"
+  },
+  {
+    "id": "B085",
+    "title": "創作メモリの採用前試運転",
+    "owner": "core",
+    "description": "候補方針を会話分岐内だけに渡して比較し、結果を見て長期記憶へ採用する。",
+    "responsibility": "試行中だけの方針と採用済み長期記憶を、会話分岐の状態として隔離する。",
+    "source": "Bridge/api/writing/memory/B085.md",
+    "capabilities": [],
+    "features": [
+      "26",
+      "27",
+      "29"
+    ],
+    "group": "writing/memory"
+  },
+  {
+    "id": "B086",
+    "title": "予算内で進む段階レビュー",
+    "owner": "core",
+    "description": "場面群を小分けにし、残予算・未確認範囲・再開位置を成果物へ保存して止められるようにする。",
+    "responsibility": "予算の予約・消費・停止・再開を本体の実行系で管理する。対象の分割案は拡張可。",
+    "source": "Bridge/api/ai/sessions/B086.md",
+    "capabilities": [],
+    "features": [
+      "28",
+      "30",
+      "32"
+    ],
+    "group": "ai/sessions"
+  },
+  {
+    "id": "B087",
+    "title": "書いたら根拠付き自己点検",
+    "owner": "core",
+    "description": "適用候補の生成後に独立レビューを実行し、問題がある提案は著者の判断待ちへ戻す。",
+    "responsibility": "提案生成後のレビュー開始・停止と未採用状態を、同じAI実行の寿命に結び付ける。",
+    "source": "Bridge/api/ai/reviews/B087.md",
+    "capabilities": [],
+    "features": [
+      "26",
+      "28",
+      "30",
+      "31"
+    ],
+    "group": "ai/reviews"
+  },
+  {
+    "id": "B088",
+    "title": "会話をまたぐ企画の引継ぎ票",
+    "owner": "plugin",
+    "description": "作業段階・採用方針・未回答質問・参照版を次の会話へ渡す短い引継ぎ票にする。",
+    "responsibility": "参照版・採用方針・未決事項を短い引継ぎ票へ整理する。会話復元は本体。",
+    "source": "Bridge/api/ai/sessions/B088.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R06",
+      "R07"
+    ],
+    "features": [
+      "20",
+      "27",
+      "28",
+      "29"
+    ],
+    "group": "ai/sessions"
+  },
+  {
+    "id": "B089",
+    "title": "参照済み範囲の穴を埋める",
+    "owner": "plugin",
+    "description": "レビュー対象と取得済み原文の差を表示し、未取得部分を読む工程だけ追加する。",
+    "responsibility": "本体が記録した取得区間から未取得範囲を計算し、追加読取工程を提案する。",
+    "source": "Bridge/api/ai/reviews/B089.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R05",
+      "R07"
+    ],
+    "features": [
+      "09",
+      "28",
+      "30",
+      "31"
+    ],
+    "group": "ai/reviews"
+  },
+  {
+    "id": "B090",
+    "title": "接続先を変えても続く作業票",
+    "owner": "core",
+    "description": "モデル・接続先を替える際に、ツール権限・未適用提案・作業状態を確認して引き継ぐ。",
+    "responsibility": "接続先の変更時にAI実行・権限・未適用提案を失効/再照合する本体制御が必要。",
+    "source": "Bridge/api/ai/permissions/B090.md",
+    "capabilities": [],
+    "features": [
+      "26",
+      "28",
+      "32",
+      "33"
+    ],
+    "group": "ai/permissions"
+  },
+  {
+    "id": "B091",
+    "title": "別案を同じ条件で比較",
+    "owner": "core",
+    "description": "AI会話の別案に同じ元原稿版・開示境界を記録し、差の理由を比較する。",
+    "responsibility": "比較するAI分岐に同じ原稿版・開示条件を固定する本体の会話管理が必要。",
+    "source": "Bridge/api/ai/sessions/B091.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "19",
+      "26",
+      "29"
+    ],
+    "group": "ai/sessions"
+  },
+  {
+    "id": "B092",
+    "title": "改稿実験の開始・終了セット",
+    "owner": "plugin",
+    "description": "大きな実験の前に固定版を作り、目的・評価注釈・採否を同じ工程へまとめる。",
+    "responsibility": "実験の目的・評価注釈・採否を工程として組み立てる。固定版作成は確認付き本体操作。",
+    "source": "Bridge/api/documents/revisions/B092.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05"
+    ],
+    "features": [
+      "06",
+      "10",
+      "28"
+    ],
+    "group": "documents/revisions"
+  },
+  {
+    "id": "B093",
+    "title": "没案から使える部分を回収",
+    "owner": "plugin",
+    "description": "過去案の選択箇所を出所付きスニペットへ移し、未採用案として識別する。",
+    "responsibility": "本体が許可した過去案から選択し、出所付きスニペット候補へ変換する。",
+    "source": "Bridge/api/documents/snippets/B093.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03"
+    ],
+    "features": [
+      "06",
+      "25",
+      "29"
+    ],
+    "group": "documents/snippets"
+  },
+  {
+    "id": "B094",
+    "title": "決定ごとの履歴の目次",
+    "owner": "plugin",
+    "description": "固定版・採用理由・任意のGitコミットを同じ決定IDに結び、変更を辿る索引にする。",
+    "responsibility": "固定版・採用理由・コミットIDの索引を作る。Gitの実行は本体に残す。",
+    "source": "Bridge/api/documents/revisions/B094.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "06",
+      "27",
+      "37"
+    ],
+    "group": "documents/revisions"
+  },
+  {
+    "id": "B095",
+    "title": "固定版間の設定と原稿の照合",
+    "owner": "core",
+    "description": "原稿だけでなく参照していた設定版も比較対象へ添え、差の背景を表示する。",
+    "responsibility": "原稿固定版に当時のシリーズ参照版を結ぶ記録を本体へ追加する必要がある。比較画面は拡張可。",
+    "source": "Bridge/api/documents/revisions/B095.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "13",
+      "21"
+    ],
+    "group": "documents/revisions"
+  },
+  {
+    "id": "B096",
+    "title": "廃案になった指示の再浮上防止",
+    "owner": "core",
+    "description": "別案の却下理由を工程と関連付け、同じ依頼を再開するときに著者へ再確認する。",
+    "responsibility": "会話を再開するときに却下済み方針を照合する本体フックが必要。照合規則は拡張可。",
+    "source": "Bridge/api/writing/memory/B096.md",
+    "capabilities": [],
+    "features": [
+      "27",
+      "28",
+      "29"
+    ],
+    "group": "writing/memory"
+  },
+  {
+    "id": "B097",
+    "title": "復元する前の影響点検",
+    "owner": "core",
+    "description": "原稿の復元先と、現在の注釈・設定参照版との差を示して再確認事項を作る。",
+    "responsibility": "実際の復元操作の前に、本文・注釈・設定版の整合確認を挟む。",
+    "source": "Bridge/api/documents/revisions/B097.md",
+    "capabilities": [],
+    "features": [
+      "05",
+      "06",
+      "10",
+      "21"
+    ],
+    "group": "documents/revisions"
+  },
+  {
+    "id": "B098",
+    "title": "作品状態を添えたバックアップ名",
+    "owner": "core",
+    "description": "バックアップに固定版・文字数・工程の目録を添え、復元候補の選択画面で使う。",
+    "responsibility": "バックアップに保存時点の固定版/進捗目録を添え、復元UIで確実に対応付ける。",
+    "source": "Bridge/api/documents/recovery/B098.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "07",
+      "24"
+    ],
+    "group": "documents/recovery"
+  },
+  {
+    "id": "B099",
+    "title": "古い要約のまとめて更新候補",
+    "owner": "plugin",
+    "description": "固定版から変わった原稿と古い要約を対応付け、更新を小分けの確認工程にする。",
+    "responsibility": "古い要約の対象を抽出し、更新候補と確認工程を生成する。",
+    "source": "Bridge/api/research/summaries/B099.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R05",
+      "R07"
+    ],
+    "features": [
+      "06",
+      "20",
+      "28"
+    ],
+    "group": "research/summaries"
+  },
+  {
+    "id": "B100",
+    "title": "更新前後の作品点検セット",
+    "owner": "core",
+    "description": "アプリ更新前に保存・バックアップの状態を確認し、更新後の再開先と診断項目を残す。",
+    "responsibility": "更新・保存・バックアップ・更新後の再開を本体のライフサイクルへ接続する。",
+    "source": "Bridge/api/runtime/B100.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "07",
+      "39",
+      "42"
+    ],
+    "group": "runtime"
+  },
+  {
+    "id": "B101",
+    "title": "文字数以外も測る進捗表",
+    "owner": "plugin",
+    "description": "新規執筆・削除推敲・注釈確認・構成作業を別の達成指標として集計する。",
+    "responsibility": "新規執筆・削除推敲・注釈・構成の進捗を別々に集計する。",
+    "source": "Bridge/api/writing/progress/B101.md",
+    "capabilities": [
+      "R01",
+      "R03"
+    ],
+    "features": [
+      "10",
+      "24",
+      "28"
+    ],
+    "group": "writing/progress"
+  },
+  {
+    "id": "B102",
+    "title": "締切から逆算する工程表",
+    "owner": "plugin",
+    "description": "初稿後の推敲・聴読・出力に著者が必要日数を割り当て、締切から配置する。",
+    "responsibility": "著者の見積りから締切を逆算して工程表を作る。",
+    "source": "Bridge/api/writing/progress/B102.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "11",
+      "24",
+      "28"
+    ],
+    "group": "writing/progress"
+  },
+  {
+    "id": "B103",
+    "title": "今日使える時間で作業を選ぶ",
+    "owner": "plugin",
+    "description": "作業に手動で所要時間と負担を付け、空き時間内の候補を提示する。",
+    "responsibility": "所要時間・負担と空き時間を照合して作業候補を選ぶ。",
+    "source": "Bridge/api/writing/progress/B103.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "11",
+      "24",
+      "28"
+    ],
+    "group": "writing/progress"
+  },
+  {
+    "id": "B104",
+    "title": "詰まった原因を残す振返り",
+    "owner": "plugin",
+    "description": "進捗が止まった日に注釈・未決事項・著者メモを結び、後で原因をまとめる。",
+    "responsibility": "停滞日の注釈・未決事項・著者メモを振返り用にまとめる。",
+    "source": "Bridge/api/writing/memory/B104.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "10",
+      "24",
+      "27"
+    ],
+    "group": "writing/memory"
+  },
+  {
+    "id": "B105",
+    "title": "章ごとの完成見通し",
+    "owner": "plugin",
+    "description": "本文量だけでなく構成未確定・未解決指摘・出力待ちを章単位で集計する。",
+    "responsibility": "章単位の未確定事項・未解決指摘・待ち工程を集計する。",
+    "source": "Bridge/api/writing/progress/B105.md",
+    "capabilities": [
+      "R01",
+      "R03"
+    ],
+    "features": [
+      "11",
+      "15",
+      "24",
+      "28"
+    ],
+    "group": "writing/progress"
+  },
+  {
+    "id": "B106",
+    "title": "複数作品の作業切替支援",
+    "owner": "core",
+    "description": "作品ごとの締切・次の工程・画面設定を並べ、選んだ作品の再開先を開く。",
+    "responsibility": "作品を切り替えて対応する画面・再開状態を復元する本体制御が必要。",
+    "source": "Bridge/api/workbench/B106.md",
+    "capabilities": [],
+    "features": [
+      "01",
+      "24",
+      "28",
+      "43"
+    ],
+    "group": "workbench"
+  },
+  {
+    "id": "B107",
+    "title": "推敲の量から作業見積り",
+    "owner": "plugin",
+    "description": "最近の章で処理した注釈数や改稿量を参考値として示し、残作業の見積りを著者が調整する。",
+    "responsibility": "過去の処理量を参考値として算出し、著者の見積り調整を受け付ける。",
+    "source": "Bridge/api/writing/progress/B107.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "06",
+      "10",
+      "24"
+    ],
+    "group": "writing/progress"
+  },
+  {
+    "id": "B108",
+    "title": "小さな完成の記録",
+    "owner": "core",
+    "description": "場面の工程が完了したときに確認済み版と達成メモを関連付ける。",
+    "responsibility": "工程完了時の原稿版を本体で確定し、その後の更新と区別できる達成記録を残す。",
+    "source": "Bridge/api/documents/revisions/B108.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "24",
+      "28"
+    ],
+    "group": "documents/revisions"
+  },
+  {
+    "id": "B109",
+    "title": "休止後の助走コース",
+    "owner": "plugin",
+    "description": "長い中断後に要約・直前の数場面・未決事項を順番に提示し、その日の作業を選ぶ。",
+    "responsibility": "再読対象・要約・未決事項を順に提示する助走手順を作る。",
+    "source": "Bridge/api/workbench/B109.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R05"
+    ],
+    "features": [
+      "09",
+      "20",
+      "24",
+      "28"
+    ],
+    "group": "workbench"
+  },
+  {
+    "id": "B110",
+    "title": "締切前の確認優先度",
+    "owner": "plugin",
+    "description": "重要度が明示された指摘と残日数から、著者が今日確認する対象を選べる順序表を作る。",
+    "responsibility": "重要度と残日数で確認候補を並べ、著者が今日の対象を選ぶ画面。",
+    "source": "Bridge/api/writing/progress/B110.md",
+    "capabilities": [
+      "R01",
+      "R03"
+    ],
+    "features": [
+      "10",
+      "11",
+      "24",
+      "30"
+    ],
+    "group": "writing/progress"
+  },
+  {
+    "id": "B111",
+    "title": "投稿先別の完成確認票",
+    "owner": "plugin",
+    "description": "出力プリセットに字数・必要素材・工程完了条件を関連付け、提出前に一括点検する。",
+    "responsibility": "投稿先の完成条件と現状を照合したチェック票。出力・素材アクセスは本体経由。",
+    "source": "Bridge/api/exports/B111.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R04",
+      "R06"
+    ],
+    "features": [
+      "11",
+      "28",
+      "34",
+      "35"
+    ],
+    "group": "exports"
+  },
+  {
+    "id": "B112",
+    "title": "出力物と原稿版の対応台帳",
+    "owner": "core",
+    "description": "出力ジョブに入力版・範囲・設定を記録し、成果物と一緒に辿れるようにする。",
+    "responsibility": "出力ジョブが実際に読んだ原稿版・設定を、本体が正規の目録として記録する。",
+    "source": "Bridge/api/exports/B112.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "32",
+      "34"
+    ],
+    "group": "exports"
+  },
+  {
+    "id": "B113",
+    "title": "テスト読者用の抜粋パック",
+    "owner": "plugin",
+    "description": "場面集合と質問注釈を組み合わせ、原稿だけの版と質問付きの版を作る。",
+    "responsibility": "許可された場面集合と質問注釈から配布用の内容を構成する。",
+    "source": "Bridge/api/exports/B113.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R06"
+    ],
+    "features": [
+      "09",
+      "10",
+      "34"
+    ],
+    "group": "exports"
+  },
+  {
+    "id": "B114",
+    "title": "ネタバレ境界付きあらすじ",
+    "owner": "plugin",
+    "description": "指定章までの情報だけで紹介文を提案し、原文根拠と一緒に確認して出力する。",
+    "responsibility": "本体が絞った開示情報から紹介文を提案し、出力対象へ整える。",
+    "source": "Bridge/api/research/knowledge/B114.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R06",
+      "R07"
+    ],
+    "features": [
+      "19",
+      "20",
+      "26",
+      "34"
+    ],
+    "group": "research/knowledge"
+  },
+  {
+    "id": "B115",
+    "title": "人物紹介・用語集の下書き",
+    "owner": "plugin",
+    "description": "出力範囲の採用設定と使用語だけを集め、初出順などで整えた付録候補にする。",
+    "responsibility": "使用語と採用設定を初出順に整理して付録の下書きを作る。",
+    "source": "Bridge/api/documents/references/B115.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R06"
+    ],
+    "features": [
+      "12",
+      "13",
+      "21",
+      "34"
+    ],
+    "group": "documents/references"
+  },
+  {
+    "id": "B116",
+    "title": "投稿先別の公開情報プレビュー",
+    "owner": "plugin",
+    "description": "組版で付加する著者名・奥付・素材注記を原稿本体と別に確認してから出力する。",
+    "responsibility": "著者名・奥付・素材注記の公開内容を一覧化する。秘密の除去や出力許可は本体。",
+    "source": "Bridge/api/exports/B116.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R06"
+    ],
+    "features": [
+      "11",
+      "34",
+      "35",
+      "44"
+    ],
+    "group": "exports"
+  },
+  {
+    "id": "B117",
+    "title": "提出前の出典・素材点検",
+    "owner": "plugin",
+    "description": "使用資料と素材の確認済み状態を出力対象から集め、不明なものを著者へ示す。",
+    "responsibility": "対象範囲の資料・素材の確認状態を集計する。",
+    "source": "Bridge/api/exports/B117.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R06"
+    ],
+    "features": [
+      "14",
+      "28",
+      "34",
+      "35"
+    ],
+    "group": "exports"
+  },
+  {
+    "id": "B118",
+    "title": "巻末の振返り資料",
+    "owner": "plugin",
+    "description": "読了範囲で回収済みの伏線と章要約を集め、解説や振返りの下書きにする。",
+    "responsibility": "回収済み伏線と要約から振返り資料の候補を作る。",
+    "source": "Bridge/api/research/summaries/B118.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R06",
+      "R07"
+    ],
+    "features": [
+      "18",
+      "20",
+      "21",
+      "34"
+    ],
+    "group": "research/summaries"
+  },
+  {
+    "id": "B119",
+    "title": "同じ原稿から複数の見本",
+    "owner": "core",
+    "description": "入力版を固定して組版設定だけを変えた見本をまとめ、比較して採用する。",
+    "responsibility": "同じ入力版を複数ジョブへ固定し、素材・テンプレートと共に扱う本体の出力制御が必要。",
+    "source": "Bridge/api/exports/B119.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "34",
+      "35"
+    ],
+    "group": "exports"
+  },
+  {
+    "id": "B120",
+    "title": "入稿後の修正対応表",
+    "owner": "plugin",
+    "description": "提出後の各指摘に、対応した原文・保留理由・確認済み版を結び、回答用の表として出力する。",
+    "responsibility": "指摘ごとの対応箇所・保留理由・確認済み版を回答表に整える。",
+    "source": "Bridge/api/exports/B120.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R06"
+    ],
+    "features": [
+      "10",
+      "28",
+      "32",
+      "34"
+    ],
+    "group": "exports"
+  },
+  {
+    "id": "B121",
+    "title": "感想を戻せる配布原稿",
+    "owner": "core",
+    "description": "配布範囲に場面IDと元版の対応表を添え、戻った感想を確認しながら注釈へ登録する。",
+    "responsibility": "配布版と取込み注釈の対応を本体のアンカー/版検証へ接続する。交換形式の生成は拡張可。",
+    "source": "Bridge/api/documents/annotations/B121.md",
+    "capabilities": [],
+    "features": [
+      "10",
+      "31",
+      "34",
+      "36"
+    ],
+    "group": "documents/annotations"
+  },
+  {
+    "id": "B122",
+    "title": "DOCX修正の受入れコース",
+    "owner": "core",
+    "description": "配布前の固定版を基準に取込み差分を比較し、採用範囲ごとに工程と理由を残す。",
+    "responsibility": "DOCX取込み・差分提案の受入れを本体の著者確認・競合検査と結ぶ。",
+    "source": "Bridge/api/documents/imports/B122.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "26",
+      "28",
+      "36"
+    ],
+    "group": "documents/imports"
+  },
+  {
+    "id": "B123",
+    "title": "読み手別の反応比較",
+    "owner": "plugin",
+    "description": "同じ場面の感想を読み手・質問項目でまとめ、共通点と食い違いを並べる。",
+    "responsibility": "読み手・質問項目別に感想を集計して比較する。",
+    "source": "Bridge/api/documents/annotations/B123.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "10",
+      "11",
+      "32"
+    ],
+    "group": "documents/annotations"
+  },
+  {
+    "id": "B124",
+    "title": "採らなかった助言の理由帳",
+    "owner": "plugin",
+    "description": "外部修正や感想を採らない理由を作品方針へ結び、後で再検討できるようにする。",
+    "responsibility": "助言を採らない理由を整理し、作品方針の候補として記録する。",
+    "source": "Bridge/api/writing/memory/B124.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04"
+    ],
+    "features": [
+      "10",
+      "27",
+      "36"
+    ],
+    "group": "writing/memory"
+  },
+  {
+    "id": "B125",
+    "title": "復旧後のリンク点検コース",
+    "owner": "core",
+    "description": "復元した文書のIDリンク・参照先の有無を走査し、切れたものを確認作業へ送る。",
+    "responsibility": "復旧完了のタイミングとリンク整合点検を本体へ組み込む。点検候補の探索は拡張可。",
+    "source": "Bridge/api/documents/recovery/B125.md",
+    "capabilities": [],
+    "features": [
+      "05",
+      "07",
+      "12",
+      "28"
+    ],
+    "group": "documents/recovery"
+  },
+  {
+    "id": "B126",
+    "title": "部分復元の前後比較",
+    "owner": "core",
+    "description": "復元するファイルと現在の設定参照を一時表示で比べ、依存先の再確認を選ぶ。",
+    "responsibility": "復元対象を現在の作品へ適用せずに一時読取り・比較する本体経路が必要。",
+    "source": "Bridge/api/documents/recovery/B126.md",
+    "capabilities": [],
+    "features": [
+      "03",
+      "06",
+      "07",
+      "21"
+    ],
+    "group": "documents/recovery"
+  },
+  {
+    "id": "B127",
+    "title": "取込み時の変換確認票",
+    "owner": "core",
+    "description": "DOCXのルビ・画像・段落など検査対象を元データと対応付け、失われた可能性を確認する。",
+    "responsibility": "変換器が検出した画像・段落・ルビ等の対応情報を、取込み処理から取り出す必要がある。",
+    "source": "Bridge/api/documents/imports/B127.md",
+    "capabilities": [],
+    "features": [
+      "02",
+      "31",
+      "35",
+      "36"
+    ],
+    "group": "documents/imports"
+  },
+  {
+    "id": "B128",
+    "title": "バックアップの復元予行",
+    "owner": "core",
+    "description": "別の作業場所への復元と文書件数・参照確認を手順化し、結果を記録する。",
+    "responsibility": "別の保存場所への復元、パス制約、結果確認を本体の復旧操作として実行する。",
+    "source": "Bridge/api/documents/recovery/B128.md",
+    "capabilities": [],
+    "features": [
+      "07",
+      "28",
+      "39"
+    ],
+    "group": "documents/recovery"
+  },
+  {
+    "id": "B129",
+    "title": "整理前に参照中の成果物を保護",
+    "owner": "core",
+    "description": "固定版や未解決指摘が参照する成果物を一覧にし、整理対象から外す候補を示す。",
+    "responsibility": "成果物の参照中状態を整理/GCで強制し、拡張が止まっても根拠を保護する。",
+    "source": "Bridge/api/runtime/B129.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "10",
+      "32",
+      "39"
+    ],
+    "group": "runtime"
+  },
+  {
+    "id": "B130",
+    "title": "本文を渡さない確認依頼票",
+    "owner": "plugin",
+    "description": "著者が選んだ引用と質問だけを出所・版付きで出力し、全原稿を含めず確認を依頼できるようにする。",
+    "responsibility": "著者が選んだ引用と質問だけを依頼票に構成する。出所と送出範囲は本体が検証。",
+    "source": "Bridge/api/research/sources/B130.md",
+    "capabilities": [
+      "R01",
+      "R03",
+      "R06"
+    ],
+    "features": [
+      "10",
+      "14",
+      "31",
+      "34"
+    ],
+    "group": "research/sources"
+  },
+  {
+    "id": "B131",
+    "title": "作業区切りでの小刻み解放",
+    "owner": "core",
+    "description": "保存と工程の区切りで再取得可能なキャッシュだけを候補にし、アイドル時に少量ずつ解放する。",
+    "responsibility": "アイドル判定・保存状態・資源pinを確認し、実際の破棄を本体で実行する。",
+    "source": "Bridge/api/runtime/B131.md",
+    "capabilities": [],
+    "features": [
+      "04",
+      "28",
+      "39",
+      "40"
+    ],
+    "group": "runtime"
+  },
+  {
+    "id": "B132",
+    "title": "通読の先読みを負荷に合わせる",
+    "owner": "core",
+    "description": "通読位置・移動速度・メモリ余裕を合わせ、先読み幅と同時取得数を絞る追加制御を行う。",
+    "responsibility": "通読の取得キュー・先読み・cache容量を本体で調整する。",
+    "source": "Bridge/api/runtime/B132.md",
+    "capabilities": [],
+    "features": [
+      "09",
+      "40",
+      "41"
+    ],
+    "group": "runtime"
+  },
+  {
+    "id": "B133",
+    "title": "作業で使う資料を優先保持",
+    "owner": "core",
+    "description": "現在工程が参照する資料を保護し、離れたReaderやクリップの表示キャッシュから解放する。",
+    "responsibility": "工程の参照と資源所有者を結び、Reader/cacheのpinと破棄を本体で管理する。",
+    "source": "Bridge/api/runtime/B133.md",
+    "capabilities": [],
+    "features": [
+      "14",
+      "22",
+      "28",
+      "40"
+    ],
+    "group": "runtime"
+  },
+  {
+    "id": "B134",
+    "title": "重い出力を工程として待機",
+    "owner": "core",
+    "description": "出力ジョブを作業計画へ結び、執筆中やメモリ逼迫時は開始を待たせ、待機理由を示す。",
+    "responsibility": "メモリ・入力負荷に応じて出力ジョブの開始を制御する実行枠が必要。",
+    "source": "Bridge/api/runtime/B134.md",
+    "capabilities": [],
+    "features": [
+      "28",
+      "34",
+      "40",
+      "41"
+    ],
+    "group": "runtime"
+  },
+  {
+    "id": "B135",
+    "title": "メモリ保護からの作業再開票",
+    "owner": "core",
+    "description": "保護停止時に未保存原稿・AI段階・未適用提案の位置を照合し、復旧後の確認順を出す。",
+    "responsibility": "保護停止時に未保存本文とAI実行の状態を確実に退避・照合し、復旧する。",
+    "source": "Bridge/api/runtime/B135.md",
+    "capabilities": [],
+    "features": [
+      "05",
+      "28",
+      "29",
+      "40"
+    ],
+    "group": "runtime"
+  },
+  {
+    "id": "B136",
+    "title": "解放の効果を作業単位で測る",
+    "owner": "core",
+    "description": "閉じた表示や完了工程ごとに解放要求と後続のメモリ傾向を記録し、再取得の重さも比べる。",
+    "responsibility": "各プロセスの計測値と破棄完了・再取得時間を本体で採取する。可視化は拡張可。",
+    "source": "Bridge/api/runtime/B136.md",
+    "capabilities": [],
+    "features": [
+      "09",
+      "22",
+      "39",
+      "40"
+    ],
+    "group": "runtime"
+  },
+  {
+    "id": "B137",
+    "title": "ブラウザを閉じても取材を続ける",
+    "owner": "core",
+    "description": "必要な引用・URL・再開先を保存してから不要タブを閉じ、次の工程から復帰できるようにする。",
+    "responsibility": "引用保存の完了を確認してブラウザ資源を閉じ、再開情報を保持する本体連携が必要。",
+    "source": "Bridge/api/runtime/B137.md",
+    "capabilities": [],
+    "features": [
+      "14",
+      "22",
+      "28",
+      "40"
+    ],
+    "group": "runtime"
+  },
+  {
+    "id": "B138",
+    "title": "成果物は読むページだけ保持",
+    "owner": "core",
+    "description": "指摘から開いた成果物の該当ページだけ保持し、離れたページを解放して原文参照を残す。",
+    "responsibility": "成果物ビューのページcacheと原文参照の寿命を本体で管理する。",
+    "source": "Bridge/api/runtime/B138.md",
+    "capabilities": [],
+    "features": [
+      "10",
+      "31",
+      "32",
+      "40"
+    ],
+    "group": "runtime"
+  },
+  {
+    "id": "B139",
+    "title": "省電力時の執筆優先コース",
+    "owner": "core",
+    "description": "電源・負荷信号に応じて校正や出力等の後回し候補を示し、音声確認や入力を優先する。",
+    "responsibility": "電源信号と実行中ジョブ・音声・入力優先度を本体スケジューラへ結ぶ。",
+    "source": "Bridge/api/runtime/B139.md",
+    "capabilities": [],
+    "features": [
+      "23",
+      "28",
+      "34",
+      "41"
+    ],
+    "group": "runtime"
+  },
+  {
+    "id": "B140",
+    "title": "作品規模別の軽量表示",
+    "owner": "core",
+    "description": "場面数や表示対象から軽量な一覧・通読範囲を選び、同じIDへ戻れる表示切替を用意する。",
+    "responsibility": "本体の通読・一覧・表示設定を作品規模と資源使用量に合わせて切り替える。",
+    "source": "Bridge/api/runtime/B140.md",
+    "capabilities": [],
+    "features": [
+      "01",
+      "09",
+      "11",
+      "40",
+      "43"
+    ],
+    "group": "runtime"
+  },
+  {
+    "id": "B141",
+    "title": "拡張の診断結果を標準注釈へ",
+    "owner": "plugin",
+    "description": "限定APIの拡張が返す検査候補を、原文根拠付きの注釈と確認工程へ取り込む。",
+    "responsibility": "検査候補を標準注釈/工程の提案データへ変換する。根拠・版の検証と登録は本体。",
+    "source": "Bridge/api/plugins/B141.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R05"
+    ],
+    "features": [
+      "10",
+      "28",
+      "31",
+      "38"
+    ],
+    "group": "plugins"
+  },
+  {
+    "id": "B142",
+    "title": "構成ボードのJSON Canvas出力",
+    "owner": "plugin",
+    "description": "カードと関連線を公開形式へ写し、元IDと変換できない属性の目録を添える変換器を追加する。",
+    "responsibility": "構成カードと関連線をJSON Canvasへ写すcodec。任意ファイル書出しはせず本体出力へ渡す。",
+    "source": "Bridge/api/exports/B142.md",
+    "capabilities": [
+      "R01",
+      "R06"
+    ],
+    "features": [
+      "01",
+      "12",
+      "16",
+      "34"
+    ],
+    "group": "exports"
+  },
+  {
+    "id": "B143",
+    "title": "設定ノートの相互運用パック",
+    "owner": "plugin",
+    "description": "Markdown本文・別名・ID対応表・採用設定版をまとめて出力する。",
+    "responsibility": "許可された設定ノート・別名・ID対応・設定版を交換用の内容へ整える。",
+    "source": "Bridge/api/exports/B143.md",
+    "capabilities": [
+      "R01",
+      "R06"
+    ],
+    "features": [
+      "12",
+      "13",
+      "21",
+      "34"
+    ],
+    "group": "exports"
+  },
+  {
+    "id": "B144",
+    "title": "注釈を交換できる補助ファイル",
+    "owner": "core",
+    "description": "本文出力に引用・位置・版を持つ注釈データを添え、再取込み時の曖昧さも示す。",
+    "responsibility": "注釈の再取込み時に版・位置・参照範囲を検証する本体対応が必要。書出しcodecは拡張可。",
+    "source": "Bridge/api/documents/annotations/B144.md",
+    "capabilities": [],
+    "features": [
+      "06",
+      "10",
+      "31",
+      "34"
+    ],
+    "group": "documents/annotations"
+  },
+  {
+    "id": "B145",
+    "title": "人物・場面の入力フォーム連動",
+    "owner": "core",
+    "description": "スニペットの入力項目から設定文書と場面属性の候補を同時作成し、整合を確認して保存する。",
+    "responsibility": "新規文書と場面属性を関連付けて作成・保存する本体の一括提案/適用処理が必要。フォームは拡張可。",
+    "source": "Bridge/api/documents/content/B145.md",
+    "capabilities": [],
+    "features": [
+      "11",
+      "13",
+      "15",
+      "25"
+    ],
+    "group": "documents/content"
+  },
+  {
+    "id": "B146",
+    "title": "視覚と音声を合わせた作業設定",
+    "owner": "core",
+    "description": "文字サイズ・表示配置・再生速度・現在位置の追従を作業用設定としてまとめる。",
+    "responsibility": "本体の文字表示・ペイン・音声設定・位置追従を、一つの設定として復元する。",
+    "source": "Bridge/api/workbench/B146.md",
+    "capabilities": [],
+    "features": [
+      "03",
+      "23",
+      "43"
+    ],
+    "group": "workbench"
+  },
+  {
+    "id": "B147",
+    "title": "AIなしでも進める代替手順",
+    "owner": "core",
+    "description": "接続が使えない工程を、検索・手動注釈・後で再開する待ち項目へ切り替えて記録する。",
+    "responsibility": "AI接続失敗を捕捉し、進行中の工程を保ったまま手動経路へ切り替える。",
+    "source": "Bridge/api/writing/tasks/B147.md",
+    "capabilities": [],
+    "features": [
+      "08",
+      "10",
+      "28",
+      "33",
+      "44"
+    ],
+    "group": "writing/tasks"
+  },
+  {
+    "id": "B148",
+    "title": "拡張機能が触る範囲の確認机",
+    "owner": "core",
+    "description": "レシピの対象文書・利用API・提案先を実行前に表示し、権限不足の段階を特定する。",
+    "responsibility": "拡張が実際に許可されている文書・API・提案先を、信頼できる本体情報から表示する。",
+    "source": "Bridge/api/plugins/B148.md",
+    "capabilities": [],
+    "features": [
+      "12",
+      "28",
+      "38",
+      "44"
+    ],
+    "group": "plugins"
+  },
+  {
+    "id": "B149",
+    "title": "手動送付できる診断票",
+    "owner": "core",
+    "description": "アプリ版・端末調整状態・失敗した工程を、原稿や認証情報を含めない確認用票にする。",
+    "responsibility": "版・端末・失敗工程の診断情報を本体で選別し、秘密や原稿を除去して渡す必要がある。",
+    "source": "Bridge/api/runtime/B149.md",
+    "capabilities": [],
+    "features": [
+      "28",
+      "39",
+      "41",
+      "42",
+      "44"
+    ],
+    "group": "runtime"
+  },
+  {
+    "id": "B150",
+    "title": "作品ごとの品質確認レシピ",
+    "owner": "plugin",
+    "description": "表記点検・聴読・レビュー・出力確認の順序を、作品に合わせた限定コマンドの工程表にする。",
+    "responsibility": "品質確認レシピの内容と順序を定義する。実行・中断・音声・AI・出力の寿命は本体が管理。",
+    "source": "Bridge/api/writing/tasks/B150.md",
+    "capabilities": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R07",
+      "R08"
+    ],
+    "features": [
+      "11",
+      "23",
+      "28",
+      "30",
+      "34",
+      "38"
+    ],
+    "group": "writing/tasks"
+  }
+]

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { ReclamationPanel } from "./reclamation-panel";
 export function HardwarePanel() {
   const [state, setState] = useState<any>(),
     [error, setError] = useState("");
@@ -141,6 +142,7 @@ export function HardwarePanel() {
           <option value={400}>長め</option>
         </select>
       </label>
+      <ReclamationPanel />
       {error && <p role="alert">{error}</p>}
     </section>
   );

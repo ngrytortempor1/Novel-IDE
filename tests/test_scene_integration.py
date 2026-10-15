@@ -1,4 +1,5 @@
 import copy
+import json
 import unittest
 import uuid
 import test_core as fixture
@@ -66,7 +67,14 @@ class SceneIntegrationTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'SCHEMA'):
                 self.rpc.call('research.set', dict(project_id=self.pid, revision=bad['_revision'], data=bad))
             self.assertEqual(saved, self.rpc.call('research.get', dict(project_id=self.pid)))
-        self.rpc.call('node.delete', dict(project_id=self.pid, node_id=scene['id']))
+        with self.assertRaisesRegex(RuntimeError, 'DEPENDENCIES'):
+            self.rpc.call('node.delete', dict(project_id=self.pid, node_id=scene['id']))
+        # Preserve legacy dangling-reference compatibility without making a new
+        # ordinary delete bypass Bridge's mandatory dependency check.
+        path = self.project / '.novel/structure.json'
+        structure = json.loads(path.read_text(encoding='utf8'))
+        structure['nodes'] = [n for n in structure['nodes'] if n['id'] != scene['id']]
+        path.write_text(json.dumps(structure), encoding='utf8')
         saved['scene_cards'][0]['title'] = '削除された文書の計画も保持'
         retained = self.rpc.call('research.set', dict(project_id=self.pid, revision=saved['_revision'], data=saved))
         self.assertEqual(retained['scene_cards'][0]['title'], '削除された文書の計画も保持')

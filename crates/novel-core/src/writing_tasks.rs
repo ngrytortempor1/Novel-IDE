@@ -18,7 +18,9 @@ pub fn fingerprint(ids: &[Value]) -> Result<String> {
     nodes.dedup();
     Ok(hash(nodes.join("\n").as_bytes()))
 }
-pub fn plan(ws: &Workspace, p: &Value) -> Result<Value> {
+/// Validate and prepare without committing, so native compound operations can
+/// include a task in their own recovery journal before changing any manuscript.
+pub(crate) fn prepare_plan(ws: &Workspace, p: &Value) -> Result<Value> {
     let pid = text(p, "project_id")?;
     let tid = text(p, "task_id")?;
     store::uuid(&tid)?;
@@ -70,9 +72,13 @@ pub fn plan(ws: &Workspace, p: &Value) -> Result<Value> {
     }
     let data = json!({"schema_version":1,"id":tid,"project_id":pid,"goal":goal,"scope":scope,"scope_fingerprint":fingerprint(scope)?,"source_revisions":sources,
         "parent_session_id":p["parent_session_id"],"steps":rows,"state":"pending","question":null,"answers":[],"operations":[],"budget":{"turns":0,"tools":0,"wall_ms":0},"created_at":timestamp()});
+    Ok(data)
+}
+pub fn plan(ws: &Workspace, p: &Value) -> Result<Value> {
+    let data = prepare_plan(ws, p)?;
     store::write(
         ws,
-        &json!({"project_id":pid,"revision":""}),
+        &json!({"project_id":text(p,"project_id")?,"revision":""}),
         &name(p)?,
         &data,
     )
@@ -100,7 +106,12 @@ pub fn list(ws: &Workspace, p: &Value) -> Result<Value> {
             }
         }
     }
-    rows.sort_by_key(|v| std::cmp::Reverse(v["created_at"].as_u64().unwrap_or(0)));
+    rows.sort_by_key(|v| {
+        (
+            std::cmp::Reverse(v["created_at"].as_u64().unwrap_or(0)),
+            v["id"].as_str().unwrap_or("").to_owned(),
+        )
+    });
     Ok(json!(rows))
 }
 fn save(ws: &Workspace, p: &Value, state: Value) -> Result<Value> {

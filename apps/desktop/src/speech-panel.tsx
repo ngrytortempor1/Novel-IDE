@@ -1,9 +1,14 @@
 import React, { useEffect, useState } from "react";
+import { SpeechReviewPanel } from "./speech-review-panel";
+import { SpeechCoursePanel } from "./speech-course-panel";
 export function SpeechPanel(p: {
   projectId: string;
   current?: any;
-  selection: () => { start: number; end: number } | null;
+  selection: () => { text: string; start: number; end: number } | null;
+  nodes: { id: string; title: string; kind: string }[];
   save: () => Promise<boolean>;
+  open: (id: string) => void;
+  openTask: (id: string) => Promise<void>;
 }) {
   const [voices, setVoices] = useState<{ name: string; culture: string }[]>([]),
     [voice, setVoice] = useState(""),
@@ -43,6 +48,18 @@ export function SpeechPanel(p: {
     const off = api.onEvent(({ event, data }: any) => {
       if (event === "speech.state" && alive) setState(data);
       if (event === "speech.error" && alive) setError(data.message);
+      if (
+        event === "speech.dictionary.changed" &&
+        data.project_id === p.projectId
+      )
+        void api
+          .call("speech.dictionary.get", { project_id: p.projectId })
+          .then((result) => {
+            if (alive) setDictionary(result);
+          })
+          .catch((e) => {
+            if (alive) setError(e.message);
+          });
     });
     return () => {
       alive = false;
@@ -145,10 +162,29 @@ export function SpeechPanel(p: {
       </fieldset>
       {state?.playing && (
         <p>
-          段落 {state.paragraph}/{state.paragraphs} ·{" "}
+          {state.source?.kind === "milestone" ? "固定版の音声" : "現在版の音声"}
+          {state.dictionary_preview ? "（候補辞書）" : ""} · 段落{" "}
+          {state.paragraph}/{state.paragraphs} ·{" "}
           {state.paused ? "一時停止中" : "再生中"}
         </p>
       )}
+      <SpeechCoursePanel
+        projectId={p.projectId}
+        current={p.current}
+        nodes={p.nodes}
+        selection={p.selection}
+        save={p.save}
+        open={p.open}
+        voice={voice}
+        rate={rate}
+        state={state}
+      />
+      <SpeechReviewPanel
+        projectId={p.projectId}
+        state={state}
+        open={p.open}
+        openTask={p.openTask}
+      />
       <h3>作品の発音辞書</h3>
       <fieldset disabled={busy || !dictionary}>
         <label>

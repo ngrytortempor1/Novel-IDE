@@ -1,7 +1,7 @@
 use crate::storage::*;
 use serde_json::{json, Value};
 use std::{
-    collections::{HashMap, HashSet, VecDeque},
+    collections::{HashMap, VecDeque},
     fs,
     path::{Path, PathBuf},
 };
@@ -315,18 +315,7 @@ impl Workspace {
         Ok(json!({"before":before,"node":new}))
     }
     pub fn delete_node(&self, p: &Value) -> Result<Value> {
-        let pid = text(p, "project_id")?;
-        let nid = text(p, "node_id")?;
-        self.node(&pid, &nid)?;
-        let mut s = self.structure(&pid)?;
-        let ids = removal_ids(s["nodes"].as_array().unwrap(), &nid);
-        let removed: HashSet<&str> = ids.iter().map(String::as_str).collect();
-        s["nodes"]
-            .as_array_mut()
-            .unwrap()
-            .retain(|n| !removed.contains(n["id"].as_str().unwrap_or("")));
-        self.persist_structure(&pid, &s)?;
-        Ok(json!({"removed":ids,"files_retained":true}))
+        crate::node_deletion::delete(self, p)
     }
     pub fn read(&self, p: &Value) -> Result<Value> {
         let pid = text(p, "project_id")?;
@@ -441,7 +430,7 @@ pub(crate) fn ordered_nodes(all: &[Value]) -> Vec<Value> {
 }
 
 // The API returns breadth/depth order, with original input order at each depth.
-fn removal_ids(all: &[Value], root: &str) -> Vec<String> {
+pub(crate) fn removal_ids(all: &[Value], root: &str) -> Vec<String> {
     let children = child_index(all);
     let mut depths = HashMap::from([(root, 0usize)]);
     let mut queue = VecDeque::from([root]);

@@ -80,10 +80,17 @@ pub fn schema_set(ws: &Workspace, p: &Value) -> Result<Value> {
     store::write(ws, p, "metadata", &state["data"])
 }
 pub fn update(ws: &Workspace, p: &Value) -> Result<Value> {
+    let data = prepare_update(ws, p)?;
+    store::write(ws, p, "metadata", &data)
+}
+pub(crate) fn prepare_update(ws: &Workspace, p: &Value) -> Result<Value> {
     let pid = text(p, "project_id")?;
     let nid = text(p, "node_id")?;
     ws.node(&pid, &nid)?;
     let mut state = get(ws, p)?;
+    if p.get("revision").is_some() && p["revision"] != state["revision"] {
+        return Err(error("CONFLICT", "文書の項目が更新されています"));
+    }
     let values = p["values"].as_object().ok_or("SCHEMA: values")?;
     for (fid, v) in values {
         let f = state["data"]["fields"]
@@ -95,7 +102,7 @@ pub fn update(ws: &Workspace, p: &Value) -> Result<Value> {
         validate_value(f, v)?;
     }
     state["data"]["values"][&nid] = json!(values);
-    store::write(ws, p, "metadata", &state["data"])
+    Ok(state["data"].clone())
 }
 fn predicate(v: &Value, fields: &[Value], depth: usize, count: &mut usize) -> Result<()> {
     *count += 1;

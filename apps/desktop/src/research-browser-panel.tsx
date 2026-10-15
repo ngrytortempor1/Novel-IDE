@@ -1,8 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import DOMPurify from "dompurify";
+import { ResearchResumePanel } from "./research-resume-panel";
 type Props = {
   projectId: string;
   initialURL?: string;
+  navigationKey?: number;
   hidden: boolean;
   inactive?: boolean;
   close: () => void;
@@ -16,6 +18,8 @@ export function ResearchBrowserPanel(p: Props) {
     [html, setHTML] = useState(""),
     [find, setFind] = useState(""),
     [persistent, setPersistent] = useState(false),
+    [tasks, setTasks] = useState<any[]>([]),
+    [nextTask, setNextTask] = useState(""),
     [closeConfirm, setCloseConfirm] = useState(false);
   const box = useRef<HTMLDivElement>(null),
     current = useRef<any>(undefined),
@@ -53,7 +57,7 @@ export function ResearchBrowserPanel(p: Props) {
       .catch((e) => {
         if (alive.current) setError(e.message);
       });
-  }, [p.projectId, p.initialURL]);
+  }, [p.projectId, p.initialURL, p.navigationKey]);
   async function work(fn: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
@@ -67,6 +71,17 @@ export function ResearchBrowserPanel(p: Props) {
     }
   }
   useEffect(() => {
+    void api
+      .call("writing_task.list", { project_id: p.projectId })
+      .then((rows) => {
+        if (alive.current)
+          setTasks(
+            rows.filter((t: any) => !["done", "cancelled"].includes(t.state)),
+          );
+      })
+      .catch((e) => {
+        if (alive.current) setError(e.message);
+      });
     void api
       .system("research.browser.list", { project_id: p.projectId })
       .then((rows) => {
@@ -353,6 +368,45 @@ export function ResearchBrowserPanel(p: Props) {
           >
             出典付きで資料に保存
           </button>
+          <label>
+            次に使う工程
+            <select
+              value={nextTask}
+              onChange={(e) => setNextTask(e.target.value)}
+            >
+              <option value="">作品の取材として保存</option>
+              {tasks.map((task) => (
+                <option value={task.id} key={task.id}>
+                  {String(task.goal ?? task.id).slice(0, 100)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            disabled={busy}
+            onClick={() =>
+              void work(async () => {
+                const research = await api.call("research.get", {
+                  project_id: p.projectId,
+                });
+                const result = await api.system("research.browser.pause", {
+                  ...params(),
+                  capture_id: capture.id,
+                  research_revision: research._revision,
+                  ...(nextTask ? { task_id: nextTask } : {}),
+                });
+                if (!alive.current) return;
+                setCapture(undefined);
+                setHTML("");
+                if (!result.closed)
+                  setError(
+                    "引用と再開票は保存済みです。資料ページが閉じる操作を保留しています。",
+                  );
+              })
+            }
+          >
+            引用と再開先を保存して閉じる
+          </button>
           <button
             onClick={() =>
               work(async () => {
@@ -377,6 +431,7 @@ export function ResearchBrowserPanel(p: Props) {
           <p className="muted">URLを開くと、原稿の横で資料を読めます。</p>
         )}
       </div>
+      <ResearchResumePanel projectId={p.projectId} />
     </aside>
   );
 }

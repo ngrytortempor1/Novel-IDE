@@ -108,7 +108,9 @@ export function validateCheckpoint(
           throw new Error("SCHEMA: 未承認または重複したツールです");
         waiting.set(part.id, part.name);
       }
-    } else if (previousRole && previousRole !== "assistant")
+      // SDK steering can append another user message before the next assistant.
+      // Pending tool calls are still rejected above, and completion still needs an assistant.
+    } else if (previousRole && !["assistant", "user"].includes(previousRole))
       throw new Error("SCHEMA: 会話の順序が不正です");
     previousRole = m.role;
   }

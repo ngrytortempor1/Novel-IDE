@@ -7,10 +7,10 @@ use std::sync::LazyLock;
 static RUBY: LazyLock<regex::Regex> =
     LazyLock::new(|| regex::Regex::new(r"[|｜]([^\s|｜《》]{1,80})《[^\s《》]{1,80}》").unwrap());
 #[derive(Clone)]
-struct Edge {
-    target: String,
-    start: usize,
-    end: usize,
+pub(crate) struct Edge {
+    pub target: String,
+    pub start: usize,
+    pub end: usize,
 }
 struct DocumentEdges {
     revision: String,
@@ -62,7 +62,7 @@ pub fn aliases_update(ws: &Workspace, p: &Value) -> Result<Value> {
     }
     store::write(ws, p, "aliases", &s["data"])
 }
-fn edges(text: &str) -> Result<Vec<Edge>> {
+pub(crate) fn edges(text: &str) -> Result<Vec<Edge>> {
     let mut out = Vec::new();
     for (e, r) in Parser::new(text).into_offset_iter() {
         if let Event::Start(Tag::Link { dest_url, .. }) = e {
@@ -81,6 +81,102 @@ fn edges(text: &str) -> Result<Vec<Edge>> {
         }
     }
     Ok(out)
+}
+
+/// Rewrite only parsed formal link destinations. Code, labels and link titles
+/// containing the same UUID are not global replacement targets.
+pub(crate) fn replace_targets(
+    text: &str,
+    replacements: &HashMap<String, String>,
+) -> Result<String> {
+    let mut parser = Parser::new(text).into_offset_iter();
+    let mut spans = std::collections::BTreeMap::new();
+    while let Some((event, range)) = parser.next() {
+        let Event::Start(Tag::Link {
+            dest_url,
+            link_type,
+            id,
+            ..
+        }) = event
+        else {
+            continue;
+        };
+        let Some(old) = dest_url.strip_prefix("novel:") else {
+            continue;
+        };
+        let Some(new) = replacements.get(old) else {
+            continue;
+        };
+        let reference = matches!(
+            link_type,
+            pulldown_cmark::LinkType::Reference
+                | pulldown_cmark::LinkType::Collapsed
+                | pulldown_cmark::LinkType::Shortcut
+        );
+        let span = if reference {
+            parser
+                .reference_definitions()
+                .get(id.as_ref())
+                .ok_or("SCHEMA: リンク定義がありません")?
+                .span
+                .clone()
+        } else {
+            range
+        };
+        let source = text.get(span.clone()).ok_or("RANGE: リンクの文字境界")?;
+        let expected = format!("novel:{new}");
+        let mut candidates = vec![];
+        // An unusual escaped destination is left for manual repair, rather than
+        // replacing a similar-looking UUID in the visible label or title.
+        for (start, _) in source.match_indices(old).take(32) {
+            let mut candidate = source.to_owned();
+            candidate.replace_range(start..start + old.len(), new);
+            let parsed = Parser::new(&candidate);
+            let matches = if reference {
+                parsed
+                    .reference_definitions()
+                    .get(id.as_ref())
+                    .is_some_and(|def| def.dest.as_ref() == expected)
+            } else {
+                parsed.into_iter().any(|event| matches!(event,Event::Start(Tag::Link {dest_url,..}) if dest_url.as_ref()==expected))
+            };
+            if matches {
+                candidates.push((
+                    span.start + start,
+                    span.start + start + old.len(),
+                    new.clone(),
+                ));
+            }
+        }
+        if candidates.len() != 1 {
+            return Err(error("LINK_REVIEW", "自動で移し替えられないリンクがあります。原文でリンク先を変更してから再点検してください"));
+        }
+        let (start, end, target) = candidates.remove(0);
+        if let Some((old_end, old_target)) = spans.insert(start, (end, target.clone())) {
+            if old_end != end || old_target != target {
+                return Err(error("CONFLICT", "重なるリンク変更があります"));
+            }
+        }
+    }
+    let mut result = text.to_owned();
+    let mut previous = text.len();
+    for (start, (end, target)) in spans.into_iter().rev() {
+        if end > previous {
+            return Err(error("CONFLICT", "重なるリンク変更があります"));
+        }
+        result.replace_range(start..end, &target);
+        previous = start;
+    }
+    if edges(&result)?
+        .iter()
+        .any(|edge| replacements.contains_key(&edge.target))
+    {
+        return Err(error(
+            "LINK_REVIEW",
+            "移し替えられていないリンクがあります。原文を確認してください",
+        ));
+    }
+    Ok(result)
 }
 impl ReferenceIndex {
     fn refresh(&mut self, ws: &Workspace, p: &Value) -> Result<Vec<Value>> {
@@ -202,6 +298,50 @@ impl ReferenceIndex {
         Ok(
             json!({"items":hits,"cursor":cursor,"total":seen,"next_cursor":if cursor+limit<seen{Some(cursor+limit)}else{None},"kind":"formal_link"}),
         )
+    }
+    /// A scoped projection traverses one refreshed index, instead of refreshing
+    /// every document again for each page of a large backlink list.
+    pub(crate) fn project_backlinks(
+        &mut self,
+        ws: &Workspace,
+        p: &Value,
+        mut emit: impl FnMut(Value),
+    ) -> Result<()> {
+        let pid = text(p, "project_id")?;
+        let target = text(p, "target_id")?;
+        ws.node(&pid, &target)?;
+        if !p["node_ids"]
+            .as_array()
+            .is_some_and(|ids| ids.contains(&json!(target)))
+        {
+            return Err(error("PERMISSION", "参照先が許可範囲外です"));
+        }
+        let nodes = self.refresh(ws, p)?;
+        let mut count = 0;
+        for n in nodes {
+            let nid = n["id"].as_str().ok_or("SCHEMA: node ID")?;
+            if !self
+                .reverse
+                .get(&target)
+                .is_some_and(|ids| ids.contains(nid))
+            {
+                continue;
+            }
+            let doc = self.docs.get(nid).ok_or("STATE: reference index")?;
+            for edge in &doc.edges {
+                if edge.target != target {
+                    continue;
+                }
+                count += 1;
+                if count > 100000 {
+                    return Err(error("LIMIT", "参照一覧は10万件までです"));
+                }
+                emit(
+                    json!({"node_id":nid,"title":n["title"],"revision":doc.revision,"range_unit":"utf8","start":edge.start,"end":edge.end}),
+                );
+            }
+        }
+        Ok(())
     }
     fn dictionary(&mut self, ws: &Workspace, p: &Value, nodes: &[Value]) -> Result<()> {
         let aliases = aliases_get(ws, p)?;
@@ -405,6 +545,30 @@ mod tests {
         let e = edges(&text).unwrap();
         assert_eq!(e.len(), 1);
         assert_eq!(e[0].target, nid);
+    }
+    #[test]
+    fn replacement_preserves_labels_titles_code_and_reference_case_folding() {
+        let old = id();
+        let next = id();
+        let text=format!("前𠮷 [{old}](novel:{old} \"{old}\")\n[猫][REF]\n[別の猫][ref]\n\n[ref]: <novel:{old}> \"{old}\"\n\n`[記号](novel:{old})`\n");
+        let result = replace_targets(&text, &HashMap::from([(old.clone(), next.clone())])).unwrap();
+        assert!(result.contains(&format!("[{old}](novel:{next} \"{old}\")")));
+        assert!(result.contains(&format!("[ref]: <novel:{next}> \"{old}\"")));
+        assert!(result.contains(&format!("`[記号](novel:{old})`")));
+        assert_eq!(edges(&result).unwrap().len(), 3);
+        assert!(edges(&result)
+            .unwrap()
+            .iter()
+            .all(|edge| edge.target == next));
+    }
+    #[test]
+    fn bounded_ambiguous_destination_replacement_stops_for_manual_review() {
+        let old = id();
+        let next = id();
+        let text = format!("[{}](novel:{old})", old.repeat(40));
+        assert!(replace_targets(&text, &HashMap::from([(old, next)]))
+            .unwrap_err()
+            .starts_with("LINK_REVIEW:"));
     }
     #[test]
     fn entity_and_escaped_raw_ranges_are_explicit() {

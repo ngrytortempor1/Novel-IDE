@@ -170,6 +170,13 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
         const value = await api.call("research.get", { project_id: pid });
         if (alive.current && token === loading.current) {
           changeData(value);
+          const current = draftRef.current;
+          if (current && !current.changed) {
+            const item = value[current.collection]?.find(
+              (row: any) => row.id === current.item.id,
+            );
+            changeDraft(item ? { ...current, item } : null);
+          }
           setFailed(false);
           setStatus("最新版を読み込みました。入力中の内容は保持しています。");
         }
@@ -184,6 +191,26 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
       if (visible && !locked && !draftRef.current?.changed && !writing.current)
         void load();
     }, [visible, locked]);
+    useEffect(
+      () =>
+        api.onEvent(({ event, data }: any) => {
+          if (event !== "dependencies.changed" || data.project_id !== pid)
+            return;
+          // Never discard a draft if an external caller changed the project.
+          if (
+            draftRef.current?.changed ||
+            writing.current ||
+            composing.current
+          ) {
+            setStatus(
+              "関連先が変更されました。入力中の内容を保持しています。保存前に最新版と照合してください。",
+            );
+            return;
+          }
+          void load();
+        }),
+      [pid],
+    );
     useLayoutEffect(() => {
       if (visible && view === "board" && scroll.current && data) {
         scroll.current.scrollTo({

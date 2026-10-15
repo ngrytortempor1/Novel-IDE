@@ -1499,6 +1499,28 @@ kbd {
 .focus-status {
   color: var(--accent);
 }
+.app.is-focused.is-desk-focused .reference-pane {
+  display: flex;
+}
+.app.is-focused.is-desk-focused .reference-pane .editor-pane {
+  display: flex;
+}
+.app.is-focused.is-desk-focused .editors {
+  padding-inline: 16px;
+}
+.today-desk-launch {
+  margin: 5px 12px;
+  justify-content: flex-start;
+}
+.today-desk > fieldset {
+  margin-top: 16px;
+}
+.today-desk nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 8px;
+}
 .resume-projects {
   width: 100%;
   max-width: 430px;

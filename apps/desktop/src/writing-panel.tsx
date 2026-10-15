@@ -5,21 +5,39 @@ import { ReferencesPanel } from "./references-panel";
 import { SpeechPanel } from "./speech-panel";
 import { SeriesPanel } from "./series-panel";
 import { TaskArtifactPanel } from "./task-artifact-panel";
+import { TaskSourcesPanel } from "./task-sources-panel";
+import { ResearchResumePanel } from "./research-resume-panel";
+import { MilestoneContextPanel } from "./milestone-context-panel";
+import { ChangeImpactPanel } from "./change-impact-panel";
+import { KnowledgeDebuggerPanel } from "./knowledge-debugger-panel";
+import { AnnotationRescuePanel } from "./annotation-rescue-panel";
+import {
+  RevisionReportPanel,
+  RevisionReportArchive,
+} from "./revision-report-panel";
+import { RevisionProgressPanel } from "./revision-progress-panel";
 import { FieldValue, PredicateEditor } from "./predicate-editor";
 type Node = { id: string; title: string; kind: string };
 type Props = {
   projectId: string;
+  initialTaskId?: string;
+  initialTaskKey?: number;
+  initialTab?: "tasks" | "progress";
+  initialViewKey?: number;
   current?: any;
   nodes: Node[];
   selection: () => { text: string; start: number; end: number } | null;
   save: () => Promise<boolean>;
   open: (id: string) => void;
+  inspect?: (source: any) => Promise<void>;
   close: () => void;
   restore: (p: any) => Promise<void>;
   resume: (task: any) => Promise<void>;
   collection: (ids: string[]) => Promise<void>;
 };
 const labels = {
+  impact: "設定変更の影響",
+  knowledge: "知識と開示順",
   annotations: "注釈",
   milestones: "固定版",
   memory: "執筆記憶",
@@ -65,7 +83,9 @@ export function WritingPanel(p: Props) {
     value: "",
   });
   const [anchorReview, setAnchorReview] = useState<any>();
+  const [reportRefresh, setReportRefresh] = useState(0);
   const [unpin, setUnpin] = useState<any>();
+  const [contextMilestone, setContextMilestone] = useState<any>();
   const [replaceMemory, setReplaceMemory] = useState<any>();
   const generation = useRef(0),
     alive = useRef(true);
@@ -77,6 +97,8 @@ export function WritingPanel(p: Props) {
     [],
   );
   const methods = {
+    impact: "impact.list",
+    knowledge: "knowledge.get",
     annotations: "annotations.list",
     milestones: "milestone.list",
     memory: "writing.memory.list",
@@ -106,16 +128,44 @@ export function WritingPanel(p: Props) {
   useEffect(() => {
     setSnapshot(undefined);
     setPreview(undefined);
+    setContextMilestone(undefined);
+    setAnchorReview(undefined);
     setError("");
     void refresh().catch((e) => setError(String(e.message || e)));
   }, [tab, p.projectId]);
+  useEffect(() => {
+    if (p.initialTab) setTab(p.initialTab);
+  }, [p.initialTab, p.initialViewKey]);
+  useEffect(() => {
+    if (p.initialTaskId) setTab("tasks");
+  }, [p.initialTaskId, p.initialTaskKey]);
+  useEffect(() => {
+    if (tab !== "tasks" || !p.initialTaskId) return;
+    let current = true;
+    void window.novel
+      .call("writing_task.get", {
+        project_id: p.projectId,
+        task_id: p.initialTaskId,
+      })
+      .then((result) => {
+        if (!result.data)
+          throw new Error("NOT_FOUND: 中断時の工程が見つかりません");
+        if (current) setTask(result);
+      })
+      .catch((e) => {
+        if (current) setError(e.message);
+      });
+    return () => {
+      current = false;
+    };
+  }, [p.projectId, p.initialTaskId, p.initialTaskKey, tab]);
   useEffect(
     () =>
       window.novel.onEvent(({ event, data }: any) => {
         if (
-          event === "annotations.changed" &&
           data.project_id === p.projectId &&
-          tab === "annotations"
+          ((event === "annotations.changed" && tab === "annotations") ||
+            event === "dependencies.changed")
         )
           void refresh().catch((e) => setError(e.message));
       }),
@@ -185,6 +235,8 @@ export function WritingPanel(p: Props) {
       )}
       <div className="writing-panel-body">
         <fieldset disabled={busy || !snapshot}>
+          {tab === "impact" && <ChangeImpactPanel {...p} />}
+          {tab === "knowledge" && <KnowledgeDebuggerPanel {...p} />}
           {tab === "timeline" && (
             <TimelinePanel
               projectId={p.projectId}
@@ -203,9 +255,18 @@ export function WritingPanel(p: Props) {
           {tab === "speech" && (
             <SpeechPanel
               projectId={p.projectId}
+              nodes={p.nodes}
               current={current}
               selection={p.selection}
               save={p.save}
+              open={(id) => {
+                p.open(id);
+                setTab("annotations");
+              }}
+              openTask={async (id) => {
+                setTask(await call("writing_task.get", { task_id: id }));
+                setTab("tasks");
+              }}
             />
           )}
           {tab === "series" && <SeriesPanel projectId={p.projectId} />}
@@ -288,16 +349,11 @@ export function WritingPanel(p: Props) {
                           const location = await call("annotations.locate", {
                             annotation_id: a.id,
                           });
-                          if (location.candidate) {
-                            setAnchorReview({ a, ...location });
+                          if (location.status !== "current") {
+                            setAnchorReview(location);
                             p.open(a.node_id);
                             return;
                           }
-                          if (location.status !== "current")
-                            throw new Error(
-                              location.reason ||
-                                "本文が変わっています。原稿を開き、範囲を再確認してください",
-                            );
                           p.open(a.node_id);
                         })
                       }
@@ -321,36 +377,16 @@ export function WritingPanel(p: Props) {
                 </section>
               ))}
               {anchorReview && (
-                <section className="writing-card">
-                  <h3>再配置の候補</h3>
-                  <p>
-                    位置 {anchorReview.candidate.start}–
-                    {anchorReview.candidate.end} · {anchorReview.a.exact}
-                  </p>
-                  <p>
-                    引用と前後の文脈が一致する候補です。現在の原稿を確認してから採用してください。
-                  </p>
-                  <button
-                    onClick={() =>
-                      work(async () => {
-                        await call("annotations.upsert", {
-                          revision,
-                          annotation: {
-                            ...anchorReview.a,
-                            ...anchorReview.candidate,
-                            status: "open",
-                          },
-                        });
-                        setAnchorReview(undefined);
-                      })
-                    }
-                  >
-                    この位置を確認して採用
-                  </button>
-                  <button onClick={() => setAnchorReview(undefined)}>
-                    候補を閉じる
-                  </button>
-                </section>
+                <AnnotationRescuePanel
+                  key={anchorReview.annotation.id + anchorReview.revision}
+                  review={anchorReview}
+                  currentId={current?.id}
+                  selection={p.selection}
+                  save={p.save}
+                  call={call}
+                  work={work}
+                  close={() => setAnchorReview(undefined)}
+                />
               )}
             </>
           )}
@@ -424,6 +460,9 @@ export function WritingPanel(p: Props) {
                     <strong>{m.name}</strong>
                     {m.note && <p>{m.note}</p>}
                     <button onClick={() => setUnpin(m)}>固定解除を確認</button>
+                    <button onClick={() => setContextMilestone(m)}>
+                      周辺情報の比較・復元前点検
+                    </button>
                     <p>
                       {new Date(m.created_at).toLocaleString("ja-JP")} ·{" "}
                       {m.document_count}文書
@@ -439,7 +478,8 @@ export function WritingPanel(p: Props) {
                           const now = await call("document.read", {
                             node_id: current.id,
                           });
-                          setPreview({ old, now, m });
+                          setPreview({ old, now, m, nodeId: current.id });
+                          setContextMilestone(m);
                         })
                       }
                     >
@@ -462,6 +502,7 @@ export function WritingPanel(p: Props) {
                         });
                         setUnpin(undefined);
                         setPreview(undefined);
+                        setContextMilestone(undefined);
                       })
                     }
                   >
@@ -490,22 +531,45 @@ export function WritingPanel(p: Props) {
                       )
                       .join("、")}
                   </p>
-                  <button
-                    onClick={() =>
-                      work(async () => {
-                        const params = await capture();
-                        await p.restore({
-                          project_id: p.projectId,
-                          milestone_id: preview.m.id,
-                          ...params,
-                        });
-                        setPreview(undefined);
-                      })
-                    }
-                  >
-                    比較した固定版を復元
-                  </button>
+                  {current && preview.nodeId === current.id && (
+                    <RevisionReportPanel
+                      key={
+                        p.projectId +
+                        current.id +
+                        preview.m.id +
+                        preview.now.revision
+                      }
+                      projectId={p.projectId}
+                      comparison={preview}
+                      currentId={current.id}
+                      nodes={p.nodes}
+                      save={p.save}
+                      open={p.open}
+                      saved={() => setReportRefresh((n) => n + 1)}
+                    />
+                  )}
                 </section>
+              )}
+              <RevisionReportArchive
+                projectId={p.projectId}
+                refreshKey={reportRefresh}
+                open={p.open}
+              />
+              {contextMilestone && (
+                <MilestoneContextPanel
+                  key={contextMilestone.id}
+                  projectId={p.projectId}
+                  milestoneId={contextMilestone.id}
+                  nodes={p.nodes}
+                  prepare={capture}
+                  restore={p.restore}
+                  open={p.open}
+                  restored={() => {
+                    setPreview(undefined);
+                    setContextMilestone(undefined);
+                    void refresh().catch((e) => setError(e.message));
+                  }}
+                />
               )}
             </>
           )}
@@ -832,6 +896,7 @@ export function WritingPanel(p: Props) {
           )}
           {tab === "progress" && snapshot && (
             <>
+              <RevisionProgressPanel projectId={p.projectId} nodes={p.nodes} />
               <p className="writing-count">
                 {progress?.current_characters?.toLocaleString("ja-JP") || 0}
                 <small> 現在の原稿文字数</small>
@@ -935,6 +1000,10 @@ export function WritingPanel(p: Props) {
           )}
           {tab === "tasks" && (
             <>
+              <ResearchResumePanel
+                projectId={p.projectId}
+                taskId={task?.data?.id}
+              />
               <p className="muted">
                 作業の目的・根拠・結果と累積予算を保存します。再開時は送信範囲と現在版を確認します。
               </p>
@@ -987,6 +1056,12 @@ export function WritingPanel(p: Props) {
               {task && (
                 <section className="writing-card">
                   <strong>{task.data.goal}</strong>
+                  <TaskSourcesPanel
+                    key={`${p.projectId}:${task.data.id}`}
+                    projectId={p.projectId}
+                    task={task.data}
+                    taskRevision={task.revision}
+                  />
                   <ol>
                     {task.data.steps.map((s: any) => (
                       <li key={s.id}>
@@ -1035,7 +1110,11 @@ export function WritingPanel(p: Props) {
                       </button>
                     </>
                   )}
-                  <TaskArtifactPanel projectId={p.projectId} task={task.data} />
+                  <TaskArtifactPanel
+                    projectId={p.projectId}
+                    task={task.data}
+                    inspect={p.inspect}
+                  />
                   <button
                     disabled={["waiting", "done", "cancelled"].includes(
                       task.data.state,

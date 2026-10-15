@@ -1,0 +1,2192 @@
+{
+  "schema_version": 1,
+  "target_version": "2.0.0",
+  "scope": "Two selected minimum features: change impact (B030/B062), knowledge and disclosure debugger (B023/B039), integrated with the existing working tree.",
+  "started_on": "2026-10-15",
+  "base_commit": "956e753",
+  "test_execution": "completed_for_selected_minimum_and_existing_change_regressions",
+  "version_update": "not_requested_for_this_selected_delivery; retain 1.3.1",
+  "items": [
+    {
+      "id": "B001",
+      "title": "今日の執筆机",
+      "specification": "Bridge/api/workbench/B001.md",
+      "specification_sha256": "a926321bd871123dcc403a1ea2b14783bd8724acea2b07fe43a963a9e35f37b6",
+      "state": "implementation_complete_unverified",
+      "implementation_files": [
+        "crates/novel-core/src/today_desk.rs",
+        "crates/novel-core/src/main.rs",
+        "apps/desktop/src/today-desk-panel.tsx",
+        "apps/desktop/src/renderer.tsx",
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/writing-panel.tsx",
+        "apps/desktop/src/workbench-settings.ts",
+        "apps/desktop/src/style.css"
+      ],
+      "acceptance_definitions": [
+        "tests/test_bridge_today_desk.py",
+        "tests/e2e/bridge-today-desk.spec.ts"
+      ],
+      "source_audit": "docs/handoff/bridge-b001-pause-2026-10-15.md",
+      "implementation_note": "F03/F24/F28/F43 connected through author-owned scene selection, revision-checked persistence and view restoration. Source review only; no compile, build or acceptance execution. Runtime behavior remains unverified.",
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B002",
+      "title": "中断箇所への復帰パック",
+      "specification": "Bridge/api/workbench/B002.md",
+      "specification_sha256": "34e115430f3ab4f0071a0f3ee6fb5931cfd757224400abacc921ed6cc1bf5044",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B003",
+      "title": "一場面の作業セット",
+      "specification": "Bridge/api/workbench/B003.md",
+      "specification_sha256": "516d2fb4a712b7fca0ddb86eb1df669139132e71d796ae88e170626a2f0b8725",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B004",
+      "title": "未リンク言及の整理コース",
+      "specification": "Bridge/api/documents/references/B004.md",
+      "specification_sha256": "9ec30e8101e4abdb45bf24dc9a24e8099894d0efb17f6ac27753c26ff402eda7",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B005",
+      "title": "読書中の気付き受信箱",
+      "specification": "Bridge/api/documents/annotations/B005.md",
+      "specification_sha256": "a8fda95935a8433bafcf4cefd310447605da79919ab1c6344c1258cf9c46352d",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B006",
+      "title": "構成と本文の往復履歴",
+      "specification": "Bridge/api/workbench/B006.md",
+      "specification_sha256": "fd0bd78ebfcaf8fcd0351d5900e8c5f29197eb17dcd2c142ae9ec30fd1bb555a",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B007",
+      "title": "関連文書の作業机を保存",
+      "specification": "Bridge/api/workbench/B007.md",
+      "specification_sha256": "58f0fc613985821e3eaeaeea0e7d8995ee3ba9b918b84688ee0f5b9dde006251",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B008",
+      "title": "版が分かる読書しおり",
+      "specification": "Bridge/api/documents/annotations/B008.md",
+      "specification_sha256": "d0a3f5e00d54ec7297a1b13652da6b8f6f9ca0908030801089070d3fba3c18db",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B009",
+      "title": "選択文からの整理メニュー",
+      "specification": "Bridge/api/workbench/B009.md",
+      "specification_sha256": "8d9133ac182968949ff9a78404ebdae7f6303ee87c78baf1ba373f17c45e41d6",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B010",
+      "title": "工程に合わせた画面切替",
+      "specification": "Bridge/api/workbench/B010.md",
+      "specification_sha256": "359728c7fd411258918f11f2c809d79b94a0313d05726c7e4d217598626b5763",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B011",
+      "title": "主張と出典の対応表",
+      "specification": "Bridge/api/research/sources/B011.md",
+      "specification_sha256": "d34c223185797cf20415eabbf73af1e0b4b299ced851362c43bf95452b6ed791",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B012",
+      "title": "資料から場面への取材束",
+      "specification": "Bridge/api/research/sources/B012.md",
+      "specification_sha256": "e909661f6acfa9634329cb5a9a9709446b81f4dda9ca1766d2b92d6a6a79d010",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B013",
+      "title": "食い違う資料の比較机",
+      "specification": "Bridge/api/research/sources/B013.md",
+      "specification_sha256": "a4ee3e5e7e448787f799c41afa4095e612ae951817872b0b4f62f905e474d25b",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B014",
+      "title": "使った資料だけの参考一覧",
+      "specification": "Bridge/api/research/sources/B014.md",
+      "specification_sha256": "566601db3f35cb6c7127a527a9671a74e55f6f0bf713074e67e636b7beee28e3",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B015",
+      "title": "クリップの再確認キュー",
+      "specification": "Bridge/api/research/sources/B015.md",
+      "specification_sha256": "9f438d835e2cefbdc1724494eb670768c9085ee40c4b2a3f15d60197ed8f5603",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B016",
+      "title": "取材不足の場面マップ",
+      "specification": "Bridge/api/documents/metadata/B016.md",
+      "specification_sha256": "4866bf53d65b6063e3effbb7506030f4164f3bb3c52f95896a1536f7c37c956f",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B017",
+      "title": "調査から確定設定への採用",
+      "specification": "Bridge/api/series/B017.md",
+      "specification_sha256": "2999f9a05e14fc6c2e42ba71ac5fdda53e788662b0bdde2ed3eb07479717cbf6",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B018",
+      "title": "資料注釈からの質問表",
+      "specification": "Bridge/api/research/sources/B018.md",
+      "specification_sha256": "f9b154671c7703e9a4f8cf11e8ad45fc77c6c122e08467ae64347f9315a57ff7",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B019",
+      "title": "図版の来歴付き素材台帳",
+      "specification": "Bridge/api/research/sources/B019.md",
+      "specification_sha256": "57cc086c36076c3a95d877257a715efa59ef5119a01a135164cee98517c56503",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B020",
+      "title": "外部資料を渡す範囲の選択",
+      "specification": "Bridge/api/ai/permissions/B020.md",
+      "specification_sha256": "0d082b53b0cf0f067d56d793f55fc745aa4ff5c7d41981479195704bdb02bc25",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B021",
+      "title": "人物別の成長読み",
+      "specification": "Bridge/api/documents/reading/B021.md",
+      "specification_sha256": "e5ec7767359e395d1d118d00fb78e3f15222746b5809ef921dacc562f76398dd",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B022",
+      "title": "初登場と紹介情報の点検",
+      "specification": "Bridge/api/documents/references/B022.md",
+      "specification_sha256": "f7ebe613dd6cafbe0afb7f3374b67e43449010b0d94201bd14dfdd5f51ec2ee2",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B023",
+      "title": "視点人物の知識越境レビュー",
+      "specification": "Bridge/api/research/knowledge/B023.md",
+      "specification_sha256": "c7ae0f39629eb611049a00f5775a78bea90b211879b7998c1b75532396b0959d",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "crates/novel-core/src/story_knowledge.rs",
+        "crates/novel-core/src/novel_context.rs",
+        "apps/desktop/src/knowledge-debugger-panel.tsx",
+        "crates/novel-core/src/story_workspace.rs",
+        "crates/novel-core/src/main.rs",
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/writing-panel.tsx"
+      ],
+      "verified": false,
+      "evidence": [],
+      "selected_scope": {
+        "state": "implemented_verified",
+        "specification": "Bridge/selected/knowledge-debugger.md",
+        "verification": "Bridge/selected/verification.json",
+        "verified": true,
+        "completion_scope": "Selected minimum only; the original full specification is not declared complete.",
+        "evidence": [
+          "Bridge/selected/verification.json",
+          "docs/selected-story-inspection.md",
+          "tests/test_story_inspection.py",
+          "tests/e2e/story-inspection.spec.ts"
+        ]
+      }
+    },
+    {
+      "id": "B024",
+      "title": "呼称の変化年表",
+      "specification": "Bridge/api/documents/references/B024.md",
+      "specification_sha256": "c3d1c7b79c3ee256fa80c8708b2be032704a72e76a49a657938870968d5adb13",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B025",
+      "title": "会話の人物別聴き比べ",
+      "specification": "Bridge/api/speech/B025.md",
+      "specification_sha256": "91aa0af1ff08da15389272d7bb4124a54b803b0fc658b5ccb4d859f0d414d4a8",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B026",
+      "title": "人物関係の前後比較",
+      "specification": "Bridge/api/documents/revisions/B026.md",
+      "specification_sha256": "5c31ef5920132792db807f096b3a9df438923680c3ab218f3e42e44fd0d93ec6",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/milestone-context-panel.tsx",
+        "apps/desktop/src/milestone-research-changes.tsx",
+        "apps/desktop/src/renderer.tsx",
+        "apps/desktop/src/writing-panel.tsx",
+        "crates/novel-core/src/main.rs",
+        "crates/novel-core/src/milestone_context.rs",
+        "crates/novel-core/src/milestones.rs",
+        "crates/novel-core/src/writing_tasks.rs"
+      ],
+      "verified": false,
+      "evidence": [],
+      "implementation_note": "Native immutable relationship capture, record diff and original-document navigation added; dedicated scene course and full acceptance remain unverified."
+    },
+    {
+      "id": "B027",
+      "title": "退場後の活動候補検査",
+      "specification": "Bridge/api/research/structure/B027.md",
+      "specification_sha256": "50fde11fddba73b4e47e7d8e379f02c5b5f673875464ec470df68f8b0faf6e54",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B028",
+      "title": "動機から行動への連鎖",
+      "specification": "Bridge/api/research/structure/B028.md",
+      "specification_sha256": "a1ca5324f9aff170efa41c79244a854953bc186bf85adb2a7478e398f7fa534b",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B029",
+      "title": "登場間隔と分量の地図",
+      "specification": "Bridge/api/documents/references/B029.md",
+      "specification_sha256": "3c55e848e76e156f6bb2a259a6ea490061ba3ee082d0a28965eb85b8d2d2e967",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B030",
+      "title": "人物の設定変更影響セット",
+      "specification": "Bridge/api/documents/references/B030.md",
+      "specification_sha256": "17a19297bfef6e0154f894756e8015e15633b67aba55b542e406f19cbf26ea61",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "crates/novel-core/src/change_impact.rs",
+        "apps/desktop/src/change-impact-panel.tsx",
+        "crates/novel-core/src/story_workspace.rs",
+        "crates/novel-core/src/main.rs",
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/writing-panel.tsx"
+      ],
+      "verified": false,
+      "evidence": [],
+      "selected_scope": {
+        "state": "implemented_verified",
+        "specification": "Bridge/selected/change-impact.md",
+        "verification": "Bridge/selected/verification.json",
+        "verified": true,
+        "completion_scope": "Selected minimum only; the original full specification is not declared complete.",
+        "evidence": [
+          "Bridge/selected/verification.json",
+          "docs/selected-story-inspection.md",
+          "tests/test_story_inspection.py",
+          "tests/e2e/story-inspection.spec.ts"
+        ]
+      }
+    },
+    {
+      "id": "B031",
+      "title": "作中順と提示順の二通り通読",
+      "specification": "Bridge/api/documents/reading/B031.md",
+      "specification_sha256": "6e56c2496968498a1dd6ae085ed21d79d538e5bbc2f69e7e8363e2363b447605",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B032",
+      "title": "日付変更の影響プレビュー",
+      "specification": "Bridge/api/research/timeline/B032.md",
+      "specification_sha256": "76d2d49c85a97e0741cafbf8e0bcc79bf4787a922a966950fb54baa7a5871308",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B033",
+      "title": "人物の年齢・経歴照合",
+      "specification": "Bridge/api/research/timeline/B033.md",
+      "specification_sha256": "de8018ca71dc723457728a14976fffe657a4a8241ae4bf68601fed9a3ede8c61",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B034",
+      "title": "移動に必要な時間の点検",
+      "specification": "Bridge/api/research/timeline/B034.md",
+      "specification_sha256": "89cea8d3462de2292f69ec9565277330805883ff78a82283532c478a8373cd38",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B035",
+      "title": "秘密が伝わる経路図",
+      "specification": "Bridge/api/research/knowledge/B035.md",
+      "specification_sha256": "ccb48f836170554cec9190787c09aa62f65e8674afd86c1a20fe9e19ebff6844",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B036",
+      "title": "並行する筋の同時刻比較",
+      "specification": "Bridge/api/research/timeline/B036.md",
+      "specification_sha256": "deb66623a8a23a969bf0f5bfe745d24917e35cbe1747b1a98895feec53b07f49",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B037",
+      "title": "年月不明の出来事を詰める表",
+      "specification": "Bridge/api/writing/tasks/B037.md",
+      "specification_sha256": "b0f269b630866ed4ef6024376eeb209ed966376d5807708ca1c13265d5d0669b",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B038",
+      "title": "章末時点の知識カード",
+      "specification": "Bridge/api/research/summaries/B038.md",
+      "specification_sha256": "f7408bcf80691e9d2a2f4264dbd754fb8a58ddccb40f28056169d55cc06e7167",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B039",
+      "title": "再配置前後の開示差分",
+      "specification": "Bridge/api/documents/revisions/B039.md",
+      "specification_sha256": "47fa4f0eb57afae48232f57179d6cc66fa9243d8c7aadece233e2c8f68780e56",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/milestone-context-panel.tsx",
+        "apps/desktop/src/milestone-research-changes.tsx",
+        "apps/desktop/src/renderer.tsx",
+        "apps/desktop/src/writing-panel.tsx",
+        "crates/novel-core/src/main.rs",
+        "crates/novel-core/src/milestone_context.rs",
+        "crates/novel-core/src/milestones.rs",
+        "crates/novel-core/src/writing_tasks.rs",
+        "crates/novel-core/src/story_knowledge.rs",
+        "crates/novel-core/src/novel_context.rs",
+        "apps/desktop/src/knowledge-debugger-panel.tsx",
+        "crates/novel-core/src/story_workspace.rs"
+      ],
+      "verified": false,
+      "evidence": [],
+      "implementation_note": "Historical disclosure, timeline and structure are captured together; disclosure movement analysis on reordered scenes remains to implement.",
+      "selected_scope": {
+        "state": "implemented_verified",
+        "specification": "Bridge/selected/knowledge-debugger.md",
+        "verification": "Bridge/selected/verification.json",
+        "verified": true,
+        "completion_scope": "Selected minimum only; the original full specification is not declared complete.",
+        "evidence": [
+          "Bridge/selected/verification.json",
+          "docs/selected-story-inspection.md",
+          "tests/test_story_inspection.py",
+          "tests/e2e/story-inspection.spec.ts"
+        ]
+      }
+    },
+    {
+      "id": "B040",
+      "title": "時間矛盾の確認票",
+      "specification": "Bridge/api/research/timeline/B040.md",
+      "specification_sha256": "2556ba8ea2b87104b7c61c0c8aba9e7758922ad717509bc69dc615fd62b7ebd7",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B041",
+      "title": "巻別の設定差分机",
+      "specification": "Bridge/api/series/B041.md",
+      "specification_sha256": "d636f8c4c8478d3e6bc7f5c6870a179f1b24231ebe7afee29bc71dd62949ea8d",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B042",
+      "title": "共有設定の採用前プレビュー",
+      "specification": "Bridge/api/series/B042.md",
+      "specification_sha256": "5ea894a24a3edcc4b8d04be8425cec493f89a96494efbcf2994e84b3173ec737",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B043",
+      "title": "用語と呼称の時代別一覧",
+      "specification": "Bridge/api/documents/references/B043.md",
+      "specification_sha256": "2aee6a94ce09cc0e70ac044a0e5f9556b53e3d50a989ffc22bda8bc701742515",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B044",
+      "title": "世界の規則と例外帳",
+      "specification": "Bridge/api/writing/memory/B044.md",
+      "specification_sha256": "02e56375a7b235d7d5db75ec1813eb7795ec30dd7167a3c3df4b4a21d7fef3d6",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B045",
+      "title": "巻をまたぐ未回収事項",
+      "specification": "Bridge/api/series/B045.md",
+      "specification_sha256": "a6d8f299a529de1337dfec189fae1eef12f1071722cb3ac1d4a01bb64aa68601",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B046",
+      "title": "年代別の場所の状態帳",
+      "specification": "Bridge/api/series/B046.md",
+      "specification_sha256": "fe78707ea4c2ddd124085152ee0c1ba55e45b2a20262e804d28c070364b7db1b",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B047",
+      "title": "固有語の表記・発音セット",
+      "specification": "Bridge/api/series/B047.md",
+      "specification_sha256": "c6cc9a9b7a3517388a333df977bb605d9a14a71772fd006ef93d8f16e4c57b81",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B048",
+      "title": "巻別のネタバレなし設定集",
+      "specification": "Bridge/api/series/B048.md",
+      "specification_sha256": "cb61d3fbeacc21a70e8fdf8d2446488f1206f01ef42d95c75b8e53b5c07abffa",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B049",
+      "title": "設定の出所と改変理由帳",
+      "specification": "Bridge/api/research/sources/B049.md",
+      "specification_sha256": "6dbda9f446b995d037d8a23fac8c75398923e8ae9f79f0901e01c9f23cbe2f7e",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B050",
+      "title": "シリーズ引継ぎパック",
+      "specification": "Bridge/api/documents/recovery/B050.md",
+      "specification_sha256": "d8d6fbf11b84816fcbaf282c14487a038b42408145e7c2d3fadf96ba335e0e37",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B051",
+      "title": "伏線の設置から回収まで通読",
+      "specification": "Bridge/api/documents/reading/B051.md",
+      "specification_sha256": "ce4d704e539e812eb91de59069d17d8397567fc3bc12bc5c733b3212cefd7ff9",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B052",
+      "title": "原因がない場面の点検",
+      "specification": "Bridge/api/research/structure/B052.md",
+      "specification_sha256": "32c4f8f91a4b8ea822c4024aab8c22f067e5a91d66a4fc0ccf66e253a80e476d",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B053",
+      "title": "目的と実際の本文の照合",
+      "specification": "Bridge/api/research/structure/B053.md",
+      "specification_sha256": "83f14252afecbbf87d250e6830d8339fabffde3396259d049e6abf4f02fde612",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B054",
+      "title": "筋別の分量と間隔",
+      "specification": "Bridge/api/research/structure/B054.md",
+      "specification_sha256": "984a62606db3eb57bda0b0c3fc02767f4a4bc7eab51f96e24f0da97def1d57fe",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B055",
+      "title": "削除する場面の依存確認",
+      "specification": "Bridge/api/documents/references/B055.md",
+      "specification_sha256": "486acaa3dd96df21e3c3d917cad4385f8ff3df15f5dc665413f2e385dd73e6a9",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "apps/desktop/src/continuous-manuscript.tsx",
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/node-deletion-panel.tsx",
+        "apps/desktop/src/planning-panel.tsx",
+        "apps/desktop/src/renderer.tsx",
+        "apps/desktop/src/research-panel.tsx",
+        "apps/desktop/src/writing-panel.tsx",
+        "crates/novel-core/src/main.rs",
+        "crates/novel-core/src/milestones.rs",
+        "crates/novel-core/src/model.rs",
+        "crates/novel-core/src/node_deletion.rs",
+        "crates/novel-core/src/novel_context.rs",
+        "crates/novel-core/src/references.rs",
+        "crates/novel-core/src/writing_progress.rs",
+        "tests/e2e/bridge-node-deletion.spec.ts",
+        "tests/test_bridge_node_deletion.py",
+        "tests/test_planning.py",
+        "tests/test_scene_integration.py"
+      ],
+      "verified": false,
+      "evidence": [],
+      "implementation_note": "Normal native/UI deletion now checks dependencies, author-selected replacement IDs and source versions; parsed link changes, review-only transferred evidence, resumable journal, replay protection, content retention and UI events are connected. All tests remain deferred. Large-project staged scanning and final acceptance remain pending."
+    },
+    {
+      "id": "B056",
+      "title": "並べ替えの比較試読",
+      "specification": "Bridge/api/research/structure/B056.md",
+      "specification_sha256": "94a17d5f690095f423099ceae9785c0c51c1e150c46dccdf0bdb133dfce38314",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B057",
+      "title": "章末の引きと次章の応答",
+      "specification": "Bridge/api/documents/reading/B057.md",
+      "specification_sha256": "14634cc94e98e4f39fff2a1ec52546238260faa3cf1557b6ab2eec05cf07f894",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B058",
+      "title": "伏線の効き始めるまでの距離",
+      "specification": "Bridge/api/research/structure/B058.md",
+      "specification_sha256": "667fee7fb7d95f08037abcdcdf87be71b2b9b142d53b9daa19ebc8348d46e341",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B059",
+      "title": "似た役割の場面候補",
+      "specification": "Bridge/api/research/structure/B059.md",
+      "specification_sha256": "80fb631c128479d003ced5c2300ccd6e6eaf5aa39f0359cb97770b7919bdc45f",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B060",
+      "title": "構成の決定理由ログ",
+      "specification": "Bridge/api/documents/revisions/B060.md",
+      "specification_sha256": "9f69084f21428887bbc248ffb9e3152531f7c6c6040ad792fe3cd5458c4c77af",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/milestone-context-panel.tsx",
+        "apps/desktop/src/milestone-research-changes.tsx",
+        "apps/desktop/src/renderer.tsx",
+        "apps/desktop/src/writing-panel.tsx",
+        "crates/novel-core/src/main.rs",
+        "crates/novel-core/src/milestone_context.rs",
+        "crates/novel-core/src/milestones.rs",
+        "crates/novel-core/src/writing_tasks.rs"
+      ],
+      "verified": false,
+      "evidence": [],
+      "implementation_note": "Board/context and decision-memory snapshots are captured with milestones; automatic before/after capture for normal board changes remains to implement."
+    },
+    {
+      "id": "B061",
+      "title": "注釈からの改稿計画",
+      "specification": "Bridge/api/writing/tasks/B061.md",
+      "specification_sha256": "dffc9fb2de8b715b61a70e5cdcf5760bac6ebe4ace44d24b76de377e23a18ae0",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B062",
+      "title": "直した箇所の再レビュー",
+      "specification": "Bridge/api/ai/reviews/B062.md",
+      "specification_sha256": "9c9798dc584abe491bbc1f911861ded2633318f52513258313ae9a88cc39e242",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "crates/novel-core/src/change_impact.rs",
+        "apps/desktop/src/change-impact-panel.tsx",
+        "crates/novel-core/src/story_workspace.rs",
+        "crates/novel-core/src/main.rs",
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/writing-panel.tsx"
+      ],
+      "verified": false,
+      "evidence": [],
+      "selected_scope": {
+        "state": "implemented_verified",
+        "specification": "Bridge/selected/change-impact.md",
+        "verification": "Bridge/selected/verification.json",
+        "verified": true,
+        "completion_scope": "Selected minimum only; the original full specification is not declared complete.",
+        "evidence": [
+          "Bridge/selected/verification.json",
+          "docs/selected-story-inspection.md",
+          "tests/test_story_inspection.py",
+          "tests/e2e/story-inspection.spec.ts"
+        ]
+      }
+    },
+    {
+      "id": "B063",
+      "title": "著者の指摘とAI指摘の統合机",
+      "specification": "Bridge/api/documents/annotations/B063.md",
+      "specification_sha256": "556b89b4468262e5b6fb62f729c2c429e793b57b03d1d92c03589bcf93adfe55",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B064",
+      "title": "採用済みの文体規則で点検",
+      "specification": "Bridge/api/writing/memory/B064.md",
+      "specification_sha256": "36777aadf2f3e846fb480e73117e5ed3c07544202bf1a4ea8aa864fcd6903c7f",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B065",
+      "title": "解決済み指摘の再発候補",
+      "specification": "Bridge/api/documents/annotations/B065.md",
+      "specification_sha256": "d73a60337576abf91d2033d8384aef48780faee43f889596fcfd1296859d15e1",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B066",
+      "title": "読み手の疑問から説明箇所へ",
+      "specification": "Bridge/api/documents/annotations/B066.md",
+      "specification_sha256": "2526e1f388ff4c635eb75b7aadb205c6b0d53f2d4ff44cf74d9a48e8d77d5a4a",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B067",
+      "title": "改稿前後の根拠付き比較票",
+      "specification": "Bridge/api/documents/revisions/B067.md",
+      "specification_sha256": "420f64ef4f259bb83b51e73f02535b16a4b9a0bd6b588a89bbcc96b906f53926",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B068",
+      "title": "位置が曖昧な注釈の救済机",
+      "specification": "Bridge/api/documents/annotations/B068.md",
+      "specification_sha256": "f2b1253bcff2075e3155e8d76423d5b8f21469c1ff1989c6693a7cd0512a1d35",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B069",
+      "title": "指摘の割れを比較する机",
+      "specification": "Bridge/api/writing/memory/B069.md",
+      "specification_sha256": "4893ce722f672266ae4ce603af876e82013d3d9dd571bb6f8eaabf94d4a4ee8b",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B070",
+      "title": "改稿の完了条件を記録",
+      "specification": "Bridge/api/writing/progress/B070.md",
+      "specification_sha256": "75b7461273a0274114278612b27ddd80d948941e9a8d507ced1a1345993bb16f",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B071",
+      "title": "読みながら付ける音声注釈",
+      "specification": "Bridge/api/speech/B071.md",
+      "specification_sha256": "265c2bee6c288364704fdaf96f77f81f7ac67508e2e48df524172c2b4419e374",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B072",
+      "title": "改稿前後の聴き比べ",
+      "specification": "Bridge/api/speech/B072.md",
+      "specification_sha256": "820b20bb527688ccfaeffadfee0913ee3f716964f445aa76ab8a21bf889cbde4",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B073",
+      "title": "固有名詞の発音確認ツアー",
+      "specification": "Bridge/api/speech/B073.md",
+      "specification_sha256": "14b4fac2a42f55b1ef0b9e90ee7978f98dcbe10df09045810593168a0c38eb54",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B074",
+      "title": "ルビ・表記・音の三面確認",
+      "specification": "Bridge/api/speech/B074.md",
+      "specification_sha256": "be4d1261040132b772eb30fdb2a55b0962d45cf2c6aa6db9989453f354aeca39",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B075",
+      "title": "会話と地の文の聴読コース",
+      "specification": "Bridge/api/speech/B075.md",
+      "specification_sha256": "23f5463a544f0a21f914d446361bf8fde8d5c65948ec718796c322d7cfdcac1b",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B076",
+      "title": "章のつなぎ目だけを再生",
+      "specification": "Bridge/api/speech/B076.md",
+      "specification_sha256": "03fa8b12cfd8b418f2129920db42b6f45937266e4261c2911548481dcb763fe8",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B077",
+      "title": "読みにくさ候補の聴読リスト",
+      "specification": "Bridge/api/speech/B077.md",
+      "specification_sha256": "9ec9ca122a07f6eba3340e25a8a0aa3195f7fe12d35ae6d3a628e7a97cdd2f58",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B078",
+      "title": "音声確認済みの版管理",
+      "specification": "Bridge/api/speech/B078.md",
+      "specification_sha256": "7b809660b122c71a2520408dcd4136902a3a1c38d835671cce1657adb1ca933f",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B079",
+      "title": "発音辞書変更の影響試聴",
+      "specification": "Bridge/api/speech/B079.md",
+      "specification_sha256": "743a398cf46e2589127d90c9bde596bb01c9e3fd67a9980aaab3f61a44b8ed4e",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B080",
+      "title": "投稿先別の音読最終点検",
+      "specification": "Bridge/api/speech/B080.md",
+      "specification_sha256": "af8de6bf165279b6c87374efd4439696a090cc25b0f70d630cb71aa68e0b43f0",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B081",
+      "title": "変更影響を限定したAI改稿",
+      "specification": "Bridge/api/writing/tasks/B081.md",
+      "specification_sha256": "df1d773d45930395a33a59a6f3182f6d84f123dbbaab31e3e8f037c9a4c81dad",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B082",
+      "title": "不足情報だけを質問する下準備",
+      "specification": "Bridge/api/writing/tasks/B082.md",
+      "specification_sha256": "683f83ffd4a281b0717f03813b09a2eab170a7997ebc96a0dd8d1ed8dad4b2d9",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B083",
+      "title": "調査から提案までの根拠連鎖",
+      "specification": "Bridge/api/ai/evidence/B083.md",
+      "specification_sha256": "c1f37dd233b8d49a40806d44af7ebdb9d65905234fb936127544ae45a03aba46",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B084",
+      "title": "ネタバレ境界付きの別案作成",
+      "specification": "Bridge/api/research/knowledge/B084.md",
+      "specification_sha256": "40017f2a332a0ad86c05d1ce08e8cab9f6757beff21a8f0acd29076d83010039",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B085",
+      "title": "創作メモリの採用前試運転",
+      "specification": "Bridge/api/writing/memory/B085.md",
+      "specification_sha256": "0842ab0cf2384bcf604f31d72807a78e3edd79d3a77ce15284aab8494c2a64e0",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B086",
+      "title": "予算内で進む段階レビュー",
+      "specification": "Bridge/api/ai/sessions/B086.md",
+      "specification_sha256": "bb95dfc6288fd562eb83c2c0d7fc8291dfbb823c402c811dfe6c2a8f1a3c42aa",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B087",
+      "title": "書いたら根拠付き自己点検",
+      "specification": "Bridge/api/ai/reviews/B087.md",
+      "specification_sha256": "73bf2a340f80d7f051fbf10bd88a40e9f6f6ddd3a751f913c69a7c185129444c",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B088",
+      "title": "会話をまたぐ企画の引継ぎ票",
+      "specification": "Bridge/api/ai/sessions/B088.md",
+      "specification_sha256": "05b12a3201c771d45dfec00583f5f5038dc22953ac8ca17a7c65b5a3a5b98d16",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B089",
+      "title": "参照済み範囲の穴を埋める",
+      "specification": "Bridge/api/ai/reviews/B089.md",
+      "specification_sha256": "c21a0c0900a9d4ef6c3fb4a007bd4c3b0873eb257c735d47f4c74fc5066e571e",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B090",
+      "title": "接続先を変えても続く作業票",
+      "specification": "Bridge/api/ai/permissions/B090.md",
+      "specification_sha256": "edde5971b7f142cccf81574c726b7af529eb3418e66b01c979027f7ca729857a",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B091",
+      "title": "別案を同じ条件で比較",
+      "specification": "Bridge/api/ai/sessions/B091.md",
+      "specification_sha256": "441f4728d17c49e58a148513f559942a288bb3008f541b105730a83eda4ecc4f",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B092",
+      "title": "改稿実験の開始・終了セット",
+      "specification": "Bridge/api/documents/revisions/B092.md",
+      "specification_sha256": "e51649bbf5a925d9c77e3268a6367ee541d98b529e96ae337eb69f521cdf99fe",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B093",
+      "title": "没案から使える部分を回収",
+      "specification": "Bridge/api/documents/snippets/B093.md",
+      "specification_sha256": "3bbe1796c0416a98409842c4f1c403065dbca0bcaec89813f440c44b948df707",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B094",
+      "title": "決定ごとの履歴の目次",
+      "specification": "Bridge/api/documents/revisions/B094.md",
+      "specification_sha256": "869024bcc26e934327f6d303a97a8b712414c85e77b804b2247a08e0240c0b54",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B095",
+      "title": "固定版間の設定と原稿の照合",
+      "specification": "Bridge/api/documents/revisions/B095.md",
+      "specification_sha256": "e51bd80d921d88b57beea81b4be4731931fcd736adc5874dcade4f3b275523e5",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/milestone-context-panel.tsx",
+        "apps/desktop/src/milestone-research-changes.tsx",
+        "apps/desktop/src/renderer.tsx",
+        "apps/desktop/src/writing-panel.tsx",
+        "crates/novel-core/src/main.rs",
+        "crates/novel-core/src/milestone_context.rs",
+        "crates/novel-core/src/milestones.rs",
+        "crates/novel-core/src/writing_tasks.rs"
+      ],
+      "verified": false,
+      "evidence": [],
+      "implementation_note": "Pinned series content and local overrides captured and compared in milestone UI; complete local setting lineage and acceptance remain pending."
+    },
+    {
+      "id": "B096",
+      "title": "廃案になった指示の再浮上防止",
+      "specification": "Bridge/api/writing/memory/B096.md",
+      "specification_sha256": "1cce14bed8da78a56d4c09a70c129e07f9489c2504f7d2f2fd8149f3ae6f7727",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B097",
+      "title": "復元する前の影響点検",
+      "specification": "Bridge/api/documents/revisions/B097.md",
+      "specification_sha256": "9392475b83985b29cb5b1ba94beda517e90c3e21af680c17c6f6e1ca74c42adb",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/milestone-context-panel.tsx",
+        "apps/desktop/src/milestone-research-changes.tsx",
+        "apps/desktop/src/renderer.tsx",
+        "apps/desktop/src/writing-panel.tsx",
+        "crates/novel-core/src/main.rs",
+        "crates/novel-core/src/milestone_context.rs",
+        "crates/novel-core/src/milestones.rs",
+        "crates/novel-core/src/writing_tasks.rs"
+      ],
+      "verified": false,
+      "evidence": [],
+      "implementation_note": "Normal native restore requires revision-bound preflight; selected document follow-up is included in durable restore journal. CLI acceptance deferred."
+    },
+    {
+      "id": "B098",
+      "title": "作品状態を添えたバックアップ名",
+      "specification": "Bridge/api/documents/recovery/B098.md",
+      "specification_sha256": "a44f17fe382448594754206a503c79aa01ce664eda3c76417c5aa01763301e20",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B099",
+      "title": "古い要約のまとめて更新候補",
+      "specification": "Bridge/api/research/summaries/B099.md",
+      "specification_sha256": "48175ed0ebed3368f905005b7599e029bc0a535c006d1553f47fe40190f6ccc4",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B100",
+      "title": "更新前後の作品点検セット",
+      "specification": "Bridge/api/runtime/B100.md",
+      "specification_sha256": "2add00b9813d4d30fdef45c2f7e2223d120877448fb28d5a1c2ebd6720958276",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B101",
+      "title": "文字数以外も測る進捗表",
+      "specification": "Bridge/api/writing/progress/B101.md",
+      "specification_sha256": "b13ad2400fcc1b7371800927be70a27ed0769f110556b56e8d5227a9216d4b91",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B102",
+      "title": "締切から逆算する工程表",
+      "specification": "Bridge/api/writing/progress/B102.md",
+      "specification_sha256": "7471e77fdf1638dc5dd1398039dc583415e9bd5fe0930b29cbc3789649e8f893",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B103",
+      "title": "今日使える時間で作業を選ぶ",
+      "specification": "Bridge/api/writing/progress/B103.md",
+      "specification_sha256": "1912f4f4d928bfa04c12cda4a5a8872647d6824cb5670785b9ff72d8b833a536",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B104",
+      "title": "詰まった原因を残す振返り",
+      "specification": "Bridge/api/writing/memory/B104.md",
+      "specification_sha256": "e481aa9504735803be2b1df75cdf2ec6a9bb13d479f822579986c21e20be9ca5",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B105",
+      "title": "章ごとの完成見通し",
+      "specification": "Bridge/api/writing/progress/B105.md",
+      "specification_sha256": "eb1dafefe0682eb4eab6e6dcc724d5d8908e4c06476b8b5b6e56324f25e9ad53",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B106",
+      "title": "複数作品の作業切替支援",
+      "specification": "Bridge/api/workbench/B106.md",
+      "specification_sha256": "1bf708ee9955bfe7cee8e9a5536aa2c788acd5de8b25a25cf41dd73a24f560f1",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B107",
+      "title": "推敲の量から作業見積り",
+      "specification": "Bridge/api/writing/progress/B107.md",
+      "specification_sha256": "847999561ff72f339cdb9bef148d2f1b6ad86076eca35d633a7fe545795e77cb",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B108",
+      "title": "小さな完成の記録",
+      "specification": "Bridge/api/documents/revisions/B108.md",
+      "specification_sha256": "71b17720b8a6288f0768cb8c432dd7e651de8fc8039e4899178d314aeadf3fb4",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B109",
+      "title": "休止後の助走コース",
+      "specification": "Bridge/api/workbench/B109.md",
+      "specification_sha256": "9b73dbea04a92a4b5c946542e6c755848fcfe7b36cfbef5676cd53ab2ebc4948",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B110",
+      "title": "締切前の確認優先度",
+      "specification": "Bridge/api/writing/progress/B110.md",
+      "specification_sha256": "7d5b34ec2e750dc256871e318354f22c383dd7c8ffa583a103bd85a0c4ae6723",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B111",
+      "title": "投稿先別の完成確認票",
+      "specification": "Bridge/api/exports/B111.md",
+      "specification_sha256": "8e290ce5017694f5b755f5ab9de38b5df580c4e551240c363f5a894321584021",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B112",
+      "title": "出力物と原稿版の対応台帳",
+      "specification": "Bridge/api/exports/B112.md",
+      "specification_sha256": "a07b1ac22d95be911de684a87f8bbf563bedd6425acd094e9f7cee1062ae3f52",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B113",
+      "title": "テスト読者用の抜粋パック",
+      "specification": "Bridge/api/exports/B113.md",
+      "specification_sha256": "69bfeebcfeed55f0a796eb3e1c66b275c8fe4203b32efef9b94c997ddf05d54b",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B114",
+      "title": "ネタバレ境界付きあらすじ",
+      "specification": "Bridge/api/research/knowledge/B114.md",
+      "specification_sha256": "9fcac1e73fa9eb6ffde177bbeba29e6da302ed01b08258ee17c076ecbe7e745c",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B115",
+      "title": "人物紹介・用語集の下書き",
+      "specification": "Bridge/api/documents/references/B115.md",
+      "specification_sha256": "94665a54fd87edfe23cc7b77727ae3b56d8e3496926735e2c84be7e69705bb3a",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B116",
+      "title": "投稿先別の公開情報プレビュー",
+      "specification": "Bridge/api/exports/B116.md",
+      "specification_sha256": "af03263000d01dbca70f91cfe1b5fa749499066df537c3f482de26aa411ca984",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B117",
+      "title": "提出前の出典・素材点検",
+      "specification": "Bridge/api/exports/B117.md",
+      "specification_sha256": "10650bab8ed5d8e374cd580036b24915c14a1868d57ddd1f7f15a1309c1371de",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B118",
+      "title": "巻末の振返り資料",
+      "specification": "Bridge/api/research/summaries/B118.md",
+      "specification_sha256": "e87b6f0377cfbbe22f928ea5efb39e18af8bc88aa1ffc57ae873bac2422fc502",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B119",
+      "title": "同じ原稿から複数の見本",
+      "specification": "Bridge/api/exports/B119.md",
+      "specification_sha256": "7f24ea8ec1f17a02e365d70b1a04e9c69ca2327601c1e442f0e238260bbbbb51",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B120",
+      "title": "入稿後の修正対応表",
+      "specification": "Bridge/api/exports/B120.md",
+      "specification_sha256": "b231356a979580559d457ce624507b40ad09aee6f840e77c6ed40eac8cf2aaf9",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B121",
+      "title": "感想を戻せる配布原稿",
+      "specification": "Bridge/api/documents/annotations/B121.md",
+      "specification_sha256": "49b8a2196f21596a1fab5f2205fed3a6aaf55590cd50149acee7e883dda8c039",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B122",
+      "title": "DOCX修正の受入れコース",
+      "specification": "Bridge/api/documents/imports/B122.md",
+      "specification_sha256": "77f88fb2d64251fcb2e07fd16082d5e26ca272206458651bd6b95c097f3a0a6c",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B123",
+      "title": "読み手別の反応比較",
+      "specification": "Bridge/api/documents/annotations/B123.md",
+      "specification_sha256": "8d0db26ee113b98f1c15a57c361809153c3b7db5a9ea21aa6490c593a18b3f3d",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B124",
+      "title": "採らなかった助言の理由帳",
+      "specification": "Bridge/api/writing/memory/B124.md",
+      "specification_sha256": "39465593c2adf1dc2654b1d4d92ab6a874c3689d80a22de7d4cb3cd27c0bc36f",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B125",
+      "title": "復旧後のリンク点検コース",
+      "specification": "Bridge/api/documents/recovery/B125.md",
+      "specification_sha256": "8b17a3528ede005cb6eb01d9b856d3aba4a21defc60ef0febc0a3e51b37d98f7",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B126",
+      "title": "部分復元の前後比較",
+      "specification": "Bridge/api/documents/recovery/B126.md",
+      "specification_sha256": "59f2df320492f4f0bc402e86a4aefa3ed547f3d8aa41471e3bdd670506e55c50",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B127",
+      "title": "取込み時の変換確認票",
+      "specification": "Bridge/api/documents/imports/B127.md",
+      "specification_sha256": "8c4ace3ca42c81f63440da3d38f1f47d60d578694bf9ee3c93764496a78aae46",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B128",
+      "title": "バックアップの復元予行",
+      "specification": "Bridge/api/documents/recovery/B128.md",
+      "specification_sha256": "7dc2887bfb34c3c32b95caa684bba36bc967bb263e6c3c6b7e1cb8c09b0be12c",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B129",
+      "title": "整理前に参照中の成果物を保護",
+      "specification": "Bridge/api/runtime/B129.md",
+      "specification_sha256": "80218d85155360b71329659b9042d80cb261d446ab926bfe76a3193ab65a0ee9",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "crates/novel-core/src/artifact_retention.rs",
+        "crates/novel-core/src/task_artifacts.rs",
+        "crates/novel-core/src/main.rs",
+        "apps/desktop/src/artifact-retention-panel.tsx",
+        "apps/desktop/src/task-artifact-panel.tsx",
+        "apps/desktop/src/main.ts"
+      ],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B130",
+      "title": "本文を渡さない確認依頼票",
+      "specification": "Bridge/api/research/sources/B130.md",
+      "specification_sha256": "f66eaf4b6c162ee6c3ce2998cdb047648dfa44270212ea2b5e135cb8fd412c8a",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B131",
+      "title": "作業区切りでの小刻み解放",
+      "specification": "Bridge/api/runtime/B131.md",
+      "specification_sha256": "69d26b1fcbc6bcc97bc8b33b5c21e0f5c1fc081152735ba09fc84fc7d2c2ac9b",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "apps/desktop/src/boundary-maintenance.ts",
+        "apps/desktop/src/resource-registry.ts",
+        "apps/desktop/src/text-cache.ts",
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/renderer.tsx",
+        "apps/desktop/src/continuous-manuscript.tsx",
+        "apps/desktop/src/research-browser.ts"
+      ],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B132",
+      "title": "通読の先読みを負荷に合わせる",
+      "specification": "Bridge/api/runtime/B132.md",
+      "specification_sha256": "4bc35d44cecd99a59af6f400c0d6dd21b384400664bb9330d4d45a065c451b21",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "apps/desktop/src/reading-policy.ts",
+        "apps/desktop/src/continuous-manuscript.tsx",
+        "apps/desktop/src/renderer.tsx"
+      ],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B133",
+      "title": "作業で使う資料を優先保持",
+      "specification": "Bridge/api/runtime/B133.md",
+      "specification_sha256": "f4ca818c73c7900863beb7e6129d20a68652c9b3f1585699e8ae006969173e50",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B134",
+      "title": "重い出力を工程として待機",
+      "specification": "Bridge/api/runtime/B134.md",
+      "specification_sha256": "74907dc474c38179d885d1192810fd65c5cd208b0726f74a56983fd01460a131",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B135",
+      "title": "メモリ保護からの作業再開票",
+      "specification": "Bridge/api/runtime/B135.md",
+      "specification_sha256": "d33e1bd14290002ab60c1d33843732be9dc8a2e26e9d8b0a348dca3b86edbc5f",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "crates/novel-core/src/memory_resume.rs",
+        "crates/novel-core/src/recovery.rs",
+        "crates/novel-core/src/main.rs",
+        "apps/desktop/src/memory-resume-protocol.ts",
+        "apps/desktop/src/memory-resume-panel.tsx",
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/renderer.tsx",
+        "apps/desktop/src/writing-panel.tsx"
+      ],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B136",
+      "title": "解放の効果を作業単位で測る",
+      "specification": "Bridge/api/runtime/B136.md",
+      "specification_sha256": "bf6553532e68557fd5c6216f515aaaf02d1cf90d4c72a12057d04d819b3498ce",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "apps/desktop/src/reclamation-metrics.ts",
+        "apps/desktop/src/reclamation-panel.tsx",
+        "apps/desktop/src/text-cache.ts",
+        "apps/desktop/src/continuous-manuscript.tsx",
+        "apps/desktop/src/research-browser.ts",
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/renderer.tsx",
+        "apps/desktop/src/hardware-panel.tsx",
+        "scripts/build.mjs"
+      ],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B137",
+      "title": "ブラウザを閉じても取材を続ける",
+      "specification": "Bridge/api/runtime/B137.md",
+      "specification_sha256": "08c2ced8411926505ccf151dcd929dbc210d59c0b4735e3cbb7ea4143c8552b0",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "crates/novel-core/src/research_resume.rs",
+        "crates/novel-core/src/source_clips.rs",
+        "crates/novel-core/src/main.rs",
+        "apps/desktop/src/research-resume-panel.tsx",
+        "apps/desktop/src/research-browser-panel.tsx",
+        "apps/desktop/src/research-browser.ts",
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/writing-panel.tsx",
+        "apps/desktop/src/renderer.tsx"
+      ],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B138",
+      "title": "成果物は読むページだけ保持",
+      "specification": "Bridge/api/runtime/B138.md",
+      "specification_sha256": "10d6d1f0acdf75830b36bf9ddde519d53965caa13430661f0add12448540cf9d",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "apps/desktop/src/task-artifact-panel.tsx",
+        "apps/desktop/src/writing-panel.tsx",
+        "apps/desktop/src/renderer.tsx"
+      ],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B139",
+      "title": "省電力時の執筆優先コース",
+      "specification": "Bridge/api/runtime/B139.md",
+      "specification_sha256": "4b1d4ee5e1580273ba1369030bfe4a59ea31487e35f4b3198923929b0996f007",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B140",
+      "title": "作品規模別の軽量表示",
+      "specification": "Bridge/api/runtime/B140.md",
+      "specification_sha256": "5fd2fd754b6d4d31745aceee84c0d2a7b355f16a49a55b77726c9c9483e350ed",
+      "state": "implementation_in_progress",
+      "implementation_files": [
+        "apps/desktop/src/continuous-manuscript.tsx"
+      ],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B141",
+      "title": "拡張の診断結果を標準注釈へ",
+      "specification": "Bridge/api/plugins/B141.md",
+      "specification_sha256": "842ded6e15727b118cd162da0d0a23ba026d35460400e504a097afd498b90732",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B142",
+      "title": "構成ボードのJSON Canvas出力",
+      "specification": "Bridge/api/exports/B142.md",
+      "specification_sha256": "5eb2a989c50eed1ca1ba22e6efe8f1fa759aead7bd1c953feadf1908b52a2e1e",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B143",
+      "title": "設定ノートの相互運用パック",
+      "specification": "Bridge/api/exports/B143.md",
+      "specification_sha256": "dd88f5d75fe0780cddcb6bb612f8e661772aca1f801a57b664e3e3380706ed7d",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B144",
+      "title": "注釈を交換できる補助ファイル",
+      "specification": "Bridge/api/documents/annotations/B144.md",
+      "specification_sha256": "6ca98a4b6b0343f9aa090d8a91f073a72c65316a1de718bbdf82bbe218040243",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B145",
+      "title": "人物・場面の入力フォーム連動",
+      "specification": "Bridge/api/documents/content/B145.md",
+      "specification_sha256": "c1c40ba5d3240893cd672faf5b301750ad6c24e7181cc7aa3622800257f89874",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B146",
+      "title": "視覚と音声を合わせた作業設定",
+      "specification": "Bridge/api/workbench/B146.md",
+      "specification_sha256": "23441019f0f17000606680a0a91bd10bcd9dd4b6184e8dd73ed28deb466e4107",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B147",
+      "title": "AIなしでも進める代替手順",
+      "specification": "Bridge/api/writing/tasks/B147.md",
+      "specification_sha256": "c4f56147a54bb81f368977402acf8288665088037b9d2bbc81085e30f338a1b4",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B148",
+      "title": "拡張機能が触る範囲の確認机",
+      "specification": "Bridge/api/plugins/B148.md",
+      "specification_sha256": "ab52786c56d6fbb264a793540f415eee2d757be83b6e5036849d4f108023a10b",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B149",
+      "title": "手動送付できる診断票",
+      "specification": "Bridge/api/runtime/B149.md",
+      "specification_sha256": "97787387bff17e2968fd91dd2d571131802e4c738e4e190259bbe9911ba22561",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    },
+    {
+      "id": "B150",
+      "title": "作品ごとの品質確認レシピ",
+      "specification": "Bridge/api/writing/tasks/B150.md",
+      "specification_sha256": "cad87ec589f4cde513651bdd125df233e24ddfa85bc0bbfbb5085a3d175f1bf2",
+      "state": "pending",
+      "implementation_files": [],
+      "verified": false,
+      "evidence": []
+    }
+  ],
+  "sdk": [
+    {
+      "id": "R01",
+      "state": "in_progress",
+      "verified": false,
+      "implementation_files": [
+        "crates/novel-core/src/extension_projection.rs",
+        "crates/novel-core/src/references.rs",
+        "crates/novel-core/src/main.rs",
+        "packages/plugin-sdk/src/bridge.ts",
+        "apps/desktop/src/plugin-bridge.ts",
+        "apps/desktop/src/plugin-grant-panel.tsx",
+        "apps/desktop/src/main.ts"
+      ],
+      "remaining": "各B案との接続、全系統の互換性・容量・開示・取消しの最終監査とCLI受入。テスト定義は未実行。",
+      "evidence": [],
+      "required_by_active_items": [
+        "B004",
+        "B011",
+        "B012",
+        "B013",
+        "B014",
+        "B015",
+        "B016",
+        "B018",
+        "B019",
+        "B021",
+        "B022",
+        "B023",
+        "B024",
+        "B025",
+        "B027",
+        "B028",
+        "B029",
+        "B030",
+        "B031",
+        "B033",
+        "B034",
+        "B035",
+        "B036",
+        "B037",
+        "B038",
+        "B040",
+        "B041",
+        "B043",
+        "B044",
+        "B045",
+        "B046",
+        "B048",
+        "B049",
+        "B051",
+        "B052",
+        "B053",
+        "B054",
+        "B057",
+        "B058",
+        "B059",
+        "B061",
+        "B062",
+        "B064",
+        "B065"
+      ]
+    },
+    {
+      "id": "R02",
+      "state": "in_progress",
+      "verified": false,
+      "required_by_active_items": [
+        "B004",
+        "B011",
+        "B012",
+        "B013",
+        "B015",
+        "B018",
+        "B019",
+        "B028",
+        "B030",
+        "B034",
+        "B035",
+        "B037",
+        "B038",
+        "B040",
+        "B044",
+        "B045",
+        "B046",
+        "B049",
+        "B057",
+        "B061",
+        "B062",
+        "B065"
+      ],
+      "implementation_files": [
+        "crates/novel-core/src/extension_proposals.rs",
+        "crates/novel-core/src/extension_projection.rs",
+        "packages/plugin-sdk/src/bridge.ts",
+        "apps/desktop/src/extension-proposals-panel.tsx",
+        "apps/desktop/src/plugin-grant-panel.tsx",
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/renderer.tsx"
+      ],
+      "remaining": "B001-B065内の具体的な操作への接続と最終監査。既存のcanonical検査・著者確認・型付き差分再生成・CAS・復旧を接続し、tests/test_bridge_extension_proposals.pyを定義したが未実行。",
+      "evidence": [],
+      "acceptance_definitions": [
+        "tests/test_bridge_extension_proposals.py"
+      ]
+    },
+    {
+      "id": "R03",
+      "state": "in_progress",
+      "verified": false,
+      "implementation_files": [
+        "packages/plugin-sdk/src/bridge.ts",
+        "apps/desktop/src/plugin-bridge.ts",
+        "apps/desktop/src/plugin-bridge-view.tsx",
+        "apps/desktop/src/renderer.tsx",
+        "apps/desktop/src/main.ts",
+        "crates/novel-core/src/extension_projection.rs"
+      ],
+      "remaining": "各B案の表・カード・関係図・工程への具体的な接続とCLI受入。宣言表示と限定操作のテスト定義は未実行。",
+      "evidence": [],
+      "required_by_active_items": [
+        "B004",
+        "B011",
+        "B012",
+        "B013",
+        "B015",
+        "B016",
+        "B018",
+        "B019",
+        "B021",
+        "B022",
+        "B023",
+        "B024",
+        "B025",
+        "B027",
+        "B028",
+        "B029",
+        "B030",
+        "B031",
+        "B033",
+        "B034",
+        "B035",
+        "B036",
+        "B037",
+        "B038",
+        "B040",
+        "B041",
+        "B043",
+        "B044",
+        "B045",
+        "B046",
+        "B048",
+        "B049",
+        "B051",
+        "B052",
+        "B053",
+        "B054",
+        "B057",
+        "B058",
+        "B059",
+        "B061",
+        "B062",
+        "B064",
+        "B065"
+      ]
+    },
+    {
+      "id": "R04",
+      "state": "in_progress",
+      "verified": false,
+      "implementation_files": [
+        "crates/novel-core/src/bridge.rs",
+        "crates/novel-core/src/extension_projection.rs",
+        "packages/plugin-sdk/src/bridge.ts",
+        "apps/desktop/src/plugin-bridge.ts",
+        "apps/desktop/src/plugin-grant-panel.tsx"
+      ],
+      "remaining": "各拡張の状態利用との接続、容量上限・承認変更・再起動・再送のCLI受入。テスト定義は未実行。",
+      "evidence": [],
+      "required_by_active_items": [
+        "B004",
+        "B011",
+        "B012",
+        "B013",
+        "B015",
+        "B016",
+        "B019",
+        "B024",
+        "B028",
+        "B034",
+        "B035",
+        "B044",
+        "B046",
+        "B049",
+        "B057"
+      ]
+    },
+    {
+      "id": "R05",
+      "state": "pending",
+      "verified": false,
+      "required_by_active_items": [
+        "B004",
+        "B015",
+        "B030",
+        "B037",
+        "B045",
+        "B061",
+        "B062",
+        "B065"
+      ]
+    },
+    {
+      "id": "R06",
+      "state": "pending",
+      "verified": false,
+      "required_by_active_items": [
+        "B014",
+        "B018",
+        "B040",
+        "B048"
+      ]
+    },
+    {
+      "id": "R07",
+      "state": "pending",
+      "verified": false,
+      "required_by_active_items": [
+        "B022",
+        "B023",
+        "B027",
+        "B038",
+        "B040",
+        "B044",
+        "B052",
+        "B053",
+        "B059",
+        "B062",
+        "B064",
+        "B065"
+      ]
+    },
+    {
+      "id": "R08",
+      "state": "pending",
+      "verified": false,
+      "required_by_active_items": [
+        "B025"
+      ]
+    },
+    {
+      "id": "R09",
+      "state": "pending",
+      "verified": false,
+      "required_by_active_items": [
+        "B015"
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "id": "T01",
+      "state": "pending",
+      "verified": false
+    },
+    {
+      "id": "T02",
+      "state": "pending",
+      "verified": false
+    },
+    {
+      "id": "T03",
+      "state": "pending",
+      "verified": false
+    },
+    {
+      "id": "T04",
+      "state": "pending",
+      "verified": false
+    },
+    {
+      "id": "T05",
+      "state": "pending",
+      "verified": false
+    },
+    {
+      "id": "T06",
+      "state": "pending",
+      "verified": false
+    },
+    {
+      "id": "T07",
+      "state": "pending",
+      "verified": false
+    },
+    {
+      "id": "T08",
+      "state": "pending",
+      "verified": false
+    },
+    {
+      "id": "T09",
+      "state": "pending",
+      "verified": false
+    },
+    {
+      "id": "T10",
+      "state": "pending",
+      "verified": false
+    },
+    {
+      "id": "T11",
+      "state": "pending",
+      "verified": false
+    },
+    {
+      "id": "T12",
+      "state": "implementation_in_progress",
+      "verified": false
+    }
+  ],
+  "deferred_test_files": [
+    "tests/test_bridge_today_desk.py",
+    "tests/e2e/bridge-today-desk.spec.ts",
+    "tests/boundary-maintenance.test.mjs",
+    "tests/reclamation-metrics.test.mjs",
+    "tests/reading-policy.test.mjs",
+    "tests/test_bridge_retention.py",
+    "tests/test_bridge_research_resume.py",
+    "tests/e2e/bridge-research-resume.spec.ts",
+    "tests/test_bridge_memory_resume.py",
+    "tests/e2e/bridge-memory-resume.spec.ts"
+  ],
+  "active_delivery": {
+    "scope": "two_selected_features",
+    "execution_state": "complete",
+    "specifications": [
+      "Bridge/selected/change-impact.md",
+      "Bridge/selected/knowledge-debugger.md"
+    ],
+    "original_ids": [
+      "B023",
+      "B030",
+      "B039",
+      "B062"
+    ],
+    "checklist": "Bridge/selected/implementation.md",
+    "implementation_record": "docs/selected-story-inspection.md",
+    "verification": "Bridge/selected/verification.json",
+    "scope_note": "This replaces the earlier 65-item execution order. Original full-spec item status is preserved separately from the selected minimum acceptance.",
+    "completed_on": "2026-10-15"
+  },
+  "previous_active_delivery": {
+    "first": "B001",
+    "last": "B065",
+    "count": 65,
+    "current_batch": "B001-B005",
+    "execution_state": "paused_by_user_after_B001_documentation",
+    "next_item_on_user_resume": "B002",
+    "pause_document": "docs/handoff/bridge-b001-pause-2026-10-15.md",
+    "batches": [
+      {
+        "id": "batch-01",
+        "first": "B001",
+        "last": "B005",
+        "count": 5,
+        "state": "implementation_in_progress"
+      },
+      {
+        "id": "batch-02",
+        "first": "B006",
+        "last": "B010",
+        "count": 5,
+        "state": "pending"
+      },
+      {
+        "id": "batch-03",
+        "first": "B011",
+        "last": "B015",
+        "count": 5,
+        "state": "pending"
+      },
+      {
+        "id": "batch-04",
+        "first": "B016",
+        "last": "B020",
+        "count": 5,
+        "state": "pending"
+      },
+      {
+        "id": "batch-05",
+        "first": "B021",
+        "last": "B025",
+        "count": 5,
+        "state": "pending"
+      },
+      {
+        "id": "batch-06",
+        "first": "B026",
+        "last": "B030",
+        "count": 5,
+        "state": "pending"
+      },
+      {
+        "id": "batch-07",
+        "first": "B031",
+        "last": "B035",
+        "count": 5,
+        "state": "pending"
+      },
+      {
+        "id": "batch-08",
+        "first": "B036",
+        "last": "B040",
+        "count": 5,
+        "state": "pending"
+      },
+      {
+        "id": "batch-09",
+        "first": "B041",
+        "last": "B045",
+        "count": 5,
+        "state": "pending"
+      },
+      {
+        "id": "batch-10",
+        "first": "B046",
+        "last": "B050",
+        "count": 5,
+        "state": "pending"
+      },
+      {
+        "id": "batch-11",
+        "first": "B051",
+        "last": "B055",
+        "count": 5,
+        "state": "pending"
+      },
+      {
+        "id": "batch-12",
+        "first": "B056",
+        "last": "B060",
+        "count": 5,
+        "state": "pending"
+      },
+      {
+        "id": "batch-13",
+        "first": "B061",
+        "last": "B065",
+        "count": 5,
+        "state": "pending"
+      }
+    ],
+    "implementation_complete_definition": "Every clause of the B specification is connected to persistence, UI, existing features and failure/restart handling where needed; CLI acceptance definitions exist; source audit is recorded. Still unverified until final CLI acceptance.",
+    "verified_complete_definition": "Active specification acceptance and applicable Windows 11 regressions passed after all 65 implementations; evidence recorded.",
+    "catalog_only_after": "B065",
+    "scope_change": "User replaced the previous B001-B150 goal with B01-B065. Preserve older work but exclude B066-B150 from this release completion count."
+  },
+  "target_version_scope": "Previous 65-item release plan only; current selected delivery retains package version 1.3.1 and does not publish a release."
+}

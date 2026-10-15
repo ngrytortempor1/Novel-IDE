@@ -26,9 +26,13 @@ import { HardwareCalibration } from "./hardware-calibration";
 import { HardwareRuntime } from "./hardware-runtime";
 import { AdmissionLedger } from "./admission-ledger";
 import { BoundedGate } from "./resource-registry";
+import { BoundaryMaintenance } from "./boundary-maintenance";
+import { ReclamationLedger } from "./reclamation-metrics";
+import { TaskSourceResources } from "./task-source-resources";
 import { AppUpdater } from "./updater";
-import { ResearchBrowser } from "./research-browser";
+import { ResearchBrowser, researchURL } from "./research-browser";
 import { NativeSpeech } from "./speech";
+import { speechCoursePreviewSchema, speechCourseSaveSchema } from "./speech-course-contract";
 import { EvidenceRegistry } from "./evidence";
 import {
   PiHarness,
@@ -45,12 +49,22 @@ import {
   validateCheckpoint,
   type PiCheckpoint,
 } from "../../../services/pi-host/checkpoint";
-import { manifestSchema as pluginSchema } from "../../../packages/plugin-sdk/src/index";
+import {
+  manifestSchema as pluginSchema,
+  bridgeGrantSchema,
+  type BridgeGrant,
+} from "../../../packages/plugin-sdk/src/index";
+import { PluginBridge } from "./plugin-bridge";
 import { relativeWithin, trustedPathWithin } from "./path-security";
 import { ChatGPTAuth } from "./chatgpt-auth";
 import { OfficialChatGPTConnector, createChatGPT } from "./chatgpt-connector";
 import { ChatGPTBridge } from "./chatgpt-bridge";
 import { MemoryGuard, type MemorySample } from "./memory-guard";
+import {
+  memoryCaptureSchema,
+  emergencyDraftSchema,
+  type MemoryCapture,
+} from "./memory-resume-protocol";
 import {
   writeMemoryDiagnostic,
   finishMemoryDiagnostic,
@@ -194,10 +208,41 @@ const pending = new Map<
 const artifacts = new Map<string, string>();
 const activePlugins = new Map<string, any>();
 const pluginHosts = new Set<ChildProcess>();
+const pluginBridge = new PluginBridge();
+let pluginCancelEpoch = 0;
+const pluginRuns = new Set<string>();
 let selfCare: SelfCareLoop;
 export let hardwareRuntime: HardwareRuntime;
 let hardwareTimer: NodeJS.Timeout | undefined;
 let hardwareMaintenance = false;
+const boundaryMaintenance = new BoundaryMaintenance();
+const reclamationMetrics = new ReclamationLedger();
+const taskSourceResources = new TaskSourceResources({
+  context: (p) => rawRPC("writing_task.sources.get", p),
+  check: (p) => rawRPC("sources.check", p),
+  read: (p) => rawRPC("sources.read", p),
+  changed: (active) => {
+    researchBrowser?.setTaskSources(
+      active?.project_id ?? null,
+      active?.references.map((s) => s.url) ?? [],
+    );
+    notify("task.sources.protection", {
+      project_id: active?.project_id,
+      task_id: active?.task_id,
+      step_id: active?.step_id,
+      verified: active?.verified ?? false,
+    });
+  },
+  epoch: () => reclamationMetrics.epoch,
+  operation: (row, epoch) => reclamationMetrics.operation(row, epoch),
+  retrieval: (row, epoch) => reclamationMetrics.retrieval(row, epoch),
+});
+boundaryMaintenance.register((budget) => taskSourceResources.trim(budget));
+boundaryMaintenance.register(async (budget) =>
+  researchBrowser
+    ? researchBrowser.trim(60000, budget)
+    : { released: 0, releasedEstimatedBytes: 0, attempted: 0 },
+);
 let hardwareClosing = false;
 const hardwareAdmission = new AdmissionLedger();
 const hardwareExportGate = new BoundedGate(1, 4);
@@ -414,6 +459,21 @@ function createHardwareRuntime() {
   let automaticAttempted = store.get().state !== "provisional";
   hardwareTimer = setInterval(() => {
     const sample = memoryGuard.getState().sample;
+    void boundaryMaintenance.tick(
+      () =>
+        store.get().enabled &&
+        hardwareRuntime.canBackground() &&
+        !careBusy() &&
+        !hardwareMaintenance &&
+        !selfCare.getState().running &&
+        !calibration.status().running &&
+        !nativeSpeech?.status().playing &&
+        !researchBrowser?.hasProtected(),
+      () => {
+        const current = memoryGuard.getState().sample;
+        return current?.complete ? current.totalBytes : null;
+      },
+    );
     hardwareRuntime.observe(
       sample?.complete ? sample.totalBytes : null,
       value(() => os.freemem(), null),
@@ -489,7 +549,105 @@ const memoryAllowedRPC = new Set([
   "ai.revoke",
   "plugin.failure",
 ]);
+const memoryRecoveryRPC = new Set([
+  "recovery.ensure",
+  "memory.resume.capture",
+  "memory.resume.list",
+]);
+let memoryIncidentId: string | undefined,
+  memoryWasLocked = false;
+let memoryCaptureTask: Promise<void> | undefined;
+let memoryCaptureFailed = false;
+const memoryCaptures = new Map<
+  string,
+  {
+    resolve: (report: MemoryCapture) => void;
+    timer: NodeJS.Timeout;
+    owner: ChildProcess | null;
+    root: string;
+    bytes: number;
+    documents: Set<string>;
+  }
+>();
+function protectedRecoveryRPC(
+  method: string,
+  params: object,
+  timeoutMs = 5000,
+) {
+  return rawRPC(method, params, "ui", timeoutMs, true);
+}
+async function captureMemoryResume() {
+  if (memoryCaptureTask) return memoryCaptureTask;
+  const incident = memoryIncidentId,
+    owner = core,
+    root = workspace;
+  if (!incident || !memoryGuard.isLocked()) return;
+  if (!owner) {
+    memoryCaptureFailed = true;
+    notify("memory-resume.changed", {});
+    return;
+  }
+  const active = piHarness.current();
+  const stage =
+    active?.profile === "author"
+      ? {
+          project_id: active.projectId,
+          session_id: active.sessionId,
+          run_id: active.id,
+          ...(piContexts.get(active.id)?.task?.data?.id
+            ? { task_id: piContexts.get(active.id)!.task.data.id }
+            : {}),
+        }
+      : null;
+  memoryCaptureTask = (async () => {
+    const request_id = randomUUID();
+    const report = await new Promise<MemoryCapture>((resolve) => {
+      const timer = setTimeout(() => {
+        memoryCaptures.delete(request_id);
+        resolve({
+          request_id,
+          drafts: [],
+          omitted: 0,
+          composing: false,
+          partial: true,
+        });
+      }, 5000);
+      memoryCaptures.set(request_id, {
+        resolve,
+        timer,
+        owner,
+        root,
+        bytes: 0,
+        documents: new Set(),
+      });
+      notify("memory-capture-request", { request_id });
+    });
+    if (core !== owner || workspace !== root) return;
+    await protectedRecoveryRPC("memory.resume.capture", {
+      id: incident,
+      drafts: report.drafts,
+      omitted: report.omitted,
+      composing: report.composing,
+      partial: report.partial,
+      stage,
+    });
+    memoryCaptureFailed = false;
+    notify("memory-resume.changed", {});
+  })()
+    .catch(() => {
+      memoryCaptureFailed = true;
+      notify("memory-resume.changed", {});
+    })
+    .finally(() => {
+      memoryCaptureTask = undefined;
+    });
+  return memoryCaptureTask;
+}
 const memoryAllowedSystem = new Set([
+  "memory.capture.draft",
+  "memory.capture.complete",
+  "memory.resume.status",
+  "memory.resume.refresh",
   "auth.chatgpt.status",
   "auth.chatgpt.cancel",
   "auth.chatgpt.signout",
@@ -504,6 +662,11 @@ const memoryAllowedSystem = new Set([
   "speech.stop",
   "speech.status",
   "hardware.status",
+  "resources.reclamation.status",
+  "resources.reclamation.report",
+  "research.source.view.close",
+  "research.task_sources.clear",
+  "research.task_sources.status",
   "hardware.activity",
   "hardware.cancel",
 ]);
@@ -542,6 +705,12 @@ function memoryLogsDirectory() {
 function createMemoryGuard() {
   return new MemoryGuard({
     changed: (state) => {
+      if (state.locked && !memoryWasLocked) {
+        memoryIncidentId = randomUUID();
+        memoryCaptureFailed = false;
+      }
+      memoryWasLocked = state.locked;
+      if (state.sample) reclamationMetrics.observe(state.sample);
       if (state.sample?.complete)
         hardwareRuntime?.calibration.observeResident(state.sample.totalBytes);
       notify("memory-state", state);
@@ -553,6 +722,7 @@ function createMemoryGuard() {
       hardwareAdmissionAbort = new AbortController();
       hardwareRuntime?.calibration.cancel("メモリ保護のため調整を中止しました");
       // Ordered IPC: the lock event arrives before this nonce-protected report.
+      await captureMemoryResume();
       await rendererHealth().catch(() => undefined);
     },
     diagnostics: async () => ({
@@ -564,6 +734,10 @@ function createMemoryGuard() {
       piActive: piBusy,
       piQueuedFrames: piQueue.frames,
       piQueuedBytes: piQueue.bytes,
+      resumeTicket: {
+        failed: memoryCaptureFailed,
+        capturing: !!memoryCaptureTask,
+      },
       pluginHosts: pluginHosts.size,
       openWindows: BrowserWindow.getAllWindows().length,
       researchBrowser: researchBrowser?.stats(),
@@ -590,6 +764,7 @@ function createMemoryGuard() {
       for (const browser of BrowserWindow.getAllWindows())
         if (browser !== win) browser.destroy();
       researchBrowser?.cleanup(true);
+      taskSourceResources.clearCache();
       nativeSpeech?.dispose();
       const renderer = await rendererHealth(true, true, true);
       if (renderer.composing || renderer.busy || !renderer.ready)
@@ -956,12 +1131,126 @@ function createSelfCare() {
 }
 const uuid = z.string().uuid();
 const doc = z.object({ project_id: uuid, node_id: uuid });
+const revisionReportSchema = doc.extend({
+  milestone_id: uuid,
+  milestone_revision: revisionSchema,
+  body_revision: revisionSchema,
+  reason: z.string().min(1).max(16384),
+  setting_ids: z.array(uuid).max(32),
+  annotation_ids: z.array(uuid).max(32),
+});
+const disagreementSchema = doc.extend({
+  body_revision: revisionSchema,
+  reason: z.string().min(1).max(2048),
+  findings: z
+    .array(
+      z
+        .object({
+          task_id: uuid,
+          artifact_id: uuid,
+          run_id: uuid,
+          finding_id: uuid,
+          decision: z.enum(["adopt", "reject", "hold"]),
+        })
+        .strict(),
+    )
+    .length(2),
+});
 const schemas: Record<string, z.ZodTypeAny> = {
+  "impact.list": z.object({ project_id: uuid }).strict(),
+  "impact.begin": doc.extend({ revision: z.string().max(64), source_revision: revisionSchema, id: uuid }).strict(),
+  "impact.remove": z.object({ project_id: uuid, revision: z.string().max(64), id: uuid }).strict(),
+  "impact.scan": z.object({ project_id: uuid, id: uuid }).strict(),
+  "impact.context": doc.extend({ id: uuid, token: revisionSchema }).strict(),
+  "impact.confirm": doc.extend({ id: uuid, revision: z.string().max(64), token: revisionSchema, note: z.string().min(1).max(4000) }).strict(),
+  "knowledge.get": z.object({ project_id: uuid }).strict(),
+  "knowledge.inspect": z.object({ project_id: uuid }).strict(),
+  "knowledge.baseline": z.object({ project_id: uuid, revision: z.string().max(64), token: revisionSchema }).strict(),
+  "knowledge.remove": z.object({ project_id: uuid, revision: z.string().max(64), id: uuid }).strict(),
+  "knowledge.view": doc.extend({ audience: z.union([z.literal("reader"), uuid]) }).strict(),
+  "knowledge.save": z.object({ project_id: uuid, revision: z.string().max(64), fact: z.object({
+    id: uuid, text: z.string().min(1).max(4000),
+    reveal: doc.omit({ project_id: true }).extend({ revision: revisionSchema }).strict().nullable(),
+    learns: z.array(z.object({ character_id: uuid, node_id: uuid, revision: revisionSchema }).strict()).max(64),
+    uses: z.array(z.object({ id: uuid, audience: z.union([z.literal("reader"), uuid]), node_id: uuid, revision: revisionSchema, start: z.number().int().nonnegative(), end: z.number().int().positive(), quote: z.string().min(1).max(16000) }).strict()).max(256),
+  }).strict() }).strict(),
+  "memory.resume.list": z.object({}).strict(),
+  "memory.resume.inspect": z.object({ id: uuid }).strict(),
+  "memory.resume.acknowledge": z
+    .object({
+      id: uuid,
+      revision: z.string().regex(/^[a-f0-9]{64}$/),
+      checks: z
+        .object({
+          drafts: z.literal(true),
+          revisions: z.literal(true),
+          questions: z.literal(true),
+          proposals: z.literal(true),
+        })
+        .strict(),
+    })
+    .strict(),
   ping: z.object({}),
   "workspace.list": z.object({}),
   "project.create": z.object({ name: z.string().min(1).max(500) }),
   "project.structure": z.object({ project_id: uuid }),
+  "bridge.state.get": z
+    .object({
+      project_id: uuid,
+      namespace: z
+        .string()
+        .min(1)
+        .max(120)
+        .regex(/^[A-Za-z0-9._-]+$/),
+    })
+    .strict(),
+  "bridge.state.list": z.object({ project_id: uuid }).strict(),
+  "bridge.state.set": z
+    .object({
+      project_id: uuid,
+      namespace: z
+        .string()
+        .min(1)
+        .max(120)
+        .regex(/^[A-Za-z0-9._-]+$/),
+      revision: z.union([z.literal(""), revisionSchema]),
+      data: z.record(z.unknown()),
+      operation_id: uuid,
+      source_revisions: z
+        .record(uuid, revisionSchema)
+        .refine((sources) => Object.keys(sources).length <= 500),
+    })
+    .strict(),
+  "bridge.sources.check": z
+    .object({
+      project_id: uuid,
+      source_revisions: z
+        .record(uuid, revisionSchema)
+        .refine((sources) => Object.keys(sources).length <= 500),
+    })
+    .strict(),
+  "bridge.documents.page": z
+    .object({
+      project_id: uuid,
+      node_ids: z.array(uuid).max(500),
+      offset: z.number().int().min(0).max(500),
+      limit: z.number().int().min(1).max(50),
+      structure_revision: revisionSchema.optional(),
+    })
+    .strict(),
   "research.get": z.object({ project_id: uuid }),
+  "research.resume.list": z
+    .object({ project_id: uuid, task_id: uuid.optional() })
+    .strict(),
+  "research.resume.get": z.object({ project_id: uuid, id: uuid }).strict(),
+  "research.resume.finish": z
+    .object({
+      project_id: uuid,
+      id: uuid,
+      revision: z.string().max(64),
+      completed: z.boolean(),
+    })
+    .strict(),
   "research.set": z.object({
     project_id: uuid,
     revision: z.string(),
@@ -998,7 +1287,29 @@ const schemas: Record<string, z.ZodTypeAny> = {
     memo: z.string().optional(),
     order: z.number().finite().optional(),
   }),
-  "node.delete": doc,
+  "node.delete": doc
+    .extend({
+      operation_id: uuid.optional(),
+      plan_revision: revisionSchema.optional(),
+      replacements: z.record(uuid, uuid).optional(),
+    })
+    .strict(),
+  "node.delete.preview": doc
+    .extend({
+      replacements: z.record(uuid, uuid).optional(),
+      scan_revision: revisionSchema.optional(),
+      offset: z.number().int().min(0).max(10000).optional(),
+    })
+    .strict(),
+  "node.delete.document_preview": doc
+    .extend({
+      replacements: z.record(uuid, uuid),
+      scan_revision: revisionSchema,
+      preview_node_id: uuid,
+      offset: z.number().int().min(0).max(20000000).optional(),
+      limit: z.number().int().min(1).max(4096).optional(),
+    })
+    .strict(),
   "node.reorder": z.object({
     project_id: uuid,
     parent: z.string(),
@@ -1103,6 +1414,18 @@ const schemas: Record<string, z.ZodTypeAny> = {
   "annotations.list": z.object({ project_id: uuid }),
   "aliases.get": z.object({ project_id: uuid }),
   "speech.dictionary.get": z.object({ project_id: uuid }),
+  "speech.course.preview": speechCoursePreviewSchema,
+  "speech.course.save": speechCourseSaveSchema,
+  "speech.course.list": z.object({ project_id: uuid, offset: z.number().int().min(0).max(1000).optional() }).strict(),
+  "speech.course.read": z.object({ project_id: uuid, course_id: uuid, revision: revisionSchema.optional() }).strict(),
+  "speech.course.inspect": z.object({ project_id: uuid, course_id: uuid, revision: revisionSchema,
+    index: z.number().int().min(0).max(127), offset: z.number().int().min(0).max(20000000).optional() }).strict(),
+  "speech.confirmation.list": z
+    .object({
+      project_id: uuid,
+      offset: z.number().int().min(0).max(10000).optional(),
+    })
+    .strict(),
   "series.create": z.object({ name: z.string().min(1).max(256) }).strict(),
   "series.list": z.object({}).strict(),
   "series.read": z
@@ -1240,6 +1563,24 @@ const schemas: Record<string, z.ZodTypeAny> = {
   "annotations.locate": z
     .object({ project_id: uuid, annotation_id: uuid })
     .strict(),
+  "annotations.reanchor": z
+    .object({
+      project_id: uuid,
+      revision: z.string().max(64),
+      annotation_id: uuid,
+      body_revision: revisionSchema,
+      start: z.number().int().nonnegative(),
+      end: z.number().int().nonnegative(),
+      exact: z.string().max(65536),
+    })
+    .strict(),
+  "annotations.defer": z
+    .object({
+      project_id: uuid,
+      revision: z.string().max(64),
+      annotation_id: uuid,
+    })
+    .strict(),
   "annotations.track": doc
     .extend({
       revision: z.string().max(64),
@@ -1261,6 +1602,70 @@ const schemas: Record<string, z.ZodTypeAny> = {
     })
     .strict(),
   "writing.memory.list": z.object({ project_id: uuid }),
+  "desk.candidates": z
+    .object({
+      project_id: uuid,
+      offset: z.number().int().min(0).max(100000).optional(),
+      limit: z.number().int().min(1).max(50).optional(),
+      revision: revisionSchema.optional(),
+      query: z.string().max(1000).optional(),
+    })
+    .strict(),
+  "desk.saved": z.object({ project_id: uuid }).strict(),
+  "desk.save": z
+    .object({
+      project_id: uuid,
+      revision: z.string().max(64),
+      operation_id: uuid,
+      data_revision: revisionSchema,
+      profile: z
+        .object({
+          node_id: uuid,
+          reference_ids: z.array(uuid).max(7),
+          task_id: uuid.nullable(),
+          focus: z.boolean(),
+          show_task: z.boolean(),
+          theme: z.enum(["dark", "light"]),
+          font_size: z.number().int().min(10).max(40),
+          wrap: z.boolean(),
+          line_numbers: z.boolean(),
+        })
+        .strict(),
+      restore_from_revision: revisionSchema.optional(),
+      validation_revision: revisionSchema.optional(),
+      acknowledge_changes: z.boolean().optional(),
+    })
+    .strict(),
+  "extension.proposals.list": z
+    .object({
+      project_id: uuid,
+      offset: z.number().int().min(0).max(1000).optional(),
+      limit: z.number().int().min(1).max(50).optional(),
+      revision: revisionSchema.optional(),
+    })
+    .strict(),
+  "extension.proposal.get": z
+    .object({ project_id: uuid, proposal_id: uuid })
+    .strict(),
+  "extension.proposal.decide": z
+    .object({
+      project_id: uuid,
+      proposal_id: uuid,
+      proposal_digest: revisionSchema,
+      revision: revisionSchema,
+      decision: z.enum(["apply", "reject"]),
+      approved: z.literal(true),
+    })
+    .strict(),
+  "extension.proposal.interrupt": z
+    .object({
+      project_id: uuid,
+      proposal_id: uuid,
+      proposal_digest: revisionSchema,
+      current_revision: z.string().max(64),
+      approved: z.literal(true),
+    })
+    .strict(),
   "writing.memory.propose": z
     .object({
       project_id: uuid,
@@ -1317,6 +1722,36 @@ const schemas: Record<string, z.ZodTypeAny> = {
     .strict(),
   "milestone.gc": z.object({ project_id: uuid }).strict(),
   "milestone.read": doc.extend({ milestone_id: uuid }).strict(),
+  "milestone.context": z
+    .object({
+      project_id: uuid,
+      milestone_id: uuid,
+      section: z.string().max(100).optional(),
+      offset: z.number().int().min(0).max(24000000).optional(),
+      limit: z.number().int().min(1).max(16000).optional(),
+    })
+    .strict(),
+  "milestone.preflight": z
+    .object({ project_id: uuid, milestone_id: uuid })
+    .strict(),
+  "milestone.context.changes": z
+    .object({
+      project_id: uuid,
+      milestone_id: uuid,
+      group: z.enum([
+        "relationships",
+        "events",
+        "scene_cards",
+        "knowledge",
+        "cards",
+        "links",
+        "foreshadows",
+      ]),
+      offset: z.number().int().min(0).max(10000).optional(),
+      limit: z.number().int().min(1).max(50).optional(),
+      comparison_revision: revisionSchema.optional(),
+    })
+    .strict(),
   "milestone.create": z
     .object({
       project_id: uuid,
@@ -1331,12 +1766,54 @@ const schemas: Record<string, z.ZodTypeAny> = {
     .object({
       project_id: uuid,
       milestone_id: uuid,
+      preflight_revision: revisionSchema,
+      operation_id: uuid.optional(),
+      recheck_node_ids: z.array(uuid).max(10000).optional(),
       structure_revision: revisionSchema,
       document_revisions: z.record(revisionSchema),
     })
     .strict(),
   "milestone.recover": z.object({ project_id: uuid }),
   "writing.goals.get": z.object({ project_id: uuid }),
+  "revision.report.preview": revisionReportSchema.strict(),
+  "revision.report.save": revisionReportSchema
+    .extend({
+      report_id: uuid,
+      preview_digest: revisionSchema,
+    })
+    .strict(),
+  "revision.report.list": z.object({ project_id: uuid }).strict(),
+  "revision.report.read": z
+    .object({ project_id: uuid, report_id: uuid })
+    .strict(),
+  "revision.progress.snapshot": z.object({ project_id: uuid }).strict(),
+  "revision.progress.days": z
+    .object({
+      project_id: uuid,
+      local_date: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+      offset: z.number().int().min(0).max(1000).optional(),
+    })
+    .strict(),
+  "revision.disagreement.preview": disagreementSchema.strict(),
+  "revision.disagreement.propose": disagreementSchema
+    .extend({ memory_id: uuid, preview_digest: revisionSchema })
+    .strict(),
+  "revision.progress.record": z
+    .object({
+      project_id: uuid,
+      operation_id: uuid,
+      annotations_revision: z.union([z.literal(""), revisionSchema]),
+      tasks_digest: revisionSchema,
+      condition: z.string().min(1).max(8192),
+      condition_met: z.boolean(),
+      resolved_ids: z.array(uuid).max(128),
+      held_ids: z.array(uuid).max(128),
+      task_ids: z.array(uuid).max(128),
+    })
+    .strict(),
   "writing.goals.set": z
     .object({
       project_id: uuid,
@@ -1362,6 +1839,22 @@ const schemas: Record<string, z.ZodTypeAny> = {
     })
     .strict(),
   "writing_task.list": z.object({ project_id: uuid }),
+  "artifact.retention.list": z.object({ project_id: uuid }).strict(),
+  "artifact.retention.report": z
+    .object({ project_id: uuid, artifact_id: uuid.optional() })
+    .strict(),
+  "artifact.retention.update": z
+    .object({
+      project_id: uuid,
+      artifact_id: uuid,
+      revision: z.string().max(64),
+      kind: z.enum(["annotation", "milestone"]),
+      anchor_id: uuid,
+      anchor_revision: z.string().regex(/^[a-f0-9]{64}$/),
+      protect: z.boolean(),
+    })
+    .strict(),
+  "artifact.gc": z.object({ project_id: uuid }).strict(),
   "artifact.list": z
     .object({
       project_id: uuid,
@@ -1387,6 +1880,42 @@ const schemas: Record<string, z.ZodTypeAny> = {
     })
     .strict(),
   "writing_task.get": z.object({ project_id: uuid, task_id: uuid }).strict(),
+  "writing_task.sources.get": z
+    .object({ project_id: uuid, task_id: uuid, step_id: uuid })
+    .strict(),
+  "writing_task.sources.update": z
+    .object({
+      project_id: uuid,
+      task_id: uuid,
+      step_id: uuid,
+      revision: z.string().max(64),
+      task_revision: revisionSchema,
+      operation_id: uuid,
+      sources: z
+        .array(
+          z
+            .object({ source_id: uuid, source_revision: revisionSchema })
+            .strict(),
+        )
+        .max(32),
+    })
+    .strict(),
+  "sources.catalog": z
+    .object({
+      project_id: uuid,
+      query: z.string().max(256),
+      offset: z.number().int().min(0).max(5000),
+      limit: z.number().int().min(1).max(16),
+      research_revision: revisionSchema.optional(),
+    })
+    .strict(),
+  "sources.read": z
+    .object({
+      project_id: uuid,
+      source_id: uuid,
+      source_revision: revisionSchema,
+    })
+    .strict(),
   "writing_task.resume": z
     .object({
       project_id: uuid,
@@ -1417,6 +1946,13 @@ function notify(event: string, data: any) {
     win.webContents.send("novel:event", { event, data });
 }
 function stopCore() {
+  pluginCancelEpoch++;
+  pluginBridge.clear();
+  for (const host of pluginHosts) host.kill();
+  taskSourceResources.reset();
+  reclamationMetrics.reset();
+  boundaryMaintenance.reset();
+  notify("bridge.reset", { metrics_epoch: reclamationMetrics.epoch });
   nativeSpeech?.dispose();
   stopPi("CORE_STOPPED: Coreの接続を切り替えました");
   carePlans.clear();
@@ -1507,8 +2043,97 @@ function rpc(
   actor = "ui",
   timeoutMs?: number,
 ): Promise<any> {
+  const metricStartedAt = Date.now(),
+    metricBegun = performance.now(),
+    metricEpoch = reclamationMetrics.epoch;
+  const recordIndexRead = (outcome: "succeeded" | "failed") => {
+    if (
+      !["links.backlinks", "mentions.query", "collections.query"].includes(
+        method,
+      )
+    )
+      return;
+    reclamationMetrics.retrieval(
+      {
+        kind: "core-index",
+        started_at: metricStartedAt,
+        finished_at: Math.max(metricStartedAt, Date.now()),
+        duration_ms: performance.now() - metricBegun,
+        bytes: null,
+        byte_basis: "unknown",
+        reacquired: false,
+        outcome,
+      },
+      metricEpoch,
+    );
+  };
   if (method !== "export.submit" || !hardwareRuntime)
-    return rawRPC(method, params, actor, timeoutMs);
+    return rawRPC(method, params, actor, timeoutMs).then(
+      (result) => {
+        if (
+          ["runtime.trim_memory", "runtime.release_memory"].includes(method)
+        ) {
+          const count =
+            (result.released_reference_documents ?? 0) +
+            (result.released_metadata_documents ?? 0);
+          if (count)
+            reclamationMetrics.operation(
+              {
+                kind: "core-index",
+                reason: "core-trim",
+                started_at: metricStartedAt,
+                finished_at: Math.max(metricStartedAt, Date.now()),
+                attempted: count,
+                confirmed: count,
+                estimated_before_bytes: null,
+                estimated_after_bytes: null,
+                failed: false,
+              },
+              metricEpoch,
+            );
+        }
+        recordIndexRead("succeeded");
+        const resourceProject = (params as any).project_id;
+        if (typeof resourceProject === "string") {
+          if (
+            method.startsWith("writing_task.") &&
+            !["writing_task.get", "writing_task.list"].includes(method)
+          )
+            void taskSourceResources.refresh(
+              resourceProject,
+              (params as any).task_id,
+            );
+          else if (
+            [
+              "research.set",
+              "sources.clip.create",
+              "sources.clip.ensure",
+              "node.delete",
+            ].includes(method)
+          )
+            void taskSourceResources.refresh(resourceProject);
+        }
+        const reason = ["document.write", "ai.apply"].includes(method)
+          ? "saved"
+          : [
+                "writing_task.update",
+                "writing_task.finish",
+                "writing_task.settle",
+                "node.delete",
+              ].includes(method)
+            ? "step"
+            : undefined;
+        if (reason) {
+          boundaryMaintenance.boundary(reason);
+          notify("bridge.boundary", { reason });
+        }
+        return result;
+      },
+      (error) => {
+        recordIndexRead("failed");
+        throw error;
+      },
+    );
   return (async () => {
     const owner = core;
     if (!owner) throw Error("CORE_STOPPED: Coreに再接続してください");
@@ -1539,10 +2164,15 @@ function rawRPC(
   params: object = {},
   actor = "ui",
   timeoutMs?: number,
+  protectedRecovery = false,
 ): Promise<any> {
+  if (protectedRecovery && (actor !== "ui" || !memoryRecoveryRPC.has(method)))
+    return Promise.reject(
+      new Error("PERMISSION: 保護中の退避経路は限定されています"),
+    );
   if (
     memoryGuard?.isLocked() &&
-    (actor !== "ui" || !memoryAllowedRPC.has(method))
+    (actor !== "ui" || (!memoryAllowedRPC.has(method) && !protectedRecovery))
   )
     return Promise.reject(
       new Error("MEMORY_LIMIT: メモリ保護のため新しい処理を停止しています"),
@@ -1643,6 +2273,7 @@ type RunOutcome = {
   cancelled: boolean;
   waiting: boolean;
   task_id?: string;
+  artifact_id?: string;
   findings: any[];
   coverage: any[];
   submitted?: boolean;
@@ -1665,6 +2296,7 @@ function runOutcome(
     cancelled: !!message.cancelled,
     waiting: !!message.waiting,
     task_id: context?.task?.data.id,
+    artifact_id: context?.artifactId,
     findings: context?.evidence?.listFindings() || [],
     coverage: context?.evidence?.coverage() || [],
     submitted: context?.submitted,
@@ -3672,7 +4304,11 @@ app.whenReady().then(async () => {
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.webContents.on("will-attach-webview", (e) => e.preventDefault());
-  researchBrowser = new ResearchBrowser(win, notify, __dirname);
+  researchBrowser = new ResearchBrowser(win, notify, __dirname, {
+    epoch: () => reclamationMetrics.epoch,
+    operation: (row, epoch) => reclamationMetrics.operation(row, epoch),
+    retrieval: (row, epoch) => reclamationMetrics.retrieval(row, epoch),
+  });
   nativeSpeech = new NativeSpeech(tools, (method, p) => rpc(method, p), notify);
   win.on("closed", () => researchBrowser?.dispose());
   win.on("close", (event) => {
@@ -3706,7 +4342,7 @@ app.whenReady().then(async () => {
         }
       }
       if (
-        method === "writing.memory.decide" &&
+        ["writing.memory.decide", "knowledge.save", "knowledge.remove"].includes(method) &&
         piHarness.current()?.projectId === (parsed as any).project_id
       )
         await cancelPi();
@@ -3720,16 +4356,74 @@ app.whenReady().then(async () => {
           stopPi("CANCELLED: AI作業と質問を取り消しました");
       }
       const result = await rpc(method, parsed);
+      if (["node.create", "node.update", "node.reorder", "node.delete", "research.set", "milestone.restore", "history.restore", "series.adopt"].includes(method))
+        notify("story.sources.changed", { project_id: (parsed as any).project_id });
+      if (method === "desk.save")
+        notify("desk.changed", { project_id: (parsed as any).project_id });
+      if (
+        method === "extension.proposal.decide" ||
+        method === "extension.proposal.interrupt"
+      ) {
+        const projectId = (parsed as any).project_id;
+        notify("extension.proposals.changed", { project_id: projectId });
+        notify("annotations.changed", { project_id: projectId });
+        notify("dependencies.changed", { project_id: projectId });
+      }
+      if (method === "writing_task.sources.update")
+        notify("task.sources.changed", {
+          project_id: (parsed as any).project_id,
+          task_id: (parsed as any).task_id,
+        });
+      if (method === "node.delete") {
+        const projectId = (parsed as any).project_id;
+        if (!result.replayed && result.changed_documents?.length) {
+          const structure = await rpc("project.structure", {
+            project_id: projectId,
+          });
+          const byPath = new Map<string, any>(
+            structure.nodes.map((node: any) => [node.path, node]),
+          );
+          for (const change of result.changed_documents) {
+            const node = byPath.get(change.path);
+            if (!node) continue;
+            notify("document.saved", {
+              project_id: projectId,
+              node_id: node.id,
+              revision: change.after,
+            });
+            nativeSpeech?.changed(projectId, node.id, change.after);
+          }
+        }
+        for (const id of result.removed || [])
+          nativeSpeech?.changed(projectId, id, "");
+        notify("annotations.changed", { project_id: projectId });
+        notify("dependencies.changed", {
+          project_id: projectId,
+          operation_id: result.operation_id,
+        });
+      }
+      if (method === "memory.resume.acknowledge")
+        notify("memory-resume.changed", {});
+      if (method === "research.resume.finish")
+        notify("research.resume.changed", {
+          project_id: (parsed as any).project_id,
+        });
       if (
         [
           "annotations.upsert",
           "annotations.resolve",
+          "annotations.reanchor",
+          "annotations.defer",
           "annotations.track",
         ].includes(method)
       )
         notify("annotations.changed", {
           project_id: (parsed as any).project_id,
         });
+      if (method === "speech.dictionary.set") {
+        notify("speech.dictionary.changed", { project_id: (parsed as any).project_id, revision: result.revision });
+        nativeSpeech?.dictionaryChanged((parsed as any).project_id, result.revision);
+      }
       if (method === "document.write" || method === "ai.apply")
         notify("document.saved", {
           project_id: (parsed as any).project_id,
@@ -3774,9 +4468,15 @@ app.whenReady().then(async () => {
     switch (action) {
       case "hardware.status":
         return {
+          metrics_epoch: reclamationMetrics.epoch,
           ...hardwareRuntime.status(),
           admission: hardwareAdmission.stats(),
+          maintenance: boundaryMaintenance.status(),
         };
+      case "resources.reclamation.status":
+        return reclamationMetrics.status();
+      case "resources.reclamation.report":
+        return reclamationMetrics.report(p);
       case "hardware.activity":
         hardwareRuntime.report(p);
         return { recorded: true };
@@ -3879,10 +4579,13 @@ app.whenReady().then(async () => {
           throw new Error("WAITING: 著者の回答を待っています");
         const bytes = Buffer.byteLength(request.text);
         if (
+          bytes > 4096 ||
           (context.instructions || 0) >= 8 ||
           (context.instructionBytes || 0) + bytes > 8192
         )
-          throw new Error("BUDGET: 途中指示は1実行8件・8 KiBまでです");
+          throw new Error(
+            "BUDGET: 途中指示は1件4 KiB・1実行8件・合計8 KiBまでです",
+          );
         context.instructions = (context.instructions || 0) + 1;
         context.instructionBytes = (context.instructionBytes || 0) + bytes;
         const id = randomUUID();
@@ -3903,6 +4606,12 @@ app.whenReady().then(async () => {
         return nativeSpeech?.status();
       case "speech.play":
         return nativeSpeech?.play(p);
+      case "speech.course.play":
+        return nativeSpeech?.playCourse(p);
+      case "speech.mark":
+        return nativeSpeech?.mark(p);
+      case "speech.confirm":
+        return nativeSpeech?.confirm(p);
       case "speech.pause":
         return nativeSpeech?.pause();
       case "speech.resume":
@@ -3915,6 +4624,21 @@ app.whenReady().then(async () => {
         return nativeSpeech?.paragraph(1);
       case "research.browser.open":
         return researchBrowser?.open(p);
+      case "research.task_sources.activate":
+        return taskSourceResources.activate(p);
+      case "research.task_sources.clear":
+        z.object({}).strict().parse(p);
+        taskSourceResources.deactivate();
+        return { cleared: true };
+      case "research.task_sources.status":
+        return taskSourceResources.status();
+      case "research.source.view.open":
+        return taskSourceResources.open(p);
+      case "research.source.view.close":
+        taskSourceResources.close(
+          z.object({ view_id: uuid }).strict().parse(p).view_id,
+        );
+        return { closed: true };
       case "research.browser.list":
         return researchBrowser?.list(p);
       case "research.browser.bounds":
@@ -3938,9 +4662,32 @@ app.whenReady().then(async () => {
         researchBrowser?.releaseCapture(z.string().uuid().parse(p.capture_id));
         return { discarded: true };
       }
-      case "research.browser.clip": {
+      case "research.resume.open": {
+        const request = z
+          .object({ project_id: uuid, id: uuid })
+          .strict()
+          .parse(p);
+        if (researchBrowser?.hasProtected())
+          throw Error(
+            "BUSY: 表示中の資料への入力・取り込みを先に保存または破棄してください",
+          );
+        const saved = await rpc("research.resume.get", request);
+        const url = researchURL(saved.item.url);
+        notify("research.resume.navigate", { ...request, url });
+        return { prepared: true };
+      }
+      case "research.browser.clip":
+      case "research.browser.pause": {
         if (!researchBrowser) throw new Error("NOT_READY: 資料ブラウザー");
+        const pause = action === "research.browser.pause";
+        const task_id = z.string().uuid().optional().parse(p.task_id);
         const capture = researchBrowser.confirmed(p);
+        const pauseTarget = {
+          project_id: capture.project_id,
+          tab_id: capture.tab_id,
+          generation: capture.generation,
+        };
+        if (pause) researchBrowser.preparePause(pauseTarget);
         const quote =
           Buffer.byteLength(capture.quote) > 65536
             ? Array.from(capture.quote).slice(0, 16000).join("")
@@ -3955,12 +4702,39 @@ app.whenReady().then(async () => {
           content_hash: createHash("sha256").update(quote).digest("hex"),
           source_type: capture.source_type,
         };
-        const saved = await rpc("sources.clip.create", {
-          project_id: capture.project_id,
-          revision: z.string().max(64).parse(p.research_revision),
-          source,
-          ...(capture.markdown ? { markdown: capture.markdown } : {}),
-        });
+        const saved = await rpc(
+          pause ? "sources.clip.ensure" : "sources.clip.create",
+          {
+            project_id: capture.project_id,
+            revision: z.string().max(64).parse(p.research_revision),
+            source,
+            ...(capture.markdown ? { markdown: capture.markdown } : {}),
+          },
+        );
+        if (pause) {
+          const snapshot = await rpc("research.resume.list", {
+            project_id: capture.project_id,
+          });
+          const ticket = await rpc("research.resume.create", {
+            project_id: capture.project_id,
+            id: capture.id,
+            source_id: capture.id,
+            revision: snapshot.revision,
+            research_revision: saved._revision,
+            ...(task_id ? { task_id } : {}),
+          });
+          // Recheck saved material before closing. A failed later step leaves the
+          // capture and tab available so the same save/pause can be retried.
+          await rpc("research.resume.get", {
+            project_id: capture.project_id,
+            id: capture.id,
+          });
+          const closed = await researchBrowser.pause(pauseTarget);
+          researchBrowser.releaseCapture(capture.id);
+          notify("research.changed", { project_id: capture.project_id });
+          notify("research.resume.changed", { project_id: capture.project_id });
+          return { saved: true, resume: ticket.item, ...closed };
+        }
         researchBrowser.releaseCapture(capture.id);
         notify("research.changed", { project_id: capture.project_id });
         return saved;
@@ -4032,6 +4806,49 @@ app.whenReady().then(async () => {
         return { configured: false };
       case "memory.status":
         return memoryGuard.getState();
+      case "memory.resume.status":
+        return {
+          ...(await protectedRecoveryRPC("memory.resume.list", {}, 2000)),
+          failed: memoryCaptureFailed,
+          capturing: !!memoryCaptureTask,
+        };
+      case "memory.resume.refresh":
+        if (memoryGuard.isLocked()) await captureMemoryResume();
+        return { failed: memoryCaptureFailed, capturing: !!memoryCaptureTask };
+      case "memory.capture.draft": {
+        const input = emergencyDraftSchema.parse(p),
+          request = memoryCaptures.get(input.request_id);
+        if (
+          !request ||
+          request.owner !== core ||
+          request.root !== workspace ||
+          !memoryGuard.isLocked()
+        )
+          throw Error("STALE: 保護中の退避要求は期限切れです");
+        const bytes = Buffer.byteLength(input.content),
+          key = input.project_id + ":" + input.node_id;
+        if (
+          bytes > 20_000_000 ||
+          request.bytes + bytes > 64 * 1024 ** 2 ||
+          request.documents.size >= 32 ||
+          request.documents.has(key)
+        )
+          throw Error("LIMIT: 保護中の退避予算を超えています");
+        request.bytes += bytes;
+        request.documents.add(key);
+        const { request_id, ...draft } = input;
+        return protectedRecoveryRPC("recovery.ensure", draft);
+      }
+      case "memory.capture.complete": {
+        const report = memoryCaptureSchema.parse(p),
+          request = memoryCaptures.get(report.request_id);
+        if (!request || request.owner !== core || request.root !== workspace)
+          throw Error("STALE: 保護中の退避要求は期限切れです");
+        memoryCaptures.delete(report.request_id);
+        clearTimeout(request.timer);
+        request.resolve(report);
+        return { recorded: true };
+      }
       case "memory.retry":
         await memoryGuard.retry();
         return memoryGuard.getState();
@@ -4389,22 +5206,44 @@ app.whenReady().then(async () => {
         stopPi("PERMISSION: Pluginの許可を変更しました");
         const info = listPlugins().find((m) => m.plugin_id === p.plugin_id);
         if (!info) throw new Error("NOT_FOUND: plugin");
-        await rpc("plugin.install", {
-          manifest: info,
-          grant: {
-            project_id: p.project_id,
-            node_ids: z.array(uuid).parse(p.node_ids || []),
-          },
-        });
-        activePlugins.set(info.plugin_id, {
-          project_id: p.project_id,
-          node_ids: p.node_ids || [],
-        });
+        const grant = info.api_version.startsWith("1.1.")
+          ? bridgeGrantSchema.parse({
+              id: randomUUID(),
+              project_id: p.project_id,
+              node_ids: p.node_ids || [],
+              domains: p.domains || [],
+              proposal_kinds: p.proposal_kinds || [],
+              records: p.records || {},
+              disclosure: p.disclosure || {},
+            })
+          : {
+              project_id:
+                p.project_id === undefined
+                  ? undefined
+                  : uuid.parse(p.project_id),
+              node_ids: z
+                .array(uuid)
+                .max(10000)
+                .parse(p.node_ids || []),
+            };
+        const owner = core;
+        activePlugins.set(info.plugin_id, grant);
+        pluginBridge.clear(info.plugin_id);
+        try {
+          await rpc("plugin.install", { manifest: info, grant });
+          if (core !== owner || activePlugins.get(info.plugin_id) !== grant)
+            throw new Error("CANCELLED: 拡張の許可が変更されました");
+        } catch (error) {
+          if (activePlugins.get(info.plugin_id) === grant)
+            activePlugins.delete(info.plugin_id);
+          throw error;
+        }
         return info;
       }
       case "plugins.deactivate":
         stopPi("PERMISSION: Pluginの許可を取り消しました");
         activePlugins.delete(p.plugin_id);
+        pluginBridge.clear(p.plugin_id);
         return rpc("plugin.deactivate", {
           plugin_id: z.string().parse(p.plugin_id),
         });
@@ -4428,11 +5267,87 @@ app.whenReady().then(async () => {
           args: { format: provider.format, preset: provider.preset || {} },
         });
       }
-      case "plugins.run":
-        return runPlugin(p.plugin_id);
+      case "plugins.run": {
+        const input = z
+          .object({
+            plugin_id: z.string().max(100),
+            command_id: z.string().max(200).optional(),
+          })
+          .strict()
+          .parse(p);
+        if (
+          input.command_id &&
+          !listPlugins()
+            .find((m) => m.plugin_id === input.plugin_id)
+            ?.commands?.some((c) => c.id === input.command_id)
+        )
+          throw new Error("PERMISSION: 宣言されていない拡張コマンドです");
+        return runPlugin(
+          input.plugin_id,
+          undefined,
+          undefined,
+          input.command_id ? { command_id: input.command_id } : undefined,
+        );
+      }
+      case "plugins.bridge.action": {
+        const input = z
+          .object({
+            plugin_id: z.string().max(100),
+            token: uuid,
+            view_id: z.string().max(100),
+            row_id: z.string().max(100).optional(),
+            action_id: z.string().max(100),
+            fields: z.record(z.unknown()).optional(),
+          })
+          .strict()
+          .parse(p);
+        const context = pluginExecution(input.plugin_id);
+        const result = await pluginBridge.action(
+          input,
+          context.grant as BridgeGrant,
+          context.native,
+          context.ensure,
+        );
+        context.ensure();
+        if (result.invocation)
+          return {
+            result: await runPlugin(
+              input.plugin_id,
+              undefined,
+              context.ensure,
+              result.invocation,
+            ),
+          };
+        return result;
+      }
+      case "plugins.bridge.continue": {
+        const input = z
+          .object({ plugin_id: z.string().max(100), token: uuid })
+          .strict()
+          .parse(p);
+        return runPlugin(
+          input.plugin_id,
+          undefined,
+          undefined,
+          undefined,
+          input.token,
+        );
+      }
       case "plugins.cancel":
+        pluginCancelEpoch++;
+        pluginBridge.clear();
         for (const host of pluginHosts) host.kill();
         return { cancelled: true };
+      case "plugins.project.reset": {
+        z.object({}).strict().parse(p);
+        pluginCancelEpoch++;
+        pluginBridge.clear();
+        const ids = [...activePlugins.keys()];
+        activePlugins.clear();
+        for (const host of pluginHosts) host.kill();
+        for (const id of ids) await rpc("plugin.deactivate", { plugin_id: id });
+        return { cleared: true };
+      }
       case "plugins.install": {
         const selected = await dialog.showOpenDialog(win, {
           properties: ["openDirectory"],
@@ -4487,6 +5402,7 @@ app.whenReady().then(async () => {
         if (id === "." || id === "..") throw new Error("PATH");
         await rpc("plugin.uninstall", { plugin_id: id });
         activePlugins.delete(id);
+        pluginBridge.clear(id);
         fs.rmSync(path.join(app.getPath("userData"), "plugins", id), {
           recursive: true,
           force: true,
@@ -4502,12 +5418,69 @@ app.whenReady().then(async () => {
   selfCare.start();
   startMemoryMonitor();
 });
+function pluginExecution(pluginId: string, parentEnsure?: () => void) {
+  const grant = activePlugins.get(pluginId);
+  if (!grant) throw new Error("PERMISSION: Pluginを有効化してください");
+  const owner = core,
+    root = workspace,
+    epoch = pluginCancelEpoch;
+  const ensure = () => {
+    parentEnsure?.();
+    if (memoryGuard?.isLocked()) throw new Error("MEMORY_LIMIT");
+    if (
+      !owner ||
+      core !== owner ||
+      root !== workspace ||
+      epoch !== pluginCancelEpoch ||
+      activePlugins.get(pluginId) !== grant
+    )
+      throw new Error("CANCELLED: 拡張の許可か作品が変更されました");
+  };
+  ensure();
+  const native = async (method: string, args: Record<string, unknown>) => {
+    ensure();
+    const result = await rpc("plugin.call", {
+      plugin_id: pluginId,
+      method,
+      args: { ...args, project_id: grant.project_id, grant_id: grant.id },
+    });
+    ensure();
+    if (method === "bridge.propose")
+      notify("extension.proposals.changed", { project_id: grant.project_id });
+    return result;
+  };
+  return { grant, ensure, native };
+}
 async function runPlugin(
   plugin_id: string,
   override?: { method: string; args: Record<string, unknown> },
   ensure?: () => void,
+  invocation?: { command_id?: string; fields?: Record<string, unknown> },
+  continueToken?: string,
 ) {
-  if (memoryGuard?.isLocked()) throw new Error("MEMORY_LIMIT");
+  if (pluginRuns.has(plugin_id)) throw new Error("BUSY: この拡張は実行中です");
+  pluginRuns.add(plugin_id);
+  try {
+    return await runPluginInner(
+      plugin_id,
+      override,
+      ensure,
+      invocation,
+      continueToken,
+    );
+  } finally {
+    pluginRuns.delete(plugin_id);
+  }
+}
+async function runPluginInner(
+  plugin_id: string,
+  override?: { method: string; args: Record<string, unknown> },
+  parentEnsure?: () => void,
+  invocation?: { command_id?: string; fields?: Record<string, unknown> },
+  continueToken?: string,
+) {
+  const execution = pluginExecution(plugin_id, parentEnsure);
+  const { grant, ensure } = execution;
   const p = { plugin_id };
 
   if (!activePlugins.has(p.plugin_id))
@@ -4528,7 +5501,6 @@ async function runPlugin(
   if (!file) throw new Error("PLUGIN: entry");
   const operation = override || manifest.operation;
   let context: any = null;
-  const grant = activePlugins.get(p.plugin_id);
   const args = {
     ...operation?.args,
     project_id: grant.project_id,
@@ -4543,8 +5515,9 @@ async function runPlugin(
     });
   }
   const allSettings = await rpc("settings.get");
+  ensure();
   const configured = allSettings.plugin_settings?.[plugin_id] || {};
-  const settings: Record<string, unknown> = {};
+  const settings: Record<string, unknown> = Object.create(null);
   for (const [key, spec] of Object.entries(
     manifest.settings?.properties || {},
   )) {
@@ -4553,7 +5526,55 @@ async function runPlugin(
       throw new Error("SCHEMA: Plugin設定");
     settings[key] = value;
   }
-  const input = JSON.stringify({ api_version: "1.0.0", settings, context });
+  if (
+    manifest.api_version.startsWith("1.1.") &&
+    manifest.capabilities.some((cap) => cap.startsWith("bridge."))
+  ) {
+    if (override && !override.method.startsWith("bridge."))
+      throw new Error("PERMISSION: Bridgeの型付き操作を利用してください");
+    return pluginBridge.run(
+      {
+        manifest,
+        grant,
+        settings,
+        ensure,
+        native: execution.native,
+        invoke: (input) => invokePluginWasm(file, input, plugin_id, ensure),
+      },
+      invocation,
+      continueToken,
+    );
+  }
+  const result = await invokePluginWasm(
+    file,
+    { api_version: "1.0.0", settings, context },
+    plugin_id,
+    ensure,
+  );
+  ensure();
+  if (context !== null) return { ...result, data: context };
+  if (operation) {
+    ensure();
+    const data = await rpc("plugin.call", {
+      plugin_id,
+      method: operation.method,
+      args,
+    });
+    ensure();
+    return { ...result, data };
+  }
+  return result;
+}
+async function invokePluginWasm(
+  file: string,
+  value: unknown,
+  plugin_id: string,
+  ensure: () => void,
+) {
+  ensure();
+  if (pluginHosts.size >= 2)
+    throw new Error("BUSY: 他の拡張の実行完了を待ってください");
+  const input = JSON.stringify(value);
   if (input.length > 1_000_000) throw new Error("LIMIT: Plugin入力");
   const workerPath = path.join(__dirname, "plugin-host.cjs");
   const host = spawn(process.execPath, [workerPath, file, "--input"], {
@@ -4561,61 +5582,65 @@ async function runPlugin(
     env: { ELECTRON_RUN_AS_NODE: "1" },
     stdio: ["pipe", "pipe", "pipe"],
   });
-  host.stdin!.end(input);
   pluginHosts.add(host);
   host.once("exit", () => pluginHosts.delete(host));
   const result: any = await new Promise((resolve, reject) => {
     let out = "";
-    const timer = setTimeout(() => {
+    let settled = false,
+      outputBytes = 0;
+    const fail = (error: Error, code?: "PLUGIN_TIMEOUT" | "PLUGIN_CRASH") => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
       host.kill();
-      void rpc("plugin.failure", { plugin_id, code: "PLUGIN_TIMEOUT" }).catch(
-        () => {},
+      if (code) {
+        try {
+          ensure();
+          void rpc("plugin.failure", { plugin_id, code }).catch(() => {});
+          if (code === "PLUGIN_CRASH") notify("plugin.crashed", { plugin_id });
+        } catch {
+          /* A revoked run must not report into a new workspace. */
+        }
+      }
+      reject(error);
+    };
+    const timer = setTimeout(() => {
+      fail(
+        new Error("PLUGIN_TIMEOUT: プラグインを停止しました"),
+        "PLUGIN_TIMEOUT",
       );
-      reject(new Error("PLUGIN_TIMEOUT: プラグインを停止しました"));
     }, 2000);
     host.stdout?.on("data", (b) => {
+      if (settled) return;
+      outputBytes += Buffer.byteLength(b);
+      if (outputBytes > 100_000) {
+        fail(new Error("LIMIT: 拡張の応答が上限を超えました"));
+        return;
+      }
       out += b;
-      if (out.length > 100_000) host.kill();
     });
     host.on("error", (e) => {
-      clearTimeout(timer);
-      reject(e);
+      fail(e);
     });
+    host.stdin!.on("error", (e) => fail(e));
     host.on("exit", (code) => {
+      if (settled) return;
       clearTimeout(timer);
       if (code !== 0) {
-        void rpc("plugin.failure", { plugin_id, code: "PLUGIN_CRASH" }).catch(
-          () => {},
-        );
-        notify("plugin.crashed", { plugin_id });
-        return reject(new Error("PLUGIN_CRASH: 例外を隔離しました"));
+        fail(new Error("PLUGIN_CRASH: 例外を隔離しました"), "PLUGIN_CRASH");
+        return;
       }
       try {
-        resolve(JSON.parse(out));
+        const value = JSON.parse(out);
+        settled = true;
+        resolve(value);
       } catch {
-        reject(new Error("PLUGIN: response"));
+        fail(new Error("PLUGIN: response"));
       }
     });
+    host.stdin!.end(input);
   });
-  if (context !== null) {
-    ensure?.();
-    return { ...result, data: context };
-  }
-  if (operation) {
-    ensure?.();
-    const grant = activePlugins.get(p.plugin_id);
-    const args = {
-      ...operation.args,
-      project_id: grant.project_id,
-      node_id: operation.args.node_id || grant.node_ids[0],
-    };
-    const data = await rpc("plugin.call", {
-      plugin_id: p.plugin_id,
-      method: operation.method,
-      args,
-    });
-    return { ...result, data };
-  }
+  ensure();
   return result;
 }
 function pluginDirectories() {

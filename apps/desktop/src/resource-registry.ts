@@ -9,9 +9,16 @@ export type Resource = {
   pins: Set<string>;
   dispose: () => boolean | Promise<boolean>;
 };
+export type TrimBudget = {
+  reason?: "saved" | "step" | "view-closed";
+  maxResources?: number;
+  maxDurationMs?: number;
+  canContinue?: () => boolean;
+  clock?: () => number;
+};
 export class ResourceRegistry {
   private entries = new Map<string, Resource>();
-  private disposing = new Set<string>();
+  private disposing = new Set<Resource>();
   constructor(private maxEntries = 256) {}
   register(resource: Resource) {
     if (this.entries.has(resource.id))
@@ -52,33 +59,73 @@ export class ResourceRegistry {
   }
   removed(id: string) {
     this.entries.delete(id);
-    this.disposing.delete(id);
   }
-  async trim(now: number, idleMs: number, targetBytes: number) {
+  async trim(
+    now: number,
+    idleMs: number,
+    targetBytes: number,
+    budget: TrimBudget = {},
+  ) {
+    const maxResources = budget.maxResources ?? Infinity;
+    const maxDurationMs = budget.maxDurationMs ?? Infinity;
+    if (
+      !Number.isFinite(now) ||
+      !Number.isFinite(idleMs) ||
+      idleMs < 0 ||
+      !(targetBytes >= 0) ||
+      !(maxResources >= 0) ||
+      (maxResources !== Infinity && !Number.isSafeInteger(maxResources)) ||
+      !(maxDurationMs >= 0)
+    )
+      throw new Error("SCHEMA: 整理予算");
+    const clock = budget.clock ?? (() => performance.now());
+    const started = clock();
     let releasedBytes = 0,
-      released = 0;
+      released = 0,
+      attempted = 0;
     const candidates = [...this.entries.values()]
       .filter(
         (r) =>
           r.reproducible &&
           !r.pins.size &&
-          !this.disposing.has(r.id) &&
+          !this.disposing.has(r) &&
           now - r.lastUsed >= idleMs,
       )
       .sort((a, b) => a.lastUsed - b.lastUsed || a.id.localeCompare(b.id));
     for (const r of candidates) {
-      if (releasedBytes >= targetBytes) break;
-      this.disposing.add(r.id);
+      if (
+        releasedBytes >= targetBytes ||
+        attempted >= maxResources ||
+        clock() - started >= maxDurationMs ||
+        budget.canContinue?.() === false
+      )
+        break;
+      // A preceding asynchronous disposal may have yielded to input, a new pin,
+      // a fresh read, or a replacement registration with the same ID.
+      if (
+        this.entries.get(r.id) !== r ||
+        !r.reproducible ||
+        r.pins.size ||
+        this.disposing.has(r) ||
+        now - r.lastUsed < idleMs
+      )
+        continue;
+      const generation = r.generation;
+      this.disposing.add(r);
+      attempted++;
       try {
         if (await r.dispose()) {
-          if (!this.entries.has(r.id) || this.entries.get(r.id) === r) {
-            this.removed(r.id);
+          if (
+            !this.entries.has(r.id) ||
+            (this.entries.get(r.id) === r && r.generation === generation)
+          ) {
+            if (this.entries.get(r.id) === r) this.removed(r.id);
             released++;
             releasedBytes += r.estimatedBytes;
           }
         }
       } finally {
-        this.disposing.delete(r.id);
+        this.disposing.delete(r);
       }
     }
     return {
@@ -86,6 +133,8 @@ export class ResourceRegistry {
       releasedEstimatedBytes: releasedBytes,
       remaining: this.entries.size,
       noReclaim: released === 0,
+      attempted,
+      durationMs: Math.max(0, clock() - started),
     };
   }
   stats() {

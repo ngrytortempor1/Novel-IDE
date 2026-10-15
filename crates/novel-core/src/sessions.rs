@@ -239,7 +239,8 @@ fn validate_boundary(data: &Value) -> Result<()> {
         }
         match role {
             "user" => {
-                if !previous.is_empty() && previous != "assistant" {
+                // SDK steering may append adjacent user messages at a completed tool boundary.
+                if !previous.is_empty() && !matches!(previous, "assistant" | "user") {
                     return Err(error("SCHEMA", "会話の順序"));
                 }
             }
