@@ -1,6 +1,6 @@
 # Novel IDE
 
-[Ver1.4.0 Windows正式版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.0)。設定変更の影響と知識・開示順の確認に加え、執筆机、こまめなメモリ整理、取材と作業の再開、削除前の依存確認、推敲記録、拡張APIを追加しました。[リリースノート](docs/release-1.4.0.md)。Windows 11 x64向け、未署名。配信の最終確認は[配信記録](docs/quality/v1.4.0/github-delivery.json)に保存します。以下の各版の記録は履歴です。
+[Ver1.4.0 Windows正式版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.0)。設定変更の影響と知識・開示順の確認に加え、執筆机、こまめなメモリ整理、取材と作業の再開、削除前の依存確認、推敲記録、拡張APIを追加しました。[リリースノート](docs/release-1.4.0.md)。Windows 11 x64向け、未署名。mainへ統合・正式版Latestとして公開済み。Windows 11配布版の画面97件・内容94項目が成功し、添付5件の再取得も照合済み。[配信記録](docs/quality/v1.4.0/github-delivery.json)。以下の各版の記録は履歴です。
 
 **[1.1までの全機能とコードの詳細](docs/features-and-code-1.1.md)** — 作品管理、執筆・保存・復旧、構成・資料、出力、Pi、ChatGPT接続、WASM拡張、メモリ保護について、操作・処理の流れ・担当関数・実コードの抜粋をまとめています。
 

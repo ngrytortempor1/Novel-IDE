@@ -39,3 +39,7 @@ Windows 11 x64向けの正式版。今回選んだ「設定変更の影響」「
 1.4.0のWindows配布版は全画面97件、内容照合94項目が成功。ZIPの1,215ファイル・Setupの1,216ファイルのSHA-256が作成元と一致した。型検査、厳格なRust検査、Rust63件、Python183件成功・11件対象外、JavaScript158件も成功。
 
 1.4.0の配布物については別添のverification.jsonとリポジトリ内の[配信記録](quality/v1.4.0/github-delivery.json)を最終記録とする。同梱文書は梱包時点のスナップショット。Windows ZIPとSetupを提供し、起動には[Windowsの案内](windows11.md)を参照。実AIへの新たな推論、長時間のメモリ削減率、インストール・削除の全操作は今回の自動検証には含まない。
+
+## 正式版への統合と配信
+
+[PR #5](https://github.com/ngrytortempor1/Dovel-IDE/pull/5)をmainへ統合し、[v1.4.0 Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.0)を正式版・Latestとして公開した。tagは配布物の実装commit `79e9418bf3a8163c99260c4cdb5e8d634935dc3e` に一致し、mainに含まれる。添付5件を再取得し、全サイズ・SHA-256・GitHub digest・manifestを照合済み。[配信記録](quality/v1.4.0/github-delivery.json)。GitHubの[追加Windows CI](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38686776516)は配信時点で実行中。成功済みとは扱わず、Windows 11の正式確認と区別する。

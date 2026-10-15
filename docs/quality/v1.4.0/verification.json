@@ -212,11 +212,12 @@
     "local_successful_tests": 501
   },
   "hosted_ci": {
+    "conclusion": "",
+    "headSha": "79e9418bf3a8163c99260c4cdb5e8d634935dc3e",
     "status": "in_progress",
-    "run_id": 38686776516,
     "url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38686776516",
-    "scope": "Additional Windows hosted check; not counted as a passed local acceptance test",
-    "note": "Additional hosted run is tracked by its runtime source commit; local Windows 11 acceptance is complete."
+    "run_id": 38686776516,
+    "note": "Additional hosted Windows CI was still running at delivery; not claimed as passed. Windows 11 local acceptance is complete."
   },
   "documentation_snapshot": "Bundled documentation predates final results. Read this separate receipt and the current main branch delivery record.",
   "evidence_hashes": {
@@ -227,5 +228,9 @@
     "build-and-package.txt": "aba224f46e47482937d5c48a98a714073297286058e2e6b4e4f755248544cf0a",
     "package-integrity.txt": "f41fc76d2400602361b6f7351823d9f737633bdc90b13e09b09288632e7d6550",
     "packaged-e2e.txt": "d44f4ddfc75491c750b1ca326cb97c3632f94e28ab78fa969cdd8a0d21e2bbb1"
-  }
+  },
+  "main_merge_commit": "992f227b1c6966a7a34eb431066c51acf2d90410",
+  "release_tag": "v1.4.0",
+  "release_tag_commit": "79e9418bf3a8163c99260c4cdb5e8d634935dc3e",
+  "runtime_sources_match_main_merge": true
 }
