@@ -1,0 +1,28 @@
+{
+  "version": "1.4.0",
+  "checked_at": "2026-10-15T05:27:44.082Z",
+  "evidence_directory": "C:\\Users\\fumih\\Documents\\Codex\\Dovel-IDE\\release\\v1.4.0\\payload-check-sYeOwH",
+  "checks": {
+    "zip": {
+      "artifact": "Novel-IDE-1.4.0-windows-x64.zip",
+      "artifact_bytes": 339006362,
+      "artifact_sha256": "d0d403205fc3e00a390d0d5c6506e74659c2b180ecf5fe1e1748236cd1c53c68",
+      "payload_files": 1215,
+      "all_payload_sha256_match_stage": true,
+      "absent_stage_helpers": [
+        "resources/elevate.exe"
+      ]
+    },
+    "installer": {
+      "artifact": "Novel-IDE-1.4.0-windows-x64-Setup.exe",
+      "artifact_bytes": 259145246,
+      "artifact_sha256": "909f872f4392eed4460d7446c4df55c983c2c34994847efbedd28ad7f56ffac4",
+      "payload_files": 1216,
+      "all_payload_sha256_match_stage": true,
+      "absent_stage_helpers": []
+    }
+  },
+  "limits": [
+    "Unsigned app; installer install/uninstall lifecycle not exercised"
+  ]
+}

@@ -36,4 +36,6 @@ Windows 11 x64向けの正式版。今回選んだ「設定変更の影響」「
 
 調査・配布の順序は[チェックリスト](quality/v1.4.0/checklist.md)。ソース側の直前の検証はRust63件、Python183件成功・11件対象外、JavaScript158件、画面97件が成功し、最終の関連画面6件も再確認した。詳細は[重点機能の検証記録](../Bridge/selected/verification.json)。この記録の版番号1.3.1は、版を上げる前の検証時点を示す。
 
+1.4.0のWindows配布版は全画面97件、内容照合94項目が成功。ZIPの1,215ファイル・Setupの1,216ファイルのSHA-256が作成元と一致した。型検査、厳格なRust検査、Rust63件、Python183件成功・11件対象外、JavaScript158件も成功。
+
 1.4.0の配布物については別添のverification.jsonとリポジトリ内の[配信記録](quality/v1.4.0/github-delivery.json)を最終記録とする。同梱文書は梱包時点のスナップショット。Windows ZIPとSetupを提供し、起動には[Windowsの案内](windows11.md)を参照。実AIへの新たな推論、長時間のメモリ削減率、インストール・削除の全操作は今回の自動検証には含まない。
