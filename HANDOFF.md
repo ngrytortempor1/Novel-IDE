@@ -1,3 +1,7 @@
+# 現在の正式版 — Ver1.4.1
+
+2026-10-16。利用者の依頼で、UIカスタマイズとメインソースの整理・最適化を含む1.4.1をmainへ反映し、GitHubの正式版・Latestとして掲載した。tagと配布物の実装commitは `891d33c6ebfda5992f66b0cbae10bb6b1847c044`。型検査・厳格なRust検査、Rust63件、Python183件成功・11件対象外、JavaScript173件、Windows配布版GUI101件、内容照合101項目が成功。ZIP1,240ファイル・Setup1,241ファイルの一致と、添付5件の再取得・SHA-256・GitHub digestを確認した。[Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.1)、[配信記録](docs/quality/v1.4.1/github-delivery.json)。非公開設定を維持。GitHub追加CIの状態は配信記録のスナップショットを参照。完成フォルダーは `release/v1.4.1-github/win-unpacked`。以前のローカル1.4.1と正式版1.4.0は保持。以下は実装・準備段階の履歴。
+
 # Ver1.4.1 GitHub掲載の準備
 
 2026-10-16。利用者の依頼で、UIカスタマイズとメインソースの整理・最適化を含む最新ソースを1.4.1として掲載する。掲載用の配布物は `release/v1.4.1-github` へ再作成する。以前のローカル版 `release/v1.4.1` と正式版1.4.0は保持。以下は実装・検証時点の履歴。

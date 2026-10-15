@@ -1,6 +1,128 @@
 {
   "version": "1.4.1",
-  "status": "preparing",
+  "status": "published-and-verified",
+  "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
+  "visibility": "private",
   "release_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.1",
-  "visibility": "private"
+  "release_tag": "v1.4.1",
+  "release_tag_commit": "891d33c6ebfda5992f66b0cbae10bb6b1847c044",
+  "runtime_build_commit": "891d33c6ebfda5992f66b0cbae10bb6b1847c044",
+  "main_contains_release_commit": true,
+  "draft": false,
+  "prerelease": false,
+  "latest": true,
+  "published_at": "2026-10-15T20:54:12Z",
+  "verified_at": "2026-10-15T20:54:40.757372+00:00",
+  "pull_request": null,
+  "integration": "Fast-forward publication to existing unprotected main",
+  "acceptance": {
+    "typecheck": "passed",
+    "clippy": "passed (-D warnings)",
+    "rust": {
+      "passed": 63,
+      "failed": 0
+    },
+    "python": {
+      "passed": 183,
+      "skipped": 11,
+      "failed": 0
+    },
+    "javascript": {
+      "passed": 173,
+      "failed": 0
+    },
+    "source_e2e": {
+      "passed": 101,
+      "date": "2026-10-15",
+      "evidence": "docs/quality/main-source-refactor-2026-10-15.json"
+    },
+    "packaged_e2e": {
+      "passed": 101,
+      "failed": 0,
+      "duration": "5.5m",
+      "log": "docs/quality/v1.4.1/github-packaged-e2e.txt"
+    },
+    "package_integrity": {
+      "passed": 101,
+      "failed": 0,
+      "report": "docs/quality/package-win32-1.4.1.json"
+    },
+    "zip_payload": {
+      "checked_at": "2026-10-15T20:47:51.857482+00:00",
+      "version": "1.4.1",
+      "kind": "windows",
+      "artifact": "Novel-IDE-1.4.1-windows-x64.zip",
+      "artifact_sha256": "885e93673f5f7faa1d3e56b6019f62ffc8f6aaf574c2a0e36a19d9e9841e6dd7",
+      "artifact_bytes": 339227844,
+      "payload_files": 1240,
+      "all_payload_sha256_match_stage": true,
+      "nsis_only_stage_helpers_absent_from_portable_zip": [
+        "resources/elevate.exe"
+      ]
+    },
+    "installer_payload": {
+      "checked_at": "2026-10-15T20:47:54.381184+00:00",
+      "version": "1.4.1",
+      "kind": "installer",
+      "artifact": "Novel-IDE-1.4.1-windows-x64-Setup.exe",
+      "artifact_sha256": "fc093d5db2cccc3a7436936c1b1ac7f56a464c7f8b190a5c1819374561d0dbaf",
+      "artifact_bytes": 259342470,
+      "payload_files": 1241,
+      "all_payload_sha256_match_stage": true,
+      "authenticode_present": false,
+      "native_windows_installer_lifecycle": "unverified; this check only unpacks the payload"
+    }
+  },
+  "hosted_ci": {
+    "conclusion": "",
+    "databaseId": 38804802503,
+    "headSha": "891d33c6ebfda5992f66b0cbae10bb6b1847c044",
+    "status": "in_progress",
+    "url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38804802503"
+  },
+  "all_downloads_match": true,
+  "all_github_digests_match": true,
+  "assets": [
+    {
+      "name": "Novel-IDE-1.4.1-windows-x64-Setup.exe",
+      "id": 645129950,
+      "bytes": 259342470,
+      "sha256": "fc093d5db2cccc3a7436936c1b1ac7f56a464c7f8b190a5c1819374561d0dbaf",
+      "github_digest": "sha256:fc093d5db2cccc3a7436936c1b1ac7f56a464c7f8b190a5c1819374561d0dbaf",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/untagged-17940098cc9229ee2f64/Novel-IDE-1.4.1-windows-x64-Setup.exe"
+    },
+    {
+      "name": "Novel-IDE-1.4.1-windows-x64.zip",
+      "id": 645129914,
+      "bytes": 339227844,
+      "sha256": "885e93673f5f7faa1d3e56b6019f62ffc8f6aaf574c2a0e36a19d9e9841e6dd7",
+      "github_digest": "sha256:885e93673f5f7faa1d3e56b6019f62ffc8f6aaf574c2a0e36a19d9e9841e6dd7",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/untagged-17940098cc9229ee2f64/Novel-IDE-1.4.1-windows-x64.zip"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "id": 645140956,
+      "bytes": 371,
+      "sha256": "49f3a2bc1ca872d20fa00275078b69b65aafde255f55c6a431b6443f45361633",
+      "github_digest": "sha256:49f3a2bc1ca872d20fa00275078b69b65aafde255f55c6a431b6443f45361633",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/untagged-17940098cc9229ee2f64/SHA256SUMS.txt"
+    },
+    {
+      "name": "START-HERE.txt",
+      "id": 645129909,
+      "bytes": 1046,
+      "sha256": "307266fd10d95445f326e1c122c4fb1b31e61ec91d66ddb193f757162ce2f4ea",
+      "github_digest": "sha256:307266fd10d95445f326e1c122c4fb1b31e61ec91d66ddb193f757162ce2f4ea",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/untagged-17940098cc9229ee2f64/START-HERE.txt"
+    },
+    {
+      "name": "verification.json",
+      "id": 645140955,
+      "bytes": 3430,
+      "sha256": "249ee02262db5cc94aef89f621f157c9afcedc39bdb0a9a228247b2fbd6f010d",
+      "github_digest": "sha256:249ee02262db5cc94aef89f621f157c9afcedc39bdb0a9a228247b2fbd6f010d",
+      "browser_download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/untagged-17940098cc9229ee2f64/verification.json"
+    }
+  ],
+  "note": "Published after Windows 11 packaged GUI 101 cases passed. Hosted CI is additional; its status above is a snapshot, not a claim of success."
 }

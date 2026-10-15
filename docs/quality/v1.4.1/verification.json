@@ -1,28 +1,94 @@
 {
   "version": "1.4.1",
-  "date": "2026-10-16",
-  "target": "Windows 11 x64",
-  "status": "github_candidate_building",
-  "source_acceptance": {
+  "status": "passed",
+  "verified_at": "2026-10-15T20:53:35.313786+00:00",
+  "platform": "Windows 11 x64",
+  "runtime_build_commit": "891d33c6ebfda5992f66b0cbae10bb6b1847c044",
+  "release_tag": "v1.4.1",
+  "release_tag_target_commit": "891d33c6ebfda5992f66b0cbae10bb6b1847c044",
+  "application_sources_match_commit": true,
+  "release_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.1",
+  "checks": {
+    "typecheck": "passed",
+    "clippy": "passed (-D warnings)",
+    "rust": {
+      "passed": 63,
+      "failed": 0
+    },
+    "python": {
+      "passed": 183,
+      "skipped": 11,
+      "failed": 0
+    },
     "javascript": {
       "passed": 173,
       "failed": 0
     },
     "source_e2e": {
       "passed": 101,
-      "failed": 0
+      "date": "2026-10-15",
+      "evidence": "docs/quality/main-source-refactor-2026-10-15.json"
     },
-    "rpc_methods": 164,
-    "rpc_compared_inputs": 5396
+    "packaged_e2e": {
+      "passed": 101,
+      "failed": 0,
+      "duration": "5.5m",
+      "log": "docs/quality/v1.4.1/github-packaged-e2e.txt"
+    },
+    "package_integrity": {
+      "passed": 101,
+      "failed": 0,
+      "report": "docs/quality/package-win32-1.4.1.json"
+    },
+    "zip_payload": {
+      "checked_at": "2026-10-15T20:47:51.857482+00:00",
+      "version": "1.4.1",
+      "kind": "windows",
+      "artifact": "Novel-IDE-1.4.1-windows-x64.zip",
+      "artifact_sha256": "885e93673f5f7faa1d3e56b6019f62ffc8f6aaf574c2a0e36a19d9e9841e6dd7",
+      "artifact_bytes": 339227844,
+      "payload_files": 1240,
+      "all_payload_sha256_match_stage": true,
+      "nsis_only_stage_helpers_absent_from_portable_zip": [
+        "resources/elevate.exe"
+      ]
+    },
+    "installer_payload": {
+      "checked_at": "2026-10-15T20:47:54.381184+00:00",
+      "version": "1.4.1",
+      "kind": "installer",
+      "artifact": "Novel-IDE-1.4.1-windows-x64-Setup.exe",
+      "artifact_sha256": "fc093d5db2cccc3a7436936c1b1ac7f56a464c7f8b190a5c1819374561d0dbaf",
+      "artifact_bytes": 259342470,
+      "payload_files": 1241,
+      "all_payload_sha256_match_stage": true,
+      "authenticode_present": false,
+      "native_windows_installer_lifecycle": "unverified; this check only unpacks the payload"
+    }
   },
-  "checks": {
-    "packaged_e2e": "not_run",
-    "package_integrity": "not_run"
+  "artifacts": [
+    {
+      "name": "Novel-IDE-1.4.1-windows-x64.zip",
+      "bytes": 339227844,
+      "sha256": "885e93673f5f7faa1d3e56b6019f62ffc8f6aaf574c2a0e36a19d9e9841e6dd7"
+    },
+    {
+      "name": "Novel-IDE-1.4.1-windows-x64-Setup.exe",
+      "bytes": 259342470,
+      "sha256": "fc093d5db2cccc3a7436936c1b1ac7f56a464c7f8b190a5c1819374561d0dbaf"
+    }
+  ],
+  "application_asar_sha256": "06de41a633c6308c00e983fb442d0efa26ab6010ea7f0379454d20737de9bceb",
+  "core_sha256": "5c6344ae6a1f6b1b83b2e35f280e2d92700ae4e414ef9e02baaa60bd5e0fa236",
+  "package_lock_sha256": "119d053363e804cb2c46d52f233d424a01c4706e26adaf93d3e14532c48c96f9",
+  "signed": false,
+  "hosted_ci": {
+    "url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38804802503",
+    "note": "Additional GitHub-hosted CI is separate from the completed local Windows acceptance; no hosted CI success is asserted here."
   },
-  "distribution": {
-    "output": "release/v1.4.1-github",
-    "github_published": false,
-    "signed": false
-  },
-  "note": "Packaging-time snapshot; final release verification is attached to the GitHub release and recorded in the repository."
+  "limits": [
+    "Installer/uninstaller interaction not performed",
+    "No new real AI inference",
+    "Bundled documentation is a packaging-time snapshot; use attached verification.json and repository github-delivery.json for final evidence"
+  ]
 }
