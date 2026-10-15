@@ -78,6 +78,22 @@ class SessionTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'PERMISSION'):
             self.rpc.call('session.checkpoint.read', args, actor='pi')
 
+    def test_branch_preserves_adjacent_user_steering_but_refuses_pending_tools(self):
+        args = self.args()
+        self.rpc.call('session.save', {**args, 'data': self.data(args)})
+        messages = [dict(role='user', content='依頼', timestamp=1),
+                    dict(role='user', content='途中指示', timestamp=2),
+                    dict(role='assistant', content=[], stopReason='stop', timestamp=3)]
+        checkpoint = dict(id=args['session_id'], checkpoint_version=1, profile='author', context_key='a'*64, messages=messages)
+        saved = self.rpc.call('session.checkpoint.write', {**args, 'revision':'', 'data':checkpoint})
+        child = self.args()
+        self.rpc.call('session.branch', {**child, 'parent_id':args['session_id'], 'checkpoint_revision':saved['revision'], 'label':'途中指示を含む別案'})
+        self.assertEqual(self.rpc.call('session.checkpoint.read', child)['data']['messages'], messages)
+        pending = {**checkpoint, 'messages':[messages[0], dict(role='assistant', stopReason='toolUse', content=[dict(type='toolCall',id='pending',name='read_scene')]), messages[1], messages[2]]}
+        saved = self.rpc.call('session.checkpoint.write', {**args, 'revision':saved['revision'], 'data':pending})
+        with self.assertRaisesRegex(RuntimeError, 'SCHEMA'):
+            self.rpc.call('session.branch', {**self.args(), 'parent_id':args['session_id'], 'checkpoint_revision':saved['revision'], 'label':'未完了を拒否'})
+
     def test_storage_limits_and_unknown_ids_preserve_previous_history(self):
         args = self.args(); data = self.data(args)
         self.rpc.call('session.save', {**args, 'data': data})

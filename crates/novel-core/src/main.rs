@@ -1,32 +1,48 @@
 mod ai;
 mod annotations;
+mod artifact_retention;
 mod backup;
+mod bridge;
+mod change_impact;
 #[cfg(target_os = "linux")]
 mod converter_supervisor;
 mod export;
+mod extension_projection;
+mod extension_proposals;
 mod git;
 mod japanese;
 mod limits;
 mod manuscript;
 mod memory;
+mod memory_resume;
 mod metadata;
+mod milestone_context;
 mod milestones;
 mod model;
+mod node_deletion;
 mod novel_context;
 mod processes;
 mod proposal_store;
 mod recovery;
 mod references;
 mod research;
+mod research_resume;
+mod revision_workbench;
 mod series;
 mod sessions;
 mod settings;
 mod snippets;
 mod source_clips;
+mod speech_confirmation;
+mod speech_courses;
 mod speech_dictionary;
 mod storage;
+mod story_knowledge;
+mod story_workspace;
 mod task_artifacts;
+mod task_sources;
 mod timeline;
+mod today_desk;
 mod writing_memory;
 mod writing_progress;
 mod writing_store;
@@ -60,6 +76,11 @@ impl Core {
         Ok(())
     }
     fn insert_proposal(&mut self, mut proposal: Value) -> Result<Value> {
+        if proposal["source"] != "docx" {
+            let pid = text(&proposal, "project_id")?;
+            node_deletion::recover(&self.ws, &pid)?;
+            proposal["structure_revision"] = self.ws.structure(&pid)?["_revision"].clone();
+        }
         self.load_proposals()?;
         // Bind approval to the exact comparison the author reviewed.
         proposal["digest"] = json!(hash(
@@ -88,12 +109,81 @@ impl Core {
         }
         if actor != "ui" {
             if actor == "pi" {
+                if let Some(pid) = p["project_id"]
+                    .as_str()
+                    .filter(|pid| self.grants.contains_key(*pid))
+                {
+                    if node_deletion::pending(&self.ws, pid)?
+                        || extension_proposals::pending(&self.ws, pid)?
+                    {
+                        return Err(error(
+                            "RECOVERY_REQUIRED",
+                            "削除の復旧をアプリで確認してからAI作業を続けてください",
+                        ));
+                    }
+                }
                 return self.pi(method, p);
             } else {
                 return Err(error("PERMISSION", "未登録の呼出元"));
             }
         }
+        if let Some(pid) = p["project_id"].as_str() {
+            node_deletion::recover(&self.ws, pid)?;
+            if ![
+                "extension.proposals.list",
+                "extension.proposal.get",
+                "extension.proposal.interrupt",
+            ]
+            .contains(&method)
+            {
+                extension_proposals::recover(&self.ws, pid)?;
+            }
+        }
         match method {
+            "impact.list" => change_impact::list(&self.ws, p),
+            "impact.begin" => change_impact::begin(&self.ws, p),
+            "impact.remove" => change_impact::remove(&self.ws, p),
+            "impact.scan" => change_impact::scan(&self.ws, p),
+            "impact.context" => change_impact::context(&self.ws, p),
+            "impact.confirm" => change_impact::confirm(&self.ws, p),
+            "knowledge.get" => story_knowledge::get(&self.ws, p),
+            "knowledge.save" => story_knowledge::save(&self.ws, p),
+            "knowledge.remove" => story_knowledge::remove(&self.ws, p),
+            "knowledge.inspect" => story_knowledge::inspect(&self.ws, p),
+            "knowledge.baseline" => story_knowledge::baseline(&self.ws, p),
+            "knowledge.view" => story_knowledge::view(&self.ws, p),
+            "desk.candidates" => today_desk::candidates(&self.ws, p),
+            "desk.saved" => today_desk::saved(&self.ws, p),
+            "desk.save" => today_desk::save(&self.ws, p),
+            "extension.proposals.list" => extension_proposals::list(&self.ws, p),
+            "extension.proposal.get" => extension_proposals::get(&self.ws, p),
+            "extension.proposal.decide" => extension_proposals::decide(&self.ws, p, &self.plugins),
+            "extension.proposal.interrupt" => extension_proposals::interrupt(&self.ws, p),
+            "node.delete.preview" => node_deletion::preview(&self.ws, p),
+            "node.delete.document_preview" => node_deletion::document_preview(&self.ws, p),
+            "memory.resume.capture" => {
+                self.load_proposals()?;
+                memory_resume::capture(&self.ws, p, &self.proposals.values().collect::<Vec<_>>())
+            }
+            "memory.resume.list" => memory_resume::list(&self.ws),
+            "memory.resume.inspect" => {
+                self.load_proposals()?;
+                memory_resume::inspect(&self.ws, p, &self.proposals.values().collect::<Vec<_>>())
+            }
+            "memory.resume.acknowledge" => memory_resume::acknowledge(&self.ws, p),
+            "research.resume.list" => research_resume::list(&self.ws, p),
+            "research.resume.get" => research_resume::get(&self.ws, p),
+            "research.resume.create" => research_resume::create(&self.ws, p),
+            "research.resume.finish" => research_resume::finish(&self.ws, p),
+            "sources.clip.ensure" => source_clips::ensure(&self.ws, p),
+            "artifact.retention.list" => artifact_retention::list(&self.ws, p),
+            "artifact.retention.update" => artifact_retention::update(&self.ws, p),
+            "artifact.retention.report" => artifact_retention::protection_report(&self.ws, p),
+            "bridge.state.get" => bridge::get(&self.ws, p),
+            "bridge.state.set" => bridge::set(&self.ws, p),
+            "bridge.state.list" => bridge::list(&self.ws, p),
+            "bridge.sources.check" => bridge::check_sources(&self.ws, p),
+            "bridge.documents.page" => bridge::page(&self.ws, p),
             "artifact.create" => task_artifacts::create(&self.ws, p),
             "artifact.list" => task_artifacts::list(&self.ws, p),
             "artifact.gc" => task_artifacts::gc(&self.ws, p),
@@ -112,6 +202,13 @@ impl Core {
             "series.dependencies" => series::dependencies(&self.ws, p),
             "speech.dictionary.get" => speech_dictionary::get(&self.ws, p),
             "speech.dictionary.set" => speech_dictionary::set(&self.ws, p),
+            "speech.course.preview" => speech_courses::preview(&self.ws, p),
+            "speech.course.save" => speech_courses::save(&self.ws, p),
+            "speech.course.read" => speech_courses::read(&self.ws, p),
+            "speech.course.list" => speech_courses::list(&self.ws, p),
+            "speech.course.inspect" => speech_courses::inspect(&self.ws, p),
+            "speech.source.read" => speech_courses::source_read(&self.ws, p),
+            "speech.source.check" => speech_courses::source_check(&self.ws, p),
             "aliases.get" => references::aliases_get(&self.ws, p),
             "aliases.update" => references::aliases_update(&self.ws, p),
             "links.backlinks" => self.references.backlinks(&self.ws, p),
@@ -126,6 +223,11 @@ impl Core {
             "sources.clip.create" => source_clips::create(&self.ws, p),
             "writing_task.plan" => writing_tasks::plan(&self.ws, p),
             "writing_task.get" => writing_tasks::get(&self.ws, p),
+            "writing_task.sources.get" => task_sources::get(&self.ws, p),
+            "writing_task.sources.update" => task_sources::update(&self.ws, p),
+            "sources.catalog" => task_sources::catalog(&self.ws, p),
+            "sources.read" => task_sources::read(&self.ws, p),
+            "sources.check" => task_sources::check(&self.ws, p),
             "writing_task.list" => writing_tasks::list(&self.ws, p),
             "writing_task.update" => writing_tasks::update(&self.ws, p),
             "writing_task.reserve" => writing_tasks::reserve(&self.ws, p),
@@ -142,15 +244,35 @@ impl Core {
             "milestone.unpin" => milestones::unpin(&self.ws, p),
             "milestone.gc" => milestones::gc(&self.ws, p),
             "milestone.read" => milestones::read(&self.ws, p),
+            "milestone.context" => milestone_context::read(&self.ws, p),
+            "milestone.context.changes" => milestone_context::changes(&self.ws, p),
+            "milestone.preflight" => milestone_context::preflight(&self.ws, p),
             "milestone.restore" => milestones::restore(&self.ws, p),
             "milestone.recover" => milestones::recover(&self.ws, p),
             "writing.goals.get" => writing_progress::goals_get(&self.ws, p),
             "writing.goals.set" => writing_progress::goals_set(&self.ws, p),
             "writing.progress.query" => writing_progress::query(&self.ws, p),
+            "revision.report.preview" => revision_workbench::preview(&self.ws, p),
+            "revision.report.save" => revision_workbench::save_report(&self.ws, p),
+            "revision.report.list" => revision_workbench::reports(&self.ws, p),
+            "revision.report.read" => revision_workbench::read_report(&self.ws, p),
+            "revision.progress.snapshot" => revision_workbench::progress_snapshot(&self.ws, p),
+            "revision.progress.record" => revision_workbench::record_progress(&self.ws, p),
+            "revision.progress.days" => revision_workbench::progress_days(&self.ws, p),
+            "revision.disagreement.preview" => {
+                revision_workbench::disagreement_preview(&self.ws, p)
+            }
+            "revision.disagreement.propose" => {
+                revision_workbench::disagreement_propose(&self.ws, p)
+            }
             "annotations.list" => annotations::list(&self.ws, p),
+            "speech.confirmation.list" => speech_confirmation::list(&self.ws, p),
+            "speech.confirmation.record" => speech_confirmation::record(&self.ws, p),
             "annotations.upsert" => annotations::upsert(&self.ws, p),
             "annotations.resolve" => annotations::resolve(&self.ws, p),
             "annotations.locate" => annotations::locate(&self.ws, p),
+            "annotations.reanchor" => annotations::reanchor(&self.ws, p),
+            "annotations.defer" => annotations::defer(&self.ws, p),
             "annotations.track" => annotations::track(&self.ws, p),
             "writing.memory.list" => writing_memory::list(&self.ws, p),
             "writing.memory.revision" => writing_memory::revision(&self.ws, p),
@@ -201,6 +323,7 @@ impl Core {
             "recovery.list" => recovery::list(&self.ws),
             "recovery.read" => recovery::read(&self.ws, p),
             "recovery.write" => recovery::write(&self.ws, p),
+            "recovery.ensure" => recovery::ensure(&self.ws, p),
             "recovery.remove" => recovery::remove(&self.ws, p),
             "search" => self.ws.search(p),
             "settings.get" => settings::get(&self.ws.root),
@@ -427,6 +550,14 @@ impl Core {
                     .get(&propid)
                     .ok_or("NOT_FOUND: proposal")?
                     .clone();
+                let owner = text(&prop, "project_id")?;
+                node_deletion::recover(&self.ws, &owner)?;
+                extension_proposals::recover(&self.ws, &owner)?;
+                if prop["source"] != "docx"
+                    && prop["structure_revision"] != self.ws.structure(&owner)?["_revision"]
+                {
+                    return Err(error("CONFLICT","提案後に構成が変わったか、旧形式のため構成版を確認できません。比較内容は保持しています。現在の構成で提案を作り直してください"));
+                }
                 if p["proposal_digest"] != prop["digest"] || p["base_revision"] != prop["revision"]
                 {
                     return Err(error(
@@ -492,6 +623,7 @@ impl Core {
                     }
                 }
                 m["_grant"] = p["grant"].clone();
+                extension_projection::validate_grant(&self.ws, &m, &p["grant"])?;
                 if let Some(project) = p["grant"]["project_id"].as_str() {
                     for nid in p["grant"]["node_ids"]
                         .as_array()
@@ -513,6 +645,15 @@ impl Core {
         }
     }
     fn pi(&mut self, method: &str, p: &Value) -> Result<Value> {
+        if !matches!(
+            method,
+            "research.context" | "document.read" | "search" | "ai.propose"
+        ) {
+            return Err(error(
+                "PERMISSION",
+                "AIには読取・検索・提案のみ許可されています",
+            ));
+        }
         let pid = text(p, "project_id")?;
         let ids = self
             .grants
@@ -641,6 +782,37 @@ impl Core {
             .ok_or("PERMISSION: disabled plugin")?
             .clone();
         let method = text(p, "method")?;
+        if method.starts_with("bridge.") {
+            if let Some(pid) = p["args"]["project_id"].as_str() {
+                if m["_grant"]["project_id"] != pid {
+                    return Err(error("PERMISSION", "拡張の作品が一致しません"));
+                }
+                if node_deletion::pending(&self.ws, pid)?
+                    || extension_proposals::pending(&self.ws, pid)?
+                {
+                    return Err(error(
+                        "RECOVERY_REQUIRED",
+                        "削除の復旧を本体で確認してください",
+                    ));
+                }
+            }
+            return extension_projection::call(
+                &self.ws,
+                &m,
+                &method,
+                &p["args"],
+                &mut self.references,
+            );
+        }
+        if m["api_version"]
+            .as_str()
+            .is_some_and(|v| v.starts_with("1.1."))
+        {
+            return Err(error(
+                "PERMISSION",
+                "Plugin API 1.1は開示範囲を確認するBridge操作を使ってください",
+            ));
+        }
         let cap = match method.as_str() {
             "document.read" | "search" => "workspace.read",
             "export.submit" => "export",
@@ -661,6 +833,14 @@ impl Core {
             .ok_or("PERMISSION: scope missing")?;
         if args["project_id"] != m["_grant"]["project_id"] {
             return Err(error("PERMISSION", "作品はPlugin承認範囲外です"));
+        }
+        if node_deletion::pending(&self.ws, &text(args, "project_id")?)?
+            || extension_proposals::pending(&self.ws, &text(args, "project_id")?)?
+        {
+            return Err(error(
+                "RECOVERY_REQUIRED",
+                "削除の復旧を本体で確認してから拡張機能を続けてください",
+            ));
         }
         if method == "export.submit" {
             if ["pdf_template", "reference_doc"]
@@ -731,7 +911,7 @@ fn validate_plugin(m: &Value) -> Result<()> {
     if parts.len() != 3
         || parts.iter().any(|p| p.parse::<u32>().is_err())
         || parts[0] != "1"
-        || parts[1] != "0"
+        || !["0", "1"].contains(&parts[1])
     {
         return Err(error("VERSION", "非互換のPlugin APIです"));
     }
@@ -743,10 +923,64 @@ fn validate_plugin(m: &Value) -> Result<()> {
             "export",
             "ai.tool",
             "network",
+            "bridge.read",
+            "bridge.propose",
+            "bridge.view",
+            "bridge.state",
+            "bridge.events",
+            "bridge.export",
+            "bridge.ai",
+            "bridge.speech",
+            "bridge.research",
         ]
         .contains(&cap.as_str().unwrap_or(""))
         {
             return Err(error("PERMISSION", "未知の権限です"));
+        }
+    }
+    if parts[1] == "0"
+        && (m.get("bridge").is_some()
+            || caps
+                .iter()
+                .any(|v| v.as_str().is_some_and(|s| s.starts_with("bridge."))))
+    {
+        return Err(error("VERSION", "Bridge接続はPlugin API 1.1が必要です"));
+    }
+    if parts[1] == "1"
+        && caps
+            .iter()
+            .any(|v| !v.as_str().is_some_and(|s| s.starts_with("bridge.")))
+    {
+        return Err(error(
+            "PERMISSION",
+            "Plugin API 1.1では範囲付きBridge権限を使ってください",
+        ));
+    }
+    if let Some(bridge) = m.get("bridge") {
+        writing_store::fields(bridge, &["domains", "proposals"])?;
+        let domains = bridge["domains"]
+            .as_array()
+            .ok_or("SCHEMA: Bridge domains")?;
+        let mut seen = std::collections::HashSet::new();
+        if domains.len() > 12
+            || domains.iter().any(|d| {
+                !d.as_str()
+                    .is_some_and(|s| extension_projection::DOMAINS.contains(&s) && seen.insert(s))
+            })
+        {
+            return Err(error("SCHEMA", "Bridge読取りの種類が不正・重複しています"));
+        }
+        if let Some(kinds) = bridge.get("proposals") {
+            let rows = kinds.as_array().ok_or("SCHEMA: Bridge proposals")?;
+            let mut seen = std::collections::HashSet::new();
+            if rows.len() > 6
+                || rows.iter().any(|v| {
+                    !v.as_str()
+                        .is_some_and(|s| extension_proposals::KINDS.contains(&s) && seen.insert(s))
+                })
+            {
+                return Err(error("SCHEMA", "Bridge提案の種類が不正・重複しています"));
+            }
         }
     }
     if m["runtime"] != "wasm" {

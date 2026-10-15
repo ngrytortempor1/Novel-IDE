@@ -27,7 +27,13 @@ class PlanningTests(unittest.TestCase):
   self.rpc.close();self.rpc.start();self.assertEqual(self.rpc.call('research.get',{'project_id':self.pid}),saved)
   self.rpc.call('ai.grant',{'project_id':self.pid,'node_ids':[scene['id']]})
   context=self.rpc.call('research.context',{'project_id':self.pid},actor='pi');self.assertEqual(context['cards'],[b]);self.assertEqual(context['links'],[]);self.assertNotIn(a['id'],json.dumps(context))
-  self.rpc.call('node.delete',{'project_id':self.pid,'node_id':scene['id']})
+  with self.assertRaisesRegex(RuntimeError,'DEPENDENCIES'):
+   self.rpc.call('node.delete',{'project_id':self.pid,'node_id':scene['id']})
+  # Compatibility fixture: emulate a project already left with dangling cards
+  # by the pre-Bridge unchecked delete. New ordinary deletes must not do this.
+  structure=json.loads((self.project/'.novel/structure.json').read_text(encoding='utf8'))
+  structure['nodes']=[n for n in structure['nodes'] if n['id']!=scene['id']]
+  (self.project/'.novel/structure.json').write_text(json.dumps(structure),encoding='utf8')
   saved['cards'][0]['text']='参照削除後も編集可能';saved=self.save(saved)
   saved['cards'][1]['node_id']='';saved['events'][0]['node_id']='';self.save(saved)
  def test_board_rejects_bad_coordinates_ids_edges_size_and_foreign_refs(self):

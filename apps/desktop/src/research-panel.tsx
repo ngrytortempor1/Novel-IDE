@@ -7,7 +7,7 @@ type Props = {
   safe: (fn: () => Promise<any>) => Promise<any>;
   pdf: (url: string) => void;
   planning: () => void;
-  browse: (url:string)=>void;
+  browse: (url: string) => void;
 };
 const api = window.novel;
 export function ResearchPanel({
@@ -28,6 +28,27 @@ export function ResearchPanel({
     void safe(async () =>
       setData(await api.call("research.get", { project_id: pid })),
     );
+  }, [pid]);
+  useEffect(() => {
+    let active = true;
+    const off = api.onEvent(({ event, data }: any) => {
+      if (event !== "dependencies.changed" || data.project_id !== pid) return;
+      void api
+        .call("research.get", { project_id: pid })
+        .then((next) => {
+          if (active) setData(next);
+        })
+        .catch((error) => {
+          if (active)
+            void safe(async () => {
+              throw error;
+            });
+        });
+    });
+    return () => {
+      active = false;
+      off();
+    };
   }, [pid]);
   const save = async (next: any) => {
     const saved = await api.call("research.set", {
@@ -94,6 +115,8 @@ export function ResearchPanel({
           node_id: form.node_id,
         });
         item.revision = doc.revision;
+        if (item.review_status === "needs_review")
+          item.review_status = "confirmed";
       }
       if (tab === "summaries") {
         if (!form.node_id) throw new Error("要約の出典を選択してください");
@@ -105,6 +128,8 @@ export function ResearchPanel({
         item.text =
           form.text || doc.content.replace(/[#*_`]/g, "").slice(0, 600);
         item.title = name(form.node_id);
+        if (item.review_status === "needs_review")
+          item.review_status = "confirmed";
       }
       if (tab === "sources") item.annotations = [];
       await save({
@@ -288,6 +313,11 @@ export function ResearchPanel({
             )}
             {tab === "knowledge" && (
               <>
+                {item.review_status === "needs_review" && (
+                  <p role="status">
+                    出典を移した記録です。原文と開示順を確認して編集・保存するまで、AIの確定した知識には使いません。
+                  </p>
+                )}
                 <small>
                   {
                     (
@@ -344,9 +374,7 @@ export function ResearchPanel({
             {tab === "sources" && (
               <>
                 {item.url && (
-                  <button
-                    onClick={() => browse(item.url)}
-                  >
+                  <button onClick={() => browse(item.url)}>
                     Web資料をアプリ内で開く
                   </button>
                 )}

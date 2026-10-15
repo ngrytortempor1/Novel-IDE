@@ -76,6 +76,22 @@ pub fn get(ws: &Workspace, pid: &str) -> Result<Value> {
     Ok(data)
 }
 pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
+    let data = prepare_set(ws, p)?;
+    let pid = text(p, "project_id")?;
+    let root = ws.project(&pid)?;
+    let old = get(ws, &pid)?;
+    if old["_revision"] != p["revision"] {
+        return Err(error("CONFLICT", "資料メタデータが更新されています"));
+    }
+    snapshot(
+        &root,
+        "research",
+        &serde_json::to_string(&old).map_err(|e| e.to_string())?,
+    )?;
+    write_json(&safe(&root, ".novel/research.json")?, &data)?;
+    get(ws, &pid)
+}
+pub(crate) fn prepare_set(ws: &Workspace, p: &Value) -> Result<Value> {
     let pid = text(p, "project_id")?;
     let root = ws.project(&pid)?;
     let old = get(ws, &pid)?;
@@ -232,13 +248,7 @@ pub fn set(ws: &Workspace, p: &Value) -> Result<Value> {
         return Err(error("LIMIT", "資料メタデータサイズ"));
     }
     data.as_object_mut().unwrap().remove("_revision");
-    snapshot(
-        &root,
-        "research",
-        &serde_json::to_string(&old).map_err(|e| e.to_string())?,
-    )?;
-    write_json(&safe(&root, ".novel/research.json")?, &data)?;
-    get(ws, &pid)
+    Ok(data)
 }
 fn validate_shape(data: &Value) -> Result<()> {
     if !data.is_object() {

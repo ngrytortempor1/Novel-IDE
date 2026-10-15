@@ -19,8 +19,15 @@ pub fn revision(ws: &Workspace, p: &Value) -> Result<Value> {
     )
 }
 pub fn propose(ws: &Workspace, p: &Value) -> Result<Value> {
+    let data = prepare_propose(ws, p)?;
+    store::write(ws, p, "memory", &data)
+}
+pub(crate) fn prepare_propose(ws: &Workspace, p: &Value) -> Result<Value> {
     let pid = text(p, "project_id")?;
     let mut state = list(ws, p)?;
+    if p.get("revision").is_some() && p["revision"] != state["revision"] {
+        return Err(error("CONFLICT", "執筆方針の候補が更新されています"));
+    }
     let entry = &p["entry"];
     store::fields(
         entry,
@@ -76,7 +83,7 @@ pub fn propose(ws: &Workspace, p: &Value) -> Result<Value> {
     candidate["status"] = json!("candidate");
     candidate["created_at"] = json!(timestamp());
     items.push(candidate);
-    store::write(ws, p, "memory", &state["data"])
+    Ok(state["data"].clone())
 }
 pub fn decide(ws: &Workspace, p: &Value) -> Result<Value> {
     let mut state = list(ws, p)?;

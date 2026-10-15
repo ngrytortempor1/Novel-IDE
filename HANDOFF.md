@@ -1,3 +1,17 @@
+# 現在の配布作業 — Ver1.4.0
+
+2026-10-15。利用者の最新指示により、重点2機能と既存の実装変更を[1.4.0のリリースノート](docs/release-1.4.0.md)にまとめてGitHubへ公開する。[順序付きチェックリスト](docs/quality/v1.4.0/checklist.md)で検証・配信を記録する。以前の65件の実行順・テスト保留・2.0予定は履歴であり、現行の作業指示ではない。150案・65件の全完成は宣言しない。
+
+---
+
+# 現在の引き継ぎ — 重点2機能
+
+2026-10-15。現在は[設定変更の影響・知識と開示順の実装と検証](docs/selected-story-inspection.md)。利用者による最新の実装・テスト指示が、以前の65件の実行順とテスト保留に優先する。[チェックリスト](Bridge/selected/implementation.md)と[現在の台帳](Bridge/implementation/progress.json)を参照。以前の未コミット変更を保持して統合・検証した。版は1.3.1。以下は以前の停止・配布履歴。
+
+# 以前のBridge実装の引き継ぎ
+
+2026-10-15、利用者の指定で **[B001の実装と文書整理を区切りに停止](docs/handoff/bridge-b001-pause-2026-10-15.md)**。対象B001–B065は実装済み・未検証1件、実装中4件、未着手60件、検証済み0件。再開指示後はB002から。作業先は `C:\Users\fumih\Documents\Codex\Dovel-IDE`、ブランチは `codex/ver2.0-bridge`。アプリ版は1.3.1を維持し、65件の全実装後にCLIテスト、その後2.0へ更新する。以下の正式版の検証・配信記録は、それぞれの版の履歴。
+
 # Novel IDE Ver1.3.1 正式版 引き継ぎ
 
 [Ver1.3.1 Windows正式版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.3.1)を非公開GitHubに掲載し、mainへ統合済み。1.1の正式ChatGPT接続、1.2の文脈・日本語組版、Algorithm.md、Report.mdの執筆機能/Piハーネス、Strata.mdの必要限度の端末設定を含む。[変更と範囲](docs/release-1.3.1.md)、[配信照合](docs/quality/v1.3.1/github-delivery.json)。

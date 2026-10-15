@@ -1,26 +1,74 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { manifestSchema } from "../dist/plugin-sdk.mjs";
+import { randomUUID } from "node:crypto";
+import { manifestSchema, bridgeOutputSchema } from "../dist/plugin-sdk.mjs";
 const dir = path.resolve(process.argv[2] || "plugins/novel.timeline");
 try {
   const m = manifestSchema.parse(
     JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8")),
   );
   if (process.argv.includes("--test")) {
+    const bridge = m.api_version.startsWith("1.1.");
     const result = spawnSync(
       process.execPath,
-      ["dist/plugin-host.cjs", path.join(dir, m.entry)],
-      { timeout: 3000, encoding: "utf8" },
+      [
+        "dist/plugin-host.cjs",
+        path.join(dir, m.entry),
+        ...(bridge ? ["--input"] : []),
+      ],
+      {
+        timeout: 3000,
+        encoding: "utf8",
+        maxBuffer: 120000,
+        ...(bridge
+          ? {
+              input: JSON.stringify({
+                api_version: "1.1.0",
+                bridge_version: "1.1",
+                run_id: randomUUID(),
+                round: 0,
+                operation_ids: Array.from({ length: 32 }, () => randomUUID()),
+                settings: Object.fromEntries(
+                  Object.entries(m.settings?.properties || {}).map(
+                    ([key, spec]) => [key, spec.default],
+                  ),
+                ),
+                scope: {
+                  grant_id: randomUUID(),
+                  scope_fingerprint: "0".repeat(64),
+                  node_ids: [],
+                  missing_node_ids: [],
+                  domains: [],
+                  disclosure: {},
+                  structure_revision: "0".repeat(64),
+                  available: [],
+                },
+                invocation: null,
+                cursor: null,
+                receipts: [],
+                budget: {
+                  rounds_remaining: 1,
+                  requests_remaining: 0,
+                  receipt_bytes: 0,
+                },
+              }),
+            }
+          : {}),
+      },
     );
     if (result.status !== 0) throw new Error("WASM sandbox test failed");
-    JSON.parse(result.stdout);
+    const response = JSON.parse(result.stdout);
+    if (bridge) bridgeOutputSchema.parse(response.value);
   }
   console.log(
     JSON.stringify({
       valid: true,
       plugin_id: m.plugin_id,
       api_version: m.api_version,
+      ...(process.argv.includes("--test")
+        ? { sandbox_only: true, native_requests_executed: false }
+        : {}),
     }),
   );
 } catch (e) {

@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
+import { ArtifactRetentionPanel } from "./artifact-retention-panel";
 export function TaskArtifactPanel({
   projectId,
   task,
+  inspect,
 }: {
   projectId: string;
   task: any;
+  inspect?: (source: any) => Promise<void>;
 }) {
   const [handles, setHandles] = useState<any>(),
     [artifact, setArtifact] = useState<any>(),
@@ -36,6 +39,19 @@ export function TaskArtifactPanel({
       generation.current++;
     };
   }, [projectId, task.id, task.scope_fingerprint]);
+  useEffect(
+    () =>
+      window.novel.onEvent(({ event, data }) => {
+        if (event === "document.saved" && data.project_id === projectId) {
+          generation.current++;
+          setPage(undefined);
+          setError(
+            "原稿が保存されました。成果物を開き直して出典の版を再照合してください。",
+          );
+        }
+      }),
+    [projectId],
+  );
   async function read(a: any, index: number) {
     const gen = ++generation.current;
     try {
@@ -53,6 +69,13 @@ export function TaskArtifactPanel({
         setPage(undefined);
       }
     }
+  }
+  async function afterCollection() {
+    const gen = ++generation.current;
+    setPage(undefined);
+    setArtifact(undefined);
+    const result = await window.novel.call("artifact.list", params);
+    if (gen === generation.current) setHandles(result);
   }
   return (
     <section aria-label="保存した作業成果物">
@@ -84,6 +107,14 @@ export function TaskArtifactPanel({
       {!!handles?.omitted && (
         <p>ほか{handles.omitted}件は一覧の容量のため省略</p>
       )}
+      {artifact && (
+        <ArtifactRetentionPanel
+          key={artifact.artifact_id}
+          projectId={projectId}
+          artifactId={artifact.artifact_id}
+          collected={afterCollection}
+        />
+      )}
       {page && (
         <>
           <p>
@@ -96,6 +127,18 @@ export function TaskArtifactPanel({
                   出典文書 {item.source.node_id.slice(0, 8)} ·{" "}
                   {item.source.start}–{item.source.end} · 版{" "}
                   {item.source.revision.slice(0, 8)}
+                  {inspect && (
+                    <button
+                      onClick={() => {
+                        const gen = generation.current;
+                        void inspect(item.source).catch((e) => {
+                          if (gen === generation.current) setError(e.message);
+                        });
+                      }}
+                    >
+                      原文のこの範囲を確認
+                    </button>
+                  )}
                 </p>
               ) : (
                 <p>{item.claim || item.uncertainty || item.suggested_action}</p>

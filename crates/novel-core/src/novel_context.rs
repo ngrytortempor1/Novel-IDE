@@ -182,6 +182,10 @@ pub fn related(
         crate::writing_memory::context(ws, &json!({"project_id":pid,"node_ids":memory_scope}))?;
     let mut revisions = HashMap::new();
     let mut candidates: Vec<(&str, Value)> = Vec::new();
+    for fact in crate::story_knowledge::review_facts(ws, pid, focus, pov, &positions, &allowed_ids)?
+    {
+        candidates.push(("knowledge", clipped(&fact)));
+    }
     // Keep a small map even when thousands of summaries fill the packet.
     let mut catalog = ordered
         .iter()
@@ -250,6 +254,10 @@ pub fn related(
                     continue;
                 }
             } else if !before_focus(&item["node_id"]) {
+                continue;
+            }
+            if item["review_status"] == "needs_review" {
+                candidates.push(("stale",json!({"kind":key,"node_id":item["node_id"],"id":item["id"],"reason":"source_transferred"})));
                 continue;
             }
             let id = item["node_id"].as_str().unwrap();

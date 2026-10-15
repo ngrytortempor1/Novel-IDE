@@ -2,7 +2,7 @@ use crate::{model::Workspace, storage::*, writing_store as store};
 use serde_json::{json, Value};
 use std::{fs, io::Read, path::Path};
 const OBJECT_QUOTA: u64 = 512 * 1024 * 1024;
-fn object_usage(root: &Path) -> Result<u64> {
+pub(crate) fn object_usage(root: &Path) -> Result<u64> {
     let dir = safe(root, ".novel/objects")?;
     let mut bytes = 0u64;
     let mut count = 0;
@@ -25,7 +25,10 @@ fn object_usage(root: &Path) -> Result<u64> {
     }
     Ok(bytes)
 }
-fn reserve_object(root: &Path, bytes: &[u8], usage: &mut u64) -> Result<String> {
+pub(crate) fn reserve_object(root: &Path, bytes: &[u8], usage: &mut u64) -> Result<String> {
+    if bytes.len() > 20_000_000 {
+        return Err(error("LIMIT", "固定した内容の1件あたりの容量上限です"));
+    }
     let h = hash(bytes);
     let path = safe(root, &format!(".novel/objects/{h}"))?;
     if !path.exists() {
@@ -51,7 +54,7 @@ fn object(root: &Path, bytes: &[u8]) -> Result<String> {
     }
     Ok(h)
 }
-fn object_read(root: &Path, h: &str) -> Result<Vec<u8>> {
+pub(crate) fn object_read(root: &Path, h: &str) -> Result<Vec<u8>> {
     store::revision(&json!({"hash":h}), "hash")?;
     let mut b = Vec::new();
     fs::File::open(safe(root, &format!(".novel/objects/{h}"))?)
@@ -91,6 +94,7 @@ pub fn create(ws: &Workspace, p: &Value) -> Result<Value> {
     if let Some(nid) = filter {
         ws.node(&pid, nid)?;
     }
+    let context = crate::milestone_context::capture(&root, &mut usage)?;
     let mut documents = Vec::new();
     for n in structure["nodes"].as_array().ok_or("SCHEMA: nodes")? {
         if filter.is_some_and(|nid| n["id"].as_str() != Some(nid)) {
@@ -121,6 +125,7 @@ pub fn create(ws: &Workspace, p: &Value) -> Result<Value> {
             return Err(error("CONFLICT", "本文が作成中に変更されました"));
         }
     }
+    crate::milestone_context::recheck(&root, &context)?;
     let folder = safe(&root, ".novel/milestones")?;
     fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     if fs::read_dir(&folder)
@@ -133,7 +138,7 @@ pub fn create(ws: &Workspace, p: &Value) -> Result<Value> {
         return Err(error("LIMIT", "固定版は1024件までです"));
     }
     let mid = id();
-    let manifest = json!({"schema_version":1,"id":mid,"name":name,"note":note,"created_at":timestamp(),"structure_hash":structure_hash,"documents":documents,"kind":if filter.is_some(){"document"}else{"project"}});
+    let manifest = json!({"schema_version":1,"id":mid,"name":name,"note":note,"created_at":timestamp(),"structure_hash":structure_hash,"documents":documents,"context":context,"kind":if filter.is_some(){"document"}else{"project"}});
     if serde_json::to_vec(&manifest)
         .map_err(|e| e.to_string())?
         .len()
@@ -180,16 +185,20 @@ pub fn list(ws: &Workspace, p: &Value) -> Result<Value> {
     out.sort_by_key(|m| std::cmp::Reverse(m["created_at"].as_u64().unwrap_or(0)));
     Ok(json!(out))
 }
-fn manifest(ws: &Workspace, p: &Value) -> Result<Value> {
+pub(crate) fn manifest(ws: &Workspace, p: &Value) -> Result<Value> {
     let mid = text(p, "milestone_id")?;
     store::uuid(&mid)?;
-    store::bounded_json(
+    let value = store::bounded_json(
         &safe(
             &ws.project(&text(p, "project_id")?)?,
             &format!(".novel/milestones/{mid}.json"),
         )?,
         store::STORE_LIMIT,
-    )
+    )?;
+    if value["schema_version"] != 1 {
+        return Err(error("VERSION", "未対応の固定版です。元の記録を保持します"));
+    }
+    Ok(value)
 }
 pub fn read(ws: &Workspace, p: &Value) -> Result<Value> {
     let m = manifest(ws, p)?;
@@ -211,8 +220,53 @@ pub fn read(ws: &Workspace, p: &Value) -> Result<Value> {
 pub fn restore(ws: &Workspace, p: &Value) -> Result<Value> {
     let pid = text(p, "project_id")?;
     recover(ws, &json!({"project_id":pid}))?;
-    let m = manifest(ws, p)?;
     let root = ws.project(&pid)?;
+    let operation = match p.get("operation_id") {
+        Some(value) => value.as_str().ok_or("SCHEMA: operation_id")?.to_owned(),
+        None => id(),
+    };
+    store::uuid(&operation)?;
+    let request_digest = hash(
+        &serde_json::to_vec(&json!({"project_id":pid,"milestone_id":p["milestone_id"],
+        "preflight_revision":p["preflight_revision"],"structure_revision":p["structure_revision"],
+        "document_revisions":p["document_revisions"],"recheck_node_ids":p["recheck_node_ids"]}))
+        .map_err(|e| e.to_string())?,
+    );
+    let receipt = safe(&root, &format!(".novel/restore-receipts/{operation}.json"))?;
+    if receipt.exists() {
+        let record = store::bounded_json(&receipt, store::STORE_LIMIT)?;
+        if record["schema_version"] != 1
+            || record["operation_id"] != operation
+            || record["request_digest"] != request_digest
+        {
+            return Err(error("CONFLICT", "復元の操作IDが別の内容に使われています"));
+        }
+        return Ok(
+            json!({"pending":false,"restored":true,"replayed":true,"operation_id":operation,
+            "milestone_id":record["milestone_id"],"review_task_id":record["review_task"]["id"]}),
+        );
+    }
+    let receipts = safe(&root, ".novel/restore-receipts")?;
+    if receipts.is_dir()
+        && fs::read_dir(&receipts)
+            .map_err(|e| e.to_string())?
+            .take(4096)
+            .count()
+            >= 4096
+    {
+        return Err(error(
+            "LIMIT",
+            "復旧記録の件数上限です。既存の記録を保持して復元を停止します",
+        ));
+    }
+    let m = manifest(ws, p)?;
+    let preflight = crate::milestone_context::preflight(ws, p)?;
+    if p["preflight_revision"] != preflight["revision"] {
+        return Err(error(
+            "PREFLIGHT",
+            "復元前の影響点検を確認してください。原稿や設定が変わった場合は再点検が必要です",
+        ));
+    }
     let mut usage = object_usage(&root)?;
     let current = ws.structure(&pid)?;
     let structure_bytes =
@@ -281,7 +335,63 @@ pub fn restore(ws: &Workspace, p: &Value) -> Result<Value> {
             .to_owned()
     };
     let goals = crate::writing_progress::goals_get(ws, &json!({"project_id":pid}))?;
-    let journal = json!({"schema_version":1,"operation_id":id(),"milestone_id":m["id"],"changes":changes,"before_structure":before,"after_structure":after,"created_at":timestamp(),"progress_timezone":goals["data"]["timezone"]});
+    if p.get("recheck_node_ids")
+        .is_some_and(|value| !value.is_array())
+    {
+        return Err(error("SCHEMA", "再確認する文書の一覧"));
+    }
+    let review_ids = p["recheck_node_ids"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    let unique: std::collections::HashSet<_> =
+        review_ids.iter().filter_map(Value::as_str).collect();
+    if review_ids.len() > 10000
+        || unique.len() != review_ids.len()
+        || review_ids.iter().any(|nid| {
+            !preflight["review_node_ids"]
+                .as_array()
+                .is_some_and(|ids| ids.contains(nid))
+        })
+    {
+        return Err(error("PERMISSION", "再確認の範囲が影響点検の範囲外です"));
+    }
+    let review = if review_ids.is_empty() {
+        Value::Null
+    } else {
+        let mut data = crate::writing_tasks::prepare_plan(
+            ws,
+            &json!({"project_id":pid,"task_id":id(),
+            "goal":format!("固定版「{}」の復元後点検",m["name"].as_str().unwrap_or("")),"scope":review_ids,
+            "steps":["復元した本文と注釈の位置・引用を照合する","現在の構成・開示・シリーズ設定との違いを確認する","必要な修正と保留理由を記録する"]}),
+        )?;
+        for d in m["documents"].as_array().ok_or("SCHEMA: documents")? {
+            if review_ids.contains(&d["node_id"]) {
+                data["source_revisions"][d["node_id"].as_str().ok_or("SCHEMA: node_id")?] =
+                    d["content_hash"].clone();
+            }
+        }
+        data["restore_milestone_id"] = m["id"].clone();
+        data
+    };
+    // Recheck after preparing all objects and the optional task, before committing.
+    if crate::milestone_context::preflight(ws, p)?["revision"] != preflight["revision"] {
+        return Err(error(
+            "CONFLICT",
+            "復元の準備中に原稿や周辺情報が変更されました",
+        ));
+    }
+    let journal = json!({"schema_version":1,"operation_id":operation,"request_digest":request_digest,"milestone_id":m["id"],"changes":changes,"before_structure":before,"after_structure":after,"created_at":timestamp(),"progress_timezone":goals["data"]["timezone"],"preflight":preflight,"review_task":review,"reference_context":m["context"],"source_structure_hash":m["structure_hash"]});
+    if serde_json::to_vec(&journal)
+        .map_err(|e| e.to_string())?
+        .len()
+        > store::STORE_LIMIT
+    {
+        return Err(error(
+            "LIMIT",
+            "復元の影響記録が大きすぎます。文書ごとの復元に分けてください",
+        ));
+    }
     write_json(&safe(&root, ".novel/restore-pending.json")?, &journal)?;
     recover(ws, &json!({"project_id":pid}))
 }
@@ -295,6 +405,21 @@ pub fn recover(ws: &Workspace, p: &Value) -> Result<Value> {
         return Ok(json!({"pending":false}));
     }
     let j = store::bounded_json(&path, store::STORE_LIMIT)?;
+    if j["schema_version"] != 1 {
+        return Err(error(
+            "VERSION",
+            "未対応の復旧記録です。原稿と記録を保持します",
+        ));
+    }
+    if !j["reference_context"].is_null() {
+        crate::milestone_context::validate(&j["reference_context"])?;
+    }
+    if !j["source_structure_hash"].is_null() {
+        store::revision(&j, "source_structure_hash")?;
+    }
+    if !j["request_digest"].is_null() {
+        store::revision(&j, "request_digest")?;
+    }
     let changes = j["changes"].as_array().ok_or("SCHEMA: changes")?;
     let structure_path = safe(&root, ".novel/structure.json")?;
     let current = hash(&fs::read(&structure_path).map_err(|e| e.to_string())?);
@@ -325,6 +450,27 @@ pub fn recover(ws: &Workspace, p: &Value) -> Result<Value> {
             object_read(&root, h)?;
         }
     }
+    let review = &j["review_task"];
+    let review_path = if review.is_null() {
+        None
+    } else {
+        let tid = store::string(review, "id", 36)?;
+        store::uuid(tid)?;
+        if review["schema_version"] != 1
+            || review["project_id"] != pid
+            || review["restore_milestone_id"] != j["milestone_id"]
+        {
+            return Err(error("SCHEMA", "復元後の点検作業の形式"));
+        }
+        let path = safe(&root, &format!(".novel/writing/tasks/{tid}.json"))?;
+        if path.exists() && store::bounded_json(&path, store::STORE_LIMIT)? != *review {
+            return Err(error(
+                "RECOVERY_CONFLICT",
+                "復元後の点検作業が変更されています。復旧記録を保持します",
+            ));
+        }
+        Some(path)
+    };
     for c in changes {
         atomic(
             &safe(&root, c["path"].as_str().unwrap())?,
@@ -347,6 +493,11 @@ pub fn recover(ws: &Workspace, p: &Value) -> Result<Value> {
         crate::writing_progress::restored(ws, &pid, &j, c, &before, &after)?;
     }
     // Archive the receipt (and its before-object roots) before clearing pending.
+    if let Some(path) = review_path {
+        if !path.exists() {
+            write_json(&path, review)?;
+        }
+    }
     let op = store::string(&j, "operation_id", 36)?;
     store::uuid(op)?;
     write_json(
@@ -354,7 +505,9 @@ pub fn recover(ws: &Workspace, p: &Value) -> Result<Value> {
         &j,
     )?;
     fs::remove_file(path).map_err(|e| e.to_string())?;
-    Ok(json!({"pending":false,"restored":true,"operation_id":op,"milestone_id":j["milestone_id"]}))
+    Ok(
+        json!({"pending":false,"restored":true,"operation_id":op,"milestone_id":j["milestone_id"],"review_task_id":review["id"]}),
+    )
 }
 
 pub fn unpin(ws: &Workspace, p: &Value) -> Result<Value> {
@@ -375,6 +528,10 @@ pub fn unpin(ws: &Workspace, p: &Value) -> Result<Value> {
 pub fn gc(ws: &Workspace, p: &Value) -> Result<Value> {
     let root = ws.project(&text(p, "project_id")?)?;
     let mut roots = std::collections::HashSet::new();
+    roots.extend(crate::node_deletion::retained_objects(
+        ws,
+        &text(p, "project_id")?,
+    )?);
     fn validate(v: &Value, milestone: bool) -> Result<()> {
         if v["schema_version"] != 1 {
             return Err(error(
@@ -385,6 +542,9 @@ pub fn gc(ws: &Workspace, p: &Value) -> Result<Value> {
         if milestone {
             store::uuid(store::string(v, "id", 36)?)?;
             store::revision(v, "structure_hash")?;
+            if !v["context"].is_null() {
+                crate::milestone_context::validate(&v["context"])?;
+            }
             for d in v["documents"]
                 .as_array()
                 .ok_or("SCHEMA: milestone documents")?
@@ -395,6 +555,12 @@ pub fn gc(ws: &Workspace, p: &Value) -> Result<Value> {
         } else {
             store::revision(v, "before_structure")?;
             store::revision(v, "after_structure")?;
+            if !v["reference_context"].is_null() {
+                crate::milestone_context::validate(&v["reference_context"])?;
+            }
+            if !v["source_structure_hash"].is_null() {
+                store::revision(v, "source_structure_hash")?;
+            }
             for c in v["changes"].as_array().ok_or("SCHEMA: restore changes")? {
                 if !c["before"].is_null() {
                     store::revision(c, "before")?;
@@ -413,6 +579,7 @@ pub fn gc(ws: &Workspace, p: &Value) -> Result<Value> {
                         "structure_hash",
                         "before_structure",
                         "after_structure",
+                        "source_structure_hash",
                         "before",
                         "after",
                     ]
@@ -548,6 +715,8 @@ mod tests {
         }
         let mut p = capture(&ws, &pid);
         p["milestone_id"] = m["id"].clone();
+        p["preflight_revision"] =
+            crate::milestone_context::preflight(&ws, &p).unwrap()["revision"].clone();
         restore(&ws, &p).unwrap();
         for (i, nid) in ids.iter().enumerate() {
             assert_eq!(
@@ -625,6 +794,8 @@ mod tests {
         .unwrap();
         let mut p = capture(&ws, &pid);
         p["milestone_id"] = m["id"].clone();
+        p["preflight_revision"] =
+            crate::milestone_context::preflight(&ws, &p).unwrap()["revision"].clone();
         assert!(restore(&ws, &p).unwrap_err().starts_with("HASH"));
         assert_eq!(
             ws.read(&json!({"project_id":pid,"node_id":ids[0]}))

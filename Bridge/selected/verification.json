@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-15",
+  "platform": "Windows 11",
+  "package_version": "1.3.1",
+  "status": "passed",
+  "scope": {
+    "features": [
+      "change-impact",
+      "knowledge-debugger"
+    ],
+    "original_ids": [
+      "B023",
+      "B030",
+      "B039",
+      "B062"
+    ],
+    "acceptance": "Selected minimum specifications; original 150 full specifications and unimplemented portions are not declared complete.",
+    "note": "Full GUI suite passed after the editor repair. Six related scenarios were rechecked on the final review-adapter build; these overlap the 97 scenarios."
+  },
+  "checks": {
+    "typecheck": {
+      "command": "npm run check",
+      "exit_code": 0,
+      "log": "test-results-story-check.log"
+    },
+    "build": {
+      "command": "npm run build",
+      "exit_code": 0,
+      "log": "test-results-story-build.log"
+    },
+    "rust": {
+      "command": "npm test (cargo test --workspace)",
+      "passed": 63,
+      "failed": 0
+    },
+    "python": {
+      "command": "npm test (unittest discover)",
+      "total": 194,
+      "passed": 183,
+      "skipped": 11,
+      "failed": 0,
+      "selected_cases": 18,
+      "log": "test-results-story-core-final.log"
+    },
+    "javascript": {
+      "command": "node --test tests/*.test.mjs (PowerShell-expanded file list)",
+      "total": 158,
+      "passed": 158,
+      "failed": 0,
+      "log": "test-results-story-node.log"
+    },
+    "electron": {
+      "command": "npx playwright test",
+      "status": "passed",
+      "total": 97,
+      "passed": 97,
+      "failed": 0,
+      "log": "test-results-story-e2e-complete.log",
+      "followup": {
+        "command": "npx playwright test tests/e2e/story-inspection.spec.ts tests/e2e/report.spec.ts tests/e2e/v1.2.spec.ts tests/e2e/bridge-today-desk.spec.ts",
+        "passed": 6,
+        "failed": 0,
+        "overlap_with_full_suite": true,
+        "log": "test-results-story-followup.log"
+      }
+    }
+  },
+  "original_specifications": {
+    "checked": 150,
+    "hash_changes": 0
+  },
+  "source_and_build_sha256": {
+    "crates/novel-core/src/change_impact.rs": "a3f135d29f926a1b20c34fb82c2300c9e0fb40e58bca4379c5b651bc0a8df167",
+    "crates/novel-core/src/story_knowledge.rs": "b8b59e711755e7255e0a1850347df53eb75583e0be05d32e694a7f8d83dfbffd",
+    "crates/novel-core/src/story_workspace.rs": "9c2c2e7909af6ce45f507b8dbbd0cb0908d3329c77b823e32e6f03cf41aa73e2",
+    "crates/novel-core/src/main.rs": "70dd18d4dd4371a90796de18ab3c65307c16d89ad10e0162c4ff8204ebe7cba7",
+    "crates/novel-core/src/sessions.rs": "bbcc4df218714b05fad4c47a2523f5bc9be261d7fe85a12dfd4a3cc6b688cd5a",
+    "apps/desktop/src/change-impact-panel.tsx": "aa6da812d66a2a58ea8eee97869368e6f61211f5cba6aaa7ac62972e8ef425cb",
+    "apps/desktop/src/knowledge-debugger-panel.tsx": "795d60dacdd9c7c25911d1c1f2f32bbddfdfda51e483f1720783d2a6123b6085",
+    "apps/desktop/src/story-inspection.ts": "87e237d9e5ba373af6f202dec4934a3e60c56094284c9d91c4737d4d24affcea",
+    "apps/desktop/src/writing-panel.tsx": "b161694557f1e71bc1413da5b20fbb6c4680a747ee313392122c7983703ebe1f",
+    "apps/desktop/src/main.ts": "29394a0191513498e7250dcbf083f4707329f63964504e38cc1ebbdbff8f3dd0",
+    "apps/desktop/src/editor-runtime.tsx": "3a9c35d9b754398558b79b28b47accb25bb4c63010e859a50fbe987c65360d94",
+    "apps/desktop/src/style.css": "63a5c6ac33fe3859c10fe98874be892697b0a198a234ebd3235eb627766eab60",
+    "services/pi-host/checkpoint.ts": "4d14ef31b733bda7062f041f6b244953d46d147557ad4d7f68122cb7aaddffaa",
+    "tests/test_story_inspection.py": "d0b446a37bed0b241a180fd2657d04490b9e9b3f2728887abfd0f6f1a0cf078a",
+    "tests/test_sessions.py": "1c2350c5c1cbf4ab4a522a1430bd0791db6294c66286d2447e65988930cec050",
+    "tests/e2e/story-inspection.spec.ts": "d82cd6aff7660a97ccf66687bf1199d364d133e687d30e82f0034d6f2bab3736",
+    "tests/e2e/bridge-today-desk.spec.ts": "b32ad8e1cd50adc4971b4a05b70f17f97c5f1e83d5b73900e4170e80bbafbf35",
+    "tests/e2e/bridge-node-deletion.spec.ts": "1f76f63bd8232fc1abee774c998ed26931aac3a648d37274b8858eba52f2bb65",
+    "target/release/novel-core.exe": "fd7aad2bc42b2a2858368c898cb9cea68a0cc5a31037db3382cb8ca323ddade9",
+    "dist/main.cjs": "030f5bf1f0f85648f16055755136db86e25f4ed65e5c2a5eec142ae09952b21d",
+    "dist/renderer/index.html": "363bb289e4b4e8c8000af364c7a19a71182dba1b59424f536d1445447747b3d6",
+    "crates/novel-core/src/novel_context.rs": "968cd2cd0bf27dd8385b28a1960065fd341af3d805b167f19830f6fbca974361"
+  },
+  "limits": [
+    "Fact definitions and source evidence are authored; no automatic semantic extraction or rewrite.",
+    "No paid/external AI inference or author usefulness study was run; review context integration was tested through real Core RPC and existing mock-provider GUI flows.",
+    "Knowledge is evaluated at scene boundaries; same-scene ordering is unresolved.",
+    "Snapshot bounds: 512 documents, 2MiB/document, 32MiB/project; recheck context 1MiB; author state store 2MiB."
+  ],
+  "self_review": [
+    "Author-only APIs and Core filtering before fact serialization",
+    "CAS, bounded reads, unknown schema preservation, source revision invalidation",
+    "Unicode anchors, deleted evidence, baseline persistence and dependency cycles",
+    "Current workspace changes included; no resets, publication or version bump"
+  ],
+  "review_adapter": "Existing research.context -> Main reviewContext; current authored knowledge filtered by scene, POV, source grant and source revision before serialization.",
+  "completed_at": "2026-10-15T05:17:30.176Z",
+  "log_sha256": {
+    "test-results-story-check.log": "e4d325aaabad7649ad6dee5975b41f16f1e5746ff456db6394f303ae00b498a3",
+    "test-results-story-build.log": "e82c8723a09cfff5845a7953272a08197a37feb109314550a135282642ac27fb",
+    "test-results-story-core-final.log": "3bb0b0e9556cd7df2127d665e2c01de157bba0f68929492456bb8e022f664d46",
+    "test-results-story-node.log": "5dae0744b57f2516793a4b46cac5b40883fa65a31bd9177842f4045f6bb60b7a",
+    "test-results-story-e2e-complete.log": "16e8da704b50fbe61dfc5551e032bb10b5215a2fd61dea9bcf17a0d81cf00241",
+    "test-results-story-followup.log": "11d5d38ef860ff4b37a25ee4dde82ea60bdef2f41106a45c32560439f55effc1"
+  }
+}

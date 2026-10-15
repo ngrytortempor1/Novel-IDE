@@ -60,8 +60,16 @@ import {
 import "./style.css";
 import { ResearchPanel } from "./research-panel";
 import { WritingPanel } from "./writing-panel";
+import { ReviewDisagreementPanel } from "./review-disagreement-panel";
+import { ReviewListeningPanel } from "./review-listening-panel";
+import { NodeDeletionPanel } from "./node-deletion-panel";
+import { PluginGrantPanel } from "./plugin-grant-panel";
+import { PluginBridgeView } from "./plugin-bridge-view";
+import { ExtensionProposalsPanel } from "./extension-proposals-panel";
+import { TodayDeskPanel, type DeskProfile } from "./today-desk-panel";
 import { ResearchBrowserPanel } from "./research-browser-panel";
 import { ContinuousManuscript } from "./continuous-manuscript";
+import { savedCacheMaintenance } from "./boundary-maintenance";
 import { AnnotationController } from "./annotation-controller";
 import { PlanningPanel, type PlanningHandle } from "./planning-panel";
 import { countNonWhitespace } from "./text-metrics";
@@ -71,6 +79,9 @@ import { HardwarePanel } from "./hardware-panel";
 import type { HardwareSettings } from "./hardware-profile";
 import { type CareState, type RendererHealth } from "./self-care";
 import { type MemoryState } from "./memory-guard";
+import type { MemoryDraft } from "./memory-resume-protocol";
+import { MemoryResumePanel } from "./memory-resume-panel";
+import { rendererReclamationMetrics } from "./reclamation-metrics";
 import type { CareAIState } from "./pi-harness";
 import { PanelResizer, clampPanelWidth } from "./panel-resizer";
 import { useDialogFocus } from "./dialog-focus";
@@ -217,6 +228,7 @@ function App() {
     [markdownTools, setMarkdownTools] = useState(true),
     [keybindings, setKeybindings] = useState(keyDefaults);
   const [focusMode, setFocusMode] = useState(false),
+    [deskFocus, setDeskFocus] = useState(false),
     [sidebarWidth, setSidebarWidth] = useState(275),
     [assistantWidth, setAssistantWidth] = useState(310);
   const [ready, setReady] = useState(false),
@@ -239,6 +251,7 @@ function App() {
     continuousCacheChunks: 0,
     piIdleMs: 15000,
   });
+  const automaticCacheMaintenance = useRef(false);
   const [startupError, setStartupError] = useState<{
     code: string;
     message: string;
@@ -262,22 +275,36 @@ function App() {
   const [memoryState, setMemoryState] = useState<MemoryState | null>(null);
   const [planningOpen, setPlanningOpen] = useState(false);
   const [writingOpen, setWritingOpen] = useState(false);
+  const [deskView, setDeskView] = useState<{
+    key: number;
+    tab: "tasks" | "progress";
+  }>();
+  const [memoryTaskTarget, setMemoryTaskTarget] = useState<{
+    id: string;
+    key: number;
+  }>();
   const [browserOpen, setBrowserOpen] = useState(false);
   const [browserMounted, setBrowserMounted] = useState(false);
   const [browserAddress, setBrowserAddress] = useState<string>();
+  const [browserNavigation, setBrowserNavigation] = useState(0);
   const [continuousOpen, setContinuousOpen] = useState(false);
   const [continuousIds, setContinuousIds] = useState<string[] | undefined>();
   const [restoringSnapshot, setRestoringSnapshot] = useState(false);
+  const projectChangeInFlight = useRef(false);
   const planningRef = useRef<PlanningHandle>(null);
   const memoryLocked = useRef(false);
   function applyMemoryState(state: MemoryState) {
     memoryLocked.current = state.locked;
     for (const engine of Object.values(editorRefs.current))
       engine.setReadOnly(
-        !journalContext.current.ready || (state.locked && !composing.current),
+        !journalContext.current.ready ||
+          projectChangeInFlight.current ||
+          (state.locked && !composing.current),
       );
     const root = document.querySelector<HTMLElement>(".app");
-    if (root) root.inert = state.locked && !composing.current;
+    if (root)
+      root.inert =
+        projectChangeInFlight.current || (state.locked && !composing.current);
     setMemoryState(state);
   }
   const [palette, setPalette] = useState(""),
@@ -410,6 +437,7 @@ function App() {
     () =>
       api.onEvent(({ event, data }: any) => {
         if (event === "speech.range") {
+          if (data.source?.kind === "milestone") return;
           const d = docsRef.current[data.node_id];
           if (
             d &&
@@ -561,7 +589,25 @@ function App() {
       )
         send(true);
     };
-    const timer = setInterval(() => send(), 1000);
+    const timer = setInterval(() => {
+      send();
+      void rendererReclamationMetrics.flush((packet) =>
+        api.system("resources.reclamation.report", packet as object),
+      );
+      void savedCacheMaintenance.tick(() => {
+        const health = collectCare(false, false);
+        return (
+          automaticCacheMaintenance.current &&
+          health.ready &&
+          !health.busy &&
+          !health.composing &&
+          health.unsavedDocuments === 0 &&
+          health.failedSaves === 0 &&
+          health.conflicts === 0 &&
+          !memoryLocked.current
+        );
+      });
+    }, 1000);
     document.addEventListener("input", input, true);
     document.addEventListener("compositionstart", input, true);
     document.addEventListener("keydown", input, true);
@@ -585,6 +631,7 @@ function App() {
     lineNumbers,
     markdownTools,
     focusMode,
+    deskFocus,
     sidebarWidth,
     assistantWidth,
     keybindings,
@@ -854,6 +901,7 @@ function App() {
     return task;
   }
   async function switchProject(id: string) {
+    setMemoryTaskTarget(undefined);
     if (
       id !== snippetSnapshot.current.pid &&
       snippetChangesPending() &&
@@ -872,6 +920,10 @@ function App() {
       );
     await api.system("ai.stop");
     await api.system("speech.stop");
+    await api.system("research.task_sources.clear");
+    await api.system("plugins.project.reset");
+    setEnabled([]);
+    setPluginResults({});
     setAiBusy(false);
     setChat([]);
     setProposals([]);
@@ -902,7 +954,11 @@ function App() {
     setJobs(await api.call("export.list", { project_id: id }));
   }
   async function initialize() {
-    setHardwareSettings((await api.system("hardware.status")).settings);
+    const hardware = await api.system("hardware.status");
+    rendererReclamationMetrics.reset(hardware.metrics_epoch);
+    setHardwareSettings(hardware.settings);
+    automaticCacheMaintenance.current =
+      hardware.profile.enabled && hardware.mode === "normal";
     setCareState(await api.system("self-care.status"));
     setCareAnalysis(await api.system("self-care.ai-status"));
     applyMemoryState(await api.system("memory.status"));
@@ -938,6 +994,7 @@ function App() {
       lineNumbers: setLineNumbers,
       markdownTools: setMarkdownTools,
       focusMode: setFocusMode,
+      deskFocus: setDeskFocus,
       sidebarWidth: (value: unknown) =>
         setSidebarWidth(clampPanelWidth(value, 275)),
       assistantWidth: (value: unknown) =>
@@ -1008,7 +1065,7 @@ function App() {
       setStarting(false);
     }
   }
-  async function loadRecoveries() {
+  async function loadRecoveries(includeOwned = false) {
     try {
       const result = await api.call("recovery.list");
       recoveryAvailable.current = true;
@@ -1018,7 +1075,7 @@ function App() {
       recoveryPending.current = new Set(
         pending.map((entry: any) => entry.node_id),
       );
-      setRecoveryItems(pending);
+      setRecoveryItems(includeOwned ? result.entries : pending);
       setRecoveryIssues(result.issues);
     } catch (error) {
       // Editing is still available, but never replace uninspected crash drafts.
@@ -1109,6 +1166,71 @@ function App() {
     recoveryWork.current = work;
     return work;
   }
+  async function captureMemoryDrafts(request_id: string) {
+    await recoveryWork.current?.catch(() => {});
+    const all = Object.values(docsRef.current).filter(
+      (d) => d.dirty || d.saving,
+    );
+    const drafts: MemoryDraft[] = [];
+    let partial =
+      !journalContext.current.ready || journalContext.current.coreDown;
+    for (const d of all.slice(0, 32)) {
+      const result: MemoryDraft = {
+        project_id: d.pid,
+        node_id: d.id,
+        base_revision: d.revision,
+        recovery_revision: null,
+        status: "failed",
+      };
+      if (composing.current) result.status = "deferred";
+      else if (recoveryPending.current.has(d.id) || !recoveryAvailable.current)
+        result.status = "unreviewed";
+      else {
+        const record = recoveryOwned.current.get(d.id);
+        try {
+          if (record?.content === d.content)
+            result.recovery_revision = record.revision;
+          else {
+            const saved = await api.system("memory.capture.draft", {
+              request_id,
+              project_id: d.pid,
+              node_id: d.id,
+              base_revision: d.revision,
+              revision: record?.revision ?? "",
+              content: d.content,
+            });
+            result.recovery_revision = saved.revision;
+            recoveryOwned.current.set(d.id, {
+              revision: saved.revision,
+              content: d.content,
+            });
+          }
+          result.status = "saved";
+        } catch (e) {
+          result.status =
+            describeError(e).code === "CONFLICT" ? "conflict" : "failed";
+        }
+      }
+      if (result.status !== "saved") partial = true;
+      drafts.push(result);
+    }
+    await api.system("memory.capture.complete", {
+      request_id,
+      drafts,
+      omitted: Math.min(10000, Math.max(0, all.length - 32)),
+      composing: composing.current,
+      partial,
+    });
+  }
+  useEffect(() => {
+    const end = () =>
+      setTimeout(() => {
+        if (memoryLocked.current)
+          void api.system("memory.resume.refresh").catch(() => {});
+      }, 100);
+    document.addEventListener("compositionend", end, true);
+    return () => document.removeEventListener("compositionend", end, true);
+  }, []);
   useEffect(() => {
     if (!ready || composing.current || memoryState?.locked || coreDown) return;
     const timer = setTimeout(() => {
@@ -1262,6 +1384,7 @@ function App() {
     lineNumbers,
     markdownTools,
     focusMode,
+    deskFocus,
     sidebarWidth,
     assistantWidth,
     keybindings,
@@ -1350,6 +1473,94 @@ function App() {
       !Object.values(docsRef.current).some((d) => d.dirty || d.saving)
     );
   }
+  async function prepareNodeDeletion() {
+    if (composing.current)
+      throw new Error("入力を確定してから削除の点検をしてください");
+    if (aiBusy) throw new Error("AIの処理を終了してから削除してください");
+    if (memoryLocked.current)
+      throw new Error("メモリ保護の点検を終えてから削除してください");
+    if (!(await saveAll()))
+      throw new Error("未保存の原稿と構成を保存してから削除してください");
+  }
+  function beginProjectChange() {
+    if (projectChangeInFlight.current)
+      throw new Error("別の構成変更を反映中です。完了してから続けてください");
+    projectChangeInFlight.current = true;
+    setRestoringSnapshot(true);
+    const root = document.querySelector<HTMLElement>(".app");
+    if (root) root.inert = true;
+  }
+  function endProjectChange() {
+    projectChangeInFlight.current = false;
+    setRestoringSnapshot(false);
+    const root = document.querySelector<HTMLElement>(".app");
+    if (root) root.inert = memoryLocked.current && !composing.current;
+  }
+  async function applyNodeDeletion(params: any) {
+    await prepareNodeDeletion();
+    if (composing.current || memoryLocked.current)
+      throw new Error(
+        "入力または保護の処理が始まりました。状態を確認してください",
+      );
+    const protectedIds = Object.values(docsRef.current)
+      .filter((d) => d.pid === params.project_id)
+      .map((d) => d.id);
+    if (protectedIds.some((id) => locks.current.has(id)))
+      throw new Error("原稿への反映処理が終わってから削除してください");
+    beginProjectChange();
+    for (const id of protectedIds) {
+      locks.current.add(id);
+      for (const engine of enginesFor(id)) engine.setReadOnly(true);
+    }
+    try {
+      const result = await api.call("node.delete", params);
+      const structure = await api.call("project.structure", {
+        project_id: params.project_id,
+      });
+      const surviving = new Set<string>(structure.nodes.map((n: Node) => n.id));
+      setNodes(structure.nodes);
+      removeTabs(protectedIds.filter((id) => !surviving.has(id)));
+      setContinuousIds((ids) => ids?.filter((id) => surviving.has(id)));
+      for (const id of protectedIds) {
+        if (!surviving.has(id)) continue;
+        const doc = await api.call("document.read", {
+          project_id: params.project_id,
+          node_id: id,
+        });
+        if (docsRef.current[id]?.content !== doc.content) {
+          for (const engine of enginesFor(id))
+            engine.replaceAllUndoable(doc.content);
+        }
+        updateDocs((prev) => ({
+          ...prev,
+          [id]: {
+            ...prev[id],
+            content: doc.content,
+            revision: doc.revision,
+            dirty: false,
+            conflict: undefined,
+            saveError: undefined,
+          },
+        }));
+      }
+      await annotationController.changed(params.project_id);
+      setMessage(
+        result.replayed
+          ? "この削除は完了済みです。現在の構成と原稿を読み直しました。"
+          : result.review_task_id
+            ? "依存先を移して削除しました。注釈・知識・開示の点検を「AI作業」に追加しました。"
+            : "構成から削除しました。原稿ファイルと変更前の記録を保持しています。",
+      );
+      setModal(null);
+    } finally {
+      endProjectChange();
+      for (const id of protectedIds) {
+        locks.current.delete(id);
+        for (const engine of enginesFor(id))
+          engine.setReadOnly(memoryLocked.current);
+      }
+    }
+  }
   useEffect(() => {
     if (!ready || composing.current || memoryState?.locked) return;
     const timer = setTimeout(() => {
@@ -1432,9 +1643,33 @@ function App() {
   useEffect(
     () =>
       api.onEvent((msg) => {
+        if (msg.event === "memory-capture-request")
+          void captureMemoryDrafts(msg.data.request_id).catch(() => {});
+        if (
+          msg.event === "research.resume.navigate" &&
+          msg.data.project_id === liveProject.current
+        ) {
+          setBrowserAddress(msg.data.url);
+          setBrowserNavigation((value) => value + 1);
+          setBrowserOpen(true);
+          setWritingOpen(false);
+          setContinuousOpen(false);
+        }
+        if (msg.event === "bridge.reset") {
+          savedCacheMaintenance.reset();
+          rendererReclamationMetrics.reset(msg.data.metrics_epoch);
+        }
+        if (
+          msg.event === "bridge.boundary" &&
+          ["saved", "step", "view-closed"].includes(msg.data.reason)
+        )
+          savedCacheMaintenance.boundary(msg.data.reason);
         if (msg.event === "memory-state") applyMemoryState(msg.data);
-        if (msg.event === "hardware-state")
+        if (msg.event === "hardware-state") {
           setHardwareSettings(msg.data.settings);
+          automaticCacheMaintenance.current =
+            msg.data.profile.enabled && msg.data.mode === "normal";
+        }
         if (msg.event === "self-care-state") setCareState(msg.data);
         if (msg.event === "care-ai") setCareAnalysis(msg.data);
         if (msg.event === "self-care-request") {
@@ -1614,6 +1849,135 @@ function App() {
     setFocusPane(pane);
     setPlanningOpen(false);
   }
+  function openTodayDesk() {
+    if (
+      !pid ||
+      !ready ||
+      coreDown ||
+      memoryLocked.current ||
+      projectChangeInFlight.current
+    )
+      return;
+    setModal({
+      type: "today-desk",
+      request_id: crypto.randomUUID(),
+      busy: false,
+    });
+  }
+  async function applyTodayDesk(params: any) {
+    const owner = pid;
+    if (
+      liveProject.current !== owner ||
+      composing.current ||
+      memoryLocked.current ||
+      projectChangeInFlight.current
+    )
+      throw new Error("入力を確定し、作品と保護状態を確認してください");
+    if (!(await saveAll()))
+      throw new Error("原稿・構成・スニペットの未保存入力を保存してください");
+    if (
+      liveProject.current !== owner ||
+      composing.current ||
+      memoryLocked.current ||
+      Object.values(docsRef.current).some((d) => d.dirty || d.saving)
+    )
+      throw new Error(
+        "保存後に入力や作品が変わりました。もう一度確認してください",
+      );
+    const requested = params.profile as DeskProfile;
+    const ids = [requested.node_id, ...requested.reference_ids];
+    if (ids.some((id) => locks.current.has(id)))
+      throw new Error("文書への反映が終わってから机を開いてください");
+    beginProjectChange();
+    for (const id of ids) {
+      locks.current.add(id);
+      for (const engine of enginesFor(id)) engine.setReadOnly(true);
+    }
+    let saved = false;
+    try {
+      const result = await api.call("desk.save", params);
+      saved = true;
+      const selection = result.selection,
+        profile = selection.profile as DeskProfile;
+      const loaded: Record<string, Doc> = {};
+      for (const id of [profile.node_id, ...profile.reference_ids]) {
+        const doc = await api.call("document.read", {
+          project_id: owner,
+          node_id: id,
+        });
+        if (doc.revision !== selection.source_revisions[id])
+          throw new Error(
+            "STALE: 開く準備中に原稿が変わりました。机の保存内容を読み直してください",
+          );
+        loaded[id] = { ...doc, id, pid: owner, dirty: false, saving: false };
+        if (liveProject.current !== owner || memoryLocked.current)
+          throw new Error("表示前に作品か保護状態が変わりました");
+      }
+      const check = await api.call("desk.candidates", {
+        project_id: owner,
+        limit: 1,
+      });
+      if (liveProject.current !== owner || memoryLocked.current)
+        throw new Error("表示前に作品か保護状態が変わりました");
+      if (check.data_revision !== params.data_revision)
+        throw new Error(
+          "STALE: 準備中に構成・作業・締切が変わりました。候補を読み直してください",
+        );
+      for (const [id, doc] of Object.entries(loaded))
+        if (docsRef.current[id] && docsRef.current[id].content !== doc.content)
+          for (const engine of enginesFor(id))
+            engine.replaceAllUndoable(doc.content);
+      updateDocs((prev) => ({ ...prev, ...loaded }));
+      await annotationController.changed(owner);
+      if (liveProject.current !== owner || memoryLocked.current)
+        throw new Error("文書の確認中に作品か保護状態が変わりました");
+      setTabs((prev) => [
+        ...new Set([...prev, profile.node_id, ...profile.reference_ids]),
+      ]);
+      setActive(profile.node_id);
+      setReference(profile.reference_ids[0] || "");
+      setSplit(false);
+      setFocusPane("main");
+      setPlanningOpen(false);
+      setContinuousOpen(false);
+      setBrowserOpen(false);
+      setPdfUrl("");
+      setWritingOpen(profile.show_task);
+      setDeskView({
+        key: Date.now(),
+        tab: profile.task_id ? "tasks" : "progress",
+      });
+      setMemoryTaskTarget(
+        profile.task_id ? { id: profile.task_id, key: Date.now() } : undefined,
+      );
+      setTheme(profile.theme);
+      setFontSize(profile.font_size);
+      setWrap(profile.wrap);
+      setLineNumbers(profile.line_numbers);
+      setFocusMode(profile.focus);
+      setDeskFocus(profile.focus);
+      pendingEditorFocus.current = `/${profile.node_id}.md`;
+      setModal(null);
+      setMessage(
+        result.replayed
+          ? "保存済みの今日の机を開きました。"
+          : "今日の机を保存して開きました。",
+      );
+    } catch (error) {
+      if (saved)
+        setMessage(
+          "作業机の選択は保存しました。表示できなかった場合は、現在版を確認して開き直せます。",
+        );
+      throw error;
+    } finally {
+      for (const id of ids) {
+        locks.current.delete(id);
+        for (const engine of enginesFor(id))
+          engine.setReadOnly(memoryLocked.current);
+      }
+      endProjectChange();
+    }
+  }
   function newNode(kind = "scene", parent = "") {
     setForm({ title: "", kind, parent, status: "draft", memo: "" });
     setModal({ type: "node" });
@@ -1750,6 +2114,7 @@ function App() {
     if (!active) return;
     setFocusPane("main");
     setPlanningOpen(false);
+    setDeskFocus(false);
     setFocusMode((value) => !value);
     requestAnimationFrame(() => editorRefs.current.main?.focus());
   }
@@ -1776,6 +2141,12 @@ function App() {
     if (ready && !active) setFocusMode(false);
   }, [ready, active]);
   const commands = [
+    {
+      id: "today-desk",
+      name: "今日の執筆机を開く",
+      key: "",
+      run: openTodayDesk,
+    },
     {
       id: "search",
       name: "全文検索を開く",
@@ -1880,6 +2251,7 @@ function App() {
             safe(async () => {
               const result = await api.system("plugins.run", {
                 plugin_id: pl.plugin_id,
+                command_id: c.id,
               });
               setPluginResults((prev) => ({ ...prev, [pl.plugin_id]: result }));
             });
@@ -2052,11 +2424,16 @@ function App() {
   );
   useEffect(() => {
     function handler(e: KeyboardEvent) {
+      if (projectChangeInFlight.current) {
+        e.preventDefault();
+        return;
+      }
       if (memoryLocked.current) return;
       if (e.isComposing || composing.current) return;
       if (e.key === "Escape") {
         if (modal) {
           e.preventDefault();
+          if (modal.busy) return;
           setModal(null);
           return;
         }
@@ -2860,6 +3237,11 @@ function App() {
           )}
           <div className="memory-actions">
             <button
+              onClick={() => safe(() => api.system("memory.resume.refresh"))}
+            >
+              未保存原稿の退避を再試行
+            </button>
+            <button
               disabled={["logging", "repairing"].includes(memoryState.phase)}
               onClick={() =>
                 safe(async () =>
@@ -2886,14 +3268,14 @@ function App() {
     : null;
   return (
     <div
-      className={`app${focusMode ? " is-focused" : ""}`}
+      className={`app${focusMode ? " is-focused" : ""}${focusMode && deskFocus ? " is-desk-focused" : ""}`}
       style={
         {
           "--sidebar-width": `${sidebarWidth}px`,
           "--assistant-width": `${assistantWidth}px`,
         } as React.CSSProperties
       }
-      inert={!!memoryState?.locked && !composing.current}
+      inert={restoringSnapshot || (!!memoryState?.locked && !composing.current)}
     >
       {memoryProtection}
       <header className="titlebar">
@@ -3098,6 +3480,13 @@ function App() {
                     </button>
                   </div>
                 </div>
+                <button
+                  className="today-desk-launch"
+                  disabled={!pid || !ready || coreDown || !!memoryState?.locked}
+                  onClick={openTodayDesk}
+                >
+                  今日の執筆机を開く
+                </button>
                 <div className="tree">
                   {explorerTree}
                   {!nodes.length && (
@@ -3548,6 +3937,59 @@ function App() {
                 <p className="muted">
                   WASMで隔離して実行。ファイル・ネットワーク・シェルへの直接アクセスは禁止します。
                 </p>
+                {pid && (
+                  <ExtensionProposalsPanel
+                    key={pid}
+                    projectId={pid}
+                    locked={
+                      coreDown || !!memoryState?.locked || restoringSnapshot
+                    }
+                    open={openNode}
+                    decide={async (method, params) => {
+                      const owner = pid;
+                      if (liveProject.current !== owner)
+                        throw new Error("作品が切り替わりました");
+                      const applying =
+                        method === "extension.proposal.decide" &&
+                        params.decision === "apply";
+                      if (applying) {
+                        if (aiBusy)
+                          throw new Error(
+                            "AIの処理が終わってから提案を登録してください",
+                          );
+                        if (!(await saveAll()))
+                          throw new Error(
+                            "未保存の原稿・構成・スニペットを保存してから登録してください",
+                          );
+                      }
+                      if (
+                        liveProject.current !== owner ||
+                        composing.current ||
+                        memoryLocked.current
+                      )
+                        throw new Error(
+                          "入力を確定し、作品と保護状態を確認してください",
+                        );
+                      beginProjectChange();
+                      try {
+                        const result = await api.call(method, params);
+                        if (
+                          liveProject.current === owner &&
+                          applying &&
+                          result.kind === "snippet"
+                        ) {
+                          const updated = await api.call("snippets.read", {
+                            project_id: owner,
+                          });
+                          applySnippets(owner, updated);
+                        }
+                        return result;
+                      } finally {
+                        endProjectChange();
+                      }
+                    }}
+                  />
+                )}
                 {plugins.map((pl) => (
                   <div className="plugin-card" key={pl.plugin_id}>
                     <strong>{pl.name || pl.plugin_id}</strong>
@@ -3559,38 +4001,70 @@ function App() {
                       要求権限: {pl.capabilities.join(", ") || "なし"} /
                       署名未検証
                     </small>
-                    <small>
-                      読取・出力・提案の承認範囲:{" "}
-                      {current?.node.title || "文書を開いてください"}
-                    </small>
-                    <button
-                      onClick={() =>
-                        safe(async () => {
-                          if (enabledIds.has(pl.plugin_id)) {
-                            await api.system("plugins.deactivate", {
-                              plugin_id: pl.plugin_id,
-                            });
-                            setEnabled((prev) =>
-                              prev.filter((id) => id !== pl.plugin_id),
+                    {!pl.api_version.startsWith("1.1.") && (
+                      <small>
+                        読取・出力・提案の承認範囲:{" "}
+                        {current?.node.title || "文書を開いてください"}
+                      </small>
+                    )}
+                    {!enabledIds.has(pl.plugin_id) &&
+                    pl.api_version.startsWith("1.1.") ? (
+                      <PluginGrantPanel
+                        key={`${pid}:${pl.plugin_id}`}
+                        manifest={pl}
+                        projectId={pid || undefined}
+                        nodes={nodes}
+                        currentId={current?.id}
+                        activate={async (approval) => {
+                          const owner = pid;
+                          await api.system("plugins.activate", {
+                            plugin_id: pl.plugin_id,
+                            ...approval,
+                          });
+                          if (liveProject.current !== owner)
+                            throw new Error(
+                              "作品が切り替わりました。共有範囲を確認してください",
                             );
-                          } else {
-                            await api.system("plugins.activate", {
-                              plugin_id: pl.plugin_id,
-                              project_id: pid || undefined,
-                              node_ids:
-                                pl.capabilities.length && current
-                                  ? [current.id]
-                                  : [],
-                            });
-                            setEnabled((prev) => [...prev, pl.plugin_id]);
-                          }
-                        })
-                      }
-                    >
-                      {enabledIds.has(pl.plugin_id)
-                        ? "無効化"
-                        : "権限を確認して有効化"}
-                    </button>
+                          setEnabled((prev) => [
+                            ...new Set([...prev, pl.plugin_id]),
+                          ]);
+                        }}
+                      />
+                    ) : (
+                      <button
+                        onClick={() =>
+                          safe(async () => {
+                            if (enabledIds.has(pl.plugin_id)) {
+                              await api.system("plugins.deactivate", {
+                                plugin_id: pl.plugin_id,
+                              });
+                              setEnabled((prev) =>
+                                prev.filter((id) => id !== pl.plugin_id),
+                              );
+                              setPluginResults((prev) => {
+                                const next = { ...prev };
+                                delete next[pl.plugin_id];
+                                return next;
+                              });
+                            } else {
+                              await api.system("plugins.activate", {
+                                plugin_id: pl.plugin_id,
+                                project_id: pid || undefined,
+                                node_ids:
+                                  pl.capabilities.length && current
+                                    ? [current.id]
+                                    : [],
+                              });
+                              setEnabled((prev) => [...prev, pl.plugin_id]);
+                            }
+                          })
+                        }
+                      >
+                        {enabledIds.has(pl.plugin_id)
+                          ? "無効化"
+                          : "権限を確認して有効化"}
+                      </button>
+                    )}
                     {enabledIds.has(pl.plugin_id) && (
                       <button
                         onClick={() =>
@@ -3750,9 +4224,60 @@ function App() {
                         )}
                       </>
                     )}
-                    {pluginResults[pl.plugin_id] && (
-                      <pre>{JSON.stringify(pluginResults[pl.plugin_id])}</pre>
-                    )}
+                    {enabledIds.has(pl.plugin_id) &&
+                      pluginResults[pl.plugin_id]?.bridge_version === "1.1" &&
+                      pluginResults[pl.plugin_id].project_id === pid && (
+                        <PluginBridgeView
+                          key={pluginResults[pl.plugin_id].view_token}
+                          pluginId={pl.plugin_id}
+                          result={pluginResults[pl.plugin_id]}
+                          action={async (params) => {
+                            const owner = pid;
+                            const result = await api.system(
+                              "plugins.bridge.action",
+                              params,
+                            );
+                            if (liveProject.current !== owner)
+                              throw new Error("作品が切り替わりました");
+                            if (result.result)
+                              setPluginResults((prev) => ({
+                                ...prev,
+                                [pl.plugin_id]: result.result,
+                              }));
+                            if (result.open_node_id)
+                              await openNode(result.open_node_id);
+                            if (result.continuous_node_ids) {
+                              if (!(await saveAll()))
+                                throw new Error(
+                                  "原稿を保存してから通読を開いてください",
+                                );
+                              if (liveProject.current !== owner)
+                                throw new Error("作品が切り替わりました");
+                              setContinuousIds(result.continuous_node_ids);
+                              setContinuousOpen(true);
+                              setWritingOpen(false);
+                              setBrowserOpen(false);
+                            }
+                          }}
+                          continue={async (token) => {
+                            const owner = pid;
+                            const result = await api.system(
+                              "plugins.bridge.continue",
+                              { plugin_id: pl.plugin_id, token },
+                            );
+                            if (liveProject.current !== owner)
+                              throw new Error("作品が切り替わりました");
+                            setPluginResults((prev) => ({
+                              ...prev,
+                              [pl.plugin_id]: result,
+                            }));
+                          }}
+                        />
+                      )}
+                    {pluginResults[pl.plugin_id] &&
+                      pluginResults[pl.plugin_id].bridge_version !== "1.1" && (
+                        <pre>{JSON.stringify(pluginResults[pl.plugin_id])}</pre>
+                      )}
                     {enabledIds.has(pl.plugin_id) &&
                       pl.views?.map((view: any) => (
                         <div key={view.id} className="plugin-view">
@@ -3796,6 +4321,7 @@ function App() {
                 planning={() => setPlanningOpen(true)}
                 browse={(url) => {
                   setBrowserAddress(url);
+                  setBrowserNavigation((value) => value + 1);
                   setBrowserOpen(true);
                 }}
               />
@@ -4224,6 +4750,45 @@ function App() {
               </button>
             </section>
           )}
+          {ready && (
+            <MemoryResumePanel
+              locked={!!memoryState?.locked}
+              drafts={() =>
+                safe(async () => {
+                  await loadRecoveries(true);
+                  setModal({ type: "recovery-list" });
+                })
+              }
+              task={(stage) =>
+                safe(async () => {
+                  if (stage.project_id !== liveProject.current)
+                    await switchProject(stage.project_id);
+                  setMemoryTaskTarget((previous) => ({
+                    id: stage.task_id,
+                    key: (previous?.key ?? 0) + 1,
+                  }));
+                  setWritingOpen(true);
+                  setBrowserOpen(false);
+                  setContinuousOpen(false);
+                })
+              }
+              proposals={(ids) =>
+                safe(async () => {
+                  if (aiBusy)
+                    throw new Error(
+                      "BUSY: 実行中のAI作業が終わってから未適用提案を確認してください",
+                    );
+                  const selected = new Set(ids);
+                  setProposals(
+                    (await api.call("ai.proposals")).filter((proposal: any) =>
+                      selected.has(proposal.id),
+                    ),
+                  );
+                  setAiVisible(true);
+                })
+              }
+            />
+          )}
           <div className="editors">
             {active ? (
               renderEditor(active, "main")
@@ -4351,6 +4916,7 @@ function App() {
                 projectId={pid}
                 nodeIds={continuousIds}
                 settings={hardwareSettings}
+                memory={memoryState}
                 open={(id) => safe(() => openNode(id))}
                 close={() => setContinuousOpen(false)}
               />
@@ -4360,6 +4926,7 @@ function App() {
                 key={pid}
                 projectId={pid}
                 initialURL={browserAddress}
+                navigationKey={browserNavigation}
                 inactive={!browserOpen}
                 hidden={
                   !browserOpen ||
@@ -4376,6 +4943,10 @@ function App() {
               <WritingPanel
                 key={pid}
                 projectId={pid}
+                initialTaskId={memoryTaskTarget?.id}
+                initialTaskKey={memoryTaskTarget?.key}
+                initialTab={deskView?.tab}
+                initialViewKey={deskView?.key}
                 current={current}
                 nodes={nodes}
                 selection={() =>
@@ -4385,6 +4956,7 @@ function App() {
                 }
                 save={saveAll}
                 open={(id) => safe(() => openNode(id))}
+                inspect={(source) => safe(() => inspectEvidence(source))}
                 close={() => setWritingOpen(false)}
                 restore={async (params) => {
                   if (composing.current)
@@ -4393,7 +4965,7 @@ function App() {
                     throw new Error("原稿と構成を保存してから復元してください");
                   if (aiBusy)
                     throw new Error("AIの処理を終了してから復元してください");
-                  setRestoringSnapshot(true);
+                  beginProjectChange();
                   const protectedIds = Object.keys(docsRef.current);
                   for (const id of protectedIds) {
                     locks.current.add(id);
@@ -4401,7 +4973,10 @@ function App() {
                       engine.setReadOnly(true);
                   }
                   try {
-                    await api.call("milestone.restore", params);
+                    const restored = await api.call(
+                      "milestone.restore",
+                      params,
+                    );
                     const s = await api.call("project.structure", {
                       project_id: pid,
                     });
@@ -4432,11 +5007,15 @@ function App() {
                       }));
                     }
                     setMessage(
-                      "固定版を復元しました。復元前の内容は復旧記録に保持しています。",
+                      restored.replayed
+                        ? "この操作の復元は完了済みです。現在の原稿を読み直しました。"
+                        : restored.review_task_id
+                          ? "固定版を復元しました。選択した文書の点検作業を「AI作業」に追加しました。復元前の内容も復旧記録に保持しています。"
+                          : "固定版を復元しました。復元前の内容は復旧記録に保持しています。",
                     );
                     await annotationController.changed(pid);
                   } finally {
-                    setRestoringSnapshot(false);
+                    endProjectChange();
                     for (const id of protectedIds) {
                       locks.current.delete(id);
                       for (const engine of enginesFor(id))
@@ -4795,6 +5374,15 @@ function App() {
                   <h3>観点別の点検</h3>
                   <p>{review.busy ? "順番に点検中…" : "点検を終了"}</p>
                   {review.error && <p role="alert">{review.error}</p>}
+                  <ReviewListeningPanel key={review.id + ":listening"} projectId={pid} review={review} save={saveAll} openWriting={() => setWritingOpen(true)} />
+                  <ReviewDisagreementPanel
+                    key={review.id}
+                    projectId={pid}
+                    review={review}
+                    current={current}
+                    save={saveAll}
+                    inspect={(source) => safe(() => inspectEvidence(source))}
+                  />
                   <p className="muted">
                     複数の観点が同じ指摘を返しても事実の証明にはなりません。確認済みの出典と不確実性を比較してください。
                   </p>
@@ -5351,9 +5939,14 @@ function App() {
         </div>
       )}
       {modal && (
-        <div className="overlay" onMouseDown={() => setModal(null)}>
+        <div
+          className="overlay"
+          onMouseDown={() => {
+            if (!modal.busy) setModal(null);
+          }}
+        >
           <div
-            className={`modal ${["proposal", "history-diff", "conflict-diff", "draft-recovery"].includes(modal.type) ? "wide" : ""}`}
+            className={`modal ${["proposal", "history-diff", "conflict-diff", "draft-recovery", "delete", "today-desk"].includes(modal.type) ? "wide" : ""}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="novel-dialog-title"
@@ -5364,6 +5957,7 @@ function App() {
               <h2 id="novel-dialog-title">
                 {
                   {
+                    "today-desk": "今日の執筆机",
                     project: "新しい作品",
                     node: modal.node
                       ? "章・シーンの詳細"
@@ -5386,11 +5980,35 @@ function App() {
               </h2>
               <button
                 aria-label="ダイアログを閉じる"
+                disabled={!!modal.busy}
                 onClick={() => setModal(null)}
               >
                 <X size={18} />
               </button>
             </div>
+            {modal.type === "today-desk" && pid && (
+              <TodayDeskPanel
+                key={`${pid}:${modal.request_id}`}
+                projectId={pid}
+                nodes={nodes}
+                display={{
+                  focus: focusMode,
+                  theme: theme as DeskProfile["theme"],
+                  font_size: fontSize,
+                  wrap,
+                  line_numbers: lineNumbers,
+                }}
+                locked={coreDown || !!memoryState?.locked}
+                busy={(value) =>
+                  setModal((prev: any) =>
+                    prev?.request_id === modal.request_id
+                      ? { ...prev, busy: value }
+                      : prev,
+                  )
+                }
+                apply={applyTodayDesk}
+              />
+            )}
             {modal.type === "recovery-list" && (
               <div className="recovery-list">
                 <p>
@@ -5748,32 +6366,18 @@ function App() {
               </form>
             )}
             {modal.type === "delete" && (
-              <>
-                <p>
-                  「{modal.node.title}
-                  」と配下の項目を構造から削除します。Markdownファイルは保持し、構造履歴から復元できます。
-                </p>
-                <button
-                  className="danger"
-                  onClick={() =>
-                    safe(async () => {
-                      if (!(await saveAll()))
-                        throw new Error(
-                          "IO: 未保存の文書を解決してから削除してください",
-                        );
-                      const result = await api.call("node.delete", {
-                        project_id: pid,
-                        node_id: modal.node.id,
-                      });
-                      removeTabs(result.removed);
-                      await refresh();
-                      setModal(null);
-                    })
-                  }
-                >
-                  削除する
-                </button>
-              </>
+              <NodeDeletionPanel
+                key={`${pid}:${modal.node.id}`}
+                projectId={pid}
+                node={modal.node}
+                nodes={nodes}
+                prepare={prepareNodeDeletion}
+                apply={applyNodeDeletion}
+                open={(id) => {
+                  setModal(null);
+                  void safe(() => openNode(id));
+                }}
+              />
             )}
             {modal.type === "care-consent" && (
               <>

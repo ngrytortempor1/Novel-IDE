@@ -168,7 +168,7 @@ function validateCheckpoint(data, tools) {
           throw new Error("SCHEMA: \u672A\u627F\u8A8D\u307E\u305F\u306F\u91CD\u8907\u3057\u305F\u30C4\u30FC\u30EB\u3067\u3059");
         waiting.set(part.id, part.name);
       }
-    } else if (previousRole && previousRole !== "assistant")
+    } else if (previousRole && !["assistant", "user"].includes(previousRole))
       throw new Error("SCHEMA: \u4F1A\u8A71\u306E\u9806\u5E8F\u304C\u4E0D\u6B63\u3067\u3059");
     previousRole = m.role;
   }
@@ -465,6 +465,22 @@ function ensure(run) {
   if (active !== run || run.ended || run.cancelled)
     throw new Error(run.failure || "CANCELLED");
 }
+async function deliverInstruction(run, target, message2) {
+  try {
+    ensure(run);
+    await (message2.type === "steer" ? target.steer(message2.text) : target.followUp(message2.text));
+    emit(run, {
+      type: "instruction-queued",
+      instruction_id: message2.instruction_id
+    });
+  } catch {
+    emit(run, {
+      type: "instruction-error",
+      instruction_id: message2.instruction_id,
+      message: "STATE: \u9014\u4E2D\u6307\u793A\u3092\u53D7\u3051\u4ED8\u3051\u3089\u308C\u307E\u305B\u3093\u3067\u3057\u305F"
+    });
+  }
+}
 function cancel(run, reason = "CANCELLED") {
   run.cancelled = true;
   run.failure ||= reason;
@@ -545,7 +561,9 @@ async function prompt(input) {
     },
     waiting: false,
     queuedInstructions: 0,
-    queuedBytes: 0
+    queuedBytes: 0,
+    instructionsReady: false,
+    pendingInstructions: []
   };
   if (active) return;
   active = run;
@@ -1100,6 +1118,15 @@ async function prompt(input) {
         run.failure ||= "MODEL: \u30E2\u30C7\u30EB\u51E6\u7406\u3092\u5B8C\u4E86\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F\u3002\u63A5\u7D9A\u5148\u30FB\u8CC7\u683C\u30FB\u5229\u7528\u5236\u9650\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044";
     });
     ensure(run);
+    while (run.pendingInstructions.length) {
+      await deliverInstruction(
+        run,
+        ownedSession,
+        run.pendingInstructions.shift()
+      );
+      ensure(run);
+    }
+    run.instructionsReady = true;
     await session.prompt(input.prompt, { expandPromptTemplates: false });
     await session.waitForIdle();
     if (run.waiting && !run.cancelled) {
@@ -1152,6 +1179,7 @@ async function prompt(input) {
     });
   } finally {
     clearTimeout(timer);
+    run.pendingInstructions.length = 0;
     unsubscribe?.();
     for (const [id, request] of requests)
       if (request.run === run) {
@@ -1279,9 +1307,9 @@ readPiFrames(
         m.error ? request.reject(new Error(m.error)) : request.resolve(m.result);
     } else if (m.type === "cancel" && active && (!active.strict || m.run_id === active.id))
       cancel(active);
-    else if ((m.type === "steer" || m.type === "follow-up") && active && session) {
+    else if ((m.type === "steer" || m.type === "follow-up") && active) {
       const run = active;
-      if (m.run_id !== run.id || m.generation !== run.generation || run.ended || run.cancelled || run.waiting)
+      if (m.run_id !== run.id || m.generation !== run.generation || run.profile !== "author" || run.ended || run.cancelled || run.waiting)
         return;
       if (typeof m.text !== "string" || Buffer.byteLength(m.text) > 4096 || run.queuedInstructions >= 8 || run.queuedBytes + Buffer.byteLength(m.text) > 8192) {
         emit(run, {
@@ -1292,18 +1320,8 @@ readPiFrames(
       }
       run.queuedInstructions++;
       run.queuedBytes += Buffer.byteLength(m.text);
-      const delivery = m.type === "steer" ? session.steer(m.text) : session.followUp(m.text);
-      void delivery.then(
-        () => emit(run, {
-          type: "instruction-queued",
-          instruction_id: m.instruction_id
-        })
-      ).catch(
-        () => emit(run, {
-          type: "instruction-error",
-          message: "STATE: \u9014\u4E2D\u6307\u793A\u3092\u53D7\u3051\u4ED8\u3051\u3089\u308C\u307E\u305B\u3093\u3067\u3057\u305F"
-        })
-      );
+      if (!run.instructionsReady) run.pendingInstructions.push(m);
+      else if (session) void deliverInstruction(run, session, m);
     } else if (m.type === "prompt") void prompt(m);
   },
   () => {

@@ -99,6 +99,12 @@ await build({
 for (const name of [
   "errors",
   "resource-registry",
+  "boundary-maintenance",
+  "reclamation-metrics",
+  "task-source-resources",
+  "reading-policy",
+  "memory-resume-protocol",
+  "plugin-bridge",
   "admission-ledger",
   "text-cache",
   "hardware-profile",

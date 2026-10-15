@@ -88,7 +88,12 @@ pub fn restored(
     }
     let h = hash(
         format!(
-            "{}:{}",
+            "{}{}:{}",
+            if journal["kind"] == "node_delete" {
+                "node-delete:"
+            } else {
+                ""
+            },
             journal["operation_id"]
                 .as_str()
                 .ok_or("SCHEMA: restore operation")?,
@@ -114,7 +119,7 @@ pub fn restored(
         .unwrap_or("Asia/Tokyo");
     let record = json!({"schema_version":1,"operation_id":op,"node_id":node["id"],"path":change["path"],"before":hash(before.as_bytes()),"after":hash(after.as_bytes()),
         "before_characters":characters(before),"after_characters":characters(after),"delta":characters(after) as i64-characters(before) as i64,
-        "manuscript":matches!(node["kind"].as_str(),Some("part"|"chapter"|"scene")),"utc_ms":utc,"timezone":tz,"local_date":local_day(utc,tz)?,"source":"milestone_restore"});
+        "manuscript":matches!(node["kind"].as_str(),Some("part"|"chapter"|"scene")),"utc_ms":utc,"timezone":tz,"local_date":local_day(utc,tz)?,"source":if journal["kind"]=="node_delete"{"node_delete_dependencies"}else{"milestone_restore"}});
     let path = record_path(ws, pid, &op)?;
     if path.exists() {
         if store::bounded_json(&path, 8192)? != record {

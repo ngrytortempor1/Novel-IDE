@@ -3,7 +3,15 @@ import { randomUUID, createHash } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
 import path from "node:path";
 import { z } from "zod";
-import { ResourceRegistry, type Resource } from "./resource-registry";
+import {
+  ResourceRegistry,
+  type Resource,
+  type TrimBudget,
+} from "./resource-registry";
+import type {
+  ReclamationOperation,
+  ReclamationRetrieval,
+} from "./reclamation-metrics";
 const LIMIT = 2 * 1024 * 1024;
 function clipLabel(text: string, limit = 512) {
   let out = "",
@@ -41,6 +49,16 @@ type Tab = {
   disposed: boolean;
   resource?: Resource;
   extracting?: boolean;
+  metrics: {
+    epoch: number;
+    urlKey: string;
+    reacquired: boolean;
+    closingAt?: number;
+    loadingAt?: number;
+    begun?: number;
+    loadFailed?: boolean;
+    cancelled?: boolean;
+  };
 };
 type Capture = {
   id: string;
@@ -68,11 +86,49 @@ export class ResearchBrowser {
   private worker: ChildProcess | null = null;
   private workerCancel: (() => void) | null = null;
   private workerTab: string | undefined;
+  private releasedPages = new Map<string, true>();
+  private readerPages = new Map<string, true>();
+  private metricsEpoch = -1;
+  private taskSourceOwner: string | null = null;
+  private taskSourceURLs = new Set<string>();
   constructor(
     private window: BrowserWindow,
     private emit: (event: string, data: any) => void,
     private directory: string,
+    private metrics?: {
+      epoch: () => number;
+      operation: (row: ReclamationOperation, epoch: number) => void;
+      retrieval: (row: ReclamationRetrieval, epoch: number) => void;
+    },
   ) {}
+  private epoch() {
+    const next = this.metrics?.epoch() ?? 0;
+    if (next !== this.metricsEpoch) {
+      this.releasedPages.clear();
+      this.readerPages.clear();
+      this.metricsEpoch = next;
+    }
+    return next;
+  }
+  private remember(target: Map<string, true>, key: string) {
+    target.delete(key);
+    target.set(key, true);
+    while (target.size > 64) target.delete(target.keys().next().value!);
+  }
+  private measuredOperation(row: ReclamationOperation, epoch: number) {
+    try {
+      this.metrics?.operation(row, epoch);
+    } catch {
+      /* Never interrupt source handling for telemetry. */
+    }
+  }
+  private measuredRetrieval(row: ReclamationRetrieval, epoch: number) {
+    try {
+      this.metrics?.retrieval(row, epoch);
+    } catch {
+      /* Never include arbitrary errors in observations. */
+    }
+  }
   private public(t: Tab) {
     const wc = t.view.webContents;
     return {
@@ -90,6 +146,7 @@ export class ResearchBrowser {
     };
   }
   private changed(t: Tab) {
+    this.taskSourcePin(t);
     if (t.resource) {
       t.resource.generation = t.generation;
       t.resource.lastUsed = t.lastUsed;
@@ -165,7 +222,15 @@ export class ResearchBrowser {
       lastUsed: Date.now(),
       pins: new Set(),
       disposed: false,
+      metrics: {
+        epoch: this.epoch(),
+        urlKey: createHash("sha256")
+          .update(owner + "\0" + url)
+          .digest("hex"),
+        reacquired: false,
+      },
     };
+    t.metrics.reacquired = this.releasedPages.has(t.metrics.urlKey);
     this.tabs.set(t.id, t);
     const wc = view.webContents;
     t.resource = {
@@ -180,6 +245,12 @@ export class ResearchBrowser {
         new Promise<boolean>((resolve) => {
           if (t.disposed || wc.isDestroyed()) {
             resolve(true);
+            return;
+          }
+          // A different disposal may have yielded to a newly visible tab,
+          // capture, page load or playback since the candidate snapshot.
+          if (t.pins.size || t.loading || wc.isCurrentlyAudible()) {
+            resolve(false);
             return;
           }
           const done = () => {
@@ -233,14 +304,50 @@ export class ResearchBrowser {
     });
     wc.on("page-title-updated", () => this.changed(t));
     wc.on("did-start-loading", () => {
+      if (!t.loading) {
+        t.metrics.epoch = this.epoch();
+        t.metrics.loadingAt = Date.now();
+        t.metrics.begun = performance.now();
+        t.metrics.loadFailed = false;
+        t.metrics.cancelled = false;
+      }
       t.loading = true;
       this.changed(t);
     });
     wc.on("did-stop-loading", () => {
+      if (t.metrics.loadingAt !== undefined && t.metrics.begun !== undefined) {
+        this.measuredRetrieval(
+          {
+            kind: "browser",
+            started_at: t.metrics.loadingAt,
+            finished_at: Math.max(t.metrics.loadingAt, Date.now()),
+            duration_ms: performance.now() - t.metrics.begun,
+            bytes: null,
+            byte_basis: "unknown",
+            reacquired: t.metrics.reacquired,
+            outcome: t.metrics.cancelled
+              ? "cancelled"
+              : t.metrics.loadFailed
+                ? "failed"
+                : "succeeded",
+          },
+          t.metrics.epoch,
+        );
+        t.metrics.loadingAt = undefined;
+        t.metrics.begun = undefined;
+        t.metrics.reacquired = false;
+        t.metrics.urlKey = createHash("sha256")
+          .update(t.owner + "\0" + wc.getURL())
+          .digest("hex");
+      }
       t.loading = false;
       this.changed(t);
     });
     wc.on("did-fail-load", (_e, code, description, _url, main) => {
+      if (main) {
+        if (code === -3) t.metrics.cancelled = true;
+        else t.metrics.loadFailed = true;
+      }
       if (main && code !== -3) {
         t.error = description.slice(0, 512);
         this.changed(t);
@@ -251,12 +358,46 @@ export class ResearchBrowser {
       this.changed(t);
     });
     wc.on("will-prevent-unload", () => {
+      if (t.metrics.closingAt !== undefined) {
+        this.measuredOperation(
+          {
+            kind: "browser",
+            reason: "closed",
+            started_at: t.metrics.closingAt,
+            finished_at: Math.max(t.metrics.closingAt, Date.now()),
+            attempted: 1,
+            confirmed: 0,
+            estimated_before_bytes: null,
+            estimated_after_bytes: null,
+            failed: true,
+          },
+          t.metrics.epoch,
+        );
+        t.metrics.closingAt = undefined;
+      }
       t.pins.add("edited_form");
       t.error =
         "資料ページが閉じる操作を保留しました。入力を破棄するか確認してください";
       this.changed(t);
     });
     wc.on("destroyed", () => {
+      const ended = Date.now();
+      if (t.metrics.epoch === this.epoch())
+        this.remember(this.releasedPages, t.metrics.urlKey);
+      this.measuredOperation(
+        {
+          kind: "browser",
+          reason: "closed",
+          started_at: t.metrics.closingAt ?? ended,
+          finished_at: Math.max(ended, t.metrics.closingAt ?? ended),
+          attempted: 1,
+          confirmed: 1,
+          estimated_before_bytes: null,
+          estimated_after_bytes: null,
+          failed: false,
+        },
+        t.metrics.epoch,
+      );
       t.disposed = true;
       this.tabs.delete(t.id);
       this.resources.removed(t.id);
@@ -321,6 +462,8 @@ export class ResearchBrowser {
       height: Math.max(0, Math.min(height - y, Math.round(b.height * zoom))),
     });
     const visible = z.boolean().parse(p.visible);
+    if (visible) t.pins.add("visible");
+    else t.pins.delete("visible");
     if (visible && !t.attached) {
       this.window.contentView.addChildView(t.view);
       t.attached = true;
@@ -487,6 +630,13 @@ export class ResearchBrowser {
     if (this.worker) throw new Error("BUSY: Readerの処理中です");
     if (Buffer.byteLength(p.html) > LIMIT)
       throw new Error("LIMIT: HTMLは2 MiBまでです");
+    const epoch = this.epoch(),
+      started_at = Date.now(),
+      begun = performance.now();
+    const key = createHash("sha256")
+      .update((this.tabs.get(tabId ?? "")?.owner ?? "") + "\0" + p.html)
+      .digest("hex");
+    const reacquired = this.readerPages.has(key);
     return new Promise((resolve, reject) => {
       const worker = spawn(
         process.execPath,
@@ -504,6 +654,7 @@ export class ResearchBrowser {
       this.worker = worker;
       this.workerTab = tabId;
       let bytes = 0,
+        closeRequestedAt: number | undefined,
         parts: Buffer[] = [],
         settled = false;
       const finish = (e?: Error, result?: any) => {
@@ -514,8 +665,26 @@ export class ResearchBrowser {
         worker.stdout.removeAllListeners();
         worker.stderr.removeAllListeners();
         worker.stdin.destroy();
+        closeRequestedAt = Date.now();
         worker.kill();
         parts = [];
+        this.measuredRetrieval(
+          {
+            kind: "reader",
+            started_at,
+            finished_at: Math.max(started_at, Date.now()),
+            duration_ms: performance.now() - begun,
+            bytes,
+            byte_basis: "ipc-bytes",
+            reacquired,
+            outcome: e
+              ? e.message.startsWith("CANCELLED:")
+                ? "cancelled"
+                : "failed"
+              : "succeeded",
+          },
+          epoch,
+        );
         if (e) reject(e);
         else resolve(result);
       };
@@ -527,6 +696,25 @@ export class ResearchBrowser {
         finish(new Error("CANCELLED: Readerを中止しました"));
       worker.on("error", (e) => finish(e));
       worker.on("close", () => {
+        const ended = Date.now();
+        // A failed spawn also emits close, without ever owning a process.
+        if (Number.isInteger(worker.pid) && worker.pid! > 0) {
+          if (epoch === this.epoch()) this.remember(this.readerPages, key);
+          this.measuredOperation(
+            {
+              kind: "reader",
+              reason: "closed",
+              started_at: closeRequestedAt ?? ended,
+              finished_at: Math.max(ended, closeRequestedAt ?? ended),
+              attempted: 1,
+              confirmed: 1,
+              estimated_before_bytes: null,
+              estimated_after_bytes: null,
+              failed: false,
+            },
+            epoch,
+          );
+        }
         if (this.worker === worker) {
           this.worker = null;
           this.workerTab = undefined;
@@ -577,6 +765,44 @@ export class ResearchBrowser {
       }
     }
   }
+  preparePause(p: any) {
+    const t = this.get(p);
+    if (
+      t.pins.has("edited_form") ||
+      t.pins.has("capture_inflight") ||
+      t.loading ||
+      t.extracting ||
+      t.view.webContents.isCurrentlyAudible()
+    )
+      throw Error(
+        "BUSY: 資料への入力・取込・読込・音声を終了してから取材を中断してください",
+      );
+  }
+  async pause(p: any) {
+    this.preparePause(p);
+    const t = this.get(p),
+      wc = t.view.webContents;
+    return new Promise<{ closed: boolean; closing: boolean }>(
+      (resolve, reject) => {
+        const done = () => {
+          clearTimeout(timer);
+          resolve({ closed: true, closing: false });
+        };
+        const timer = setTimeout(() => {
+          wc.removeListener("destroyed", done);
+          resolve({ closed: wc.isDestroyed(), closing: !wc.isDestroyed() });
+        }, 2000);
+        wc.once("destroyed", done);
+        try {
+          this.close(p);
+        } catch (e) {
+          clearTimeout(timer);
+          wc.removeListener("destroyed", done);
+          reject(e);
+        }
+      },
+    );
+  }
   close(p: any, force = false) {
     const id = z.string().uuid().parse(p.tab_id);
     z.string().uuid().parse(p.project_id);
@@ -584,6 +810,8 @@ export class ResearchBrowser {
     const t = this.get(p);
     if (t.pins.has("capture_inflight") && !force)
       throw new Error("BUSY: 取り込みを終了してから閉じてください");
+    t.metrics.epoch = this.epoch();
+    t.metrics.closingAt = Date.now();
     if (t.attached) {
       if (!this.window.isDestroyed())
         this.window.contentView.removeChildView(t.view);
@@ -595,7 +823,10 @@ export class ResearchBrowser {
     return { closing: true };
   }
   hideAll() {
-    for (const t of this.tabs.values()) t.view.setVisible(false);
+    for (const t of this.tabs.values()) {
+      t.pins.delete("visible");
+      t.view.setVisible(false);
+    }
   }
   list(p: any) {
     const owner = z.string().uuid().parse(p.project_id);
@@ -603,9 +834,32 @@ export class ResearchBrowser {
       .filter((t) => t.owner === owner)
       .map((t) => this.public(t));
   }
-  async trim(idleMs = 60000) {
+  private taskSourcePin(t: Tab) {
+    const url = t.view.webContents.isDestroyed()
+      ? ""
+      : t.view.webContents.getURL();
+    if (t.owner === this.taskSourceOwner && this.taskSourceURLs.has(url))
+      t.pins.add("writing_task");
+    else t.pins.delete("writing_task");
+  }
+  setTaskSources(projectId: string | null, urls: string[]) {
+    if (projectId !== null) z.string().uuid().parse(projectId);
+    this.taskSourceOwner = projectId;
+    this.taskSourceURLs = new Set(
+      urls.slice(0, 32).flatMap((url) => {
+        try {
+          return [researchURL(url)];
+        } catch {
+          return [];
+        }
+      }),
+    );
+    for (const t of this.tabs.values()) this.changed(t);
+  }
+  async trim(idleMs = 60000, budget: TrimBudget = {}) {
     const now = Date.now();
     for (const t of this.tabs.values()) {
+      this.taskSourcePin(t);
       if (t.loading) t.pins.add("loading");
       else t.pins.delete("loading");
       if (t.view.webContents.isCurrentlyAudible()) t.pins.add("playback");
@@ -615,7 +869,7 @@ export class ResearchBrowser {
         t.resource.lastUsed = t.lastUsed;
       }
     }
-    const result = await this.resources.trim(now, idleMs, Infinity);
+    const result = await this.resources.trim(now, idleMs, Infinity, budget);
     return { ...result, remaining: this.tabs.size };
   }
   cleanup(emergency = false) {

@@ -389,6 +389,25 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
   const editor = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const disposed = useRef(p.onDispose);
   disposed.current = p.onDispose;
+  const synchronizing = useRef(false);
+  const synchronize = (ed: monaco.editor.IStandaloneCodeEditor) => {
+    const current = latest.current,
+      model = ed.getModel();
+    if (!model || model.uri.toString() !== current.path) return;
+    // Applying the authoritative document/EOL must not become a user edit.
+    // In particular setEOL emits content events before the text is replaced.
+    synchronizing.current = true;
+    try {
+      model.setEOL(
+        current.eol === "CRLF"
+          ? monaco.editor.EndOfLineSequence.CRLF
+          : monaco.editor.EndOfLineSequence.LF,
+      );
+      adapter(ed).replaceAllUndoable(current.value);
+    } finally {
+      synchronizing.current = false;
+    }
+  };
   useLayoutEffect(() => {
     const ed = editor.current;
     const model = ed?.getModel();
@@ -396,8 +415,8 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
     // The React wrapper calls setValue for every controlled-value update while
     // read-only, even when the approved model edit already has the same text.
     // Synchronize through model edits so approval/recovery never clears Undo.
-    if (model.getValue() !== p.value) adapter(ed).replaceAllUndoable(p.value);
-  }, [p.path, p.value]);
+    synchronize(ed);
+  }, [p.path, p.value, p.eol]);
   useEffect(
     () => () => {
       const ed = editor.current;
@@ -405,6 +424,7 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
       const state = ed?.saveViewState();
       if (uri && state) viewStates.set(uri, state);
       if (engine.current) disposed.current?.(engine.current);
+      editor.current = null;
     },
     [],
   );
@@ -445,6 +465,7 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
       keepCurrentModel
       saveViewState={false}
       onChange={(v) => {
+        if (synchronizing.current) return;
         // Monaco's controlled-value effect can fire before the React wrapper
         // replaces its old onChange listener during a document switch. Route
         // by the current model URI and current props, never a captured document.
@@ -478,40 +499,34 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
           const state = uri && viewStates.get(uri);
           if (state) ed.restoreViewState(state);
         };
-        ed.onDidChangeModel(() => {
-          synchronize();
-          restore();
-        });
         ed.onDidBlurEditorText(() => {
           const uri = ed.getModel()?.uri.toString();
           const state = ed.saveViewState();
           if (uri && state) viewStates.set(uri, state);
         });
         restore();
-        const setEol = () =>
-          ed
-            .getModel()
-            ?.setEOL(
-              latest.current.eol === "CRLF"
-                ? monaco.editor.EndOfLineSequence.CRLF
-                : monaco.editor.EndOfLineSequence.LF,
-            );
-        ed.onDidChangeModel(setEol);
-        setEol();
-        const synchronize = () => {
-          const current = latest.current;
+        ed.onDidChangeModel(() => {
           const model = ed.getModel();
-          if (
-            model?.uri.toString() === current.path &&
-            model.getValue() !== current.value
-          )
-            adapter(ed).replaceAllUndoable(current.value);
-        };
-        ed.onDidChangeModel(synchronize);
-        synchronize();
+          // Finish Monaco's model-switch notifications before editing the new
+          // model. A synchronous replacement here can send an edit to a worker
+          // whose initial mirror still contains the preceding line layout.
+          queueMicrotask(() => {
+            if (
+              editor.current !== ed ||
+              !model ||
+              model.isDisposed() ||
+              ed.getModel() !== model ||
+              model.uri.toString() !== latest.current.path
+            )
+              return;
+            synchronize(ed);
+            restore();
+          });
+        });
+        synchronize(ed);
         ed.onDidFocusEditorText(p.onFocus);
         engine.current = adapter(ed);
-        synchronize();
+        synchronize(ed);
         p.onReady(engine.current);
       }}
       options={options}

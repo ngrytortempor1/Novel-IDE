@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  bridgeCapabilitySchema,
+  bridgeDomainSchema,
+  bridgeProposalKindSchema,
+} from "./bridge";
+export * from "./bridge";
 const identifier = z
   .string()
   .min(1)
@@ -6,7 +12,14 @@ const identifier = z
   .regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/);
 export const operationSchema = z
   .object({
-    method: z.enum(["document.read", "search", "ai.propose", "export.submit"]),
+    method: z.enum([
+      "document.read",
+      "search",
+      "ai.propose",
+      "export.submit",
+      "bridge.read",
+      "bridge.state.get",
+    ]),
     args: z.record(z.unknown()).default({}),
   })
   .strict();
@@ -23,7 +36,7 @@ export const manifestSchema = z
     version: z
       .string()
       .regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/),
-    api_version: z.string().regex(/^1\.0\.\d+$/),
+    api_version: z.string().regex(/^1\.[01]\.\d+$/),
     runtime: z.literal("wasm"),
     entry: z.string().regex(/^[a-zA-Z0-9_-]+\.wasm$/),
     dependencies: z
@@ -32,15 +45,25 @@ export const manifestSchema = z
       .default([]),
     capabilities: z
       .array(
-        z.enum([
-          "workspace.read",
-          "workspace.write",
-          "export",
-          "ai.tool",
-          "network",
+        z.union([
+          z.enum([
+            "workspace.read",
+            "workspace.write",
+            "export",
+            "ai.tool",
+            "network",
+          ]),
+          bridgeCapabilitySchema,
         ]),
       )
       .max(20),
+    bridge: z
+      .object({
+        domains: z.array(bridgeDomainSchema).max(12).default([]),
+        proposals: z.array(bridgeProposalKindSchema).max(6).default([]),
+      })
+      .strict()
+      .optional(),
     operation: operationSchema.optional(),
     commands: z
       .array(
@@ -143,7 +166,38 @@ export const manifestSchema = z
       .max(20)
       .optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((manifest, ctx) => {
+    if (
+      !manifest.api_version.startsWith("1.1.") &&
+      (manifest.bridge ||
+        manifest.capabilities.some((cap) => cap.startsWith("bridge.")))
+    )
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Bridge requires Plugin API 1.1",
+        path: ["api_version"],
+      });
+    if (manifest.api_version.startsWith("1.1.")) {
+      if (manifest.capabilities.some((cap) => !cap.startsWith("bridge.")))
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "API 1.1 uses scoped Bridge capabilities",
+          path: ["capabilities"],
+        });
+      if (
+        [
+          manifest.operation,
+          ...(manifest.agent_tools?.map((t) => t.operation) || []),
+        ].some((op) => op && !op.method.startsWith("bridge."))
+      )
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "API 1.1 uses typed Bridge operations",
+          path: ["operation"],
+        });
+    }
+  });
 export type PluginManifest = z.infer<typeof manifestSchema>;
 export function definePlugin(manifest: PluginManifest): PluginManifest {
   return manifestSchema.parse(manifest);

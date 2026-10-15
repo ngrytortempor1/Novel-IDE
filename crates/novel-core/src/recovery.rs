@@ -149,6 +149,19 @@ pub fn read(ws: &Workspace, p: &Value) -> Result<Value> {
     load(&path(ws, p)?)
 }
 
+/// A protection snapshot may lose its write acknowledgement. Reuse only exactly
+/// matching draft bytes and base; a different existing recovery remains CAS-bound.
+pub fn ensure(ws: &Workspace, p: &Value) -> Result<Value> {
+    let file = path(ws, p)?;
+    if file.exists() {
+        let record = load(&file)?;
+        if record["content"] == p["content"] && record["base_revision"] == p["base_revision"] {
+            return Ok(record);
+        }
+    }
+    write(ws, p)
+}
+
 pub fn write(ws: &Workspace, p: &Value) -> Result<Value> {
     let file = path(ws, p)?;
     let pid = text(p, "project_id")?;

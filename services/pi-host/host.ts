@@ -55,6 +55,13 @@ type Run = {
   questionId?: string;
   queuedInstructions: number;
   queuedBytes: number;
+  instructionsReady: boolean;
+  pendingInstructions: Instruction[];
+};
+type Instruction = {
+  type: "steer" | "follow-up";
+  text: string;
+  instruction_id: string;
 };
 let active: Run | undefined;
 let session: AgentSession | undefined;
@@ -84,6 +91,28 @@ function emit(run: Run, value: Record<string, any>) {
 function ensure(run: Run) {
   if (active !== run || run.ended || run.cancelled)
     throw new Error(run.failure || "CANCELLED");
+}
+async function deliverInstruction(
+  run: Run,
+  target: AgentSession,
+  message: Instruction,
+) {
+  try {
+    ensure(run);
+    await (message.type === "steer"
+      ? target.steer(message.text)
+      : target.followUp(message.text));
+    emit(run, {
+      type: "instruction-queued",
+      instruction_id: message.instruction_id,
+    });
+  } catch {
+    emit(run, {
+      type: "instruction-error",
+      instruction_id: message.instruction_id,
+      message: "STATE: 途中指示を受け付けられませんでした",
+    });
+  }
 }
 function cancel(run: Run, reason = "CANCELLED") {
   run.cancelled = true;
@@ -166,6 +195,8 @@ async function prompt(input: any) {
     waiting: false,
     queuedInstructions: 0,
     queuedBytes: 0,
+    instructionsReady: false,
+    pendingInstructions: [],
   };
   if (active) return; // Main rejects a second start before writing to this pipe.
   active = run;
@@ -810,6 +841,17 @@ async function prompt(input: any) {
           "MODEL: モデル処理を完了できませんでした。接続先・資格・利用制限を確認してください";
     });
     ensure(run);
+    // Main can send input immediately after starting a run. Keep it on the
+    // owning run until the async SDK setup and event subscription are ready.
+    while (run.pendingInstructions.length) {
+      await deliverInstruction(
+        run,
+        ownedSession,
+        run.pendingInstructions.shift()!,
+      );
+      ensure(run);
+    }
+    run.instructionsReady = true;
     await session.prompt(input.prompt, { expandPromptTemplates: false });
     await session.waitForIdle();
     if (run.waiting && !run.cancelled) {
@@ -867,6 +909,7 @@ async function prompt(input: any) {
     });
   } finally {
     clearTimeout(timer);
+    run.pendingInstructions.length = 0;
     unsubscribe?.();
     for (const [id, request] of requests)
       if (request.run === run) {
@@ -1037,15 +1080,12 @@ readPiFrames(
       (!active.strict || m.run_id === active.id)
     )
       cancel(active);
-    else if (
-      (m.type === "steer" || m.type === "follow-up") &&
-      active &&
-      session
-    ) {
+    else if ((m.type === "steer" || m.type === "follow-up") && active) {
       const run = active;
       if (
         m.run_id !== run.id ||
         m.generation !== run.generation ||
+        run.profile !== "author" ||
         run.ended ||
         run.cancelled ||
         run.waiting
@@ -1065,21 +1105,8 @@ readPiFrames(
       }
       run.queuedInstructions++;
       run.queuedBytes += Buffer.byteLength(m.text);
-      const delivery =
-        m.type === "steer" ? session.steer(m.text) : session.followUp(m.text);
-      void delivery
-        .then(() =>
-          emit(run, {
-            type: "instruction-queued",
-            instruction_id: m.instruction_id,
-          }),
-        )
-        .catch(() =>
-          emit(run, {
-            type: "instruction-error",
-            message: "STATE: 途中指示を受け付けられませんでした",
-          }),
-        );
+      if (!run.instructionsReady) run.pendingInstructions.push(m);
+      else if (session) void deliverInstruction(run, session, m);
     } else if (m.type === "prompt") void prompt(m);
   },
   () => {

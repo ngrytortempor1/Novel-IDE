@@ -13,6 +13,7 @@ export function normalizeWorkbenchSettings(raw: unknown): Record<string, any> {
     "markdownTools",
     "split",
     "focusMode",
+    "deskFocus",
   ])
     if (typeof settings[key] !== "boolean") delete settings[key];
   if (!["dark", "light"].includes(settings.theme)) delete settings.theme;

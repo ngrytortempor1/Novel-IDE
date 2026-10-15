@@ -147,8 +147,15 @@ fn normalize_document(
     )
 }
 pub fn upsert(ws: &Workspace, p: &Value) -> Result<Value> {
+    let data = prepare_upsert(ws, p)?;
+    store::write(ws, p, "annotations", &data)
+}
+pub(crate) fn prepare_upsert(ws: &Workspace, p: &Value) -> Result<Value> {
     let pid = text(p, "project_id")?;
     let mut snapshot = load(ws, &pid)?;
+    if p.get("revision").is_some() && p["revision"] != snapshot["revision"] {
+        return Err(error("CONFLICT", "注釈が更新されています"));
+    }
     let a = normalize(ws, &pid, &p["annotation"])?;
     let items = snapshot["data"]["items"]
         .as_array_mut()
@@ -161,7 +168,7 @@ pub fn upsert(ws: &Workspace, p: &Value) -> Result<Value> {
         }
         items.push(a);
     }
-    store::write(ws, p, "annotations", &snapshot["data"])
+    Ok(snapshot["data"].clone())
 }
 pub fn resolve(ws: &Workspace, p: &Value) -> Result<Value> {
     let mut snapshot = load(ws, &text(p, "project_id")?)?;
@@ -191,7 +198,9 @@ pub fn locate(ws: &Workspace, p: &Value) -> Result<Value> {
         .ok_or("NOT_FOUND: annotation")?;
     let doc = ws.read(&json!({"project_id":p["project_id"],"node_id":a["node_id"]}))?;
     if a["body_revision"] == doc["revision"] && a["status"] != "needs_review" {
-        return Ok(json!({"status":"current","annotation":a}));
+        return Ok(
+            json!({"status":"current","annotation":a,"revision":snapshot["revision"],"body_revision":doc["revision"],"candidates":[]}),
+        );
     }
     let c = doc["content"].as_str().unwrap();
     let exact = store::string(a, "exact", 65536)?;
@@ -199,23 +208,98 @@ pub fn locate(ws: &Workspace, p: &Value) -> Result<Value> {
     let post = store::string(a, "suffix", 512)?;
     if exact.is_empty() {
         return Ok(
-            json!({"status":"needs_review","reason":"空の位置は外部編集後に再選択してください"}),
+            json!({"status":"needs_review","reason":"空の位置は外部編集後に再選択してください","annotation":a,"revision":snapshot["revision"],"body_revision":doc["revision"],"candidates":[]}),
         );
     }
-    let matches: Vec<_> = c
-        .match_indices(exact)
-        .filter(|(s, _)| c[..*s].ends_with(pre) && c[*s + exact.len()..].starts_with(post))
-        .take(2)
+    // One bounded scan, including overlapping matches; offsets are codepoints.
+    // Context agreement is a hint for the author, never automatic relocation.
+    let mut candidates = Vec::new();
+    let mut cursor = 0;
+    let mut point = 0;
+    let mut truncated = false;
+    while let Some(relative) = c[cursor..].find(exact) {
+        let s = cursor + relative;
+        point += c[cursor..s].chars().count();
+        if candidates.len() == 20 {
+            truncated = true;
+            break;
+        }
+        let e = s + exact.len();
+        let prefix: String = c[..s]
+            .chars()
+            .rev()
+            .take(32)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
+        let suffix: String = c[e..].chars().take(32).collect();
+        candidates.push(json!({"start":point,"end":point+exact.chars().count(),"body_revision":doc["revision"],"prefix":prefix,"suffix":suffix,"context_match":c[..s].ends_with(pre)&&c[e..].starts_with(post)}));
+        cursor = s + c[s..].chars().next().ok_or("RANGE: annotation")?.len_utf8();
+        point += 1;
+    }
+    let confident: Vec<_> = candidates
+        .iter()
+        .filter(|v| v["context_match"] == true)
         .collect();
-    if matches.len() != 1 {
-        return Ok(
-            json!({"status":"needs_review","reason":"引用が削除されたか、位置を一意に特定できません"}),
-        );
-    }
-    let s = matches[0].0;
+    let candidate = if !truncated && confident.len() == 1 {
+        confident[0].clone()
+    } else {
+        Value::Null
+    };
     Ok(
-        json!({"status":"needs_review","candidate":{"start":c[..s].chars().count(),"end":c[..s+exact.len()].chars().count(),"body_revision":doc["revision"]},"annotation":a}),
+        json!({"status":"needs_review","candidate":candidate,"candidates":candidates,"truncated":truncated,
+        "reason":"元の引用・版と現在の候補を確認し、再配置または保留を選んでください",
+        "annotation":a,"revision":snapshot["revision"],"body_revision":doc["revision"]}),
     )
+}
+
+/// B068: explicit author confirmation. CAS protects both the reviewed annotation
+/// and the new saved anchor; keeping an unresolved note never changes its quote.
+pub fn reanchor(ws: &Workspace, p: &Value) -> Result<Value> {
+    store::fields(
+        p,
+        &[
+            "project_id",
+            "revision",
+            "annotation_id",
+            "body_revision",
+            "start",
+            "end",
+            "exact",
+        ],
+    )?;
+    let pid = text(p, "project_id")?;
+    let mut snapshot = load(ws, &pid)?;
+    if p["revision"] != snapshot["revision"] {
+        return Err(error(
+            "CONFLICT",
+            "注釈が変わりました。救済候補を再読込してください",
+        ));
+    }
+    let items = snapshot["data"]["items"]
+        .as_array_mut()
+        .ok_or("SCHEMA: annotations")?;
+    let item = items
+        .iter_mut()
+        .find(|v| v["id"] == p["annotation_id"])
+        .ok_or("NOT_FOUND: annotation")?;
+    let input = json!({"id":item["id"],"node_id":item["node_id"],"body_revision":p["body_revision"],
+        "range_unit":"codepoint","start":p["start"],"end":p["end"],"exact":p["exact"],"note":item["note"]});
+    *item = normalize(ws, &pid, &input)?;
+    store::write(ws, p, "annotations", &snapshot["data"])
+}
+pub fn defer(ws: &Workspace, p: &Value) -> Result<Value> {
+    store::fields(p, &["project_id", "revision", "annotation_id"])?;
+    let mut snapshot = load(ws, &text(p, "project_id")?)?;
+    let item = snapshot["data"]["items"]
+        .as_array_mut()
+        .ok_or("SCHEMA: annotations")?
+        .iter_mut()
+        .find(|v| v["id"] == p["annotation_id"])
+        .ok_or("NOT_FOUND: annotation")?;
+    item["status"] = json!("needs_review");
+    store::write(ws, p, "annotations", &snapshot["data"])
 }
 pub fn track(ws: &Workspace, p: &Value) -> Result<Value> {
     let pid = text(p, "project_id")?;
