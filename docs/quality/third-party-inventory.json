@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-10-16T05:32:01.942Z",
+  "checked_at": "2026-10-16T06:45:31.379Z",
   "cargo_target": "x86_64-pc-windows-msvc",
-  "package_lock_sha256": "9116b499b62c915ee1e08fa9f0ec10bc0a47377db0257320c33a6d5617bccef9",
+  "package_lock_sha256": "de167c5ad33c9f4a71b8fb81e87935c231f43dca3be6ad5d1fb515a841ca4330",
   "cargo_lock_sha256": "a5150a71339d690c556fa0bee40aecd1d3e33e195b8bd354e71617306eff6636",
   "components": [
     {

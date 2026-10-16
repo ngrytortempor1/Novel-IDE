@@ -11,6 +11,8 @@ mod extension_projection;
 mod extension_proposals;
 mod git;
 mod japanese;
+mod library;
+mod library_intake;
 mod limits;
 mod manuscript;
 mod memory;
@@ -45,6 +47,7 @@ mod task_artifacts;
 mod task_sources;
 mod timeline;
 mod today_desk;
+mod world_branch;
 mod writing_memory;
 mod writing_progress;
 mod writing_store;
@@ -109,6 +112,24 @@ impl Core {
             }
             return self.jobs.configure(p);
         }
+        if actor == "main" {
+            return match method {
+                "research.quota.read" => library::quota(&self.ws, p, false),
+                "research.quota.write" => library::quota(&self.ws, p, true),
+                "library.location" => library::location(&self.ws, p),
+                "library.inbox.get" => library_intake::get(&self.ws, p),
+                "library.inbox.put" => library_intake::put(&self.ws, p),
+                "library.job.archive" => library::archive_job(&self.ws, p),
+                "library.job.prepare" => library::prepare_job(&self.ws, p),
+                "library.job.history" => library::job_history(&self.ws, p),
+                "library.import_docx_file" => self.jobs.import_library_docx(&self.ws, p),
+                "library.state.read" => library::state(&self.ws, p, false),
+                "library.state.write" => library::state(&self.ws, p, true),
+                "library.state.list" => library::state_list(&self.ws, p),
+                "library.state.page" => library::state_page(&self.ws, p),
+                _ => Err(error("PERMISSION", "未登録のMain操作")),
+            };
+        }
         if actor != "ui" {
             if actor == "pi" {
                 if let Some(pid) = p["project_id"]
@@ -143,7 +164,32 @@ impl Core {
                 extension_proposals::recover(&self.ws, pid)?;
             }
         }
+        if method.starts_with("library.state.")
+            || method == "library.location"
+            || method == "library.import_docx_file"
+            || matches!(method, "library.inbox.get" | "library.inbox.put")
+            || method.starts_with("library.job.")
+            || method.starts_with("research.quota.")
+        {
+            return Err(error("PERMISSION", "Main専用の調査運転記録です"));
+        }
         match method {
+            "library.list" => library::list(&self.ws),
+            "library.inbox.list" => library_intake::list(&self.ws, p),
+            "library.create" => library::create(&self.ws, p),
+            "library.catalog" | "library.search" => library::catalog(&self.ws, p),
+            "library.ingest" => library::ingest(&self.ws, p),
+            "library.source.read" => library::source_read(&self.ws, p),
+            "library.note.read" => library::note_read(&self.ws, p),
+            "library.note.write" | "library.note.move" => library::note_write(&self.ws, p),
+            "library.note.history" => library::history(&self.ws, p),
+            "library.note.restore" => library::restore(&self.ws, p),
+            "world_branch.get" => world_branch::get(&self.ws, p),
+            "world_branch.save" => world_branch::save(&self.ws, p),
+            "world_branch.compare" => world_branch::compare(&self.ws, p),
+            "world_branch.context" => world_branch::context(&self.ws, p),
+            "world_branch.setting" => world_branch::setting(&self.ws, p),
+            "world_branch.fork" => world_branch::fork(&self.ws, p),
             "origins.list" => origins::list(&self.ws, p),
             "origins.record" => origins::record(&self.ws, p),
             "scene.transform.preview" => scene_transform::preview(&self.ws, p),

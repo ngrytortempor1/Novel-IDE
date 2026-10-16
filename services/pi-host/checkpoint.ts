@@ -78,7 +78,7 @@ const message = z.discriminatedUnion("role", [
 export const checkpointSchema = z.object({
   checkpoint_version: z.literal(1),
   id: z.string().uuid(),
-  profile: z.enum(["author", "maintenance"]),
+  profile: z.enum(["author", "maintenance", "research"]),
   context_key: z.string().regex(/^[a-f0-9]{64}$/),
   messages: z.array(message).max(256),
 });

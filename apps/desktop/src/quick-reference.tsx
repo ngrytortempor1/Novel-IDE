@@ -29,8 +29,13 @@ export function QuickReference(p: {
   const [error, setError] = useState("");
   const [indexError, setIndexError] = useState("");
   const generation = useRef(0);
+  const [library, setLibrary] = useState<any>();
+  const [libraryNotes, setLibraryNotes] = useState<any[]>([]);
+  const [libraryNote, setLibraryNote] = useState<any>();
   useEffect(() => {
     let live = true;
+    setLibraryNote(undefined);
+    setLibraryNotes([]);
     setIndexError("");
     void Promise.all([
       window.novel.call("project.structure", { project_id: p.projectId }),
@@ -69,6 +74,32 @@ export function QuickReference(p: {
       generation.current++;
     };
   }, [selected, p.projectId]);
+  useEffect(() => {
+    let live = true;
+    const timer = setTimeout(
+      () =>
+        void (async () => {
+          const branch = await window.novel.call("world_branch.get", {
+            project_id: p.projectId,
+          });
+          if (!live) return;
+          const library_id = branch.data.library_id;
+          setLibrary(library_id);
+          if (library_id) {
+            const found = await window.novel.call("library.catalog", {
+              library_id,
+              query,
+            });
+            if (live) setLibraryNotes(found.notes.slice(0, 15));
+          } else setLibraryNotes([]);
+        })().catch((e) => live && setIndexError(describeError(e).message)),
+      200,
+    );
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [p.projectId, query]);
   const names = new Map(aliases.map((a) => [a.node_id, a.names]));
   const matching = nodes.filter((n) =>
     [n.title, ...(names.get(n.id) || [])].some((name) =>
@@ -104,13 +135,20 @@ export function QuickReference(p: {
           onChange={(e) => {
             setQuery(e.target.value);
             setSelected("");
+            setLibraryNote(undefined);
           }}
         />
       </label>
       {!selected && (
         <div className="quick-reference-results">
           {matching.slice(0, 30).map((node) => (
-            <button key={node.id} onClick={() => setSelected(node.id)}>
+            <button
+              key={node.id}
+              onClick={() => {
+                setLibraryNote(undefined);
+                setSelected(node.id);
+              }}
+            >
               {node.title}
             </button>
           ))}
@@ -122,6 +160,47 @@ export function QuickReference(p: {
             <p>同名・別名の候補から選んでください。自動では確定しません。</p>
           )}
         </div>
+      )}
+      {!selected && !libraryNote && libraryNotes.length > 0 && (
+        <div className="quick-reference-results">
+          <strong>作品の資料庫</strong>
+          {libraryNotes.map((n) => (
+            <button
+              key={n.id}
+              onClick={() => {
+                const gen = generation.current;
+                void window.novel
+                  .call("library.note.read", {
+                    library_id: library,
+                    note_id: n.id,
+                  })
+                  .then((value) => {
+                    if (gen === generation.current) setLibraryNote(value);
+                  })
+                  .catch((e) => setError(describeError(e).message));
+              }}
+            >
+              {n.title}
+            </button>
+          ))}
+        </div>
+      )}
+      {libraryNote && (
+        <article>
+          <h3>{libraryNote.data.title}</h3>
+          <small>参考資料 · {libraryNote.revision.slice(0, 8)}</small>
+          <pre className="reference-excerpt">
+            {Array.from(libraryNote.data.content as string)
+              .slice(0, 2048)
+              .join("")}
+          </pre>
+          <p className="muted">
+            採用設定と参考資料は別に扱います。編集は「資料庫と世界観」で行えます。
+          </p>
+          <button onClick={() => setLibraryNote(undefined)}>
+            資料庫の候補へ戻る
+          </button>
+        </article>
       )}
       {selected && (
         <>

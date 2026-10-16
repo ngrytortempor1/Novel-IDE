@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Readable } from "node:stream";
 
-export type PiProfile = "author" | "maintenance";
+export type PiProfile = "author" | "maintenance" | "research";
 export type PiProgress = {
   run_id: string;
   state: "running" | "done" | "error" | "cancelled";
@@ -41,6 +41,12 @@ export type CareAIState = {
 };
 export const piBudgets = Object.freeze({
   author: { durationMs: 120_000, turns: 10, tools: 32, textBytes: 256 * 1024 },
+  research: {
+    durationMs: 120_000,
+    turns: 10,
+    tools: 32,
+    textBytes: 256 * 1024,
+  },
   maintenance: { durationMs: 30_000, turns: 3, tools: 6, textBytes: 64 * 1024 },
 });
 export type PiRun = {
@@ -60,7 +66,12 @@ export type PiRun = {
   textBytes: number;
   resultBytes: number;
   terminal: boolean;
-  limits:{durationMs:number;turns:number;tools:number;textBytes:number};
+  limits: {
+    durationMs: number;
+    turns: number;
+    tools: number;
+    textBytes: number;
+  };
   readHistory: PiProgress["sources"];
   reads: Map<
     string,
@@ -86,11 +97,23 @@ export class PiHarness {
     nodeIds?: string[];
     mode: string;
     contextKey: string;
-    limits?:Partial<{durationMs:number;turns:number;tools:number;textBytes:number}>;
+    limits?: Partial<{
+      durationMs: number;
+      turns: number;
+      tools: number;
+      textBytes: number;
+    }>;
   }): PiRun {
     if (this.active) throw new Error("BUSY: Piは処理中です");
-    const limits={...piBudgets[input.profile],...input.limits};
-    for(const key of ["durationMs","turns","tools","textBytes"] as const){if(!Number.isSafeInteger(limits[key])||limits[key]<1||limits[key]>piBudgets[input.profile][key])throw new Error("BUDGET: 実行枠は既定の予算以下です");}
+    const limits = { ...piBudgets[input.profile], ...input.limits };
+    for (const key of ["durationMs", "turns", "tools", "textBytes"] as const) {
+      if (
+        !Number.isSafeInteger(limits[key]) ||
+        limits[key] < 1 ||
+        limits[key] > piBudgets[input.profile][key]
+      )
+        throw new Error("BUDGET: 実行枠は既定の予算以下です");
+    }
     const run: PiRun = {
       id: randomUUID(),
       generation: ++this.generation,
@@ -163,6 +186,23 @@ export class PiHarness {
     this.ensure(run);
     if (++run.tools > run.limits.tools)
       throw new Error("BUDGET: ツール実行回数の上限を超えました");
+    if (run.profile === "research") {
+      if (
+        ![
+          "library.catalog",
+          "library.source.read",
+          "library.note.read",
+          "library.note.write",
+          "research.web.search",
+          "research.web.fetch",
+          "subagent.start",
+          "subagent.status",
+          "subagent.cancel",
+        ].includes(method)
+      )
+        throw new Error("PERMISSION: 調査Piの範囲外です");
+      return;
+    }
     if (run.profile === "maintenance") {
       if (!["care.health", "care.actions", "care.propose"].includes(method))
         throw new Error("PERMISSION: 保守Piは原稿へアクセスできません");
@@ -173,6 +213,9 @@ export class PiHarness {
         "document.read",
         "search",
         "research.context",
+        "library.query",
+        "library.read_note",
+        "library.read_source",
         "ai.propose",
         "plugin.tool",
         "writing_task.ask",

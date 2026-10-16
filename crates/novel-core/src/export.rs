@@ -140,11 +140,19 @@ impl Jobs {
     }
     fn import_docx_bytes(&self, ws: &Workspace, pid: &str, bytes: &[u8]) -> Result<Value> {
         let root = ws.project(pid)?;
+        self.import_docx_into(&root, bytes, true)
+    }
+    pub fn import_library_docx(&self, ws: &Workspace, p: &Value) -> Result<Value> {
+        crate::library::location(ws, p)?;
+        let root = crate::library::root(ws, &text(p, "library_id")?)?;
+        self.import_docx_into(&root, &selected_file(p, 10_000_000)?, false)
+    }
+    fn import_docx_into(&self, root: &Path, bytes: &[u8], copy_media: bool) -> Result<Value> {
         if bytes.len() > 10_000_000 {
             return Err(error("LIMIT", "DOCX取込は10MBまでです"));
         }
         let import_id = id();
-        let work = safe(&root, &format!(".novel/import-jobs/{import_id}"))?;
+        let work = safe(root, &format!(".novel/import-jobs/{import_id}"))?;
         fs::create_dir_all(&work).map_err(|e| e.to_string())?;
         let result = (|| {
             let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes))
@@ -185,9 +193,13 @@ impl Jobs {
             )?;
             let mut text = String::from_utf8(raw)
                 .map_err(|_| error("SCHEMA", "変換したMarkdownがUTF-8ではありません"))?;
-            for (base, dest, data) in media {
-                atomic(&safe(&root, &dest)?, &data)?;
-                text = text.replace(&format!("media/{base}"), &format!("../{dest}"));
+            if copy_media {
+                for (base, dest, data) in media {
+                    atomic(&safe(root, &dest)?, &data)?;
+                    text = text.replace(&format!("media/{base}"), &format!("../{dest}"));
+                }
+            } else if text.len() > 1024 * 1024 {
+                return Err(error("LIMIT", "資料本文は1 MiBまでです"));
             }
             Ok(
                 json!({"content":text,"diagnostics":["DOCXの書式はMarkdownで表現できる範囲へ変換されます。承認前に本文は変更しません。"]}),

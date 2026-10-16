@@ -1,3 +1,4 @@
+import { librarySchemas } from "./library-contract";
 import { z } from "zod";
 import {
   speechCoursePreviewSchema,
@@ -36,6 +37,7 @@ const projectRequest = z.object({ project_id: uuid }).strict();
 const emptyRequest = z.object({}).strict();
 
 export const schemas: Record<string, z.ZodTypeAny> = {
+  ...librarySchemas,
   "origins.list": projectRequest,
   "scene.transform.list": projectRequest,
   "origins.record": doc

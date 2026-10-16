@@ -2264,3 +2264,22 @@ kbd {
 .export-reading { flex: 1 1 600px; min-width: 280px; max-width: 65%; overflow: auto; }
 
 .view-condition { display: block; color: var(--muted); overflow-wrap: anywhere; padding: 0 8px 6px; }
+
+/* Research libraries share the writing panel and keep the manuscript editor mounted. */
+.library-panel { min-width: 0; }
+.library-panel > fieldset { display: flex; flex-direction: column; gap: 10px; padding: 0; border: 0; min-width: 0; }
+.library-panel details { padding: 8px; border: 1px solid var(--border, #444); border-radius: 6px; }
+.library-panel summary { cursor: pointer; overflow-wrap: anywhere; }
+.library-panel label { display: flex; flex-direction: column; gap: 4px; margin-block: 6px; }
+.library-panel label:has(input[type=checkbox]) { flex-direction: row; align-items: center; }
+.library-panel input:not([type=checkbox]), .library-panel textarea, .library-panel select { width: 100%; box-sizing: border-box; }
+.library-panel textarea { min-height: 80px; resize: vertical; }
+.library-panel .library-note-body { min-height: 240px; font-family: inherit; line-height: 1.8; }
+.library-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; max-height: 400px; overflow: auto; line-height: 1.7; }
+.library-tabs, .library-pagination { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.library-tabs button[aria-pressed=true] { outline: 2px solid var(--accent, #7d9eed); outline-offset: -2px; }
+.library-catalog { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.library-result { display: flex; flex-direction: column; gap: 3px; width: 100%; text-align: left; margin-block: 5px; white-space: normal; overflow-wrap: anywhere; }
+.library-result small { opacity: .8; }
+.library-premise, .library-attachment, .library-note, .library-source { padding: 10px; border: 1px solid var(--border, #444); border-radius: 6px; }
+.library-job { margin-block: 6px; }

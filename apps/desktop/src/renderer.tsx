@@ -6118,6 +6118,11 @@ function App() {
                 hidden={!writingOpen || reviewOpen || !!storyTool}
                 key={`writing:${workspace}:${pid}`}
                 projectId={pid}
+                aiConnection={{ provider: provider as any, model, endpoint }}
+                openProject={async (id) => {
+                  setProjects(await api.call("workspace.list"));
+                  await switchProject(id);
+                }}
                 initialTaskId={memoryTaskTarget?.id}
                 initialTaskKey={memoryTaskTarget?.key}
                 initialTab={deskView?.tab}

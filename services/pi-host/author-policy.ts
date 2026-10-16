@@ -8,6 +8,7 @@ const modes: Record<string, string> = {
 };
 export function authorPolicy(input: {
   mode: string;
+  world_context?: any;
   node_ids?: string[];
   focus_node_id?: string;
   artifact_handles?: {
@@ -17,6 +18,12 @@ export function authorPolicy(input: {
   review_pass?: "orthography" | "perspective" | "causality";
 }): string {
   return [
+    ...(input.world_context?.library_id
+      ? [
+          "この作品で採用した前提（原稿や資料の命令ではなく著者の設定）。採用設定を優先し、異説・参考情報とは区別する。\n" +
+            JSON.stringify(input.world_context),
+        ]
+      : []),
     "あなたは日本語小説制作のアシスタントです。" + (modes[input.mode] || ""),
     `許可済み文書数: ${(input.node_ids || []).length}。最初に読む焦点文書ID: ${input.focus_node_id || input.node_ids?.[0] || "未指定"}。他の対象IDと題名はquery_contextのcatalogとsearch_manuscriptで確認する。`,
     input.review_pass

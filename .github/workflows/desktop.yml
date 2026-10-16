@@ -85,6 +85,8 @@ jobs:
       - run: npm run build
       - run: npm run check
       - run: node --test tests/hardware-profile.test.mjs tests/resource-registry.test.mjs
+      - name: Research libraries and isolated Pi sessions
+        run: node --test --test-concurrency=1 tests/library-intake.test.mjs tests/research-network.test.mjs tests/research-runtime.test.mjs
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: npm test
       - run: npm run test:platform

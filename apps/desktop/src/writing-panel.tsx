@@ -1,3 +1,5 @@
+import { LibraryPanel } from "./library-panel";
+import type { ResearchConnection } from "./library-contract";
 import React, { useEffect, useRef, useState } from "react";
 import { DiffEditor } from "./editor-adapter";
 import { TimelinePanel } from "./timeline-panel";
@@ -20,6 +22,8 @@ import { FieldValue, PredicateEditor } from "./predicate-editor";
 type Node = { id: string; title: string; kind: string };
 type Props = {
   hidden?: boolean;
+  aiConnection?: ResearchConnection;
+  openProject?: (id:string)=>Promise<void>;
   projectId: string;
   initialTaskId?: string;
   initialTaskKey?: number;
@@ -37,6 +41,7 @@ type Props = {
   collection: (ids: string[]) => Promise<void>;
 };
 const labels = {
+  library: "資料庫と世界観",
   impact: "設定変更の影響",
   knowledge: "知識と開示順",
   annotations: "注釈",
@@ -98,6 +103,7 @@ export function WritingPanel(p: Props) {
     [],
   );
   const methods = {
+    library: "world_branch.get",
     impact: "impact.list",
     knowledge: "knowledge.get",
     annotations: "annotations.list",
@@ -242,6 +248,7 @@ export function WritingPanel(p: Props) {
       )}
       <div className="writing-panel-body">
         <fieldset disabled={busy || !snapshot}>
+          {tab === "library" && <LibraryPanel {...p} />}
           {tab === "impact" && <ChangeImpactPanel {...p} />}
           {tab === "knowledge" && <KnowledgeDebuggerPanel {...p} />}
           {tab === "timeline" && (
