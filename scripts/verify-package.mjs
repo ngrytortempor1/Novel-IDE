@@ -57,6 +57,7 @@ for (const file of [
   "docs/recovery.md",
   "docs/release-1.0.md",
   "docs/release-1.1.md",
+  "提案.md",
   `docs/release-${pkg.version}.md`,
   "Gomibako/Algorithm.md",
   "Gomibako/Report.md",
