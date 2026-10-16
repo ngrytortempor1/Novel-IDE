@@ -54,7 +54,7 @@ export function researchTools(
       tool(
         "subagent",
         "subagent.start",
-        "調査・整理・点検を独立した子Piへ委譲。ジョブIDを返す。並列か連鎖を選べる。",
+        "調査・整理・点検を独立した子Piへ非同期で委譲し、ジョブIDを返す。受理後は待機・status反復をせず実行を終了する。子の完了後にアプリが親の続きを予約する。",
         {
           mode: Type.Union([
             Type.Literal("single"),

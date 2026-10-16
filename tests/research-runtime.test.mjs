@@ -820,6 +820,110 @@ test("保存を契機とする調査はまとめ、原稿本文を調査キュ�
   assert.equal((await f.runtime.usage()).limits.searches_per_hour, 12);
 });
 
+test("親の進捗取得は担当する子の参照だけを容量内で返し、資料本文を複製しない", async (t) => {
+  const f = await fixture(t);
+  f.admit(false);
+  await f.runtime.configure(f.library.id, { ...config(), enabled: false });
+  const parent = await f.runtime.enqueue(
+    f.library.id,
+    "coordinator",
+    "人工の親",
+  );
+  for (let i = 0; i < 35; i++) {
+    const child = await f.runtime.enqueue(
+      f.library.id,
+      "librarian",
+      `人工の整理 ${i}`,
+      { parent_id: parent.id },
+    );
+    Object.assign(child, {
+      summary: "長い人工要約".repeat(1000),
+      results: [
+        {
+          method: "library.note.write",
+          data: {
+            id: randomUUID(),
+            content: "本文を進捗に複製しない".repeat(3000),
+            revision: "a".repeat(64),
+          },
+        },
+      ],
+    });
+  }
+  const foreign = await f.runtime.enqueue(
+    f.library.id,
+    "collector",
+    "別の親の担当",
+  );
+  const result = await f.runtime.tool({ job: parent }, "subagent.status", {});
+  assert.ok(result.jobs.length > 0);
+  assert.ok(result.omitted > 0);
+  assert.ok(Buffer.byteLength(JSON.stringify(result)) < 12000);
+  assert.ok(!result.jobs.some((j) => j.id === foreign.id));
+  assert.ok(!JSON.stringify(result).includes("本文を進捗に複製しない"));
+  assert.ok(
+    result.jobs.some((j) =>
+      j.results?.some((r) => r.revision === "a".repeat(64)),
+    ),
+  );
+});
+
+test("調査用索引は日本語の大きな分類も容量内でページ化し、全IDへ到達できる", async (t) => {
+  const f = await fixture(t);
+  f.admit(false);
+  await f.runtime.configure(f.library.id, { ...config(), enabled: false });
+  const parent = await f.runtime.enqueue(
+    f.library.id,
+    "coordinator",
+    "索引の人工検証",
+  );
+  const ids = [];
+  for (let i = 0; i < 15; i++) {
+    const id = randomUUID();
+    ids.push(id);
+    await f.rpc("library.note.write", {
+      library_id: f.library.id,
+      note_id: id,
+      revision: "",
+      title: `人工資料 ${i}`,
+      content: "索引では全文と区別する人工本文。".repeat(50),
+      folder: "人工分類",
+      tags: Array.from(
+        { length: 32 },
+        (_, n) => `${n}${"大きな分類".repeat(7)}`,
+      ),
+      nature: "original",
+      sources: [],
+      links: [],
+    });
+  }
+  // Exercise the read-only tool's pagination independently of Host lifetime.
+  const ensure = f.runtime.ensure;
+  f.runtime.ensure = () => {};
+  const seen = [];
+  try {
+    let offset = 0;
+    for (let page = 0; page < 20; page++) {
+      const result = await f.runtime.tool({ job: parent }, "library.catalog", {
+        offset,
+      });
+      assert.ok(Buffer.byteLength(JSON.stringify(result)) < 10000);
+      assert.ok(
+        result.notes.every(
+          (n) => n.excerpt.length <= 120 && n.tags.length <= 8,
+        ),
+      );
+      seen.push(...result.notes.map((n) => n.id));
+      if (result.next_offset === null) break;
+      assert.ok(result.next_offset > offset);
+      offset = result.next_offset;
+    }
+  } finally {
+    f.runtime.ensure = ensure;
+  }
+  assert.deepEqual([...new Set(seen)].sort(), ids.sort());
+});
+
 test("壊れたジョブの再開は拒否し、保存内容を上書きせず保持する", async (t) => {
   const f = await fixture(t);
   f.admit(false);
@@ -1036,6 +1140,86 @@ test("完了保存後の中断から整理と親の継続を復旧し、翌日�
   ]);
   assert.equal(f.credentialsCount(), 0, "完了した収集をモデルへ再実行しない");
 });
+
+test(
+  "実行枠で止まった親を子の待機中に再起動せず、子の完了で続きを予約する",
+  { timeout: 15000 },
+  async (t) => {
+    const f = await fixture(t);
+    f.admit(false);
+    await f.runtime.configure(f.library.id, config());
+    const parent = await f.runtime.enqueue(
+      f.library.id,
+      "coordinator",
+      "実行枠で止まった人工の親",
+    );
+    const child = await f.runtime.enqueue(
+      f.library.id,
+      "verifier",
+      "再開待ちの人工の子",
+      { parent_id: parent.id },
+    );
+    await f.runtime.shutdown();
+    const update = async (id, edit) => {
+      const params = { library_id: f.library.id, key: "job", id };
+      const saved = await f.rpc("library.state.read", params, "main");
+      edit(saved.data);
+      await f.rpc(
+        "library.state.write",
+        { ...params, revision: saved.revision, data: saved.data },
+        "main",
+      );
+    };
+    await update(parent.id, (j) => {
+      j.state = "waiting";
+      j.retry_at = 0;
+      j.error = "BUDGET: モデル呼出し回数の上限です";
+    });
+    await update(child.id, (j) => {
+      j.state = "waiting";
+      j.retry_at = Date.now() + 3600000;
+    });
+    f.admit(true);
+    await f.runtime.load();
+    await new Promise((resolve) => setTimeout(resolve, 3500));
+    assert.equal(
+      f.credentialsCount(),
+      0,
+      "子の待機中に親のモデル呼出しを消費しない",
+    );
+    await f.runtime.configure(f.library.id, { ...config(), enabled: false });
+    await f.runtime.shutdown();
+    await update(child.id, (j) => {
+      j.state = "done";
+      j.handoff_complete = false;
+    });
+    await f.runtime.load();
+    assert.equal(
+      f.runtime.status(f.library.id).jobs.find((j) => j.id === parent.id).state,
+      "paused",
+      "著者が一時停止した親は自動で再開しない",
+    );
+    await f.runtime.configure(f.library.id, config());
+    await waitFor(
+      () => f.runtime.status(f.library.id),
+      (s) =>
+        s.jobs.find((j) => j.id === parent.id)?.state === "done" &&
+        s.jobs.some((j) => j.continuation_of === parent.id),
+      5000,
+    );
+    await f.runtime.configure(f.library.id, { ...config(), enabled: false });
+    const status = f.runtime.status(f.library.id);
+    const completed = status.jobs.find((j) => j.id === parent.id);
+    assert.equal(completed.state, "done");
+    assert.match(completed.error, /BUDGET/);
+    assert.match(completed.summary, /アプリによる引継ぎ/);
+    assert.equal(
+      status.jobs.filter((j) => j.continuation_of === parent.id).length,
+      1,
+    );
+    assert.equal(f.credentialsCount(), 0);
+  },
+);
 
 test(
   "接続アカウント変更後は保存済みの旧会話を新しい接続へ渡さない",

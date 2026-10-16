@@ -35,6 +35,7 @@ type Active = {
   reservation: string;
   frames: number;
   bytes: number;
+  noteWrites: number;
 };
 const digest = (value: any) =>
   createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -575,6 +576,22 @@ export class ResearchRuntime {
       for (const job of queue) {
         if (this.closed || generation !== this.generation) return;
         if (this.active.size >= 3) break;
+        if (job.role === "coordinator") {
+          const children = [...this.jobs.values()].filter(
+            (child) => child.parent_id === job.id,
+          );
+          if (children.length) {
+            if (
+              children.some(
+                (child) =>
+                  !["done", "cancelled", "failed"].includes(child.state),
+              )
+            )
+              continue;
+            await this.handoff(job);
+            if (job.state === "done") continue;
+          }
+        }
         const dependencies = job.dependencies.map((id) => this.jobs.get(id));
         if (
           dependencies.some(
@@ -808,6 +825,7 @@ export class ResearchRuntime {
       reservation,
       frames: 0,
       bytes: 0,
+      noteWrites: 0,
     };
     this.active.set(job.id, a);
     job.state = "running";
@@ -880,7 +898,7 @@ export class ResearchRuntime {
         .slice(-24)
         .map((j) => ({
           id: j!.id,
-          summary: j!.summary?.slice(0, 500),
+          summary: j!.summary?.slice(0, 160),
           results: j!.results
             ?.filter((r) => !r.method.startsWith("search:"))
             .slice(-4)
@@ -894,7 +912,8 @@ export class ResearchRuntime {
         }));
       const upstream: any[] = [];
       for (const item of candidates) {
-        if (JSON.stringify([...upstream, item]).length > 10000) break;
+        if (Buffer.byteLength(JSON.stringify([...upstream, item])) > 4000)
+          break;
         upstream.push(item);
       }
       host.stdin!.write(
@@ -939,7 +958,13 @@ export class ResearchRuntime {
       let result: any;
       try {
         result = { result: await this.tool(a, message.method, message.params) };
+        if (message.method === "library.note.write") a.noteWrites++;
       } catch (e) {
+        a.job.last_tool_error = {
+          method: message.method,
+          message: errorText(e),
+        };
+        await this.persist(a.job);
         if (
           (message.method.startsWith("research.web.") &&
             /NETWORK|SEARCH_NOT_CONFIGURED|TIMEOUT|LIMIT|ENCODING|HASH|PATH|VERSION/.test(
@@ -953,6 +978,25 @@ export class ResearchRuntime {
         result = { error: errorText(e) };
       }
       this.ensure(a);
+      if (
+        result.result &&
+        typeof result.result === "object" &&
+        !Array.isArray(result.result)
+      ) {
+        const finishNow = a.run.turns >= 7 || a.noteWrites >= 2;
+        result.result = {
+          ...result.result,
+          _execution: {
+            model_responses_left: Math.max(0, a.run.limits.turns - a.run.turns),
+            tools_left: Math.max(0, a.run.limits.tools - a.run.tools),
+            note_writes: a.noteWrites,
+            finish_now: finishNow,
+            instruction: finishNow
+              ? "今回の実行を区切ります。追加のツールを呼ばず、次の応答で保存済み成果物・出典ID・残る課題を短く報告して終了してください。残りは次の実行へ引き継ぎます。"
+              : "実行は有限です。同じ全文・同じ版を読み直さず、必要最小限の整理と報告を行ってください。",
+          },
+        };
+      }
       a.host.stdin!.write(
         JSON.stringify({
           type: "tool-result",
@@ -1039,18 +1083,56 @@ export class ResearchRuntime {
       this.ensure(a);
       return { id: job_id, state: this.jobs.get(job_id)!.state };
     }
-    if (method === "subagent.status")
-      return this.status(lid)
-        .jobs.slice(0, 24)
-        .map((j) => ({
-          id: j.id,
-          role: j.role,
-          state: j.state,
-          summary: j.summary?.slice(0, 2000),
-          results: j.results
-            ?.filter((r) => r.method !== "library.source.read")
-            .slice(-4),
-        }));
+    if (method === "subagent.status") {
+      // Progress is a handoff manifest, never a second copy of every retrieved
+      // body. A continuation may have several large librarian results behind it.
+      const scope = new Set([
+        job.id,
+        ...(job.continuation_of ? [job.continuation_of] : []),
+        ...job.dependencies,
+      ]);
+      let before = -1;
+      while (before !== scope.size) {
+        before = scope.size;
+        for (const child of this.jobs.values())
+          if (
+            child.library_id === lid &&
+            child.parent_id &&
+            scope.has(child.parent_id)
+          )
+            scope.add(child.id);
+      }
+      const candidates = [...this.jobs.values()]
+        .filter((j) => j.library_id === lid && scope.has(j.id))
+        .sort((a, b) => b.created_at - a.created_at);
+      const jobs: any[] = [];
+      for (const child of candidates) {
+        if (jobs.length >= 24) break;
+        const row = {
+          id: child.id,
+          role: child.role,
+          state: child.state,
+          summary: child.summary?.slice(0, 200),
+          results: child.results?.slice(-4).map((r) => ({
+            method: r.method.slice(0, 100),
+            id: r.data?.id || r.data?.data?.id,
+            path:
+              typeof r.data?.path === "string"
+                ? r.data.path.slice(0, 256)
+                : undefined,
+            revision: r.data?.revision,
+            content_hash: r.data?.content_hash,
+          })),
+        };
+        if (Buffer.byteLength(JSON.stringify([...jobs, row])) > 10000) break;
+        jobs.push(row);
+      }
+      return {
+        jobs,
+        omitted: candidates.length - jobs.length,
+        note: "進捗は要約と成果物参照です。本文の照合は索引から対象IDを選び、read_source/read_noteで取得してください。",
+      };
+    }
     if (method === "subagent.start") {
       const spec = subagentSchema.parse(raw);
       if (spec.mode === "single" && spec.tasks.length !== 1)
@@ -1075,6 +1157,9 @@ export class ResearchRuntime {
       return {
         group_id: group,
         jobs: children.map((j) => ({ id: j.id, role: j.role, state: j.state })),
+        deferred: true,
+        next_action:
+          "子の完了待ちはアプリが担当します。statusの反復確認や待機用ノート作成はせず、ジョブIDと委譲内容を短く報告してこの実行を終了してください。完了後はアプリが親の続きを予約します。",
       };
     }
     let result: any;
@@ -1207,16 +1292,59 @@ export class ResearchRuntime {
             complete: range.end === chars.length,
           };
     }
-    if (
-      method === "library.catalog" &&
-      Buffer.byteLength(JSON.stringify(result)) > 32000
-    )
+    if (method === "library.catalog") {
+      const notes: any[] = [],
+        sources: any[] = [];
+      let count = 0;
+      const available = Math.max(result.notes.length, result.sources.length);
+      for (; count < Math.min(available, 10); count++) {
+        const note = result.notes[count],
+          source = result.sources[count];
+        const n = note && {
+          id: note.id,
+          title: note.title.slice(0, 200),
+          revision: note.revision,
+          path: note.path,
+          nature: note.nature,
+          tags: note.tags?.slice(0, 8),
+          sources: note.sources?.slice(0, 8),
+          links: note.links?.slice(0, 8),
+          excerpt: note.excerpt?.slice(0, 120),
+        };
+        const s = source && {
+          id: source.id,
+          title: source.title.slice(0, 200),
+          source_kind: source.source_kind,
+          path: source.path,
+          content_hash: source.content_hash,
+        };
+        if (
+          Buffer.byteLength(
+            JSON.stringify({
+              notes: [...notes, ...(n ? [n] : [])],
+              sources: [...sources, ...(s ? [s] : [])],
+            }),
+          ) > 8000
+        )
+          break;
+        if (n) notes.push(n);
+        if (s) sources.push(s);
+      }
+      const next = (Number(raw.offset) || 0) + count;
       return {
         ...result,
-        notes: result.notes.slice(0, 10),
-        sources: result.sources.slice(0, 10),
-        omitted: true,
+        notes,
+        sources,
+        pending_intake: result.pending_intake?.slice(0, 3).map((item: any) => ({
+          ...item,
+          title: item.title.slice(0, 80),
+        })),
+        next_offset:
+          next < Math.max(result.total, result.source_total) ? next : null,
+        excerpts_abbreviated: true,
+        note: "索引の抜粋・タグ・参照は省略があります。本文と完全な属性はread_note/read_sourceで確認してください。",
       };
+    }
     return result;
   }
   private finish(
@@ -1286,9 +1414,48 @@ export class ResearchRuntime {
       this.d.emit("research.runtime.error", { message: errorText(e) });
     } finally {
       if (this.active.get(a.job.id) === a) this.active.delete(a.job.id);
+      if (
+        !this.closed &&
+        generation === this.generation &&
+        a.job.role === "coordinator" &&
+        ["waiting", "queued"].includes(a.job.state)
+      )
+        await this.handoff(a.job).catch((e) =>
+          this.d.emit("research.runtime.error", { message: errorText(e) }),
+        );
     }
   }
+  private async settleDelegatedParent(
+    parent: ResearchJob,
+    children: ResearchJob[],
+  ) {
+    if (parent.state === "done") return true;
+    if (
+      !["waiting", "queued"].includes(parent.state) ||
+      this.active.has(parent.id) ||
+      !children.length ||
+      children.some((j) => !["done", "cancelled", "failed"].includes(j.state))
+    )
+      return false;
+    parent.state = "done";
+    parent.handoff_complete = false;
+    parent.summary = (
+      (parent.summary || "") +
+      "\n[アプリによる引継ぎ] 子の実行が終了したため、成果と未解決事項を次の親実行へ渡します。前回の停止理由は実行記録に保持します。"
+    ).slice(0, 12000);
+    await this.persist(parent);
+    return true;
+  }
   private async handoff(job: ResearchJob) {
+    if (
+      !this.closed &&
+      job.role === "coordinator" &&
+      ["waiting", "queued"].includes(job.state)
+    )
+      await this.settleDelegatedParent(
+        job,
+        [...this.jobs.values()].filter((child) => child.parent_id === job.id),
+      );
     if (this.closed || job.state !== "done" || job.handoff_complete !== false)
       return;
     if (job.role === "collector") {
@@ -1324,6 +1491,7 @@ export class ResearchRuntime {
       const children = [...this.jobs.values()].filter(
         (j) => j.parent_id === parentId,
       );
+      if (parent) await this.settleDelegatedParent(parent, children);
       if (
         parent &&
         parent.state === "done" &&
@@ -1362,6 +1530,7 @@ export class ResearchRuntime {
               ...unseen.map((j) => j.id),
             ]),
           ];
+          parent.handoff_complete = true;
           await this.persist(parent);
         }
       }

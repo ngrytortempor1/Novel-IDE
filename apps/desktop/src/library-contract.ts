@@ -189,6 +189,7 @@ export type ResearchJob = {
   retry_at?: number;
   summary?: string;
   error?: string;
+  last_tool_error?: { method: string; message: string };
   turns?: number;
   tools?: number;
   context_key?: string;
@@ -233,6 +234,10 @@ export const researchJobSchema = z
     retry_at: z.number().int().nonnegative().optional(),
     summary: z.string().max(12000).optional(),
     error: z.string().max(2000).optional(),
+    last_tool_error: z
+      .object({ method: z.string().max(256), message: z.string().max(2000) })
+      .strict()
+      .optional(),
     turns: z.number().int().nonnegative().optional(),
     tools: z.number().int().nonnegative().optional(),
     context_key: rev.optional(),
