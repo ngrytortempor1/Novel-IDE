@@ -1,0 +1,69 @@
+{
+  "version": "1.5.1",
+  "status": "published-and-redownload-verified",
+  "verified_at": "2026-10-16T11:44:39.073538+00:00",
+  "release_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.5.1",
+  "release_tag_commit": "f2ffbf9ada6830a0746f2f0c42dacc60d2795794",
+  "main_contains_release_commit": true,
+  "latest": true,
+  "visibility": "private",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-10-16T11:42:42Z",
+  "assets": [
+    {
+      "name": "Novel-IDE-1.5.1-windows-x64-Setup.exe",
+      "bytes": 261311496,
+      "sha256": "dff6587c8af1dd3a8c5561d836a1b484c62a9076c3d08e851cda33b10e541721",
+      "github_digest": "sha256:dff6587c8af1dd3a8c5561d836a1b484c62a9076c3d08e851cda33b10e541721",
+      "redownload_matches": true,
+      "download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.5.1/Novel-IDE-1.5.1-windows-x64-Setup.exe"
+    },
+    {
+      "name": "Novel-IDE-1.5.1-windows-x64.zip",
+      "bytes": 341336601,
+      "sha256": "b8fffb5595062a64a89b80f743829881b7c6e139492098d3b3083a327092aa02",
+      "github_digest": "sha256:b8fffb5595062a64a89b80f743829881b7c6e139492098d3b3083a327092aa02",
+      "redownload_matches": true,
+      "download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.5.1/Novel-IDE-1.5.1-windows-x64.zip"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 371,
+      "sha256": "cd9587246f6c100d5584a3d0428a2f51f656d65aee29dd8f4828f9ec98b0dc4b",
+      "github_digest": "sha256:cd9587246f6c100d5584a3d0428a2f51f656d65aee29dd8f4828f9ec98b0dc4b",
+      "redownload_matches": true,
+      "download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.5.1/SHA256SUMS.txt"
+    },
+    {
+      "name": "START-HERE.txt",
+      "bytes": 1361,
+      "sha256": "d64e88560a5f5a91f1a8553952b92bdb7234fe5613b2969937a2c099d8c0b74f",
+      "github_digest": "sha256:d64e88560a5f5a91f1a8553952b92bdb7234fe5613b2969937a2c099d8c0b74f",
+      "redownload_matches": true,
+      "download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.5.1/START-HERE.txt"
+    },
+    {
+      "name": "verification.json",
+      "bytes": 3752,
+      "sha256": "8e41a039994b043e9b88398b9307519732606c586e09ce4199213fe2772629c5",
+      "github_digest": "sha256:8e41a039994b043e9b88398b9307519732606c586e09ce4199213fe2772629c5",
+      "redownload_matches": true,
+      "download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.5.1/verification.json"
+    }
+  ],
+  "github_ci": {
+    "conclusion": "",
+    "headSha": "f2ffbf9ada6830a0746f2f0c42dacc60d2795794",
+    "status": "in_progress",
+    "url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38894593694"
+  },
+  "local_packaged_e2e": {
+    "passed": 144,
+    "failed": 0,
+    "skipped": 0
+  },
+  "limits": [
+    "GitHub-hosted CI status is separate from the successful local packaged GUI run."
+  ]
+}

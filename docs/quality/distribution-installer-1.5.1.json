@@ -1,0 +1,12 @@
+{
+  "checked_at": "2026-10-16T11:36:54.327362+00:00",
+  "version": "1.5.1",
+  "kind": "installer",
+  "artifact": "Novel-IDE-1.5.1-windows-x64-Setup.exe",
+  "artifact_sha256": "dff6587c8af1dd3a8c5561d836a1b484c62a9076c3d08e851cda33b10e541721",
+  "artifact_bytes": 261311496,
+  "payload_files": 1310,
+  "all_payload_sha256_match_stage": true,
+  "authenticode_present": false,
+  "native_windows_installer_lifecycle": "unverified; this check only unpacks the payload"
+}

@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: 全29分類の319項目を網羅し、画面の案内先に存在しないガイドがない
+ok 1 - 全29分類の319項目を網羅し、画面の案内先に存在しないガイドがない
+  ---
+  duration_ms: 7.4848
+  type: 'test'
+  ...
+# Subtest: 掲載ガイドはチェックシートの先頭から順に対応し、チェック済み項目を欠落させない
+ok 2 - 掲載ガイドはチェックシートの先頭から順に対応し、チェック済み項目を欠落させない
+  ---
+  duration_ms: 1.8875
+  type: 'test'
+  ...
+# Subtest: 目的の言葉・全角英字・複数語からガイドを探し、分類で絞り込める
+ok 3 - 目的の言葉・全角英字・複数語からガイドを探し、分類で絞り込める
+  ---
+  duration_ms: 5.7491
+  type: 'test'
+  ...
+# Subtest: ガイドのキー表示は実在する設定キーのみを参照する
+ok 4 - ガイドのキー表示は実在する設定キーのみを参照する
+  ---
+  duration_ms: 0.6746
+  type: 'test'
+  ...
+# Subtest: 日本語の括弧と約物を点検するがコードは点検しない
+ok 5 - 日本語の括弧と約物を点検するがコードは点検しない
+  ---
+  duration_ms: 1.3169
+  type: 'test'
+  ...
+# Subtest: ルビの読みと空白を除いたUnicode文字数を計算する
+ok 6 - ルビの読みと空白を除いたUnicode文字数を計算する
+  ---
+  duration_ms: 0.3202
+  type: 'test'
+  ...
+# Subtest: semver比較で同じ版・ダウングレード・pre-releaseを更新として扱わない
+ok 7 - semver比較で同じ版・ダウングレード・pre-releaseを更新として扱わない
+  ---
+  duration_ms: 0.7966
+  type: 'test'
+  ...
+# Subtest: 検証付きダウンロードと実行直前の改ざん検出
+ok 8 - 検証付きダウンロードと実行直前の改ざん検出
+  ---
+  duration_ms: 24.5223
+  type: 'test'
+  ...
+# Subtest: SHA-256の不一致では成果物を残さない
+ok 9 - SHA-256の不一致では成果物を残さない
+  ---
+  duration_ms: 2.8031
+  type: 'test'
+  ...
+# Subtest: 配信先の転送でHTTP・別ホストを拒否する
+ok 10 - 配信先の転送でHTTP・別ホストを拒否する
+  ---
+  duration_ms: 3.0792
+  type: 'test'
+  ...
+# Subtest: digestなし・パス偽装・別リポジトリのassetは自動取得しない
+ok 11 - digestなし・パス偽装・別リポジトリのassetは自動取得しない
+  ---
+  duration_ms: 3.2946
+  type: 'test'
+  ...
+# Subtest: 非公開リリース・ネットワークエラーを最新と誤表示しない
+ok 12 - 非公開リリース・ネットワークエラーを最新と誤表示しない
+  ---
+  duration_ms: 0.9214
+  type: 'test'
+  ...
+# Subtest: 非公開assetのAPI読取でだけ資格を送り、転送先には送らない
+ok 13 - 非公開assetのAPI読取でだけ資格を送り、転送先には送らない
+  ---
+  duration_ms: 4.4134
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 250.5974
