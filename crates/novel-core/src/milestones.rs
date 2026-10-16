@@ -176,7 +176,7 @@ pub fn list(ws: &Workspace, p: &Value) -> Result<Value> {
                 &safe(&root, &format!(".novel/milestones/{stem}.json"))?,
                 store::STORE_LIMIT,
             )?);
-            out.push(json!({"id":m["id"],"name":m["name"],"note":m["note"],"created_at":m["created_at"],"kind":m["kind"],"document_count":m["documents"].as_array().map(Vec::len),"revision":revision}));
+            out.push(json!({"id":m["id"],"name":m["name"],"note":m["note"],"created_at":m["created_at"],"kind":m["kind"],"document_count":m["documents"].as_array().map(Vec::len),"node_ids":m["documents"].as_array().into_iter().flatten().map(|d|d["node_id"].clone()).collect::<Vec<_>>(),"revision":revision}));
             if out.len() > 1024 {
                 return Err(error("LIMIT", "固定版の件数上限"));
             }

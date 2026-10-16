@@ -23,6 +23,7 @@ export interface EditorEngine {
   surroundSelection(before: string, after: string): void;
   replaceAllUndoable(text: string): void;
   selection(): { text: string; start: number; end: number } | null;
+  cursorPoint(): number | null;
   highlightRange(start: number, end: number): void;
   clearHighlight(): void;
   setAnnotations(
@@ -372,6 +373,13 @@ function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
           model.getOffsetAt(selection.getEndPosition()),
         ),
       };
+    },
+    cursorPoint: () => {
+      const model = ed.getModel(),
+        position = ed.getPosition();
+      return model && position
+        ? countCodePoints(model.getValue(), model.getOffsetAt(position))
+        : null;
     },
   };
 }

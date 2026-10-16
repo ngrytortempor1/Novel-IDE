@@ -1,0 +1,4 @@
+
+> novel-ide@1.4.3 check
+> tsc --noEmit
+

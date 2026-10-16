@@ -611,6 +611,7 @@ kbd {
   margin-right: 3px;
 }
 .editors {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
@@ -2088,13 +2089,13 @@ kbd {
   color: var(--muted);
 }
 /* ChatGPT connection controls share the writing assistant's compact layout. */
-.chatgpt-account { width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+.chatgpt-account { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
 .chatgpt-account p { margin: 6px 0; line-height: 1.5; overflow-wrap: anywhere; }
 .chatgpt-account button { margin: 4px 4px 4px 0; }
 .chatgpt-account select { width: 100%; margin: 4px 0; }
 .chatgpt-account [role="alert"] { color: var(--danger, #d76a6a); }
 .planning-sequence { padding: 16px; overflow-y: auto; height: 100%; }
-.planning-sequence article { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin: 10px 0; }
+.planning-sequence article { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 10px 0; }
 .planning-sequence article > strong { display: block; }
 .planning-sequence article p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .planning-sequence button { margin: 4px 6px 4px 0; }
@@ -2230,3 +2231,36 @@ kbd {
 }
 
 .markdown-preview .prose > [data-source-line] { content-visibility: visible; contain-intrinsic-size: none; }
+/* Story tools share one optional auxiliary region; editors keep their models. */
+.story-tools { flex: 0 1 360px; min-width: 240px; max-width: 45%; overflow: auto; border-right: 1px solid var(--line); background: var(--surface); }
+.story-tools-wide { flex-basis: 620px; max-width: 60%; }
+.story-tools { order: 2; border-right: 0; border-left: 1px solid var(--line); }
+.matrix-alone > .editor-pane { display: none; }
+.matrix-alone > .story-tools-wide { flex: 1; max-width: 100%; }
+.story-tools .panel-content { overflow: visible; }
+.story-tools dl { margin: 10px 0; }
+.story-tools dd { margin: 4px 0 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.story-tools dt { font-weight: 600; }
+.story-tools label { display: block; margin: 8px 0; }
+.story-tools input:not([type=checkbox]), .story-tools textarea, .story-tools select { width: 100%; }
+.story-tools pre, .saved-views pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.story-tools-menu { position: relative; padding: 8px; }
+.story-tools-menu summary { cursor: pointer; white-space: nowrap; }
+.story-tools-menu > div { position: absolute; top: 100%; right: 0; z-index: 80; min-width: 260px; max-height: 65vh; overflow: auto; padding: 10px; background: var(--bg); border: 1px solid var(--line); box-shadow: 0 4px 16px #0005; }
+.story-tools-menu button { display: block; width: 100%; text-align: left; }
+.saved-views { padding: 8px; border-bottom: 1px solid var(--line); max-height: 40vh; overflow: auto; }
+.matrix-scroll { max-height: 60vh; overflow: auto; }
+.story-matrix { border-collapse: separate; border-spacing: 0; width: max-content; }
+.story-matrix th, .story-matrix td { min-width: 100px; max-width: 180px; padding: 7px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); background: var(--bg); }
+.story-matrix thead th { position: sticky; top: 0; z-index: 2; }
+.story-matrix th:first-child { position: sticky; left: 0; z-index: 1; }
+.story-matrix thead th:first-child { z-index: 3; }
+.story-matrix button { white-space: normal; overflow-wrap: anywhere; }
+.ai-context { margin: 8px; padding: 8px; border: 1px solid var(--line); overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+  .story-tools, .story-tools-wide { position: absolute; inset: 0 0 0 auto; z-index: 30; width: min(90%, 620px); max-width: 90%; box-shadow: -5px 0 20px #0005; }
+}
+
+.export-reading { flex: 1 1 600px; min-width: 280px; max-width: 65%; overflow: auto; }
+
+.view-condition { display: block; color: var(--muted); overflow-wrap: anywhere; padding: 0 8px 6px; }

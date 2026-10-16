@@ -2402,6 +2402,7 @@ async function piTool(run: PiRun, message: any) {
         excerpt.content,
       );
       result = { ...result, ...evidence };
+      piNotice(run, { type: "context-read", run_id: run.id, evidence });
       await recordTask(
         run,
         "read",
@@ -2424,6 +2425,7 @@ async function piTool(run: PiRun, message: any) {
   } else if (method === "research.context") {
     piNotice(run, {
       type: "context-map",
+      run_id: run.id,
       selection_reasons: result.selection_reasons || [],
       selection_summary: result.selection_summary,
       omitted: result.omitted,
@@ -3488,6 +3490,8 @@ app.whenReady().then(async () => {
           "writing.memory.decide",
           "knowledge.save",
           "knowledge.remove",
+          "scene.transform.apply",
+          "scene.transform.undo",
         ].includes(method) &&
         piHarness.current()?.projectId === (parsed as any).project_id
       )
@@ -3502,6 +3506,29 @@ app.whenReady().then(async () => {
           stopPi("CANCELLED: AI作業と質問を取り消しました");
       }
       const result = await rpc(method, parsed);
+      if (["scene.transform.apply", "scene.transform.undo"].includes(method)) {
+        const projectId = (parsed as any).project_id;
+        notify("project.changed", { project_id: projectId });
+        notify("story.sources.changed", { project_id: projectId });
+        notify("dependencies.changed", { project_id: projectId });
+        notify("annotations.changed", { project_id: projectId });
+        void nativeSpeech?.stop();
+      }
+      if (method === "ai.apply")
+        notify("workbench.records.changed", { project_id: result.project_id });
+      if (
+        [
+          "metadata.schema.set",
+          "metadata.update",
+          "collections.save",
+          "collections.delete",
+          "bridge.state.set",
+          "origins.record",
+        ].includes(method)
+      )
+        notify("workbench.records.changed", {
+          project_id: (parsed as any).project_id,
+        });
       if (["writing.goals.set", "revision.progress.record"].includes(method))
         notify("writing.progress.changed", {
           project_id: (parsed as any).project_id,

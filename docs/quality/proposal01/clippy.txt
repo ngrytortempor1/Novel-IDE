@@ -1,0 +1,2 @@
+    Checking novel-core v0.1.0 (C:\Users\fumih\Documents\Codex\Dovel-IDE\crates\novel-core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.44s

@@ -1,5 +1,7 @@
 # Novel IDE
 
+[Ver1.4.3 Windows版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.3)。場面インスペクター、保存ビュー、構成マトリクス、目的別AI依頼、AIの取得根拠、テンプレート、文章の由来、別案比較、出力確認、場面の分割・結合を追加しました。原稿タブの「場面・資料・改稿」から使えます。[変更と使い方](docs/release-1.4.3.md)、[10案の実装範囲](docs/proposal01-implementation.md)。Windows 11 x64向け、未署名。配布物の検証結果はRelease添付のverification.json、照合用ハッシュはSHA256SUMS.txtを参照してください。以下は以前の版の履歴です。
+
 [Ver1.4.2 Windows正式版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.2)を正式版・Latestとして掲載しました。工程別配置、本文幅・フォーカス、クイック参照、移動履歴、統合推敲、縦書き、通読との往復、構成と本文の併記、小型進捗を追加しました。[変更と使い方](docs/release-1.4.2.md)。配布版の画面114件・内容照合103項目、ZIP／Setupの全ファイル照合、添付5件の再取得・SHA-256・GitHub digestの照合が成功しています。[配信記録](docs/quality/v1.4.2/github-delivery.json)。Windows 11 x64向け、未署名。以下は以前の版の履歴です。
 
 [Ver1.4.1 Windows正式版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.1)を掲載しました。UIの配色・密度・書体・行間・パネル配置と主要9機能のオン・オフに加え、ソース整理と処理の最適化を含みます。[変更と使い方](docs/release-1.4.1.md)。Windows配布版の画面101件・内容照合101項目が成功し、添付5件の再取得・SHA-256とGitHub digestを照合済み。[配信記録](docs/quality/v1.4.1/github-delivery.json)。以下は以前の版の履歴です。

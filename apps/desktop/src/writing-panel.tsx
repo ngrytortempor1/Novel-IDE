@@ -23,7 +23,7 @@ type Props = {
   projectId: string;
   initialTaskId?: string;
   initialTaskKey?: number;
-  initialTab?: "tasks" | "progress" | "annotations";
+  initialTab?: "tasks" | "progress" | "annotations" | "metadata" | "milestones";
   initialViewKey?: number;
   current?: any;
   nodes: Node[];
@@ -189,6 +189,7 @@ export function WritingPanel(p: Props) {
     window.novel.call(method, { project_id: p.projectId, ...params });
   const revision = snapshot?.revision || "";
   const current = p.current;
+  const variantMode = p.initialTab === "milestones";
   async function saved() {
     if (!(await p.save())) throw new Error("原稿の保存を確認してください");
   }
@@ -398,6 +399,16 @@ export function WritingPanel(p: Props) {
           )}
           {tab === "milestones" && (
             <>
+              {variantMode && (
+                <>
+                  <h3>
+                    別案比較：{current?.node?.title || "原稿を開いてください"}
+                  </h3>
+                  <p>
+                    ラベルと狙いを付けて候補を残し、現在の本文と比較できます。採用前の本文も候補として残すと、採用後に比較と理由を記録できます。
+                  </p>
+                </>
+              )}
               <p className="muted">
                 固定版は通常の保存履歴とは別に残ります。復元前に現在の原稿も保存します。
               </p>
@@ -418,6 +429,7 @@ export function WritingPanel(p: Props) {
                 />
               </label>
               <button
+                hidden={variantMode}
                 disabled={!name.trim()}
                 onClick={() =>
                   work(async () => {
@@ -446,7 +458,7 @@ export function WritingPanel(p: Props) {
                   })
                 }
               >
-                この文書を固定
+                {variantMode ? "候補として残す" : "この文書を固定"}
               </button>
               <button
                 onClick={() =>
@@ -461,38 +473,49 @@ export function WritingPanel(p: Props) {
                 不要になった固定版の内容を整理
               </button>
               {Array.isArray(snapshot) &&
-                snapshot.map((m: any) => (
-                  <section className="writing-card" key={m.id}>
-                    <strong>{m.name}</strong>
-                    {m.note && <p>{m.note}</p>}
-                    <button onClick={() => setUnpin(m)}>固定解除を確認</button>
-                    <button onClick={() => setContextMilestone(m)}>
-                      周辺情報の比較・復元前点検
-                    </button>
-                    <p>
-                      {new Date(m.created_at).toLocaleString("ja-JP")} ·{" "}
-                      {m.document_count}文書
-                    </p>
-                    <button
-                      disabled={!current}
-                      onClick={() =>
-                        work(async () => {
-                          const old = await call("milestone.read", {
-                            milestone_id: m.id,
-                            node_id: current.id,
-                          });
-                          const now = await call("document.read", {
-                            node_id: current.id,
-                          });
-                          setPreview({ old, now, m, nodeId: current.id });
-                          setContextMilestone(m);
-                        })
-                      }
-                    >
-                      この文書と比較
-                    </button>
-                  </section>
-                ))}
+                snapshot
+                  .filter(
+                    (m: any) =>
+                      !variantMode ||
+                      (m.kind === "document" &&
+                        m.node_ids?.includes(current?.id)),
+                  )
+                  .map((m: any) => (
+                    <section className="writing-card" key={m.id}>
+                      <strong>{m.name}</strong>
+                      {m.note && <p>{m.note}</p>}
+                      <button onClick={() => setUnpin(m)}>
+                        固定解除を確認
+                      </button>
+                      <button onClick={() => setContextMilestone(m)}>
+                        周辺情報の比較・復元前点検
+                      </button>
+                      <p>
+                        {new Date(m.created_at).toLocaleString("ja-JP")} ·{" "}
+                        {m.document_count}文書
+                      </p>
+                      <button
+                        disabled={!current}
+                        onClick={() =>
+                          work(async () => {
+                            const old = await call("milestone.read", {
+                              milestone_id: m.id,
+                              node_id: current.id,
+                            });
+                            const now = await call("document.read", {
+                              node_id: current.id,
+                            });
+                            setPreview({ old, now, m, nodeId: current.id });
+                            setContextMilestone(m);
+                          })
+                        }
+                      >
+                        {variantMode
+                          ? "この別案と現在の本文を比較"
+                          : "この文書と比較"}
+                      </button>
+                    </section>
+                  ))}
               {unpin && (
                 <section className="writing-card">
                   <p>
@@ -569,6 +592,9 @@ export function WritingPanel(p: Props) {
                   nodes={p.nodes}
                   prepare={capture}
                   restore={p.restore}
+                  restoreLabel={
+                    variantMode ? "影響を確認して現在の本文へ反映" : undefined
+                  }
                   open={p.open}
                   restored={() => {
                     setPreview(undefined);

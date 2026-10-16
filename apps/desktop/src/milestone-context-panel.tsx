@@ -25,6 +25,7 @@ type Props = {
     document_revisions: Record<string, string>;
   }>;
   restore: (params: any) => Promise<void>;
+  restoreLabel?: string;
   open: (id: string) => void;
   restored: () => void;
 };
@@ -319,7 +320,7 @@ export function MilestoneContextPanel(p: Props) {
               })
             }
           >
-            影響を確認して復元
+            {p.restoreLabel || "影響を確認して復元"}
           </button>
         </>
       )}

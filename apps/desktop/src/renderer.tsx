@@ -115,6 +115,21 @@ import { QuickReference } from "./quick-reference";
 import { ReadingPreview } from "./reading-preview";
 import { CompactProgress } from "./compact-progress";
 import { SceneOutlinePanel } from "./scene-outline-panel";
+import {
+  StoryTools,
+  SavedViews,
+  AIContext,
+  storyToolLabels,
+  aiActions,
+  projectTemplates,
+  projectTemplateLabels,
+  type StoryTool,
+} from "./story-tools";
+import {
+  ExportReading,
+  GeneratedExportInfo,
+  type ExportReadingRequest,
+} from "./export-reading";
 import { RevisionWorkspace } from "./revision-workspace";
 import {
   SnippetPanel,
@@ -278,6 +293,21 @@ function App() {
   const [memoryState, setMemoryState] = useState<MemoryState | null>(null);
   const [planningOpen, setPlanningOpen] = useState(false);
   const [planningDocked, setPlanningDocked] = useState(false);
+  const [storyTool, setStoryTool] = useState<StoryTool>();
+  const [viewFilter, setViewFilter] = useState<{
+    ids: string[];
+    name: string;
+    collectionId?: string;
+  }>();
+  const [matrixBeside, setMatrixBeside] = useState(false);
+  const storyReturn = useRef<{ id: string; location: any } | undefined>(
+    undefined,
+  );
+  const aiActionSource = useRef<
+    { pid: string; id: string; content: string } | undefined
+  >(undefined);
+  const [contextReads, setContextReads] = useState<any[]>([]);
+  const [exportReading, setExportReading] = useState<ExportReadingRequest>();
   const [writingOpen, setWritingOpen] = useState(false);
   const [writingMounted, setWritingMounted] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -290,7 +320,7 @@ function App() {
   }, [writingOpen]);
   const [deskView, setDeskView] = useState<{
     key: number;
-    tab: "tasks" | "progress" | "annotations";
+    tab: "tasks" | "progress" | "annotations" | "metadata" | "milestones";
   }>();
   const [memoryTaskTarget, setMemoryTaskTarget] = useState<{
     id: string;
@@ -801,6 +831,33 @@ function App() {
       setNodes(s.nodes);
     }
   }
+  useEffect(() => {
+    let live = true,
+      generation = 0;
+    const dispose = api.onEvent(({ event, data }: any) => {
+      if (
+        event !== "project.changed" ||
+        data.project_id !== liveProject.current
+      )
+        return;
+      if (projectChangeInFlight.current) return;
+      const token = ++generation,
+        projectId = data.project_id;
+      void api
+        .call("project.structure", { project_id: projectId })
+        .then((s) => {
+          if (live && token === generation && liveProject.current === projectId)
+            setNodes(s.nodes);
+        })
+        .catch((e) => {
+          if (live && liveProject.current === projectId) report(e.message);
+        });
+    });
+    return () => {
+      live = false;
+      dispose();
+    };
+  }, [workspace]);
   function changeSnippetDraft(d: SnippetDraft | null) {
     snippetDraftRef.current = d;
     setSnippetDraft(d);
@@ -2021,7 +2078,18 @@ function App() {
             setAiCoverage(m.coverage);
           }
           if (m.type === "coverage") setAiCoverage(m.coverage);
-          if (m.type === "context-map") setAiMap(m);
+          if (m.type === "context-map") {
+            setAiMap(m);
+            setContextReads((prev) =>
+              prev.filter((r) => r.run_id === m.run_id),
+            );
+          }
+          if (m.type === "context-read")
+            setContextReads((prev) =>
+              [...prev.filter((r) => r.run_id === m.run_id), m.evidence].slice(
+                -32,
+              ),
+            );
           if (m.type === "instruction-error") report(m.message);
           if (m.type === "context-reset") setMessage(m.message);
           if (m.type === "memory-candidate")
@@ -2486,6 +2554,24 @@ function App() {
   }
   async function createProject() {
     const p = await api.call("project.create", { name: form.name });
+    let part = "",
+      chapter = "";
+    for (const [kind, title, content] of projectTemplates[
+      form.template || "blank"
+    ] || []) {
+      const n = await api.call("node.create", {
+        project_id: p.id,
+        kind,
+        title,
+        content,
+        parent: kind === "chapter" ? part : kind === "scene" ? chapter : "",
+      });
+      if (kind === "part") {
+        part = n.id;
+        chapter = "";
+      }
+      if (kind === "chapter") chapter = n.id;
+    }
     setProjects(await api.call("workspace.list"));
     await switchProject(p.id);
     setModal(null);
@@ -2654,7 +2740,187 @@ function App() {
   useEffect(() => {
     if (ready && !active) setFocusMode(false);
   }, [ready, active]);
+  useEffect(() => {
+    setStoryTool(undefined);
+    setViewFilter(undefined);
+    setContextReads([]);
+    setExportReading(undefined);
+    aiActionSource.current = undefined;
+  }, [pid]);
+  useEffect(() => {
+    if (storyTool && !commandEnabled(`story:${storyTool}`, features))
+      setStoryTool(undefined);
+    if (!features.preview) setExportReading(undefined);
+  }, [features, storyTool]);
+  function closeStoryTool() {
+    setStoryTool(undefined);
+    const saved = storyReturn.current;
+    if (saved && saved.id === active)
+      requestAnimationFrame(() => {
+        const engine = enginesFor(saved.id)[0];
+        if (saved.location) engine?.restoreLocation(saved.location);
+        engine?.focus();
+      });
+  }
+  function openStoryTool(mode: StoryTool) {
+    if (
+      !pid ||
+      !ready ||
+      composing.current ||
+      memoryLocked.current ||
+      !commandEnabled(`story:${mode}`, features)
+    )
+      return;
+    if (!storyTool && current)
+      storyReturn.current = {
+        id: current.id,
+        location: enginesFor(current.id)[0]?.location(),
+      };
+    setStoryTool(mode);
+    setExportReading(undefined);
+    setPlanningOpen(false);
+    setPlanningDocked(false);
+    setWritingOpen(false);
+    setReviewOpen(false);
+    setAiVisible(false);
+    setContinuousOpen(false);
+    setBrowserOpen(false);
+    setFocusMode(false);
+  }
+  async function readSavedView(ids: string[]) {
+    if (!features.continuous) throw Error("通し原稿は設定でオフになっています");
+    if (!(await saveAll())) throw Error("原稿を保存してください");
+    setContinuousIds(ids);
+    setContinuousOpen(true);
+    setStoryTool(undefined);
+    setWritingOpen(false);
+  }
+  function manageSavedViews() {
+    openStoryTool("views");
+  }
+  function editWritingTab(tab: "metadata" | "milestones") {
+    setStoryTool(undefined);
+    setDeskView({ key: Date.now(), tab });
+    setReviewOpen(false);
+    setWritingOpen(true);
+  }
+  function prepareAIAction(purpose: string) {
+    if (!features.ai || !current || composing.current || memoryLocked.current)
+      return;
+    const selected = enginesFor(current.id)[0]?.selection();
+    if (!selected?.text || Array.from(selected.text).length > 8000) {
+      report("8,000文字以内の本文を選択してください");
+      return;
+    }
+    setForm({
+      purpose,
+      keep: "視点・時制・固有名・出来事の順序を維持する",
+      instruction: "",
+    });
+    setModal({
+      type: "ai-action",
+      pid: current.pid,
+      id: current.id,
+      source: current.content,
+      selected,
+    });
+  }
+  async function transformScene(params: any) {
+    if (
+      !current ||
+      current.pid !== pid ||
+      composing.current ||
+      aiBusy ||
+      memoryLocked.current ||
+      coreDown
+    )
+      throw Error("入力・AI処理を終え、同じ作品の原稿を開いてください");
+    if (!(await saveAll())) throw Error("原稿と構成を保存してください");
+    const target = current.id;
+    if (params.action === "preview")
+      return api.call("scene.transform.preview", {
+        project_id: pid,
+        node_id: target,
+        kind: params.kind,
+        title: params.title,
+        point: params.point,
+      });
+    beginProjectChange();
+    try {
+      const result = await api.call(
+        params.action === "undo"
+          ? "scene.transform.undo"
+          : "scene.transform.apply",
+        {
+          project_id: pid,
+          ...params,
+          operation_id: params.operation_id || crypto.randomUUID(),
+        },
+      );
+      const structure = await api.call("project.structure", {
+        project_id: pid,
+      });
+      setNodes(structure.nodes);
+      const ids = new Set<string>(structure.nodes.map((n: Node) => n.id));
+      removeTabs(
+        Object.keys(docsRef.current).filter(
+          (id) => docsRef.current[id].pid === pid && !ids.has(id),
+        ),
+      );
+      for (const doc of Object.values(docsRef.current).filter(
+        (d) => d.pid === pid && ids.has(d.id),
+      )) {
+        const d = await api.call("document.read", {
+          project_id: pid,
+          node_id: doc.id,
+        });
+        for (const engine of enginesFor(doc.id))
+          engine.replaceAllUndoable(d.content);
+        updateDocs((prev) => ({
+          ...prev,
+          [doc.id]: { ...prev[doc.id], ...d, dirty: false, saving: false },
+        }));
+      }
+      await openNode(result.node_id || target);
+      await annotationController.changed(pid);
+      return result;
+    } finally {
+      endProjectChange();
+    }
+  }
+  const savedViews = (compact = false) => (
+    <SavedViews
+      key={`views:${workspace}:${pid}:${compact}`}
+      pid={pid}
+      nodes={nodes}
+      locked={!ready || !!memoryState?.locked || coreDown}
+      compact={compact}
+      open={(id) => openNode(id)}
+      read={features.continuous ? readSavedView : undefined}
+      manage={() => (compact ? manageSavedViews() : editWritingTab("metadata"))}
+      matrix={
+        features.planning
+          ? (ids, name, collectionId) => {
+              setViewFilter({ ids, name, collectionId });
+              openStoryTool("matrix");
+            }
+          : undefined
+      }
+    />
+  );
   const commands = [
+    ...Object.entries(storyToolLabels).map(([id, name]) => ({
+      id: `story:${id}`,
+      name,
+      key: "",
+      run: () => openStoryTool(id as StoryTool),
+    })),
+    ...aiActions.map((name, index) => ({
+      id: `aiAction:${index}`,
+      name: `選択範囲を${name}`,
+      key: "",
+      run: () => prepareAIAction(name),
+    })),
     {
       id: "revisionWorkspace",
       name: "統合推敲を開く",
@@ -3252,22 +3518,18 @@ function App() {
     if (p.format) setFormat(p.format);
     setSelectionOrder(p.selection_order || false);
   }
-  async function exportDoc(batchFormats?: string[]) {
-    if (!(await saveAll())) {
-      report("未保存の原稿を解決してから出力してください");
-      return;
-    }
+  async function previewExport() {
+    if (!features.preview || !(await saveAll()))
+      throw Error("原稿を保存し、プレビューを有効にしてください");
     const range = exportRange
       ? editorRefs.current[focusPane]?.selection()
       : null;
     if (exportRange && !range)
-      throw new Error("エディタで出力したい範囲を選択してください");
-    for (const outputFormat of batchFormats || [format]) {
-      const result = await api.call("export.submit", {
+      throw Error("出力する本文範囲を選択してください");
+    setExportReading({
+      request: {
         project_id: pid,
-        format: outputFormat,
-        node_ids: selected,
-        preset,
+        node_ids: [...selected],
         selection_order: selectionOrder,
         ...(range && current
           ? {
@@ -3279,6 +3541,50 @@ function App() {
               },
             }
           : {}),
+      },
+      preset: { ...preset },
+      created: Date.now(),
+    });
+    setStoryTool(undefined);
+    setPreview(false);
+    setContinuousOpen(false);
+    setWritingOpen(false);
+    setAiVisible(false);
+  }
+  async function exportDoc(
+    batchFormats?: string[],
+    reading?: ExportReadingRequest,
+  ) {
+    if (!(await saveAll())) {
+      report("未保存の原稿を解決してから出力してください");
+      return;
+    }
+    const range = reading
+      ? reading.request.range
+      : exportRange
+        ? editorRefs.current[focusPane]?.selection()
+        : null;
+    if (!reading && exportRange && !range)
+      throw new Error("エディタで出力したい範囲を選択してください");
+    for (const outputFormat of batchFormats || [format]) {
+      const result = await api.call("export.submit", {
+        project_id: reading?.request.project_id || pid,
+        format: outputFormat,
+        node_ids: reading?.request.node_ids || selected,
+        preset: reading?.preset || preset,
+        selection_order: reading?.request.selection_order ?? selectionOrder,
+        ...(reading?.request.range
+          ? { range: reading.request.range }
+          : range && current
+            ? {
+                range: {
+                  node_id: current.id,
+                  revision: docsRef.current[current.id].revision,
+                  start: range.start,
+                  end: range.end,
+                },
+              }
+            : {}),
         title: projectIndex.get(pid)?.name,
       });
       setJobs((prev) => [
@@ -3310,6 +3616,7 @@ function App() {
               status.artifacts[0]?.endsWith(".pdf")
             ) {
               setPdfUrl(status.preview_url);
+              setExportReading(undefined);
               setPreview(false);
             }
           }
@@ -3325,6 +3632,17 @@ function App() {
     if (current.pid !== pid)
       throw new Error("AIの対象作品を、原稿と同じ作品へ切り替えてください");
     const ids = aiScope.length ? aiScope : [current.id];
+    const prepared = aiActionSource.current;
+    if (
+      prepared &&
+      (prepared.pid !== pid ||
+        prepared.id !== current.id ||
+        prepared.content !== current.content ||
+        !ids.includes(prepared.id))
+    )
+      throw Error(
+        "選択範囲または許可範囲が変わりました。目的別の依頼を準備し直してください",
+      );
     if (!(await saveAll())) {
       report("送信前に未保存の文書を解決してください");
       return;
@@ -3344,6 +3662,26 @@ function App() {
   async function confirmAi() {
     const ids = modal.ids;
     const reviewMode = modal.reviewMode;
+    const prepared = aiActionSource.current;
+    if (prepared) {
+      const doc = docsRef.current[prepared.id];
+      const saved = await api.call("document.read", {
+        project_id: prepared.pid,
+        node_id: prepared.id,
+      });
+      if (
+        prepared.pid !== pid ||
+        !ids.includes(prepared.id) ||
+        !doc ||
+        doc.dirty ||
+        doc.content !== prepared.content ||
+        saved.content !== prepared.content
+      )
+        throw Error(
+          "準備後に本文または許可範囲が変わりました。目的別の依頼を準備し直してください",
+        );
+    }
+    aiActionSource.current = undefined;
     setModal(null);
     setChat((prev) => [...prev, { role: "user", text: aiPrompt }]);
     setAiBusy(true);
@@ -4066,6 +4404,7 @@ function App() {
                 >
                   今日の執筆机を開く
                 </button>
+                {features.writing && pid && savedViews(true)}
                 <div className="tree">
                   <ExplorerTree
                     nodes={nodes}
@@ -4472,6 +4811,18 @@ function App() {
                 >
                   <FileOutput size={16} />
                   原稿を書き出す
+                </button>
+                <button
+                  disabled={!pid || coreDown || !features.preview}
+                  onClick={() => safe(previewExport)}
+                >
+                  出力対象をすぐ読み返す
+                </button>
+                <button
+                  disabled={!pid || coreDown}
+                  onClick={() => safe(() => exportDoc(["pdf"]))}
+                >
+                  PDFを生成して確認
                 </button>
                 <button
                   disabled={!pid || coreDown}
@@ -5288,6 +5639,39 @@ function App() {
                   通読位置へ戻る
                 </button>
               )}
+            <details
+              hidden={!features.writing && !features.planning && !features.ai}
+              className="story-tools-menu"
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest("button"))
+                  e.currentTarget.open = false;
+              }}
+            >
+              <summary>場面・資料・改稿</summary>
+              <div>
+                {Object.entries(storyToolLabels)
+                  .filter(([id]) => commandEnabled(`story:${id}`, features))
+                  .map(([id, name]) => (
+                    <button
+                      disabled={!pid || !ready}
+                      key={id}
+                      onClick={() => openStoryTool(id as StoryTool)}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                {features.ai &&
+                  aiActions.map((name) => (
+                    <button
+                      disabled={!current || aiBusy}
+                      key={name}
+                      onClick={() => prepareAIAction(name)}
+                    >
+                      選択範囲を{name}
+                    </button>
+                  ))}
+              </div>
+            </details>
             <button
               aria-label="執筆管理"
               hidden={!features.writing}
@@ -5430,7 +5814,93 @@ function App() {
               }
             />
           )}
-          <div className="editors">
+          <div
+            className={`editors ${storyTool === "matrix" && features.planning && !matrixBeside ? "matrix-alone" : ""}`}
+          >
+            {exportReading && features.preview && (
+              <ExportReading
+                key={exportReading.created}
+                value={exportReading}
+                dirtyIds={Object.values(docs)
+                  .filter((d) => d.dirty)
+                  .map((d) => d.id)}
+                close={() => setExportReading(undefined)}
+                pdf={() => safe(() => exportDoc(["pdf"], exportReading))}
+              />
+            )}
+            {storyTool &&
+              pid &&
+              commandEnabled(`story:${storyTool}`, features) && (
+                <StoryTools
+                  key={`story:${workspace}:${pid}:${storyTool}`}
+                  mode={storyTool}
+                  beside={matrixBeside}
+                  toggleBeside={() => setMatrixBeside((v) => !v)}
+                  pid={pid}
+                  nodes={nodes}
+                  current={current}
+                  locked={!!memoryState?.locked || coreDown || aiBusy}
+                  close={closeStoryTool}
+                  filter={viewFilter}
+                  clearFilter={() => setViewFilter(undefined)}
+                  views={savedViews()}
+                  save={saveAll}
+                  collection={readSavedView}
+                  cursor={() =>
+                    current
+                      ? (enginesFor(current.id)[0]?.cursorPoint() ?? null)
+                      : null
+                  }
+                  selection={() =>
+                    current
+                      ? enginesFor(current.id)[0]?.selection() || null
+                      : null
+                  }
+                  compare={() => editWritingTab("milestones")}
+                  editScene={async (id) => {
+                    setPlanningOpen(true);
+                    await planningRef.current?.editScene(id);
+                  }}
+                  transform={transformScene}
+                  open={async (id, point, revision) => {
+                    if (revision) {
+                      const checked = await api.call("document.check", {
+                        project_id: pid,
+                        node_id: id,
+                      });
+                      if (checked.revision !== revision)
+                        throw Error(
+                          "位置の再確認が必要です。出典の本文版が変わっています。",
+                        );
+                    }
+                    const existing = docsRef.current[id];
+                    if (
+                      revision &&
+                      existing &&
+                      (existing.dirty ||
+                        existing.saving ||
+                        existing.revision !== revision)
+                    )
+                      throw Error(
+                        "位置の再確認が必要です。未保存編集または本文版の違いがあります。",
+                      );
+                    await openNode(id);
+                    if (revision && docsRef.current[id]?.revision !== revision)
+                      throw Error(
+                        "開く間に本文が変わりました。位置を再確認してください。",
+                      );
+                    if (storyTool === "matrix") setMatrixBeside(true);
+                    if (point != null) {
+                      pendingReadPoint.current = {
+                        projectId: pid,
+                        nodeId: id,
+                        point,
+                      };
+                      enginesFor(id)[0]?.jumpToCodePoint(point);
+                    }
+                  }}
+                />
+              )}
             {planningDocked && features.planning && pid && (
               <SceneOutlinePanel
                 key={`scene-outline:${workspace}:${pid}`}
@@ -5645,7 +6115,7 @@ function App() {
             )}
             {(writingOpen || writingMounted) && features.writing && pid && (
               <WritingPanel
-                hidden={!writingOpen || reviewOpen}
+                hidden={!writingOpen || reviewOpen || !!storyTool}
                 key={`writing:${workspace}:${pid}`}
                 projectId={pid}
                 initialTaskId={memoryTaskTarget?.id}
@@ -5758,17 +6228,21 @@ function App() {
                 }}
               />
             )}
-            {reference && referenceVisible && features.split && (
-              <div className="reference-pane">
-                <div className="panel-heading">
-                  資料
-                  <button onClick={() => setReference("")}>
-                    <X size={13} />
-                  </button>
+            {reference &&
+              referenceVisible &&
+              features.split &&
+              !storyTool &&
+              !exportReading && (
+                <div className="reference-pane">
+                  <div className="panel-heading">
+                    資料
+                    <button onClick={() => setReference("")}>
+                      <X size={13} />
+                    </button>
+                  </div>
+                  {renderEditor(reference, "reference")}
                 </div>
-                {renderEditor(reference, "reference")}
-              </div>
-            )}
+              )}
             {preview && features.preview && !planningOpen && current && (
               <ReadingPreview
                 html={manuscriptPreview.html}
@@ -5801,6 +6275,15 @@ function App() {
                     <X size={13} />
                   </button>
                 </div>
+                {jobs.find((j) => j.preview_url === pdfUrl)?.project_id && (
+                  <GeneratedExportInfo
+                    key={pdfUrl}
+                    job={jobs.find((j) => j.preview_url === pdfUrl)}
+                    dirtyIds={Object.values(docs)
+                      .filter((d) => d.dirty)
+                      .map((d) => d.id)}
+                  />
+                )}
                 <iframe title="PDFプレビュー" src={pdfUrl} />
               </div>
             )}
@@ -6032,52 +6515,17 @@ function App() {
               </div>
             </div>
             <div className="chat">
+              <AIContext
+                pid={pid}
+                current={current}
+                scope={aiScope}
+                nodes={nodes}
+                map={aiMap}
+                reads={contextReads}
+                open={(id) => safe(() => openNode(id))}
+                inspect={(source) => safe(() => inspectEvidence(source))}
+              />
               <PiProgressMeter progress={aiProgress} />
-              {aiMap && (
-                <details>
-                  <summary>関連資料の選択理由と省略</summary>
-                  <p className="muted">
-                    この一覧は資料の案内です。本文を取得した根拠とは別に扱います。
-                  </p>
-                  {aiMap.writing_memory && (
-                    <p>
-                      確定した執筆記憶 {aiMap.writing_memory.accepted_count}件。
-                      {aiMap.writing_memory.stale_count
-                        ? `出典が変わった ${aiMap.writing_memory.stale_count}件は文脈に入れず、再確認が必要です。`
-                        : ""}
-                    </p>
-                  )}
-                  {aiMap.selection_summary && (
-                    <p>
-                      承認範囲 {aiMap.selection_summary.approved_documents}
-                      文書／今回の場面まで{" "}
-                      {aiMap.selection_summary.visible_documents}
-                      文書。焦点より後の{" "}
-                      {aiMap.selection_summary.excluded_by_focus}
-                      文書は案内から除外。本文検索の結果とは別です。
-                    </p>
-                  )}
-                  {aiMap.selection_reasons.map((r: any) => (
-                    <p key={r.node_id}>
-                      <button onClick={() => safe(() => openNode(r.node_id))}>
-                        {nodeIndex.get(r.node_id)?.title ||
-                          r.node_id.slice(0, 8)}
-                      </button>{" "}
-                      · {r.reason}
-                    </p>
-                  ))}
-                  {Object.entries(aiMap.omitted || {}).map(([key, count]) => (
-                    <p key={key}>
-                      容量のため省略：{key} {String(count)}件
-                    </p>
-                  ))}
-                  {!!aiMap.stale?.length && (
-                    <p>
-                      古い版の資料 {aiMap.stale.length}件を要確認にしました。
-                    </p>
-                  )}
-                </details>
-              )}
               {review && (
                 <section
                   className="writing-card"
@@ -6897,6 +7345,78 @@ function App() {
                 </p>
               </div>
             )}
+            {modal.type === "ai-action" && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const d = docsRef.current[modal.id];
+                  if (!d || d.pid !== modal.pid || d.content !== modal.source) {
+                    report("選択後に本文が変わりました。準備し直してください");
+                    return;
+                  }
+                  aiActionSource.current = {
+                    pid: d.pid,
+                    id: d.id,
+                    content: d.content,
+                  };
+                  setAiPrompt(
+                    `目的：${form.purpose}\n維持する条件：${form.keep}\n追加の依頼：${form.instruction}\n対象：${d.node.title}（${modal.selected.start}〜${modal.selected.end}）\n\n${modal.selected.text}`,
+                  );
+                  setAiScope([d.id]);
+                  setAiMode(
+                    form.purpose === "視点の逸脱を確認する"
+                      ? "consistency"
+                      : "generate",
+                  );
+                  setStoryTool(undefined);
+                  setAiVisible(true);
+                  setModal(null);
+                  setMessage(
+                    "依頼を準備しました。追加で参照する資料を選び、送信してください。",
+                  );
+                }}
+              >
+                <p>
+                  対象：{docs[modal.id]?.node.title} · {modal.selected.start}〜
+                  {modal.selected.end}。実行するまで送信しません。
+                </p>
+                <label>
+                  目的
+                  <select
+                    value={form.purpose}
+                    onChange={(e) =>
+                      setForm({ ...form, purpose: e.target.value })
+                    }
+                  >
+                    {aiActions.map((name) => (
+                      <option key={name}>{name}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  維持する条件
+                  <textarea
+                    value={form.keep}
+                    maxLength={2000}
+                    onChange={(e) => setForm({ ...form, keep: e.target.value })}
+                  />
+                </label>
+                <label>
+                  追加の依頼
+                  <textarea
+                    value={form.instruction}
+                    maxLength={2000}
+                    onChange={(e) =>
+                      setForm({ ...form, instruction: e.target.value })
+                    }
+                  />
+                </label>
+                <p>準備後にAI欄の「読取対象を選択」で追加資料を選べます。</p>
+                <button className="primary" type="submit">
+                  依頼欄に準備
+                </button>
+              </form>
+            )}
             {modal.type === "project" && (
               <form
                 onSubmit={(e) => {
@@ -6916,6 +7436,28 @@ function App() {
                 </label>
                 <p className="muted">
                   原稿・設定・出力プリセットをローカルに保存します。
+                </p>
+                <label>
+                  作品の型
+                  <select
+                    aria-label="作品の型"
+                    value={form.template || "blank"}
+                    onChange={(e) =>
+                      setForm({ ...form, template: e.target.value })
+                    }
+                  >
+                    {Object.entries(projectTemplateLabels).map(([id, name]) => (
+                      <option key={id} value={id}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p>
+                  追加予定：
+                  {(projectTemplates[form.template || "blank"] || [])
+                    .map(([, title]) => title)
+                    .join("、") || "文書を作らず、すぐに自由に始められます"}
                 </p>
                 <button className="primary" type="submit">
                   作品を作成

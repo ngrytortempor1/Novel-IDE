@@ -177,6 +177,11 @@ export function normalizeFeatures(raw: unknown): FeatureSettings {
 
 /** The palette and keyboard use the same feature policy as visible controls. */
 export function commandEnabled(id: string, features: FeatureSettings): boolean {
+  if (id.startsWith("aiAction:")) return features.ai;
+  if (id.startsWith("story:"))
+    return ["scene", "matrix"].includes(id.slice(6))
+      ? features.planning
+      : features.writing;
   const owners: Record<string, Feature> = {
     ai: "ai",
     importDocx: "ai",

@@ -36,6 +36,42 @@ const projectRequest = z.object({ project_id: uuid }).strict();
 const emptyRequest = z.object({}).strict();
 
 export const schemas: Record<string, z.ZodTypeAny> = {
+  "origins.list": projectRequest,
+  "scene.transform.list": projectRequest,
+  "origins.record": doc
+    .extend({
+      revision: revisionSchema,
+      start: z.number().int().nonnegative(),
+      end: z.number().int().positive(),
+      text: z.string().min(1).max(65536),
+      note: z.string().min(1).max(2000),
+    })
+    .strict(),
+  "scene.transform.preview": doc
+    .extend({
+      kind: z.enum(["split", "merge"]),
+      title: z.string().max(500),
+      point: z.number().int().nonnegative().optional(),
+    })
+    .strict(),
+  "scene.transform.apply": projectRequest
+    .extend({
+      action: z.literal("apply"),
+      plan: doc
+        .extend({
+          kind: z.enum(["split", "merge"]),
+          title: z.string().max(500),
+          point: z.number().int().nonnegative().optional(),
+          new_id: uuid,
+        })
+        .strict(),
+      token: revisionSchema,
+      operation_id: uuid,
+    })
+    .strict(),
+  "scene.transform.undo": projectRequest
+    .extend({ action: z.literal("undo"), operation_id: uuid })
+    .strict(),
   "impact.list": projectRequest,
   "impact.begin": doc
     .extend({
@@ -355,6 +391,22 @@ export const schemas: Record<string, z.ZodTypeAny> = {
       })
       .optional(),
   }),
+  "export.preview": projectRequest
+    .extend({
+      node_ids: z.array(uuid).max(10000),
+      selection_order: z.boolean(),
+      range: doc
+        .omit({ project_id: true })
+        .extend({
+          revision: revisionSchema,
+          start: z.number().int().nonnegative(),
+          end: z.number().int().positive(),
+        })
+        .strict()
+        .nullable()
+        .optional(),
+    })
+    .strict(),
   "export.list": z.object({ project_id: uuid }),
   "diagnostics.list": z.object({}),
   "export.status": z.object({ job_id: uuid }),

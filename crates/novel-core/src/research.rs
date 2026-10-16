@@ -250,7 +250,7 @@ pub(crate) fn prepare_set(ws: &Workspace, p: &Value) -> Result<Value> {
     data.as_object_mut().unwrap().remove("_revision");
     Ok(data)
 }
-fn validate_shape(data: &Value) -> Result<()> {
+pub(crate) fn validate_shape(data: &Value) -> Result<()> {
     if !data.is_object() {
         return Err(error("SCHEMA", "資料形式"));
     }

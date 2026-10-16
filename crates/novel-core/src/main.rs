@@ -21,6 +21,7 @@ mod milestones;
 mod model;
 mod node_deletion;
 mod novel_context;
+mod origins;
 mod processes;
 mod proposal_store;
 mod recovery;
@@ -28,6 +29,7 @@ mod references;
 mod research;
 mod research_resume;
 mod revision_workbench;
+mod scene_transform;
 mod series;
 mod sessions;
 mod settings;
@@ -114,6 +116,7 @@ impl Core {
                     .filter(|pid| self.grants.contains_key(*pid))
                 {
                     if node_deletion::pending(&self.ws, pid)?
+                        || scene_transform::pending(&self.ws, pid)?
                         || extension_proposals::pending(&self.ws, pid)?
                     {
                         return Err(error(
@@ -128,6 +131,7 @@ impl Core {
             }
         }
         if let Some(pid) = p["project_id"].as_str() {
+            scene_transform::recover(&self.ws, pid)?;
             node_deletion::recover(&self.ws, pid)?;
             if ![
                 "extension.proposals.list",
@@ -140,6 +144,12 @@ impl Core {
             }
         }
         match method {
+            "origins.list" => origins::list(&self.ws, p),
+            "origins.record" => origins::record(&self.ws, p),
+            "scene.transform.preview" => scene_transform::preview(&self.ws, p),
+            "scene.transform.apply" => scene_transform::apply(&self.ws, p),
+            "scene.transform.undo" => scene_transform::undo(&self.ws, p),
+            "scene.transform.list" => scene_transform::list(&self.ws, p),
             "impact.list" => change_impact::list(&self.ws, p),
             "impact.begin" => change_impact::begin(&self.ws, p),
             "impact.remove" => change_impact::remove(&self.ws, p),
@@ -424,6 +434,7 @@ impl Core {
                 }
             }
             "export.submit" => self.jobs.submit(&self.ws, p),
+            "export.preview" => export::preview(&self.ws, p),
             "export.list" => self.jobs.list(&self.ws, &text(p, "project_id")?),
             "plugin.failure" => {
                 let pluginid = text(p, "plugin_id")?;
@@ -592,7 +603,18 @@ impl Core {
                     }
                 }
                 args["content"] = prop["after"].clone();
+                args["operation_id"] = prop["id"].clone();
+                scene_transform::recover(&self.ws, &owner)?;
+                if self.ws.read(&prop)?["revision"] != prop["revision"] {
+                    return Err(error("CONFLICT", "提案の比較元から原稿が変更されています"));
+                }
+                origins::prepare_adoption(&self.ws, &prop)?;
                 let mut result = self.ws.write(&args)?;
+                if let Err(warning) = origins::confirm_adoption(&self.ws, &prop) {
+                    result["origin_warning"] = json!(warning);
+                }
+                result["project_id"] = prop["project_id"].clone();
+                result["node_id"] = prop["node_id"].clone();
                 if proposal_store::remove(&self.ws, &prop).is_err() {
                     result["proposal_cleanup_warning"]=json!("本文は適用済みですが提案記録の整理を確認できません。古い比較元からの再適用は拒否します。");
                 }
@@ -838,6 +860,7 @@ impl Core {
             return Err(error("PERMISSION", "作品はPlugin承認範囲外です"));
         }
         if node_deletion::pending(&self.ws, &text(args, "project_id")?)?
+            || scene_transform::pending(&self.ws, &text(args, "project_id")?)?
             || extension_proposals::pending(&self.ws, &text(args, "project_id")?)?
         {
             return Err(error(

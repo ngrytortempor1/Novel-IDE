@@ -58,6 +58,8 @@ for (const file of [
   "docs/release-1.0.md",
   "docs/release-1.1.md",
   "提案.md",
+  "提案01.md",
+  "docs/proposal01-implementation.md",
   `docs/release-${pkg.version}.md`,
   "Gomibako/Algorithm.md",
   "Gomibako/Report.md",

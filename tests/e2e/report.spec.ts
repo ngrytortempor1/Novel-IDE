@@ -138,6 +138,7 @@ test("執筆管理と内蔵資料：本文を保持し引用・Reader・権限�
             .content,
       )
       .toBe("正本の原稿𠮷😀");
+    await expect(page.locator(".app")).not.toHaveAttribute("inert", "");
     await page.locator(".editor-pane textarea.inputarea").first().focus();
     await page.keyboard.press("Control+z");
     await page.keyboard.press("Control+s");

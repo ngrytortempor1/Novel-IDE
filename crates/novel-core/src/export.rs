@@ -246,12 +246,14 @@ impl Jobs {
                     .collect::<Vec<_>>()
             })
             .unwrap_or_default();
+        let structure_revision = ws.structure(&pid)?["_revision"].clone();
         let all = ws.ordered(&pid)?;
         let range = p["range"].as_object();
         if range.is_some() && p["range"]["node_id"].as_str().is_none() {
             return Err(error("SCHEMA", "範囲の文書IDが必要です"));
         }
         let mut docs = vec![];
+        let mut source_revisions = serde_json::Map::new();
         let order = selected_nodes(
             &all,
             &selected,
@@ -260,6 +262,7 @@ impl Jobs {
         for n in order {
             let mut c = fs::read_to_string(safe(&root, n["path"].as_str().unwrap())?)
                 .map_err(|e| e.to_string())?;
+            let original_revision = hash(c.as_bytes());
             if range.is_some() {
                 if n["id"] != p["range"]["node_id"] {
                     continue;
@@ -274,6 +277,7 @@ impl Jobs {
                 }
                 c = c.chars().skip(start).take(end - start).collect();
             }
+            source_revisions.insert(text(&n, "id")?, json!(original_revision));
             docs.push((n, c));
         }
         if docs.is_empty() {
@@ -306,7 +310,7 @@ impl Jobs {
         fs::create_dir_all(&work).map_err(|e| e.to_string())?;
         self.jobs.lock().unwrap().insert(
             jid.clone(),
-            json!({"id":jid,"state":"queued","percent":0,"diagnostics":[],"artifacts":[]}),
+            json!({"id":jid,"state":"queued","percent":0,"diagnostics":[],"artifacts":[],"project_id":pid,"node_ids":selected,"selection_order":p["selection_order"].as_bool().unwrap_or(false),"preset":preset,"source_revisions":source_revisions,"structure_revision":structure_revision,"created_at":timestamp(),"range":p["range"]}),
         );
         let record = safe(&root, &format!(".novel/export-records/{jid}.json"))?;
         let queued = self.status(&jid)?;
@@ -373,7 +377,14 @@ impl Jobs {
         err: Option<String>,
         artifact: Option<String>,
     ) {
-        let mut record = json!({"id":id,"state":state,"percent":percent,"updated_at":timestamp(),"diagnostics":err.map(|e|vec![e]).unwrap_or_default(),"artifacts":artifact.map(|a|vec![a]).unwrap_or_default()});
+        let mut record = self
+            .jobs
+            .lock()
+            .unwrap()
+            .get(id)
+            .cloned()
+            .unwrap_or_else(|| json!({}));
+        for (key,value) in json!({"id":id,"state":state,"percent":percent,"updated_at":timestamp(),"diagnostics":err.map(|e|vec![e]).unwrap_or_default(),"artifacts":artifact.map(|a|vec![a]).unwrap_or_default()}).as_object().unwrap(){record[key]=value.clone();}
         let path = self.records.lock().unwrap().get(id).cloned();
         if let Some(path) = path {
             if write_json(&path, &record).is_err() {
@@ -535,6 +546,45 @@ fn libreoffice_path() -> PathBuf {
     })
 }
 // `all` has validated unique IDs and parent-before-child manuscript order.
+pub fn preview(ws: &Workspace, p: &Value) -> Result<Value> {
+    let pid = text(p, "project_id")?;
+    let selected: Vec<_> = p["node_ids"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect();
+    let structure = ws.structure(&pid)?;
+    let order = selected_nodes(
+        &ws.ordered(&pid)?,
+        &selected,
+        p["selection_order"].as_bool().unwrap_or(false),
+    )?;
+    let mut documents = vec![];
+    for n in order {
+        if !p["range"].is_null() && p["range"]["node_id"] != n["id"] {
+            continue;
+        }
+        let d = ws.read(&json!({"project_id":pid,"node_id":n["id"]}))?;
+        let total = d["content"].as_str().unwrap_or("").chars().count();
+        let (start, end) = if !p["range"].is_null() {
+            let start = p["range"]["start"].as_u64().ok_or("RANGE: start")? as usize;
+            let end = p["range"]["end"].as_u64().ok_or("RANGE: end")? as usize;
+            if p["range"]["revision"] != d["revision"] || start >= end || end > total {
+                return Err(error("CONFLICT", "選択範囲の版・位置が変わりました"));
+            }
+            (start, end)
+        } else {
+            (0, total)
+        };
+        documents.push(json!({"node_id":n["id"],"title":n["title"],"path":n["path"],"revision":d["revision"],"start":start,"end":end}));
+        if documents.len() > 10000 {
+            return Err(error("LIMIT", "出力確認の文書上限"));
+        }
+    }
+    Ok(json!({"documents":documents,"structure_revision":structure["_revision"]}))
+}
 fn selected_nodes(all: &[Value], selected: &[String], selection_order: bool) -> Result<Vec<Value>> {
     let node_ids: std::collections::HashSet<&str> =
         all.iter().map(|n| n["id"].as_str().unwrap()).collect();
