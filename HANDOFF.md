@@ -1,6 +1,6 @@
-# Ver1.4.3 — 場面・資料・改稿
+# 現在の正式版 — Ver1.4.3
 
-2026-10-16。提案01.mdの10項目について各「最初の導入範囲」を追加した。原稿タブの「場面・資料・改稿」から開く。[変更と操作](docs/release-1.4.3.md)、[実装範囲とソース検証](docs/proposal01-implementation.md)。Windows x64配布物は `release/v1.4.3/`、[Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.3)。配布物の版・実装commit・検証結果はRelease添付のverification.json、ファイル照合はSHA256SUMS.txtを参照する。リポジトリの非公開設定と旧版を維持する。同梱文書は梱包時点のスナップショット。以下は以前の版の履歴。
+2026-10-16。利用者の依頼により正式版・Latestとして公開した。tagと実装commitは `4527b70bc7252c5ccecc2b5cf394771123fb6e0d`。配布版の画面127件・内容照合105項目、ZIP1,280ファイル・Setup1,281ファイル、GitHub添付5件の再取得とハッシュ照合が成功。[配信記録](docs/quality/v1.4.3/github-delivery.json)。GitHubの追加CIは配信時点で実行中。提案01.mdの10項目について各「最初の導入範囲」を追加した。原稿タブの「場面・資料・改稿」から開く。[変更と操作](docs/release-1.4.3.md)、[実装範囲とソース検証](docs/proposal01-implementation.md)。Windows x64配布物は `release/v1.4.3/`、[Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.3)。配布物の版・実装commit・検証結果はRelease添付のverification.json、ファイル照合はSHA256SUMS.txtを参照する。リポジトリの非公開設定と旧版を維持する。同梱文書は梱包時点のスナップショット。以下は以前の版の履歴。
 
 # 現在の正式版 — Ver1.4.2
 
