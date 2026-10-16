@@ -1,5 +1,14 @@
 use crate::{model::Workspace, storage::*};
 use serde_json::{json, Value};
+pub fn excerpt(ws: &Workspace, p: &Value) -> Result<Value> {
+    let doc = ws.read(p)?;
+    let text = doc["content"].as_str().unwrap_or("");
+    let total = text.chars().count();
+    let content: String = text.chars().take(2048).collect();
+    Ok(json!({"node_id":p["node_id"], "revision":doc["revision"],
+        "title":doc["node"]["title"], "content":content, "total":total,
+        "truncated":total > 2048}))
+}
 pub fn index(ws: &Workspace, p: &Value) -> Result<Value> {
     let pid = text(p, "project_id")?;
     let s = ws.structure(&pid)?;

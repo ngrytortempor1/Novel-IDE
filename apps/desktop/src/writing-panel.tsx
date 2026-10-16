@@ -19,10 +19,11 @@ import { RevisionProgressPanel } from "./revision-progress-panel";
 import { FieldValue, PredicateEditor } from "./predicate-editor";
 type Node = { id: string; title: string; kind: string };
 type Props = {
+  hidden?: boolean;
   projectId: string;
   initialTaskId?: string;
   initialTaskKey?: number;
-  initialTab?: "tasks" | "progress";
+  initialTab?: "tasks" | "progress" | "annotations";
   initialViewKey?: number;
   current?: any;
   nodes: Node[];
@@ -203,7 +204,12 @@ export function WritingPanel(p: Props) {
     return { structure_revision: s._revision, document_revisions: revisions };
   }
   return (
-    <aside className="writing-panel" aria-label="執筆管理" aria-busy={busy}>
+    <aside
+      className="writing-panel"
+      hidden={p.hidden}
+      aria-label="執筆管理"
+      aria-busy={busy}
+    >
       <div className="panel-heading">
         <strong>執筆管理</strong>
         <button

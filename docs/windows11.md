@@ -1,6 +1,6 @@
 # Windows 11 x64版の起動
 
-現在のWindows正式版は **Ver1.4.1**。[GitHub Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.1)から取得できます。ZIPをすべて展開し、**Novel IDE.exe** を起動します。開発環境の完成フォルダーは `release\v1.4.1-github\win-unpacked`。[変更と検証範囲](release-1.4.1.md)。設定からUIの配色・密度・本文書体・行間・パネル配置と、主要9機能のオン・オフを変更できます。UIカスタマイズに加え、ソース整理と処理の最適化も含みます。掲載結果は[配信記録](quality/v1.4.1/github-delivery.json)を参照してください。Windows 11 x64向け、未署名。以前の版の記録は以下に保持します。
+現在のWindows版は **Ver1.4.2**。[GitHub Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.2)から取得できます。旧版で原稿を保存して通常終了してから、Setup.exeで導入するかZIPをすべて展開して **Novel IDE.exe** を起動します。開発環境の完成フォルダーは `release\v1.4.2\win-unpacked`。[変更と使い方](release-1.4.2.md)、[12案の実装範囲](proposal-implementation.md)。工程別配置、本文幅・フォーカス、クイック参照、統合推敲、縦書きなどを追加しました。Windows 11 x64向け、未署名。作品は従来の保存先を使えます。以前の版の記録は以下に保持します。
 
 以前の完成版は**個人利用1.1.0**です。`release\chatgpt-1.1.0\win-unpacked` フォルダーの **Novel IDE.exe** を起動します。`resources` などの付属ファイルも一緒に保持してください。AI接続で「ChatGPTプラン」を選び、**Sign in with ChatGPT**から本人ログインを行います。[接続手順](chatgpt-integration.md)と[1.1の変更](release-1.1.md)。同じ利用者プロファイルの1.0が起動中なら保存して通常終了してから1.1を開きます。
 

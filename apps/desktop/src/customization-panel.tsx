@@ -1,6 +1,7 @@
 import React from "react";
 import {
   featureLabels,
+  toolbarLabels,
   type Feature,
   type FeatureSettings,
   type UIPreferences,
@@ -31,6 +32,7 @@ export function CustomizationPanel(p: {
     <label>
       {label}
       <select
+        aria-label={label}
         value={String(p.ui[key])}
         onChange={(e) => p.changeUI({ ...p.ui, [key]: e.target.value })}
       >
@@ -63,6 +65,31 @@ export function CustomizationPanel(p: {
         ["sans", "ゴシック体"],
         ["mono", "等幅"],
       ])}
+      {select("proseWidth", "本文幅", [
+        ["legacy", "従来の表示"],
+        ["32", "32字相当"],
+        ["40", "40字相当"],
+        ["48", "48字相当"],
+        ["fluid", "画面に合わせる"],
+      ])}
+      <p className="muted">
+        字数は書体による目安です。原稿に改行は追加しません。
+      </p>
+      {select("textFocus", "本文内のフォーカス", [
+        ["none", "なし"],
+        ["paragraph", "段落"],
+        ["sentence", "文"],
+      ])}
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={p.ui.typewriter}
+          onChange={(e) =>
+            p.changeUI({ ...p.ui, typewriter: e.target.checked })
+          }
+        />
+        入力行を中央に保つ
+      </label>
       <label>
         本文の行間
         <input
@@ -141,7 +168,65 @@ export function CustomizationPanel(p: {
         />
         執筆補助ツールバーを表示
       </label>
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={p.ui.progressVisible}
+          onChange={(e) =>
+            p.changeUI({ ...p.ui, progressVisible: e.target.checked })
+          }
+        />
+        今日の進捗をステータスバーに表示
+      </label>
       <button onClick={p.reset}>UI設定を初期値に戻す</button>
+      <details>
+        <summary>執筆補助ツールバーの項目と順序</summary>
+        {Object.entries(toolbarLabels).map(([id, label]) => {
+          const index = p.ui.toolbarItems.indexOf(id);
+          const move = (delta: number) => {
+            const next = [...p.ui.toolbarItems];
+            [next[index], next[index + delta]] = [
+              next[index + delta],
+              next[index],
+            ];
+            p.changeUI({ ...p.ui, toolbarItems: next });
+          };
+          return (
+            <div className="toolbar-preference" key={id}>
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={index >= 0}
+                  onChange={(e) =>
+                    p.changeUI({
+                      ...p.ui,
+                      toolbarItems: e.target.checked
+                        ? [...p.ui.toolbarItems, id]
+                        : p.ui.toolbarItems.filter((v) => v !== id),
+                    })
+                  }
+                />
+                {label}
+              </label>
+              <span>{index >= 0 ? index + 1 : "非表示"}</span>
+              <button
+                disabled={index <= 0}
+                aria-label={`${label}を前へ`}
+                onClick={() => move(-1)}
+              >
+                ↑
+              </button>
+              <button
+                disabled={index < 0 || index === p.ui.toolbarItems.length - 1}
+                aria-label={`${label}を後へ`}
+                onClick={() => move(1)}
+              >
+                ↓
+              </button>
+            </div>
+          );
+        })}
+      </details>
       <h3>機能のオン・オフ</h3>
       <p className="muted">
         オフにした機能はボタン・コマンド・ショートカットから起動しません。保存済みの原稿や設定は保持します。使用中の画面は保存して閉じてからオフにしてください。拡張機能は「拡張」で個別に切り替えられます。

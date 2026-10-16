@@ -1,3 +1,7 @@
+# Ver1.4.2のGitHub掲載
+
+2026-10-16。利用者の依頼で、提案.mdに基づく12項目の初期導入を1.4.2としてGitHubへ反映する。掲載先は既存の非公開リポジトリ。Windows用ZIP・Setupは `release/v1.4.2` に作成し、旧版は保持する。[変更と操作](docs/release-1.4.2.md)、[実装とソース検証](docs/proposal-implementation.md)。配布物の最終検証と配信結果は `docs/quality/v1.4.2` に記録する。以下は以前の版の履歴。
+
 # 現在の正式版 — Ver1.4.1
 
 2026-10-16。利用者の依頼で、UIカスタマイズとメインソースの整理・最適化を含む1.4.1をmainへ反映し、GitHubの正式版・Latestとして掲載した。tagと配布物の実装commitは `891d33c6ebfda5992f66b0cbae10bb6b1847c044`。型検査・厳格なRust検査、Rust63件、Python183件成功・11件対象外、JavaScript173件、Windows配布版GUI101件、内容照合101項目が成功。ZIP1,240ファイル・Setup1,241ファイルの一致と、添付5件の再取得・SHA-256・GitHub digestを確認した。[Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.1)、[配信記録](docs/quality/v1.4.1/github-delivery.json)。非公開設定を維持。GitHub追加CIの状態は配信記録のスナップショットを参照。完成フォルダーは `release/v1.4.1-github/win-unpacked`。以前のローカル1.4.1と正式版1.4.0は保持。以下は実装・準備段階の履歴。

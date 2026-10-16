@@ -258,6 +258,33 @@ export const schemas: Record<string, z.ZodTypeAny> = {
     node_ids: z.array(uuid).max(10000),
   }),
   "document.read": doc,
+  "document.excerpt": doc.strict(),
+  "revision.ui.get": projectRequest,
+  "revision.ui.set": z
+    .object({
+      project_id: uuid,
+      revision: z.union([z.literal(""), revisionSchema]),
+      data: z
+        .object({
+          schema_version: z.literal(1),
+          items: z
+            .array(
+              z
+                .object({
+                  key: z.string().min(1).max(200),
+                  basis: z.string().max(200),
+                  state: z.enum(["pending", "held", "resolved"]),
+                })
+                .strict(),
+            )
+            .max(1000),
+        })
+        .strict(),
+      source_revisions: z
+        .record(uuid, revisionSchema)
+        .refine((sources) => Object.keys(sources).length <= 500),
+    })
+    .strict(),
   "document.check": doc,
   "document.propose": doc.extend({
     revision: z.string(),
@@ -588,6 +615,67 @@ export const schemas: Record<string, z.ZodTypeAny> = {
           font_size: z.number().int().min(10).max(40),
           wrap: z.boolean(),
           line_numbers: z.boolean(),
+          workbench: z
+            .object({
+              workflow: z.enum(["manual", "draft", "reference", "revision"]),
+              layout: z
+                .object({
+                  panel: z.enum([
+                    "explorer",
+                    "search",
+                    "snippets",
+                    "export",
+                    "plugins",
+                    "settings",
+                    "research",
+                  ]),
+                  referenceVisible: z.boolean(),
+                  sidebar: z.boolean(),
+                  bottom: z.boolean(),
+                  aiVisible: z.boolean(),
+                  split: z.boolean(),
+                  preview: z.boolean(),
+                  writingOpen: z.boolean(),
+                  reviewOpen: z.boolean().optional(),
+                  planningDocked: z.boolean().optional(),
+                  focusMode: z.boolean(),
+                  deskFocus: z.boolean(),
+                  sidebarWidth: z.number().min(240).max(460),
+                  assistantWidth: z.number().min(240).max(460),
+                  ui: z
+                    .object({
+                      accent: z.enum(["violet", "blue", "green", "amber"]),
+                      density: z.enum(["comfortable", "compact"]),
+                      editorFont: z.enum(["serif", "sans", "mono"]),
+                      lineHeight: z.number().min(1.4).max(2.6),
+                      assistantPosition: z.enum(["left", "right"]),
+                      toolbar: z.boolean(),
+                      proseWidth: z.enum(["legacy", "32", "40", "48", "fluid"]),
+                      textFocus: z.enum(["none", "paragraph", "sentence"]),
+                      typewriter: z.boolean(),
+                      progressVisible: z.boolean().optional(),
+                      toolbarItems: z
+                        .array(
+                          z.enum([
+                            "snippet",
+                            "bold",
+                            "italic",
+                            "dialogue",
+                            "link",
+                            "selectionSnippet",
+                            "ruby",
+                            "annotation",
+                            "consult",
+                          ]),
+                        )
+                        .max(9),
+                    })
+                    .strict(),
+                })
+                .strict(),
+            })
+            .strict()
+            .optional(),
         })
         .strict(),
       restore_from_revision: revisionSchema.optional(),

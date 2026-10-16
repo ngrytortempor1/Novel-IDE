@@ -7,6 +7,50 @@ use crate::{
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashSet};
 
+fn validate_ui(data: &Value) -> Result<()> {
+    store::fields(data, &["schema_version", "items"])?;
+    if data["schema_version"] != 1 {
+        return Err(error("VERSION", "推敲表示の未対応版です"));
+    }
+    let items = data["items"].as_array().ok_or("SCHEMA: review decisions")?;
+    if items.len() > 1000 {
+        return Err(error("LIMIT", "推敲の表示記録は1000件までです"));
+    }
+    let mut keys = HashSet::new();
+    for item in items {
+        store::fields(item, &["key", "basis", "state"])?;
+        let key = store::string(item, "key", 200)?;
+        store::string(item, "basis", 200)?;
+        if key.is_empty()
+            || !keys.insert(key)
+            || !matches!(
+                item["state"].as_str(),
+                Some("pending" | "held" | "resolved")
+            )
+        {
+            return Err(error("SCHEMA", "推敲の表示記録"));
+        }
+    }
+    Ok(())
+}
+pub fn ui_get(ws: &Workspace, p: &Value) -> Result<Value> {
+    let result = store::read(
+        ws,
+        &text(p, "project_id")?,
+        "revision-ui",
+        json!({"schema_version":1,"items":[]}),
+    )?;
+    validate_ui(&result["data"])?;
+    Ok(result)
+}
+pub fn ui_set(ws: &Workspace, p: &Value) -> Result<Value> {
+    store::fields(p, &["project_id", "revision", "data", "source_revisions"])?;
+    ui_get(ws, p)?;
+    validate_ui(&p["data"])?;
+    bridge::check_sources(ws, p)?;
+    store::write(ws, p, "revision-ui", &p["data"])
+}
+
 fn report_name(p: &Value) -> Result<String> {
     let id = store::string(p, "report_id", 36)?;
     store::uuid(id)?;

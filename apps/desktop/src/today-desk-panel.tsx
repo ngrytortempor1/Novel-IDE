@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { describeError } from "./errors";
+import { workflowLabels, type WorkbenchLayout } from "./workbench-settings";
 export type DeskProfile = {
   node_id: string;
   reference_ids: string[];
@@ -10,6 +11,7 @@ export type DeskProfile = {
   font_size: number;
   wrap: boolean;
   line_numbers: boolean;
+  workbench?: { workflow: string; layout: WorkbenchLayout };
 };
 type Node = { id: string; title: string; kind: string };
 const taskStates: Record<string, string> = {
@@ -406,6 +408,12 @@ export function TodayDeskPanel(p: {
             />
             原稿と必要な参照に集中する
           </label>
+          {draft.workbench && (
+            <p className="muted">
+              画面配置「{workflowLabels[draft.workbench.workflow]}
+              」と本文幅・フォーカス・ツールバーも保存します。
+            </p>
+          )}
           <label>
             テーマ
             <select

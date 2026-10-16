@@ -1,6 +1,6 @@
 import {
   MarkdownProse,
-  useManuscriptPreview,
+  useNavigablePreview,
   renderExtensionMarkdown,
 } from "./manuscript-preview";
 import React, { useEffect, useRef, useState, useMemo } from "react";
@@ -73,11 +73,14 @@ import { PluginBridgeView } from "./plugin-bridge-view";
 import { ExtensionProposalsPanel } from "./extension-proposals-panel";
 import { TodayDeskPanel, type DeskProfile } from "./today-desk-panel";
 import { ResearchBrowserPanel } from "./research-browser-panel";
-import { ContinuousManuscript } from "./continuous-manuscript";
+import {
+  ContinuousManuscript,
+  type ReadingAnchor,
+} from "./continuous-manuscript";
 import { savedCacheMaintenance } from "./boundary-maintenance";
 import { AnnotationController } from "./annotation-controller";
 import { PlanningPanel, type PlanningHandle } from "./planning-panel";
-import { countNonWhitespace } from "./text-metrics";
+import { countNonWhitespace, countCodePoints } from "./text-metrics";
 import { describeError } from "./errors";
 import { SelfCarePanel } from "./self-care-panel";
 import { HardwarePanel } from "./hardware-panel";
@@ -98,11 +101,21 @@ import {
   featureDefaults,
   featureLabels,
   commandEnabled,
+  workflowLabels,
+  normalizeLayout,
+  type WorkbenchLayout,
   type Feature,
   type UIPreferences,
   type FeatureSettings,
 } from "./workbench-settings";
 import { CustomizationPanel } from "./customization-panel";
+import { WritingToolbar } from "./writing-toolbar";
+import { NavigationHistory, type DocumentLocation } from "./writing-experience";
+import { QuickReference } from "./quick-reference";
+import { ReadingPreview } from "./reading-preview";
+import { CompactProgress } from "./compact-progress";
+import { SceneOutlinePanel } from "./scene-outline-panel";
+import { RevisionWorkspace } from "./revision-workspace";
 import {
   SnippetPanel,
   SnippetDialog,
@@ -167,6 +180,10 @@ const keyDefaults = {
 };
 function App() {
   const [ui, setUI] = useState<UIPreferences>({ ...uiDefaults });
+  const [workflow, setWorkflow] = useState("manual");
+  const [workflowProfiles, setWorkflowProfiles] = useState<
+    Record<string, WorkbenchLayout>
+  >({});
   const [features, setFeatures] = useState<FeatureSettings>({
     ...featureDefaults,
   });
@@ -177,6 +194,18 @@ function App() {
     [nodes, setNodes] = useState<Node[]>([]),
     [workspace, setWorkspace] = useState("");
   const nodeIndex = useMemo(() => firstBy(nodes, (node) => node.id), [nodes]);
+  const [navigation] = useState(() => new NavigationHistory());
+  const [navigationEpoch, setNavigationEpoch] = useState(0);
+  const pendingLocation = useRef<DocumentLocation | undefined>(undefined);
+  const navigationBusy = useRef(false);
+  const [quickReference, setQuickReference] = useState<{
+    projectId: string;
+    targetId?: string;
+    query: string;
+    keyboard: boolean;
+    pane: string;
+    origin: DocumentLocation;
+  }>();
   const projectIndex = useMemo(
     () => firstBy(projects, (project) => project.id),
     [projects],
@@ -188,6 +217,7 @@ function App() {
     [secondary, setSecondary] = useState(""),
     [split, setSplit] = useState(false),
     [reference, setReference] = useState(""),
+    [referenceVisible, setReferenceVisible] = useState(true),
     [focusPane, setFocusPane] = useState("main");
   const [panel, setPanel] = useState<Panel>("explorer"),
     [sidebar, setSidebar] = useState(true),
@@ -247,10 +277,20 @@ function App() {
   const [careState, setCareState] = useState<CareState | null>(null);
   const [memoryState, setMemoryState] = useState<MemoryState | null>(null);
   const [planningOpen, setPlanningOpen] = useState(false);
+  const [planningDocked, setPlanningDocked] = useState(false);
   const [writingOpen, setWritingOpen] = useState(false);
+  const [writingMounted, setWritingMounted] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const pendingReviewRange = useRef<
+    | { projectId: string; nodeId: string; start: number; end: number }
+    | undefined
+  >(undefined);
+  useEffect(() => {
+    if (writingOpen) setWritingMounted(true);
+  }, [writingOpen]);
   const [deskView, setDeskView] = useState<{
     key: number;
-    tab: "tasks" | "progress";
+    tab: "tasks" | "progress" | "annotations";
   }>();
   const [memoryTaskTarget, setMemoryTaskTarget] = useState<{
     id: string;
@@ -261,6 +301,12 @@ function App() {
   const [browserAddress, setBrowserAddress] = useState<string>();
   const [browserNavigation, setBrowserNavigation] = useState(0);
   const [continuousOpen, setContinuousOpen] = useState(false);
+  const [readingAnchor, setReadingAnchor] = useState<
+    ReadingAnchor & { projectId: string }
+  >();
+  const pendingReadPoint = useRef<
+    { projectId: string; nodeId: string; point: number } | undefined
+  >(undefined);
   const [continuousIds, setContinuousIds] = useState<string[] | undefined>();
   const [restoringSnapshot, setRestoringSnapshot] = useState(false);
   const projectChangeInFlight = useRef(false);
@@ -372,7 +418,9 @@ function App() {
     checks = useRef(new Set<string>()),
     checkErrors = useRef(new Map<string, string>()),
     lastInputAt = useRef(0),
-    jump = useRef<Record<string, number>>({}),
+    jump = useRef<
+      Record<string, { projectId: string; nodeId: string; line: number }>
+    >({}),
     pendingEditorFocus = useRef("");
   function enginesFor(id: string, projectId = docsRef.current[id]?.pid) {
     return Object.values(editorRefs.current).filter(
@@ -585,6 +633,8 @@ function App() {
     };
   }, []);
   const settings = () => ({
+    workflow,
+    workflowProfiles: { ...workflowProfiles, [workflow]: captureLayout() },
     ui,
     features,
     panel,
@@ -611,6 +661,111 @@ function App() {
     reference,
     plugin_settings: pluginSettings,
   });
+  function captureLayout(): WorkbenchLayout {
+    return {
+      reviewOpen,
+      planningDocked,
+      panel,
+      referenceVisible,
+      sidebar,
+      bottom,
+      aiVisible,
+      split,
+      preview,
+      writingOpen,
+      focusMode,
+      deskFocus,
+      sidebarWidth,
+      assistantWidth,
+      ui,
+    };
+  }
+  function applyLayout(layout: WorkbenchLayout, enabled = featureRef.current) {
+    setReviewOpen(layout.reviewOpen && enabled.writing);
+    setPlanningDocked(layout.planningDocked && enabled.planning);
+    setReferenceVisible(layout.referenceVisible);
+    setPanel(
+      ["snippets", "export", "research"].includes(layout.panel) &&
+        !enabled[layout.panel as Feature]
+        ? "explorer"
+        : (layout.panel as Panel),
+    );
+    setSidebar(layout.sidebar);
+    setBottom(layout.bottom);
+    setAiVisible(layout.aiVisible && enabled.ai);
+    setSplit(layout.split && enabled.split);
+    setPreview(layout.preview && enabled.preview);
+    setWritingOpen(layout.writingOpen && enabled.writing);
+    setFocusMode(layout.focusMode);
+    setDeskFocus(layout.deskFocus);
+    setSidebarWidth(layout.sidebarWidth);
+    setAssistantWidth(layout.assistantWidth);
+    setUI(normalizeUI(layout.ui));
+  }
+  function chooseWorkflow(id: string) {
+    if (
+      id === workflow ||
+      !Object.hasOwn(workflowLabels, id) ||
+      !ready ||
+      composing.current ||
+      memoryLocked.current
+    )
+      return;
+    const currentLayout = captureLayout();
+    setWorkflowProfiles((old) => ({ ...old, [workflow]: currentLayout }));
+    const defaults: Record<string, Partial<WorkbenchLayout>> = {
+      manual: {},
+      draft: {
+        reviewOpen: false,
+        planningDocked: false,
+        panel: "explorer",
+        referenceVisible: false,
+        sidebar: false,
+        bottom: false,
+        aiVisible: false,
+        split: false,
+        preview: false,
+        writingOpen: false,
+        focusMode: false,
+        deskFocus: false,
+      },
+      reference: {
+        reviewOpen: false,
+        planningDocked: false,
+        panel: "research",
+        referenceVisible: true,
+        sidebar: true,
+        bottom: false,
+        aiVisible: false,
+        split: false,
+        preview: false,
+        writingOpen: false,
+        focusMode: false,
+        deskFocus: false,
+      },
+      revision: {
+        reviewOpen: true,
+        planningDocked: false,
+        panel: "explorer",
+        referenceVisible: false,
+        sidebar: false,
+        bottom: false,
+        aiVisible: false,
+        split: false,
+        preview: false,
+        writingOpen: false,
+        focusMode: false,
+        deskFocus: false,
+      },
+    };
+    applyLayout(workflowProfiles[id] || { ...currentLayout, ...defaults[id] });
+    setWorkflow(id);
+    if (id !== "manual") {
+      setPlanningOpen(false);
+      setContinuousOpen(false);
+      setBrowserOpen(false);
+    }
+  }
   function updateDocs(fn: (d: Record<string, Doc>) => Record<string, Doc>) {
     const next = fn(docsRef.current);
     docsRef.current = next;
@@ -763,6 +918,128 @@ function App() {
     }
     engine.surroundSelection(before, after);
   }
+  function toolbarAction(id: string) {
+    if (
+      composing.current ||
+      memoryLocked.current ||
+      !ready ||
+      coreDown ||
+      !commandEnabled(id, featureRef.current)
+    )
+      return;
+    const engine = editorRefs.current[focusPane];
+    switch (id) {
+      case "snippet":
+        setPalette("snippet");
+        setPaletteQuery("");
+        break;
+      case "selectionSnippet":
+        snippetFromSelection();
+        break;
+      case "bold":
+        formatWriting("**", "**");
+        break;
+      case "italic":
+        formatWriting("*", "*");
+        break;
+      case "dialogue":
+        formatWriting("「", "」");
+        break;
+      case "link":
+        insertWritingSnippet("内部リンク", {
+          prefix: "link",
+          body: "[${TM_SELECTED_TEXT:リンク名}](novel:${1:文書ID})${0}",
+        });
+        break;
+      case "ruby": {
+        const selected = engine?.selection();
+        if (!selected?.text || /[\r\n｜|《》]/u.test(selected.text)) {
+          report(
+            "ルビを付ける本文を選択してください。改行や既存のルビ記号は含められません。",
+          );
+          return;
+        }
+        setForm({ reading: "" });
+        setModal({
+          type: "ruby",
+          pane: focusPane,
+          id: current.id,
+          pid: current.pid,
+          source: current.content,
+          selected,
+        });
+        break;
+      }
+      case "annotation":
+        setDeskView({ key: Date.now(), tab: "annotations" });
+        setReviewOpen(false);
+        setWritingOpen(true);
+        setContinuousOpen(false);
+        setBrowserOpen(false);
+        break;
+      case "consult": {
+        const selected = engine?.selection();
+        if (!selected?.text) {
+          report("相談する本文を選択してください");
+          return;
+        }
+        setAiVisible(true);
+        setAiPrompt(
+          `次の選択範囲について相談します。送信前に読取対象を確認してください。\n\n${selected.text.slice(0, 8000)}`,
+        );
+        break;
+      }
+    }
+  }
+  function showQuickReference(
+    targetId?: string,
+    pane = focusPane,
+    keyboard = true,
+  ) {
+    if (
+      !featureRef.current.research ||
+      composing.current ||
+      memoryLocked.current
+    )
+      return;
+    const editor = editorRefs.current[pane],
+      location = editor?.location();
+    if (!editor || !location) return;
+    const underCursor = editor.referenceAtCursor();
+    const target = targetId || underCursor?.targetId;
+    if (
+      quickReference?.projectId === editor.projectId &&
+      quickReference.targetId === target &&
+      !keyboard
+    )
+      return;
+    setQuickReference({
+      projectId: editor.projectId,
+      targetId: target,
+      query: target ? "" : underCursor?.query || "",
+      keyboard,
+      pane,
+      origin: {
+        projectId: editor.projectId,
+        nodeId: editor.path.slice(1, -3),
+        location,
+      },
+    });
+  }
+  function closeQuickReference() {
+    const origin = quickReference;
+    setQuickReference(undefined);
+    if (!origin) return;
+    const editor = editorRefs.current[origin.pane];
+    if (
+      editor?.projectId === origin.origin.projectId &&
+      editor.path === `/${origin.origin.nodeId}.md` &&
+      origin.origin.location
+    ) {
+      editor.restoreLocation(origin.origin.location);
+      editor.focus();
+    }
+  }
   async function reloadSnippets() {
     if (snippetSaving.current) return;
     if (snippetJSONRef.current !== snippetSnapshot.current.json)
@@ -867,6 +1144,7 @@ function App() {
     return task;
   }
   async function switchProject(id: string) {
+    setQuickReference(undefined);
     setMemoryTaskTarget(undefined);
     if (
       id !== snippetSnapshot.current.pid &&
@@ -935,6 +1213,22 @@ function App() {
       api.system("plugins.list"),
     ]);
     const s = normalizeWorkbenchSettings(rawSettings);
+    setWorkflow(s.workflow || "manual");
+    setWorkflowProfiles(s.workflowProfiles || {});
+    const savedLayout = s.workflowProfiles?.[s.workflow];
+    if (savedLayout) {
+      setReviewOpen(
+        !!savedLayout.reviewOpen && normalizeFeatures(s.features).writing,
+      );
+      setPlanningDocked(
+        !!savedLayout.planningDocked && normalizeFeatures(s.features).planning,
+      );
+      setWritingOpen(
+        savedLayout.writingOpen && normalizeFeatures(s.features).writing,
+      );
+      setPreview(savedLayout.preview && normalizeFeatures(s.features).preview);
+      setReferenceVisible(savedLayout.referenceVisible);
+    }
     setUI(normalizeUI(s.ui));
     setFeatures(normalizeFeatures(s.features));
     await loadRecoveries().catch(report);
@@ -1346,6 +1640,12 @@ function App() {
     return () => clearTimeout(timer);
   }, [
     ready,
+    workflow,
+    workflowProfiles,
+    reviewOpen,
+    planningDocked,
+    writingOpen,
+    preview,
     ui,
     features,
     panel,
@@ -1368,6 +1668,7 @@ function App() {
     active,
     secondary,
     reference,
+    referenceVisible,
     pluginSettings,
   ]);
   function saveDoc(id: string): Promise<void> {
@@ -1793,12 +2094,19 @@ function App() {
     project = pid,
     line?: number,
     focus = false,
+    recordNavigation = true,
   ) {
+    if (composing.current || memoryLocked.current) return;
     if (pane !== "main" && !features.split) {
       setMessage("分割・資料ペインは設定でオフになっています");
       return;
     }
+    const origin = captureLocation();
     let d = docsRef.current[id];
+    if (d && d.pid !== project)
+      throw new Error(
+        "別作品の同じ文書IDが開かれています。先に文書を閉じてください。",
+      );
     if (!d) {
       const res = await api.call("document.read", {
         project_id: project,
@@ -1808,25 +2116,199 @@ function App() {
       updateDocs((prev) => ({ ...prev, [id]: d }));
     }
     if (focus) pendingEditorFocus.current = `/${id}.md`;
+    if (pane === "main" && recordNavigation) {
+      navigation.visit(origin, {
+        projectId: project,
+        nodeId: id,
+        ...(line
+          ? {
+              location: {
+                line,
+                column: 1,
+                anchorLine: line,
+                anchorColumn: 1,
+                scrollTop: 0,
+                scrollLeft: 0,
+              },
+            }
+          : {}),
+      });
+      setNavigationEpoch((v) => v + 1);
+    }
     setTabs((prev) => (prev.includes(id) ? prev : [...prev, id]));
     if (pane === "secondary") {
       setSecondary(id);
       setSplit(true);
     } else if (pane === "reference") {
       setReference(id);
+      setReferenceVisible(true);
     } else setActive(id);
     if (line) {
-      jump.current[pane] = line;
-      setTimeout(() => {
-        const ed = editorRefs.current[pane];
-        if (ed) {
-          ed.jump(line);
-          ed.focus();
-        }
-      }, 100);
+      jump.current[pane] = { projectId: project, nodeId: id, line };
+      applyPendingJump(editorRefs.current[pane], pane);
     }
     setFocusPane(pane);
     setPlanningOpen(false);
+  }
+  function captureLocation(): DocumentLocation | undefined {
+    const editor = editorRefs.current.main,
+      doc = docsRef.current[active];
+    const location = editor?.location();
+    if (
+      !editor ||
+      !doc ||
+      !location ||
+      editor.projectId !== doc.pid ||
+      editor.path !== `/${doc.id}.md`
+    )
+      return;
+    return { projectId: doc.pid, nodeId: doc.id, location };
+  }
+  function applyPendingJump(editor: EditorEngine | undefined, pane: string) {
+    const target = jump.current[pane];
+    if (
+      editor &&
+      target &&
+      editor.projectId === target.projectId &&
+      editor.path === `/${target.nodeId}.md`
+    ) {
+      editor.jump(target.line);
+      editor.focus();
+      delete jump.current[pane];
+    }
+  }
+  function restorePendingLocation(editor?: EditorEngine) {
+    const reading = pendingReadPoint.current;
+    if (
+      editor &&
+      reading &&
+      editor.projectId === reading.projectId &&
+      editor.path === `/${reading.nodeId}.md`
+    ) {
+      editor.jumpToCodePoint(reading.point);
+      editor.focus();
+      pendingReadPoint.current = undefined;
+    }
+    const review = pendingReviewRange.current;
+    if (
+      editor &&
+      review &&
+      editor.projectId === review.projectId &&
+      editor.path === `/${review.nodeId}.md`
+    ) {
+      editor.highlightRange(review.start, review.end);
+      pendingReviewRange.current = undefined;
+    }
+    const target = pendingLocation.current;
+    if (
+      editor &&
+      target?.location &&
+      editor.projectId === target.projectId &&
+      editor.path === `/${target.nodeId}.md`
+    ) {
+      editor.restoreLocation(target.location);
+      pendingLocation.current = undefined;
+      editor.focus();
+    }
+  }
+  async function openReadingTarget(
+    id: string,
+    point?: number,
+    revision?: string,
+  ) {
+    if (composing.current || memoryLocked.current) return;
+    const local = docsRef.current[id];
+    if (point != null && revision) {
+      if (
+        local &&
+        (local.dirty ||
+          local.saving ||
+          local.conflict ||
+          local.revision !== revision)
+      )
+        throw new Error(
+          "未保存・競合・別の版の原稿があります。原稿を確認して保存し、通し原稿を再読込してください。",
+        );
+      const checked = await api.call("document.check", {
+        project_id: pid,
+        node_id: id,
+      });
+      if (checked.revision !== revision)
+        throw new Error(
+          "保存済み本文が変わりました。通し原稿を再読込してください。",
+        );
+    }
+    if (composing.current || memoryLocked.current) return;
+    await openNode(id, "main", pid, undefined, true);
+    if (point != null) {
+      pendingReadPoint.current = { projectId: pid, nodeId: id, point };
+      restorePendingLocation(editorRefs.current.main);
+      setNavigationEpoch((v) => v + 1);
+    }
+    setContinuousOpen(false);
+  }
+  useEffect(() => {
+    const frame = requestAnimationFrame(() =>
+      restorePendingLocation(editorRefs.current.main),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [active, navigationEpoch]);
+  async function navigateDocument(delta: -1 | 1 | "edit") {
+    if (
+      navigationBusy.current ||
+      composing.current ||
+      memoryLocked.current ||
+      !ready
+    )
+      return;
+    navigationBusy.current = true;
+    const mark = navigation.mark();
+    let reached = false;
+    const origin = captureLocation();
+    navigation.updateCurrent(origin);
+    let skipped = 0;
+    try {
+      for (let attempt = 0; attempt < 100; attempt++) {
+        const target =
+          delta === "edit" ? navigation.lastEdit : navigation.step(delta);
+        if (!target) break;
+        try {
+          // Revalidate deletion even if an old document model is still cached.
+          await api.call("document.check", {
+            project_id: target.projectId,
+            node_id: target.nodeId,
+          });
+          await openNode(
+            target.nodeId,
+            "main",
+            target.projectId,
+            undefined,
+            true,
+            false,
+          );
+          if (delta === "edit") navigation.visit(origin, target);
+          pendingLocation.current = target;
+          reached = true;
+          restorePendingLocation(editorRefs.current.main);
+          if (skipped) setMessage(`${skipped}件の開けない原稿を飛ばしました。`);
+          return;
+        } catch (error) {
+          if (
+            !/NOT_FOUND|見つか|存在しな|削除/i.test(
+              describeError(error).message,
+            )
+          )
+            throw error;
+          skipped++;
+          if (delta === "edit") break;
+        }
+      }
+      if (skipped) setMessage(`${skipped}件の原稿が削除等で開けませんでした。`);
+    } finally {
+      if (!reached) navigation.rewind(mark);
+      navigationBusy.current = false;
+      setNavigationEpoch((v) => v + 1);
+    }
   }
   function openTodayDesk() {
     if (!features.writing) return;
@@ -1922,7 +2404,6 @@ function App() {
       setContinuousOpen(false);
       setBrowserOpen(false);
       setPdfUrl("");
-      setWritingOpen(features.writing && profile.show_task);
       setDeskView({
         key: Date.now(),
         tab: profile.task_id ? "tasks" : "progress",
@@ -1934,6 +2415,13 @@ function App() {
       setFontSize(profile.font_size);
       setWrap(profile.wrap);
       setLineNumbers(profile.line_numbers);
+      if (profile.workbench) {
+        applyLayout(normalizeLayout(profile.workbench.layout));
+        setWorkflow(profile.workbench.workflow);
+      }
+      // The author's explicit task choice takes precedence over a captured panel layout.
+      setWritingOpen(features.writing && profile.show_task);
+      if (profile.show_task && profile.task_id) setReviewOpen(false);
       setFocusMode(profile.focus);
       setDeskFocus(profile.focus);
       pendingEditorFocus.current = `/${profile.node_id}.md`;
@@ -2110,10 +2598,11 @@ function App() {
       ((key === "ai" && (aiBusy || careAnalysis?.busy)) ||
         (key === "planning" &&
           (planningOpen ||
+            planningDocked ||
             planningRef.current?.dirty() ||
             planningRef.current?.stats().saving)) ||
-        (key === "research" && browserMounted) ||
-        (key === "writing" && writingOpen) ||
+        (key === "research" && (browserMounted || quickReference)) ||
+        (key === "writing" && (writingOpen || reviewOpen)) ||
         (key === "continuous" && continuousOpen) ||
         (key === "snippets" && snippetEditorOpen))
     ) {
@@ -2166,6 +2655,62 @@ function App() {
     if (ready && !active) setFocusMode(false);
   }, [ready, active]);
   const commands = [
+    {
+      id: "revisionWorkspace",
+      name: "統合推敲を開く",
+      key: "",
+      run: () => {
+        setReviewOpen(true);
+        setWritingOpen(false);
+        setContinuousOpen(false);
+        setBrowserOpen(false);
+      },
+    },
+    {
+      id: "dockedPlanning",
+      name: "構成と本文を並べる",
+      key: "",
+      run: () => {
+        setPlanningOpen(false);
+        setPlanningDocked(true);
+        setSidebar(false);
+        setAiVisible(false);
+      },
+    },
+    {
+      id: "quickReference",
+      name: "設定資料をクイック参照",
+      key: "Ctrl+Alt+r",
+      run: () => showQuickReference(),
+    },
+    {
+      id: "navigateBack",
+      name: "原稿の前の位置へ戻る",
+      key: "Alt+ArrowLeft",
+      run: () => safe(() => navigateDocument(-1)),
+    },
+    {
+      id: "navigateForward",
+      name: "原稿の次の位置へ進む",
+      key: "Alt+ArrowRight",
+      run: () => safe(() => navigateDocument(1)),
+    },
+    {
+      id: "lastEdit",
+      name: "最後の編集位置へ移動",
+      key: "",
+      run: () => safe(() => navigateDocument("edit")),
+    },
+    ...["ruby", "annotation", "consult"].map((id) => ({
+      id,
+      name: {
+        ruby: "選択した本文にルビを付ける",
+        annotation: "原稿の注釈を開く",
+        consult: "選択範囲の相談",
+      }[id]!,
+      key: "",
+      run: () => toolbarAction(id),
+    })),
     {
       id: "today-desk",
       name: "今日の執筆机を開く",
@@ -2458,6 +3003,11 @@ function App() {
       if (memoryLocked.current) return;
       if (e.isComposing || composing.current) return;
       if (e.key === "Escape") {
+        if (quickReference) {
+          e.preventDefault();
+          closeQuickReference();
+          return;
+        }
         if (modal) {
           e.preventDefault();
           if (modal.busy) return;
@@ -2970,8 +3520,7 @@ function App() {
             jump={(line) => {
               const editor = editorRefs.current[pane];
               if (editor?.path.endsWith(`/${d.id}.md`)) {
-                editor.jump(line);
-                editor.focus();
+                void safe(() => openNode(d.id, pane, d.pid, line, true));
               }
             }}
           />
@@ -3002,58 +3551,89 @@ function App() {
             </button>
           </div>
         )}
-        <MarkdownEditor
-          path={`novel://${d.pid}/${d.id}.md`}
-          eol={d.eol}
-          theme={theme}
-          fontSize={fontSize}
-          editorFont={ui.editorFont}
-          lineHeight={ui.lineHeight}
-          lineNumbers={lineNumbers}
-          wrap={wrap}
-          readOnly={
-            !ready ||
-            (!!memoryState?.locked && !composing.current) ||
-            applyingProposal === d.id ||
-            restoringSnapshot
-          }
-          value={d.content}
-          onChange={(v) => {
-            void api.system("speech.stop").catch(() => {});
-            lastInputAt.current = Date.now();
-            const value = (v || "").replace(
-              /\r?\n/g,
-              d.eol === "CRLF" ? "\r\n" : "\n",
-            );
-            updateDocs((prev) => ({
-              ...prev,
-              [id]: {
-                ...prev[id],
-                content: value,
-                // A newly edited buffer can retry a previously failed journal write.
-                dirty: true,
-                saveError: undefined,
-              },
-            }));
-            recoveryFailures.current.delete(id);
+        <div
+          className="prose-editor-host"
+          data-prose-width={ui.proseWidth}
+          style={{
+            maxWidth: ["32", "40", "48"].includes(ui.proseWidth)
+              ? `${Number(ui.proseWidth) * fontSize + (lineNumbers ? 80 : 36)}px`
+              : undefined,
           }}
-          onReady={(ed) => {
-            editorRefs.current[pane] = ed;
-            void annotationController.attach(id, ed).catch(report);
-            ed.setReadOnly(
-              !journalContext.current.ready ||
-                (memoryLocked.current && !composing.current),
-            );
-            if (jump.current[pane]) ed.jump(jump.current[pane]);
-            // A first Quick Open may still be loading the lazy editor runtime.
-            if (pane === "main") focusRequestedEditor(ed);
-          }}
-          onFocus={() => setFocusPane(pane)}
-          onDispose={(ed) => {
-            if (editorRefs.current[pane] === ed)
-              delete editorRefs.current[pane];
-          }}
-        />
+        >
+          <MarkdownEditor
+            path={`novel://${d.pid}/${d.id}.md`}
+            eol={d.eol}
+            theme={theme}
+            fontSize={fontSize}
+            editorFont={ui.editorFont}
+            lineHeight={ui.lineHeight}
+            textFocus={ui.textFocus}
+            typewriter={ui.typewriter}
+            lineNumbers={lineNumbers}
+            wrap={wrap}
+            readOnly={
+              !ready ||
+              (!!memoryState?.locked && !composing.current) ||
+              applyingProposal === d.id ||
+              restoringSnapshot
+            }
+            value={d.content}
+            onChange={(v) => {
+              queueMicrotask(() => {
+                const editor = editorRefs.current[pane],
+                  location = editor?.location();
+                if (
+                  location &&
+                  editor?.projectId === d.pid &&
+                  editor.path === `/${d.id}.md`
+                )
+                  navigation.lastEdit = {
+                    projectId: d.pid,
+                    nodeId: d.id,
+                    location,
+                  };
+              });
+              void api.system("speech.stop").catch(() => {});
+              lastInputAt.current = Date.now();
+              const value = (v || "").replace(
+                /\r?\n/g,
+                d.eol === "CRLF" ? "\r\n" : "\n",
+              );
+              updateDocs((prev) => ({
+                ...prev,
+                [id]: {
+                  ...prev[id],
+                  content: value,
+                  // A newly edited buffer can retry a previously failed journal write.
+                  dirty: true,
+                  saveError: undefined,
+                },
+              }));
+              recoveryFailures.current.delete(id);
+            }}
+            onReady={(ed) => {
+              editorRefs.current[pane] = ed;
+              void annotationController.attach(id, ed).catch(report);
+              ed.setReadOnly(
+                !journalContext.current.ready ||
+                  (memoryLocked.current && !composing.current),
+              );
+              applyPendingJump(ed, pane);
+              // A first Quick Open may still be loading the lazy editor runtime.
+              if (pane === "main") focusRequestedEditor(ed);
+            }}
+            onFocus={() => setFocusPane(pane)}
+            onViewReady={(ed) => {
+              applyPendingJump(ed, pane);
+              if (pane === "main") restorePendingLocation(ed);
+            }}
+            onReference={(target) => showQuickReference(target, pane, false)}
+            onDispose={(ed) => {
+              if (editorRefs.current[pane] === ed)
+                delete editorRefs.current[pane];
+            }}
+          />
+        </div>
       </div>
     );
   }
@@ -3070,7 +3650,7 @@ function App() {
   const treeToggle = useCommittedCallback((id: string) =>
     setExpanded((prev) => ({ ...prev, [id]: !(prev[id] ?? true) })),
   );
-  const markdownHTML = useManuscriptPreview({
+  const manuscriptPreview = useNavigablePreview({
     enabled: preview && !planningOpen,
     key: current ? `${workspace}:${current.pid}:${current.id}` : "",
     content: current?.content || "",
@@ -3197,6 +3777,7 @@ function App() {
     <div
       className={`app${focusMode ? " is-focused" : ""}${focusMode && deskFocus ? " is-desk-focused" : ""}`}
       data-assistant-position={ui.assistantPosition}
+      data-prose-width={ui.proseWidth}
       style={
         {
           "--sidebar-width": `${sidebarWidth}px`,
@@ -3206,6 +3787,41 @@ function App() {
       inert={restoringSnapshot || (!!memoryState?.locked && !composing.current)}
     >
       {memoryProtection}
+      {quickReference && features.research && (
+        <QuickReference
+          projectId={quickReference.projectId}
+          targetId={quickReference.targetId}
+          query={quickReference.query}
+          keyboard={quickReference.keyboard}
+          canPin={features.split}
+          aiSelected={(id) => aiScope.includes(id)}
+          read={async (id) => {
+            const local = docsRef.current[id];
+            if (local?.pid === quickReference.projectId) {
+              const total = countCodePoints(local.content);
+              return {
+                content: Array.from(local.content.slice(0, 8192))
+                  .slice(0, 2048)
+                  .join(""),
+                total,
+                truncated: total > 2048,
+                dirty: local.dirty,
+                revision: local.revision,
+              };
+            }
+            return api.call("document.excerpt", {
+              project_id: quickReference.projectId,
+              node_id: id,
+            });
+          }}
+          pin={async (id) => {
+            if (!featureRef.current.split) return;
+            await openNode(id, "reference", quickReference.projectId);
+            setQuickReference(undefined);
+          }}
+          close={closeQuickReference}
+        />
+      )}
       <header className="titlebar">
         <div className="brand">
           <BookOpen size={19} />
@@ -3213,6 +3829,35 @@ function App() {
             NOVEL<span>IDE</span>
           </strong>
           <span className="version">LOCAL WORKSPACE</span>
+        </div>
+        <div
+          className="document-navigation"
+          role="group"
+          aria-label="原稿の移動履歴"
+        >
+          <button
+            aria-label="原稿の前の位置へ戻る"
+            title="前の位置（Alt+←）"
+            disabled={!navigation.canBack || !ready}
+            onClick={() => safe(() => navigateDocument(-1))}
+          >
+            ←
+          </button>
+          <button
+            aria-label="原稿の次の位置へ進む"
+            title="次の位置（Alt+→）"
+            disabled={!navigation.canForward || !ready}
+            onClick={() => safe(() => navigateDocument(1))}
+          >
+            →
+          </button>
+          <button
+            aria-label="最後の編集位置へ移動"
+            disabled={!navigation.lastEdit || !ready}
+            onClick={() => safe(() => navigateDocument("edit"))}
+          >
+            編集位置
+          </button>
         </div>
         <button
           className="command-trigger"
@@ -4503,6 +5148,24 @@ function App() {
           />
         )}
         <main className="center">
+          {ready && active && (
+            <div
+              className="workflow-switcher"
+              role="group"
+              aria-label="作業に合わせた配置"
+            >
+              {Object.entries(workflowLabels).map(([id, label]) => (
+                <button
+                  key={id}
+                  aria-pressed={workflow === id}
+                  onClick={() => chooseWorkflow(id)}
+                >
+                  {label}
+                </button>
+              ))}
+              <small>配置の調整は自動で記憶します</small>
+            </div>
+          )}
           {pid && features.planning && (
             <PlanningPanel
               key={`${workspace}/${pid}`}
@@ -4516,6 +5179,12 @@ function App() {
               }}
               locked={!!memoryState?.locked}
               close={() => setPlanningOpen(false)}
+              dock={() => {
+                setPlanningOpen(false);
+                setPlanningDocked(true);
+                setSidebar(false);
+                setAiVisible(false);
+              }}
               open={async (id) => {
                 await openNode(id);
               }}
@@ -4577,8 +5246,9 @@ function App() {
                                 : undefined;
                       if (next) {
                         event.preventDefault();
-                        setActive(next);
-                        setFocusPane("main");
+                        void safe(() =>
+                          openNode(next, "main", docs[next]?.pid || pid),
+                        );
                         const buttons = event.currentTarget
                           .closest(".tabs")
                           ?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
@@ -4586,8 +5256,9 @@ function App() {
                       }
                     }}
                     onClick={() => {
-                      setActive(id);
-                      setFocusPane("main");
+                      void safe(() =>
+                        openNode(id, "main", docs[id]?.pid || pid),
+                      );
                     }}
                   >
                     <FileText size={13} />
@@ -4603,12 +5274,27 @@ function App() {
                 </div>
               ))}
             <span className="spacer" />
+            {features.continuous &&
+              !continuousOpen &&
+              readingAnchor?.projectId === pid && (
+                <button
+                  onClick={() => {
+                    setContinuousOpen(true);
+                    setWritingOpen(false);
+                    setReviewOpen(false);
+                    setBrowserOpen(false);
+                  }}
+                >
+                  通読位置へ戻る
+                </button>
+              )}
             <button
               aria-label="執筆管理"
               hidden={!features.writing}
               title="注釈・固定版・執筆記憶・目標"
               disabled={!pid || !ready}
               onClick={() => {
+                setReviewOpen(false);
                 setWritingOpen((v) => !v);
                 setContinuousOpen(false);
                 setBrowserOpen(false);
@@ -4659,38 +5345,12 @@ function App() {
             </button>
           </div>
           {markdownTools && ui.toolbar && active && (
-            <div className="writing-tools" role="toolbar" aria-label="執筆補助">
-              <button
-                hidden={!features.snippets}
-                onClick={() => {
-                  setPalette("snippet");
-                  setPaletteQuery("");
-                }}
-              >
-                定型文を挿入
-              </button>
-              <button onClick={() => formatWriting("**", "**")}>太字</button>
-              <button onClick={() => formatWriting("*", "*")}>斜体</button>
-              <button onClick={() => formatWriting("「", "」")}>
-                会話括弧
-              </button>
-              <button
-                onClick={() =>
-                  insertWritingSnippet("内部リンク", {
-                    prefix: "link",
-                    body: "[${TM_SELECTED_TEXT:リンク名}](novel:${1:文書ID})${0}",
-                  })
-                }
-              >
-                内部リンク
-              </button>
-              <button
-                hidden={!features.snippets}
-                onClick={snippetFromSelection}
-              >
-                選択文を定型文に
-              </button>
-            </div>
+            <WritingToolbar
+              items={ui.toolbarItems}
+              features={features}
+              disabled={!ready || coreDown || !!memoryState?.locked}
+              action={toolbarAction}
+            />
           )}
           {coreDown && (
             <div className="core-alert">
@@ -4745,6 +5405,7 @@ function App() {
                     id: stage.task_id,
                     key: (previous?.key ?? 0) + 1,
                   }));
+                  setReviewOpen(false);
                   setWritingOpen(true);
                   setBrowserOpen(false);
                   setContinuousOpen(false);
@@ -4770,6 +5431,25 @@ function App() {
             />
           )}
           <div className="editors">
+            {planningDocked && features.planning && pid && (
+              <SceneOutlinePanel
+                key={`scene-outline:${workspace}:${pid}`}
+                projectId={pid}
+                nodes={nodes}
+                currentId={current?.pid === pid ? current.id : active}
+                locked={!!memoryState?.locked || coreDown}
+                open={(id) => openNode(id)}
+                close={() => setPlanningDocked(false)}
+                edit={async (id) => {
+                  setPlanningOpen(true);
+                  await planningRef.current?.editScene(id);
+                }}
+                reorder={async (id, delta) => {
+                  const node = nodeIndex.get(id);
+                  if (node) await reorder(node, delta);
+                }}
+              />
+            )}
             {active ? (
               renderEditor(active, "main")
             ) : (
@@ -4892,18 +5572,26 @@ function App() {
             {split && features.split && renderEditor(secondary, "secondary")}
             {continuousOpen && features.continuous && pid && (
               <ContinuousManuscript
-                key={pid}
+                key={`continuous:${workspace}:${pid}`}
                 projectId={pid}
                 nodeIds={continuousIds}
                 settings={hardwareSettings}
                 memory={memoryState}
-                open={(id) => safe(() => openNode(id))}
+                resume={
+                  readingAnchor?.projectId === pid ? readingAnchor : undefined
+                }
+                remember={(anchor) =>
+                  setReadingAnchor({ ...anchor, projectId: pid })
+                }
+                open={(id, point, revision) =>
+                  void safe(() => openReadingTarget(id, point, revision))
+                }
                 close={() => setContinuousOpen(false)}
               />
             )}
             {browserMounted && features.research && pid && (
               <ResearchBrowserPanel
-                key={pid}
+                key={`research-browser:${workspace}:${pid}`}
                 projectId={pid}
                 initialURL={browserAddress}
                 navigationKey={browserNavigation}
@@ -4922,9 +5610,43 @@ function App() {
                 }}
               />
             )}
-            {writingOpen && features.writing && pid && (
+            {reviewOpen && features.writing && pid && (
+              <RevisionWorkspace
+                key={`revision:${workspace}:${pid}`}
+                projectId={pid}
+                current={current}
+                documents={docs}
+                nodes={nodes}
+                aiEnabled={features.ai}
+                locked={coreDown || !!memoryState?.locked}
+                close={() => setReviewOpen(false)}
+                legacy={() => {
+                  setReviewOpen(false);
+                  setWritingOpen(true);
+                }}
+                review={(proposal) => {
+                  if (featureRef.current.ai)
+                    setModal({ type: "proposal", proposal });
+                }}
+                locate={async (id, range, line) => {
+                  if (composing.current || memoryLocked.current) return;
+                  await openNode(id, "main", pid, line, true);
+                  if (range) {
+                    pendingReviewRange.current = {
+                      projectId: pid,
+                      nodeId: id,
+                      ...range,
+                    };
+                    restorePendingLocation(editorRefs.current.main);
+                    setNavigationEpoch((v) => v + 1);
+                  }
+                }}
+              />
+            )}
+            {(writingOpen || writingMounted) && features.writing && pid && (
               <WritingPanel
-                key={pid}
+                hidden={!writingOpen || reviewOpen}
+                key={`writing:${workspace}:${pid}`}
                 projectId={pid}
                 initialTaskId={memoryTaskTarget?.id}
                 initialTaskKey={memoryTaskTarget?.key}
@@ -5036,7 +5758,7 @@ function App() {
                 }}
               />
             )}
-            {reference && features.split && (
+            {reference && referenceVisible && features.split && (
               <div className="reference-pane">
                 <div className="panel-heading">
                   資料
@@ -5048,27 +5770,28 @@ function App() {
               </div>
             )}
             {preview && features.preview && !planningOpen && current && (
-              <article
-                className="markdown-preview"
-                onClick={(e) => {
-                  const a = (e.target as HTMLElement).closest("a");
-                  if (a) {
-                    e.preventDefault();
-                    const href = a.getAttribute("href") || "";
-                    if (href.startsWith("novel:"))
-                      safe(() => openNode(href.slice(6), "secondary"));
-                    else setMessage("外部リンク: " + href);
-                  }
+              <ReadingPreview
+                html={manuscriptPreview.html}
+                updating={manuscriptPreview.updating}
+                dirty={current.dirty}
+                fontSize={fontSize}
+                close={() => setPreview(false)}
+                edit={(line) => {
+                  if (
+                    manuscriptPreview.updating ||
+                    manuscriptPreview.content !== current.content
+                  )
+                    return;
+                  void safe(() =>
+                    openNode(current.id, focusPane, current.pid, line, true),
+                  );
                 }}
-              >
-                <div className="panel-heading">
-                  Markdown Preview
-                  <button onClick={() => setPreview(false)}>
-                    <X size={13} />
-                  </button>
-                </div>
-                <MarkdownProse html={markdownHTML} />
-              </article>
+                link={(href) => {
+                  if (href.startsWith("novel:"))
+                    showQuickReference(href.slice(6));
+                  else setMessage("外部リンク: " + href);
+                }}
+              />
             )}
             {pdfUrl && (
               <div className="pdf-preview">
@@ -5369,7 +6092,10 @@ function App() {
                     review={review}
                     save={saveAll}
                     openWriting={() => {
-                      if (features.writing) setWritingOpen(true);
+                      if (features.writing) {
+                        setReviewOpen(false);
+                        setWritingOpen(true);
+                      }
                     }}
                   />
                   <ReviewDisagreementPanel
@@ -5762,6 +6488,19 @@ function App() {
         )}
       </div>
       <footer className="statusbar">
+        {pid && features.writing && ui.progressVisible && (
+          <CompactProgress
+            key={`${workspace}:${pid}`}
+            projectId={pid}
+            open={() => {
+              setReviewOpen(false);
+              setWritingOpen(true);
+              setContinuousOpen(false);
+              setBrowserOpen(false);
+              setDeskView({ key: Date.now(), tab: "progress" });
+            }}
+          />
+        )}
         <span className="status-brand">
           <BookOpen size={12} />
           LOCAL
@@ -5895,6 +6634,7 @@ function App() {
                     help: "使い方・ショートカット",
                     "recovery-list": "復旧用原稿",
                     "draft-recovery": "未保存原稿を復旧",
+                    ruby: "ルビを付ける",
                   }[modal.type as string]
                 }
               </h2>
@@ -5906,6 +6646,59 @@ function App() {
                 <X size={18} />
               </button>
             </div>
+            {modal.type === "ruby" && (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void safe(async () => {
+                    if (composing.current || memoryLocked.current || coreDown)
+                      return;
+                    const reading = String(form.reading || "").trim();
+                    if (
+                      !reading ||
+                      reading.length > 256 ||
+                      /[\r\n《》｜|]/u.test(reading)
+                    )
+                      throw new Error(
+                        "読みは1〜256文字で入力してください。改行・ルビ記号は使えません。",
+                      );
+                    const engine = editorRefs.current[modal.pane],
+                      doc = docsRef.current[modal.id];
+                    const selection = engine?.selection();
+                    if (
+                      !engine ||
+                      !doc ||
+                      doc.pid !== modal.pid ||
+                      doc.content !== modal.source ||
+                      engine.projectId !== modal.pid ||
+                      engine.path !== `/${modal.id}.md` ||
+                      selection?.start !== modal.selected.start ||
+                      selection?.end !== modal.selected.end
+                    )
+                      throw new Error(
+                        "原稿または選択範囲が変わりました。閉じて本文を選び直してください。",
+                      );
+                    engine.surroundSelection("｜", `《${reading}》`);
+                    setModal(null);
+                  });
+                }}
+              >
+                <p>本文：{modal.selected.text}</p>
+                <label>
+                  ルビの読み
+                  <input
+                    autoFocus
+                    required
+                    maxLength={256}
+                    value={form.reading || ""}
+                    onChange={(e) =>
+                      setForm({ ...form, reading: e.target.value })
+                    }
+                  />
+                </label>
+                <button type="submit">ルビを付ける</button>
+              </form>
+            )}
             {modal.type === "today-desk" && pid && (
               <TodayDeskPanel
                 key={`${pid}:${modal.request_id}`}
@@ -5917,6 +6710,7 @@ function App() {
                   font_size: fontSize,
                   wrap,
                   line_numbers: lineNumbers,
+                  workbench: { workflow, layout: captureLayout() },
                 }}
                 locked={coreDown || !!memoryState?.locked}
                 busy={(value) =>

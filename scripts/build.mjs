@@ -122,6 +122,7 @@ for (const name of [
   "memory-guard",
   "memory-diagnostics",
   "workbench-settings",
+  "writing-experience",
   "pi-harness",
   "document-headings",
   "japanese",

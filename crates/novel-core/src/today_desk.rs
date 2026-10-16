@@ -84,6 +84,7 @@ fn profile(value: &Value) -> Result<()> {
             "font_size",
             "wrap",
             "line_numbers",
+            "workbench",
         ],
     )?;
     store::uuid(store::string(value, "node_id", 36)?)?;
@@ -107,6 +108,128 @@ fn profile(value: &Value) -> Result<()> {
             .is_some_and(|n| (10..=40).contains(&n))
     {
         return Err(error("SCHEMA", "作業机のテーマ・文字サイズ"));
+    }
+    if let Some(workbench) = value.get("workbench") {
+        workbench_profile(workbench)?;
+    }
+    Ok(())
+}
+fn workbench_profile(value: &Value) -> Result<()> {
+    store::fields(value, &["workflow", "layout"])?;
+    if !matches!(
+        value["workflow"].as_str(),
+        Some("manual" | "draft" | "reference" | "revision")
+    ) {
+        return Err(error("SCHEMA", "作業机の工程"));
+    }
+    let layout = &value["layout"];
+    let booleans = [
+        "sidebar",
+        "bottom",
+        "aiVisible",
+        "split",
+        "preview",
+        "writingOpen",
+        "focusMode",
+        "deskFocus",
+        "referenceVisible",
+    ];
+    store::fields(
+        layout,
+        &[
+            "sidebar",
+            "bottom",
+            "aiVisible",
+            "split",
+            "preview",
+            "writingOpen",
+            "reviewOpen",
+            "planningDocked",
+            "focusMode",
+            "deskFocus",
+            "referenceVisible",
+            "panel",
+            "sidebarWidth",
+            "assistantWidth",
+            "ui",
+        ],
+    )?;
+    if !matches!(
+        layout["panel"].as_str(),
+        Some("explorer" | "search" | "snippets" | "export" | "plugins" | "settings" | "research")
+    ) {
+        return Err(error("SCHEMA", "作業机のサイドパネル"));
+    }
+    for key in ["reviewOpen", "planningDocked"] {
+        if layout.get(key).is_some_and(|v| !v.is_boolean()) {
+            return Err(error("SCHEMA", "作業机の補助パネル"));
+        }
+    }
+    if booleans.iter().any(|key| !layout[key].is_boolean())
+        || ["sidebarWidth", "assistantWidth"].iter().any(|key| {
+            !layout[key]
+                .as_f64()
+                .is_some_and(|n| (240.0..=460.0).contains(&n))
+        })
+    {
+        return Err(error("SCHEMA", "作業机の配置"));
+    }
+    let ui = &layout["ui"];
+    store::fields(
+        ui,
+        &[
+            "accent",
+            "density",
+            "editorFont",
+            "lineHeight",
+            "assistantPosition",
+            "toolbar",
+            "proseWidth",
+            "textFocus",
+            "typewriter",
+            "progressVisible",
+            "toolbarItems",
+        ],
+    )?;
+    for (key, allowed) in [
+        ("accent", &["violet", "blue", "green", "amber"][..]),
+        ("density", &["comfortable", "compact"][..]),
+        ("editorFont", &["serif", "sans", "mono"][..]),
+        ("assistantPosition", &["left", "right"][..]),
+        ("proseWidth", &["legacy", "32", "40", "48", "fluid"][..]),
+        ("textFocus", &["none", "paragraph", "sentence"][..]),
+    ] {
+        if !ui[key].as_str().is_some_and(|s| allowed.contains(&s)) {
+            return Err(error("SCHEMA", "作業机の表示形式"));
+        }
+    }
+    let tools = [
+        "snippet",
+        "bold",
+        "italic",
+        "dialogue",
+        "link",
+        "selectionSnippet",
+        "ruby",
+        "annotation",
+        "consult",
+    ];
+    if ui.get("progressVisible").is_some_and(|v| !v.is_boolean()) {
+        return Err(error("SCHEMA", "作業机の進捗表示"));
+    }
+    if !ui["toolbar"].is_boolean()
+        || !ui["typewriter"].is_boolean()
+        || !ui["lineHeight"]
+            .as_f64()
+            .is_some_and(|n| (1.4..=2.6).contains(&n))
+        || !ui["toolbarItems"].as_array().is_some_and(|items| {
+            items.len() <= 9
+                && items
+                    .iter()
+                    .all(|v| v.as_str().is_some_and(|s| tools.contains(&s)))
+        })
+    {
+        return Err(error("SCHEMA", "作業机の本文表示"));
     }
     Ok(())
 }

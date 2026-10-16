@@ -6,14 +6,19 @@ import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import { countCodePoints } from "./text-metrics";
 import { unclosedFenceOffset } from "./markdown-scans";
 import { editorFonts } from "./workbench-settings";
+import { focusSpan, type EditorLocation } from "./writing-experience";
 (self as any).MonacoEnvironment = { getWorker: () => new editorWorker() };
 loader.config({ monaco });
 export interface EditorEngine {
   readonly path: string;
   readonly projectId: string;
   focus(): void;
+  location(): EditorLocation | null;
+  restoreLocation(location: EditorLocation): void;
+  referenceAtCursor(): { targetId?: string; query: string } | null;
   setReadOnly(value: boolean): void;
   jump(line: number): void;
+  jumpToCodePoint(point: number): void;
   insertSnippet(body: string): void;
   surroundSelection(before: string, after: string): void;
   replaceAllUndoable(text: string): void;
@@ -109,6 +114,55 @@ function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
       return ed.getModel()?.uri.authority || "";
     },
     focus: () => ed.focus(),
+    referenceAtCursor: () => {
+      const model = ed.getModel(),
+        position = ed.getPosition();
+      if (!model || !position) return null;
+      const line = model.getLineContent(position.lineNumber);
+      for (const match of line.matchAll(/\[[^\]]*\]\(novel:([a-zA-Z0-9-]+)\)/g))
+        if (
+          position.column - 1 >= match.index &&
+          position.column - 1 <= match.index + match[0].length
+        )
+          return { targetId: match[1], query: "" };
+      const selected = ed.getSelection();
+      return {
+        query: selected ? model.getValueInRange(selected).slice(0, 200) : "",
+      };
+    },
+    location: () => {
+      const selection = ed.getSelection();
+      return selection
+        ? {
+            line: selection.positionLineNumber,
+            column: selection.positionColumn,
+            anchorLine: selection.selectionStartLineNumber,
+            anchorColumn: selection.selectionStartColumn,
+            scrollTop: ed.getScrollTop(),
+            scrollLeft: ed.getScrollLeft(),
+          }
+        : null;
+    },
+    restoreLocation: (location) => {
+      const model = ed.getModel();
+      if (!model) return;
+      const a = model.validatePosition({
+        lineNumber: location.anchorLine,
+        column: location.anchorColumn,
+      });
+      const b = model.validatePosition({
+        lineNumber: location.line,
+        column: location.column,
+      });
+      ed.setSelection(
+        new monaco.Selection(a.lineNumber, a.column, b.lineNumber, b.column),
+      );
+      ed.setScrollPosition({
+        scrollTop: Math.max(0, location.scrollTop),
+        scrollLeft: Math.max(0, location.scrollLeft),
+      });
+      ed.revealPosition(b);
+    },
     highlightRange: (start, end) => {
       const model = ed.getModel();
       if (!model || start > end || start < 0) return;
@@ -246,6 +300,14 @@ function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
       ed.revealLineInCenter(line);
       ed.setPosition({ lineNumber: line, column: 1 });
     },
+    jumpToCodePoint: (point) => {
+      const model = ed.getModel();
+      if (!model) return;
+      const [offset] = codePointOffsets(model, [point]);
+      const position = model.getPositionAt(offset);
+      ed.setPosition(position);
+      ed.revealPositionInCenter(position);
+    },
     insertSnippet: (body) => {
       if (ed.getOption(monaco.editor.EditorOption.readOnly)) return;
       ed.pushUndoStop();
@@ -377,11 +439,15 @@ export type MarkdownEditorProps = {
   fontSize: number;
   editorFont?: string;
   lineHeight?: number;
+  textFocus?: string;
+  typewriter?: boolean;
   lineNumbers: boolean;
   wrap: boolean;
   readOnly?: boolean;
   onChange: (value: string) => void;
   onReady: (engine: EditorEngine) => void;
+  onViewReady?: (engine: EditorEngine) => void;
+  onReference?: (targetId: string) => void;
   onFocus: () => void;
   onDispose?: (engine: EditorEngine) => void;
 };
@@ -393,6 +459,8 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
   const disposed = useRef(p.onDispose);
   disposed.current = p.onDispose;
   const synchronizing = useRef(false);
+  const refreshFocus = useRef<() => void>(() => {});
+  useEffect(() => refreshFocus.current(), [p.textFocus, p.typewriter, p.path]);
   const synchronize = (ed: monaco.editor.IStandaloneCodeEditor) => {
     const current = latest.current,
       model = ed.getModel();
@@ -445,7 +513,7 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
       wordWrap: p.wrap ? "on" : "off",
       minimap: { enabled: false },
       padding: { top: 28, bottom: 40 },
-      scrollBeyondLastLine: false,
+      scrollBeyondLastLine: !!p.typewriter,
       automaticLayout: true,
       renderWhitespace: "selection",
       quickSuggestions: false,
@@ -456,7 +524,15 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
       },
       smoothScrolling: true,
     }),
-    [p.fontSize, p.editorFont, p.lineHeight, p.lineNumbers, p.wrap, p.readOnly],
+    [
+      p.fontSize,
+      p.editorFont,
+      p.lineHeight,
+      p.lineNumbers,
+      p.wrap,
+      p.readOnly,
+      p.typewriter,
+    ],
   );
   return (
     <Editor
@@ -496,6 +572,110 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
       }
       onMount={(ed) => {
         editor.current = ed;
+        const focusDecoration = ed.createDecorationsCollection();
+        let composing = false,
+          destroyed = false;
+        const updateFocus = (follow = false) => {
+          if (composing || destroyed) return;
+          const model = ed.getModel(),
+            position = ed.getPosition();
+          if (!model || !position) return;
+          if (
+            !latest.current.textFocus ||
+            latest.current.textFocus === "none"
+          ) {
+            focusDecoration.clear();
+          } else {
+            // Bounded parsing even when the manuscript is one enormous line.
+            const cursor = model.getOffsetAt(position);
+            const begin = Math.max(0, cursor - 8192),
+              finish = Math.min(model.getValueLength(), cursor + 8192);
+            const a = model.getPositionAt(begin),
+              b = model.getPositionAt(finish);
+            const text = model.getValueInRange(
+              new monaco.Range(a.lineNumber, a.column, b.lineNumber, b.column),
+            );
+            const [start, end] = focusSpan(
+              text,
+              cursor - begin,
+              latest.current.textFocus,
+            );
+            const from = model.getPositionAt(begin + start),
+              to = model.getPositionAt(begin + end);
+            const last = model.getFullModelRange();
+            focusDecoration.set([
+              {
+                range: new monaco.Range(1, 1, from.lineNumber, from.column),
+                options: { inlineClassName: "novel-unfocused" },
+              },
+              {
+                range: new monaco.Range(
+                  to.lineNumber,
+                  to.column,
+                  last.endLineNumber,
+                  last.endColumn,
+                ),
+                options: { inlineClassName: "novel-unfocused" },
+              },
+            ]);
+          }
+          if (
+            follow &&
+            latest.current.typewriter &&
+            ed.getSelection()?.isEmpty() &&
+            !latest.current.readOnly
+          )
+            ed.revealPositionInCenter(
+              position,
+              monaco.editor.ScrollType.Immediate,
+            );
+        };
+        refreshFocus.current = () => updateFocus();
+        const readingSubscriptions = [
+          ed.onMouseMove((event) => {
+            if (
+              composing ||
+              !(event.event.ctrlKey || event.event.metaKey) ||
+              !event.target.position
+            )
+              return;
+            const model = ed.getModel(),
+              position = event.target.position;
+            if (!model) return;
+            const line = model.getLineContent(position.lineNumber);
+            for (const match of line.matchAll(
+              /\[[^\]]*\]\(novel:([a-zA-Z0-9-]+)\)/g,
+            ))
+              if (
+                position.column - 1 >= match.index &&
+                position.column - 1 <= match.index + match[0].length
+              )
+                latest.current.onReference?.(match[1]);
+          }),
+          ed.onDidCompositionStart(() => {
+            composing = true;
+          }),
+          ed.onDidCompositionEnd(() => {
+            composing = false;
+            queueMicrotask(() => updateFocus(true));
+          }),
+          ed.onDidChangeCursorPosition((e) =>
+            updateFocus(e.source === "keyboard"),
+          ),
+          ed.onDidChangeModelContent((e) => {
+            if (!synchronizing.current) {
+              updateFocus(!e.isUndoing && !e.isRedoing && !e.isFlush);
+            }
+          }),
+          ed.onDidChangeModel(() => updateFocus()),
+        ];
+        ed.onDidDispose(() => {
+          destroyed = true;
+          for (const subscription of readingSubscriptions)
+            subscription.dispose();
+          focusDecoration.clear();
+          refreshFocus.current = () => {};
+        });
         const restore = () => {
           const uri = ed.getModel()?.uri.toString();
           const state = uri && viewStates.get(uri);
@@ -523,6 +703,7 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
               return;
             synchronize(ed);
             restore();
+            if (engine.current) latest.current.onViewReady?.(engine.current);
           });
         });
         synchronize(ed);
@@ -530,6 +711,8 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
         engine.current = adapter(ed);
         synchronize(ed);
         p.onReady(engine.current);
+        latest.current.onViewReady?.(engine.current);
+        updateFocus();
       }}
       options={options}
     />

@@ -42,6 +42,21 @@ class TodayDeskTests(unittest.TestCase):
         saved = self.call("desk.saved")
         return dict(revision=saved["revision"], operation_id=str(uuid.uuid4()), data_revision=candidates["data_revision"], profile=profile or self.profile())
 
+    def test_workbench_layout_roundtrip_and_validation(self):
+        layout = dict(panel="research", referenceVisible=True, sidebar=True, bottom=False, aiVisible=False,
+                      split=False, preview=False, writingOpen=False, focusMode=False, deskFocus=False,
+                      sidebarWidth=275, assistantWidth=310, ui=dict(accent="violet", density="comfortable",
+                      editorFont="serif", lineHeight=2, assistantPosition="right", toolbar=True,
+                      proseWidth="40", textFocus="paragraph", typewriter=True, toolbarItems=["ruby", "dialogue"]))
+        profile = self.profile(workbench=dict(workflow="reference", layout=layout))
+        self.call("desk.save", **self.params(profile))
+        self.assertEqual(self.call("desk.saved")["selection"]["profile"]["workbench"], profile["workbench"])
+        bad = json.loads(json.dumps(profile))
+        bad["workbench"]["layout"]["ui"]["proseWidth"] = "arbitrary"
+        with self.assertRaisesRegex(RuntimeError, "SCHEMA"):
+            self.call("desk.save", **self.params(bad))
+        self.assertEqual(self.call("desk.saved")["selection"]["profile"]["workbench"], profile["workbench"])
+
     def test_deadline_changes_candidate_priority_without_resuming_waiting_work(self):
         running = self.call("writing_task.get", task_id=self.task["data"]["id"])
         self.call("writing_task.update", task_id=running["data"]["id"], revision=running["revision"], change=dict(

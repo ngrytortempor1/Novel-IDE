@@ -45,6 +45,7 @@ type Draft = {
   changed: boolean;
 };
 export type PlanningHandle = {
+  editScene(id: string): Promise<void>;
   save(): Promise<boolean>;
   dirty(): boolean;
   stats(): { bytes: number; dirty: number; saving: boolean };
@@ -56,6 +57,7 @@ type Props = {
   visible: boolean;
   locked: boolean;
   close(): void;
+  dock?(): void;
   open(id: string): Promise<any>;
   reorder(id: string, delta: number): Promise<void>;
 };
@@ -74,7 +76,7 @@ const collator = new Intl.Collator("ja", { numeric: true });
 
 export const PlanningPanel = forwardRef<PlanningHandle, Props>(
   function PlanningPanel(
-    { pid, nodes, visible, locked, close, open, reorder },
+    { pid, nodes, visible, locked, close, open, reorder, dock },
     ref,
   ) {
     const [data, setData] = useState<Data | null>(null),
@@ -341,6 +343,33 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
       return persist(next, true);
     }
     useImperativeHandle(ref, () => ({
+      editScene: async (id) => {
+        if (!(await saveDraft()))
+          throw new Error("構成の入力を保存してから場面を選んでください");
+        await load();
+        if (!dataRef.current)
+          throw new Error("場面カードを読み込めませんでした");
+        const index = orderedScenes(nodes).findIndex((node) => node.id === id);
+        if (index < 0) throw new Error("場面が見つかりません");
+        const card = dataRef.current.scene_cards.find(
+          (item) => item.node_id === id,
+        );
+        setView("sequence");
+        setPage(Math.floor(index / 50));
+        select(
+          "scene_cards",
+          card || {
+            id: crypto.randomUUID(),
+            node_id: id,
+            title: "",
+            pov_id: "",
+            conflict: "",
+            turn: "",
+            consequence: "",
+            text: "",
+          },
+        );
+      },
       save: saveDraft,
       releaseUnused,
       dirty: () => !!draftRef.current?.changed || !!writing.current,
@@ -682,6 +711,11 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
             時系列管理
           </button>
           <span className="spacer" />
+          {dock && (
+            <button disabled={busy || compositionActive} onClick={dock}>
+              本文と並べる
+            </button>
+          )}
           <button onClick={close}>原稿に戻る</button>
         </header>
         <div className="planning-status" role={failed ? "alert" : "status"}>

@@ -3502,6 +3502,10 @@ app.whenReady().then(async () => {
           stopPi("CANCELLED: AI作業と質問を取り消しました");
       }
       const result = await rpc(method, parsed);
+      if (["writing.goals.set", "revision.progress.record"].includes(method))
+        notify("writing.progress.changed", {
+          project_id: (parsed as any).project_id,
+        });
       if (
         [
           "node.create",

@@ -7,6 +7,13 @@ import { readingPolicy } from "./reading-policy";
 import { rendererReclamationMetrics } from "./reclamation-metrics";
 import type { MemoryState } from "./memory-guard";
 import type { HardwareSettings } from "./hardware-profile";
+import { countCodePoints } from "./text-metrics";
+
+export type ReadingAnchor = {
+  nodeId: string;
+  start: number;
+  display: "auto" | "reading" | "compact";
+};
 type Row = {
   node_id: string;
   title: string;
@@ -17,7 +24,9 @@ type Row = {
 export function ContinuousManuscript(p: {
   projectId: string;
   nodeIds?: string[];
-  open: (id: string) => void;
+  open: (id: string, point?: number, revision?: string) => void;
+  resume?: ReadingAnchor;
+  remember?(anchor: ReadingAnchor): void;
   close: () => void;
   settings: HardwareSettings;
   memory: MemoryState | null;
@@ -29,7 +38,9 @@ export function ContinuousManuscript(p: {
   const [segment, setSegment] = useState(0);
   const [gate] = useState(() => new BoundedGate(1, 32));
   const [speed, setSpeed] = useState(0),
-    [display, setDisplay] = useState<"auto" | "reading" | "compact">("auto");
+    [display, setDisplay] = useState<"auto" | "reading" | "compact">(
+      p.resume?.display || "auto",
+    );
   const movement = useRef({ top: 0, time: 0 }),
     settled = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
     displayAnchor = useRef<{ node_id: string; start: number } | undefined>(
@@ -53,6 +64,7 @@ export function ContinuousManuscript(p: {
   const scroll = useRef<HTMLDivElement>(null),
     generation = useRef(0),
     cache = useRef(initialCache);
+  const resumePending = useRef(p.resume);
   useEffect(() => {
     const unregister = savedCacheMaintenance.register((budget) =>
       cache.current.trimIdle(budget),
@@ -103,6 +115,21 @@ export function ContinuousManuscript(p: {
           }
         }
         setRows(rows);
+        if (p.resume) {
+          const index = rows.findIndex(
+            (row) =>
+              row.node_id === p.resume!.nodeId &&
+              row.start <= p.resume!.start &&
+              row.end >= p.resume!.start,
+          );
+          if (index >= 0) {
+            setSegment(Math.floor(index / 256));
+            displayAnchor.current = {
+              node_id: rows[index].node_id,
+              start: rows[index].start,
+            };
+          }
+        }
         setLoading(false);
       })
       .catch((e) => {
@@ -147,7 +174,29 @@ export function ContinuousManuscript(p: {
       (row) => row.node_id === anchor.node_id && row.start === anchor.start,
     );
     if (index >= 0) virtual.scrollToIndex(index, { align: "start" });
-  }, [display]);
+  }, [display, rows, segment]);
+  function remember(row?: Row, point?: number) {
+    const first = virtual
+      .getVirtualItems()
+      .find((item) => item.end > (scroll.current?.scrollTop || 0));
+    const anchor = row || (first && pageRows[first.index]);
+    if (anchor)
+      p.remember?.({
+        nodeId: anchor.node_id,
+        start: point ?? anchor.start,
+        display,
+      });
+  }
+  function edit(id: string, point?: number, revision?: string) {
+    const row = rows.find(
+      (row) =>
+        row.node_id === id &&
+        row.start <= (point || 0) &&
+        row.end >= (point || 0),
+    );
+    remember(row, point);
+    p.open(id, point, revision);
+  }
   return (
     <section className="continuous-manuscript" aria-label="通し原稿">
       <div className="panel-heading">
@@ -160,12 +209,18 @@ export function ContinuousManuscript(p: {
         >
           保存済み原稿を再読込
         </button>
-        <button onClick={p.close} aria-label="通し原稿を閉じる">
+        <button
+          onClick={() => {
+            remember();
+            p.close();
+          }}
+          aria-label="通し原稿を閉じる"
+        >
           ×
         </button>
       </div>
       <p className="muted">
-        原稿順に通読します。編集は元の文書を開くため、文書ごとの保存とUndoを保ちます。
+        保存済み本文を原稿順に通読します。未保存の編集は含みません。段落から元の位置を編集し、「通読位置へ戻る」で再開できます。
       </p>
       {loading && <p>保存済み原稿の順序を確認中…</p>}
       {error && <p role="alert">{error}</p>}
@@ -246,7 +301,9 @@ export function ContinuousManuscript(p: {
                     <p>
                       原文の範囲 {row.start}–{row.end}（コードポイント）
                     </p>
-                    <button onClick={() => p.open(row.node_id)}>
+                    <button
+                      onClick={() => edit(row.node_id, row.start, row.revision)}
+                    >
                       元の文書を編集
                     </button>
                     <button onClick={() => changeDisplay("reading", row)}>
@@ -260,7 +317,11 @@ export function ContinuousManuscript(p: {
                     row={row}
                     cache={cache.current}
                     gate={gate}
-                    open={p.open}
+                    open={edit}
+                    resumePoint={resumePending.current?.nodeId === row.node_id &&
+                      resumePending.current.start >= row.start && resumePending.current.start <= row.end
+                      ? resumePending.current.start : undefined}
+                    resumed={() => { resumePending.current = undefined; }}
                   />
                 )}
               </div>
@@ -276,11 +337,28 @@ function ReadChunk(p: {
   row: Row;
   cache: TextCache;
   gate: BoundedGate;
-  open: (id: string) => void;
+  open: (id: string, point?: number, revision?: string) => void;
+  resumePoint?: number;
+  resumed(): void;
 }) {
   const key = `${p.row.node_id}:${p.row.revision}:${p.row.start}`,
     [content, setContent] = useState(() => p.cache.get(key)),
     [error, setError] = useState("");
+  const root = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (content == null || p.resumePoint == null) return;
+    const target = [...(root.current?.querySelectorAll<HTMLElement>("[data-paragraph-start]") || [])]
+      .filter((element) => Number(element.dataset.paragraphStart) <= p.resumePoint!)
+      .at(-1);
+    if (!target) return;
+    const frame = requestAnimationFrame(() => {
+      const parent = target.closest(".continuous-scroll");
+      if (!parent || !target.isConnected) return;
+      parent.scrollTop += target.getBoundingClientRect().top - parent.getBoundingClientRect().top;
+      p.resumed();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [content, p.resumePoint]);
   useEffect(() => {
     let alive = true;
     const controller = new AbortController();
@@ -337,13 +415,39 @@ function ReadChunk(p: {
     };
   }, [key, p.projectId]);
   return (
-    <article className="continuous-chunk">
+    <article ref={root} className="continuous-chunk">
       {p.row.start === 0 && <h2>{p.row.title}</h2>}
-      <button onClick={() => p.open(p.row.node_id)}>元の文書を編集</button>
+      <button
+        onClick={() => p.open(p.row.node_id, p.row.start, p.row.revision)}
+      >
+        元の文書を編集
+      </button>
       {error ? (
         <p role="alert">{error}</p>
+      ) : content == null ? (
+        <pre>読み込み中…</pre>
       ) : (
-        <pre>{content ?? "読み込み中…"}</pre>
+        <div className="reading-paragraphs">
+          {(() => {
+            let position = p.row.start;
+            return content.split(/(\r?\n[\t ]*\r?\n)/).map((text, index) => {
+              const start = position;
+              position += countCodePoints(text);
+              return /^\s*$/.test(text) ? (
+                <pre key={index}>{text}</pre>
+              ) : (
+                <section key={index} data-paragraph-start={start}>
+                  <pre>{text}</pre>
+                  <button
+                    onClick={() => p.open(p.row.node_id, start, p.row.revision)}
+                  >
+                    この段落を編集
+                  </button>
+                </section>
+              );
+            });
+          })()}
+        </div>
       )}
     </article>
   );

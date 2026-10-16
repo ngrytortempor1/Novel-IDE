@@ -220,6 +220,9 @@ impl Core {
                 manuscript::index(&self.ws, p)
             }
             "document.read_range" => manuscript::read_range(&self.ws, p),
+            "document.excerpt" => manuscript::excerpt(&self.ws, p),
+            "revision.ui.get" => revision_workbench::ui_get(&self.ws, p),
+            "revision.ui.set" => revision_workbench::ui_set(&self.ws, p),
             "sources.clip.create" => source_clips::create(&self.ws, p),
             "writing_task.plan" => writing_tasks::plan(&self.ws, p),
             "writing_task.get" => writing_tasks::get(&self.ws, p),
