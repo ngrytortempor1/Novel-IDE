@@ -7792,8 +7792,9 @@ function App() {
               </>
             )}
             {modal.type === "history" && (
-              <div className="history-list">
+              <>
                 <GuideButton guide="26-06" label="保存履歴の使い方" />
+              <div className="history-list">
                 {modal.files.map((file: string) => (
                   <button
                     key={file}
@@ -7829,6 +7830,7 @@ function App() {
                 ))}
                 {!modal.files.length && <p>保存すると履歴が作成されます。</p>}
               </div>
+              </>
             )}
             {modal.type === "history-diff" && (
               <>

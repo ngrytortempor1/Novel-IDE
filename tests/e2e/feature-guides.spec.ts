@@ -151,6 +151,31 @@ test("原稿の選択・Undoを保ち、現在のキー設定を表示する", a
   await page.keyboard.press("Escape");
 });
 
+test("保存履歴の一覧をガイドボタンと分け、本文比較の入口を保持する", async () => {
+  await page.getByRole("button", { name: "履歴", exact: true }).first().click();
+  await expect(page.locator(".history-list .feature-guide-button")).toHaveCount(
+    0,
+  );
+  await page.locator(".history-list > button").first().click();
+  await expect(page.locator(".monaco-diff-editor")).toBeAttached();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "履歴", exact: true }).first().click();
+  await page
+    .getByRole("button", { name: "保存履歴の使い方", exact: true })
+    .click();
+  await expect(
+    help().getByRole("article", {
+      name: "文書の保存履歴を開き、過去の版を比較・復元する",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("dialog", { name: "ローカル履歴", exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+});
+
 test("定型文と構成ボードの未保存フォームから説明を開いて戻れる", async () => {
   await page.getByRole("button", { name: "スニペット", exact: true }).click();
   await page
@@ -450,9 +475,7 @@ test("注釈・固定版・記憶・目標の入力からガイドへ往復し�
 test("AIの未送信依頼と作業の目的を保ち、読み上げの説明を実行なしで読める", async () => {
   const assistant = page.locator(".ai-sidebar");
   if (!(await assistant.isVisible()))
-    await page
-      .getByRole("button", { name: "AI", exact: true })
-      .click();
+    await page.getByRole("button", { name: "AI", exact: true }).click();
   const prompt = page.getByRole("textbox", { name: "AIへの依頼", exact: true });
   await prompt.fill("まだ送信しない相談の下書き");
   for (const [button, purpose] of [

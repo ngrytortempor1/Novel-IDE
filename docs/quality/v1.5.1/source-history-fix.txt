@@ -1,0 +1,23 @@
+
+Running 14 tests using 1 worker
+
+(node:20704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:20704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\e2e\diff-lifecycle.spec.ts:7:1 › 履歴の比較を計算中に繰り返し閉じても例外や本文・Undoの消失がない (43.9s)
+  ok  2 tests\e2e\feature-guides.spec.ts:50:1 › チェックシート順の全掲載ガイドを検索し、用途から戻し方までアプリ内で読める (16.0s)
+  ok  3 tests\e2e\feature-guides.spec.ts:92:1 › フォームから該当説明を重ねて開き、入力を保って呼び出し元へ戻る (590ms)
+  ok  4 tests\e2e\feature-guides.spec.ts:123:1 › 原稿の選択・Undoを保ち、現在のキー設定を表示する (150ms)
+  ok  5 tests\e2e\feature-guides.spec.ts:154:1 › 保存履歴の一覧をガイドボタンと分け、本文比較の入口を保持する (530ms)
+  ok  6 tests\e2e\feature-guides.spec.ts:179:1 › 定型文と構成ボードの未保存フォームから説明を開いて戻れる (306ms)
+  ok  7 tests\e2e\feature-guides.spec.ts:237:1 › 項目の編集中に分類ガイドを開き、逆リンクの画面から個別手順を開ける (164ms)
+  ok  8 tests\e2e\feature-guides.spec.ts:280:1 › 資料庫の入力を保ち、前提・調査の各画面から対応する説明を開く (294ms)
+  ok  9 tests\e2e\feature-guides.spec.ts:330:1 › 影響点検と知識点検の説明を読み、入力中の事実を保持する (175ms)
+  ok 10 tests\e2e\feature-guides.spec.ts:375:1 › 注釈・固定版・記憶・目標の入力からガイドへ往復しても下書きを失わない (383ms)
+  ok 11 tests\e2e\feature-guides.spec.ts:475:1 › AIの未送信依頼と作業の目的を保ち、読み上げの説明を実行なしで読める (254ms)
+  ok 12 tests\e2e\feature-guides.spec.ts:536:1 › 出力設定と未保存の更新用入力を保ち、取込・復旧・拡張・端末・更新の説明を開く (431ms)
+  ok 13 tests\e2e\feature-guides.spec.ts:613:1 › 外部資料のネイティブ表示をガイドの間だけ隠し、同じページへ戻る (139ms)
+  ok 14 tests\e2e\feature-guides.spec.ts:662:1 › 明暗両テーマでガイドの自動アクセシビリティ検査と狭い画面の表示を確認する (698ms)
+
+  14 passed (1.1m)
