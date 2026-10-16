@@ -1,4 +1,8 @@
-# 現在の作業 — Ver1.5.0候補
+# 現在の正式版 — Ver1.5.0
+
+2026-10-16。[Release v1.5.0](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.5.0)を正式版・Latestとして掲載し、PR #6をmainへ統合した。資料庫・独立Pi・世界観ブランチを追加し、Sign in with ChatGPTの実モデルで親子実行・整理・点検・継続・IF相談を架空資料から照合。Windows配布版131件、内容116項目、ZIP1,299/Setup1,300ファイル、添付五件の再取得とSHA-256・GitHub digestの一致を確認した。梱包時のcommit/tagは `1d123b863220e9d6f55a0e3ca5ee5518db8500fd` / `v1.5.0`。完成フォルダーは `release/v1.5.0/win-unpacked`。[操作](docs/release-1.5.0.md)、[配信記録](docs/quality/v1.5.0/github-delivery.json)。非公開設定と旧版を保持。同梱文書は梱包時点のスナップショットで、最終結果はRelease添付と配信記録を参照。GitHub追加CIは配信時点で進行中。以下は候補・旧版の履歴。
+
+# 以前の作業 — Ver1.5.0候補
 
 資料庫・独立したPi子セッション・世界観ブランチを実装・検証中。利用者の現在の目標は「実装して、実装し終えたら1.5としてGithubに上げてください」。途中で求められた読み取り調査を行い、公式例・SDK・コミュニティ拡張を比較した。現在の実装・検証結果・残項目は [docs/research-worlds-1.5.md](docs/research-worlds-1.5.md)、操作は [docs/release-1.5.0.md](docs/release-1.5.0.md)。Sign in with ChatGPTの実Piで親子実行・整理・点検・親の継続とIF相談を確認済み。正式公開・完成を宣言していない。既存正式版と非公開設定を保持する。
 
