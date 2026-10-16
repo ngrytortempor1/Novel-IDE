@@ -24,6 +24,7 @@ if (
       : "resources",
   );
 fs.mkdirSync("dist", { recursive: true });
+fs.cpSync("services/pi-host/agents", "dist/research-agents", { recursive: true });
 await build({
   entryPoints: ["apps/desktop/src/hardware-calibration-worker.ts"],
   platform: "node",
@@ -124,6 +125,11 @@ for (const name of [
   "workbench-settings",
   "writing-experience",
   "pi-harness",
+  "research-runtime",
+  "library-intake",
+  "research-network",
+  "research-import",
+  "library-contract",
   "document-headings",
   "japanese",
   "updater",

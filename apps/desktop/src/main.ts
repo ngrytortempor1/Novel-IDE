@@ -1,3 +1,8 @@
+import { libraryImportText } from "./research-import";
+import { LibraryIntake } from "./library-intake";
+import { ResearchRuntime } from "./research-runtime";
+import { ResearchNetwork, webURL } from "./research-network";
+import { researchConfigSchema, connectionSchema } from "./library-contract";
 import { schemas, revisionSchema, uuid } from "./rpc-contract";
 import { PendingRPC } from "./pending-rpc";
 import {
@@ -80,10 +85,222 @@ import {
 const repo = app.isPackaged
   ? process.resourcesPath
   : path.resolve(__dirname, "..");
+let researchRuntime: ResearchRuntime | undefined;
+let researchNetwork: ResearchNetwork;
+let libraryIntake: LibraryIntake | undefined;
+function intakeFileKey(library_id: string, id: string, file: string) {
+  return digest({ workspace, library_id, id, file });
+}
+function selectedLibraryFiles(): Set<string> {
+  const file = path.join(
+    app.getPath("userData"),
+    "library-selected-files.json",
+  );
+  if (!fs.existsSync(file)) return new Set();
+  if (fs.statSync(file).size > 1024 * 1024)
+    throw Error("LIMIT: 資料ファイルの許可記録上限です");
+  const data = JSON.parse(fs.readFileSync(file, "utf8"));
+  if (
+    data.schema_version !== 1 ||
+    !Array.isArray(data.entries) ||
+    data.entries.some(
+      (id: any) => typeof id !== "string" || !/^[a-f0-9]{64}$/.test(id),
+    )
+  )
+    throw Error("SCHEMA: 資料ファイルの許可記録を確認してください");
+  return new Set(data.entries);
+}
+function approveLibraryFile(library_id: string, id: string, file: string) {
+  const entries = selectedLibraryFiles();
+  entries.add(intakeFileKey(library_id, id, file));
+  if (entries.size > 12000)
+    throw Error("LIMIT: 資料ファイルの許可記録上限です");
+  const target = path.join(
+      app.getPath("userData"),
+      "library-selected-files.json",
+    ),
+    temporary = target + ".tmp";
+  try {
+    fs.writeFileSync(
+      temporary,
+      JSON.stringify({ schema_version: 1, entries: [...entries] }),
+      { mode: 0o600 },
+    );
+    fs.renameSync(temporary, target);
+  } finally {
+    fs.rmSync(temporary, { force: true });
+  }
+}
+function forgetLibraryFile(library_id: string, id: string, file?: string) {
+  if (!file) return;
+  try {
+    const entries = selectedLibraryFiles();
+    entries.delete(intakeFileKey(library_id, id, file));
+    const target = path.join(
+        app.getPath("userData"),
+        "library-selected-files.json",
+      ),
+      temporary = target + ".tmp";
+    try {
+      fs.writeFileSync(
+        temporary,
+        JSON.stringify({ schema_version: 1, entries: [...entries] }),
+        { mode: 0o600 },
+      );
+      fs.renameSync(temporary, target);
+    } finally {
+      fs.rmSync(temporary, { force: true });
+    }
+  } catch {
+    notify("research.runtime.error", {
+      message:
+        "取り込み済み資料の許可記録を整理できませんでした。資料は保存済みです。",
+    });
+  }
+}
 let updater: AppUpdater;
 let researchBrowser: ResearchBrowser | undefined;
 let nativeSpeech: NativeSpeech | undefined;
 const detachedResearch = new Set<BrowserWindow>();
+
+function researchSearchKey(): string {
+  const file = path.join(app.getPath("userData"), "research-search.enc");
+  if (!fs.existsSync(file)) return "";
+  if (
+    !safeStorage.isEncryptionAvailable() ||
+    (process.platform === "linux" &&
+      safeStorage.getSelectedStorageBackend() === "basic_text")
+  )
+    throw Error("AUTH: 検索キーの暗号化ストレージを利用できません");
+  try {
+    return safeStorage.decryptString(fs.readFileSync(file));
+  } catch {
+    throw Error("AUTH: 検索キーを設定し直してください");
+  }
+}
+async function researchCredentials(raw: unknown, ensure: () => void) {
+  const config = connectionSchema.parse(raw);
+  ensure();
+  if (config.provider === "mock") return { key: "" };
+  if (config.provider === "openai") {
+    const key = providerSecret();
+    if (!key) throw Error("AUTH: AI接続でAPIキーを設定してください");
+    return { key, contextIdentity: createHash("sha256").update(key).digest("hex") };
+  }
+  if (config.provider === "local") {
+    const endpoint = new URL(config.endpoint || "http://127.0.0.1:11434/v1");
+    if (
+      endpoint.protocol !== "http:" ||
+      !["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname) ||
+      endpoint.username ||
+      endpoint.password ||
+      endpoint.hash
+    )
+      throw Error(
+        "NETWORK: ローカルモデルは認証を含まないループバックURLのみです",
+      );
+    return { key: "local", endpoint: endpoint.href, contextIdentity: endpoint.href };
+  }
+  await chatgptAuth.restore();
+  ensure();
+  const account = chatgptAuth.status().account?.id;
+  if (!account || !chatgptAuth.status().planUsageEnabled)
+    throw Error("AUTH: AI接続でChatGPTプラン利用を有効にしてください");
+  const models = await chatgptConnector.client.listModels();
+  ensure();
+  if (!models.some((m) => m.slug === config.model))
+    throw Error("MODEL: このアカウントで利用できるモデルを選択してください");
+  const verify = () => {
+    ensure();
+    if (
+      chatgptAuth.status().account?.id !== account ||
+      !chatgptAuth.status().planUsageEnabled
+    )
+      throw Error("AUTH: 調査中にAI接続が変わりました");
+  };
+  verify();
+  const bridge = await new ChatGPTBridge(
+    chatgptConnector.client,
+    config.model,
+    verify,
+  ).start();
+  try {
+    verify();
+    return { key: bridge.key, endpoint: bridge.endpoint, bridge, contextIdentity: digest({provider:"chatgpt",account}) };
+  } catch (e) {
+    bridge.close();
+    throw e;
+  }
+}
+async function importLibrary(raw: unknown) {
+  const request = z
+    .object({
+      library_id: uuid,
+      source_kind: z
+        .enum([
+          "official",
+          "wiki",
+          "analysis",
+          "forum",
+          "fanwork",
+          "user",
+          "unknown",
+        ])
+        .default("user"),
+    })
+    .strict()
+    .parse(raw);
+  const owner = core,
+    root = workspace;
+  await rpc("library.location", { library_id: request.library_id }, "main");
+  const choice = await dialog.showOpenDialog(win, {
+    properties: ["openFile", "multiSelections"],
+    filters: [
+      {
+        name: "資料 (TXT / Markdown / DOCX)",
+        extensions: ["txt", "md", "docx"],
+      },
+    ],
+  });
+  if (choice.canceled) return { sources: [], cancelled: true };
+  if (choice.filePaths.length > 16)
+    throw Error("LIMIT: 一度の取り込みは16ファイルまでです");
+  const sources = [];
+  const failures = [];
+  const entries = [];
+  for (const file of choice.filePaths) {
+    if (core !== owner || workspace !== root)
+      throw Error("STALE: 資料庫の環境が変わりました");
+    const id = await libraryIntake!.enqueue(request.library_id, {
+      kind: "file",
+      file_path: file,
+      title: path.basename(file).slice(0, 150),
+      source_kind: request.source_kind,
+    });
+    approveLibraryFile(request.library_id, id, file);
+    entries.push({ file, id });
+  }
+  for (const { file, id } of entries) {
+    if (core !== owner || workspace !== root)
+      throw Error("STALE: 資料庫の環境が変わりました");
+    try {
+      sources.push(await libraryIntake!.run(request.library_id, id));
+    } catch (e) {
+      failures.push({
+        title: path.basename(file),
+        error: String(e instanceof Error ? e.message : e).slice(0, 1800),
+      });
+    }
+  }
+  notify("library.changed", { library_id: request.library_id });
+  void researchRuntime
+    ?.ingestChanged(request.library_id)
+    .catch((e) =>
+      notify("research.runtime.error", { message: String(e.message) }),
+    );
+  return { sources, failures };
+}
+
 function updateTokenPath(): string {
   return path.join(app.getPath("userData"), "update-github.enc");
 }
@@ -720,6 +937,7 @@ function createMemoryGuard() {
     diagnostics: async () => ({
       renderer: await rendererHealth(),
       main: process.memoryUsage(),
+      research: researchRuntime?.health(),
       pendingRequests: pending.size,
       pendingBytes: pending.bytes,
       artifactEntries: artifacts.size,
@@ -1126,6 +1344,8 @@ function notify(event: string, data: any) {
     win.webContents.send("novel:event", { event, data });
 }
 function stopCore() {
+  libraryIntake?.stop();
+  researchRuntime?.interrupt();
   pluginCancelEpoch++;
   pluginBridge.clear();
   for (const host of pluginHosts) host.kill();
@@ -1184,6 +1404,8 @@ function startCore(root: string) {
   });
   child.on("exit", () => {
     if (core !== child) return;
+    libraryIntake?.stop();
+    researchRuntime?.interrupt();
     core = null;
     stopPi("CORE_STOPPED: Coreが停止したためPiを中止しました");
     carePlans.clear();
@@ -1202,6 +1424,12 @@ function startCore(root: string) {
     JSON.stringify({ root }),
   );
   void configureHardwareCore().catch(() => {});
+  if (researchRuntime)
+    void researchRuntime
+      .load()
+      .catch((e) =>
+        notify("research.runtime.error", { message: String(e.message) }),
+      );
 }
 function rpc(
   method: string,
@@ -1334,9 +1562,14 @@ async function rawRPC(
 ): Promise<any> {
   if (protectedRecovery && (actor !== "ui" || !memoryRecoveryRPC.has(method)))
     throw new Error("PERMISSION: 保護中の退避経路は限定されています");
+  const stoppingResearch = actor === "main" &&
+    ((method === "library.state.read" && ["runtime","job"].includes((params as any).key)) ||
+     (method === "library.state.write" &&
+      (((params as any).key === "runtime" && (params as any).data?.config?.enabled === false) ||
+       ((params as any).key === "job" && ["queued","paused","cancelled"].includes((params as any).data?.state)))));
   if (
     memoryGuard?.isLocked() &&
-    (actor !== "ui" || (!memoryAllowedRPC.has(method) && !protectedRecovery))
+    !stoppingResearch && (actor !== "ui" || (!memoryAllowedRPC.has(method) && !protectedRecovery))
   )
     throw new Error("MEMORY_LIMIT: メモリ保護のため新しい処理を停止しています");
   if (!core?.stdin?.writable) throw new Error("CORE_STOPPED: 再接続が必要です");
@@ -1347,7 +1580,9 @@ async function rawRPC(
     "\n";
   const deadline =
     timeoutMs ??
-    (method.startsWith("backup.") || method.startsWith("document.import_docx")
+    (method.startsWith("backup.") ||
+    method.startsWith("document.import_docx") ||
+    method === "library.import_docx_file"
       ? 150_000
       : 30_000);
   return pending.request(id, line, deadline, (payload) =>
@@ -1407,6 +1642,7 @@ const piContexts = new Map<
     contextCapacity?: number;
     cancelling?: boolean;
     hostStarted?: boolean;
+    worldRevision?: string;
   }
 >();
 type RunOutcome = {
@@ -1908,6 +2144,9 @@ function piToolNames(run: PiRun) {
           "get_character",
           "get_world_setting",
           "query_context",
+          "query_library",
+          "read_library_note",
+          "read_library_source",
           "ask_author",
           "submit_findings",
           "propose_memory",
@@ -1933,6 +2172,79 @@ async function piTool(run: PiRun, message: any) {
     throw new Error(
       "WAITING: 著者の回答を待っています。新しい提案は作れません",
     );
+  if (
+    ["library.query", "library.read_note", "library.read_source"].includes(
+      message.method,
+    )
+  ) {
+    if (run.profile !== "author")
+      throw Error("PERMISSION: 執筆相談専用の資料参照です");
+    const b = await rpc("world_branch.get", { project_id: run.projectId });
+    piHarness.ensure(run);
+    if (!b.data.library_id || b.revision !== context?.worldRevision)
+      throw Error("STALE: 採用設定が変わりました。相談を再開してください");
+    const library_id = b.data.library_id;
+    if (message.method === "library.query") {
+      const args = z
+        .object({
+          project_id: uuid,
+          query: z.string().max(500).default(""),
+          offset: z.number().int().min(0).max(10000).default(0),
+        })
+        .strict()
+        .parse(p);
+      const found = await rpc("library.catalog", {
+        library_id,
+        query: args.query,
+        offset: args.offset,
+      });
+      piHarness.ensure(run);
+      return {
+        notes: found.notes.slice(0, 10),
+        sources: found.sources.slice(0, 10),
+        total: found.total,
+        source_total: found.source_total,
+        kind: "reference_candidates_not_adopted_premises",
+      };
+    }
+    const args = z
+      .object({
+        project_id: uuid,
+        id: uuid,
+        start: z.number().int().min(0).default(0),
+      })
+      .strict()
+      .parse(p);
+    const source = message.method === "library.read_source";
+    const result = await rpc(
+      source ? "library.source.read" : "library.note.read",
+      { library_id, [source ? "source_id" : "note_id"]: args.id },
+    );
+    piHarness.ensure(run);
+    const content = source ? result.content : result.data.content;
+    const chars = Array.from(content as string);
+    const start = Math.min(args.start, chars.length);
+    const excerpt = chars.slice(start, start + 3000).join("");
+    return {
+      library_id,
+      id: args.id,
+      title: source ? result.title : result.data.title,
+      revision: source ? result.content_hash : result.revision,
+      content: excerpt,
+      source_kind: result.source_kind,
+      nature: result.data?.nature,
+      sources: result.data?.sources,
+      url: result.url,
+      range: {
+        start,
+        end: Math.min(start + 3000, chars.length),
+        total: chars.length,
+        unit: "codepoint",
+      },
+      complete: start + 3000 >= chars.length,
+      kind: "reference_material_not_adopted_premises",
+    };
+  }
   const revision = async (nodeId: string) =>
     (
       await rpc("document.check", {
@@ -2919,6 +3231,10 @@ async function startPiRun(
       throw e;
     }
   }
+  const worldContext =
+    profile === "author"
+      ? await rpc("world_branch.context", { project_id: input.project_id })
+      : undefined;
   const contextKey = createHash("sha256")
     .update(
       JSON.stringify({
@@ -2934,6 +3250,7 @@ async function startPiRun(
         endpoint: input.endpoint,
         plugins: [...piToolRegistry.entries()],
         writing_memory_revision: writingMemoryRevision,
+        world_revision: worldContext?.revision,
         review_pass: options?.reviewPass,
       }),
     )
@@ -3105,6 +3422,8 @@ async function startPiRun(
         message:
           "対象・モード・接続先が変わったため、AIの文脈を新しくしました。表示用の会話履歴は保持しています。",
       });
+    if (profile === "author")
+      piContexts.get(run.id)!.worldRevision = worldContext?.revision;
     const host = startPi();
     if (input.provider === "chatgpt") {
       chatgptBridge = await new ChatGPTBridge(
@@ -3124,6 +3443,7 @@ async function startPiRun(
         type: "prompt",
         ...input,
         profile,
+        world_context: worldContext,
         node_ids: nodeIds,
         session_id: sessionId,
         run_id: run.id,
@@ -3464,6 +3784,64 @@ app.whenReady().then(async () => {
   selfCare = createSelfCare();
   memoryGuard = createMemoryGuard();
   createHardwareRuntime();
+  researchNetwork = new ResearchNetwork(__dirname, () => researchSearchKey());
+  libraryIntake = new LibraryIntake({
+    rpc,
+    owner: () => core,
+    available: () =>
+      !!core && !switching && !closing && !memoryGuard.isLocked(),
+    network: researchNetwork,
+    importText: async (file, library_id, id) => {
+      if (!selectedLibraryFiles().has(intakeFileKey(library_id, id, file)))
+        throw Error(
+          "FILE_PERMISSION: この端末で選んだ資料を確認できません。「ファイルを取り込む」から選択し直してください",
+        );
+      return path.extname(file).toLowerCase() === ".docx"
+        ? (
+            await rpc(
+              "library.import_docx_file",
+              { library_id, file_path: file },
+              "main",
+            )
+          ).content
+        : libraryImportText(file);
+    },
+    changed: (library_id) => notify("library.changed", { library_id }),
+    completed: forgetLibraryFile,
+    ingested: (library_id) => {
+      void researchRuntime
+        ?.ingestChanged(library_id)
+        .catch((e) =>
+          notify("research.runtime.error", { message: String(e.message) }),
+        );
+    },
+  });
+  const intakeRecovery = setInterval(
+    () =>
+      void libraryIntake
+        ?.recover()
+        .catch((e) =>
+          notify("research.runtime.error", { message: String(e.message) }),
+        ),
+    3000,
+  );
+  intakeRecovery.unref();
+  researchRuntime = new ResearchRuntime({
+    rpc,
+    directory: __dirname,
+    workspace: () => workspace,
+    emit: notify,
+    available: () =>
+      !!core && !switching && !closing && !memoryGuard.isLocked(),
+    credentials: researchCredentials,
+    network: researchNetwork,
+  });
+  if (core)
+    void researchRuntime
+      .load()
+      .catch((e) =>
+        notify("research.runtime.error", { message: String(e.message) }),
+      );
   ipcMain.handle(
     "novel:call",
     async (event, method: string, params: unknown) => {
@@ -3506,6 +3884,44 @@ app.whenReady().then(async () => {
           stopPi("CANCELLED: AI作業と質問を取り消しました");
       }
       const result = await rpc(method, parsed);
+      if (
+        [
+          "library.create",
+          "library.ingest",
+          "library.note.write",
+          "library.note.move",
+          "library.note.restore",
+        ].includes(method)
+      ) {
+        notify("library.changed", { library_id: (parsed as any).library_id });
+        if (method === "library.ingest") {
+          await libraryIntake!.recordText((parsed as any).library_id, result);
+          void researchRuntime
+            ?.ingestChanged((parsed as any).library_id)
+            .catch((e) =>
+              notify("research.runtime.error", { message: String(e.message) }),
+            );
+        }
+      }
+      if (method === "world_branch.save") {
+        notify("world_branch.changed", {
+          project_id: (parsed as any).project_id,
+        });
+        const run = piHarness.current();
+        if (run?.projectId === (parsed as any).project_id)
+          stopPi("STALE: 作品の採用設定が変わりました");
+      }
+      if (method === "world_branch.setting")
+        notify("project.changed", { project_id: (parsed as any).project_id });
+      if (method === "document.write" || method === "node.update")
+        void researchRuntime
+          ?.manuscriptSaved(
+            (parsed as any).project_id,
+            (parsed as any).node_id,
+            result.revision,
+          )
+          .catch(() => {});
+
       if (["scene.transform.apply", "scene.transform.undo"].includes(method)) {
         const projectId = (parsed as any).project_id;
         notify("project.changed", { project_id: projectId });
@@ -3662,6 +4078,126 @@ app.whenReady().then(async () => {
         "MEMORY_LIMIT: メモリ保護のため新しい処理を停止しています",
       );
     switch (action) {
+      case "research_job.status": {
+        const { library_id } = z.object({ library_id: uuid }).strict().parse(p);
+        await researchRuntime!.load();
+        return {
+          ...researchRuntime!.status(library_id),
+          usage: await researchRuntime!.usage(),
+        };
+      }
+      case "research_job.usage": {
+        z.object({}).strict().parse(p);
+        await researchRuntime!.load();
+        return researchRuntime!.usage();
+      }
+      case "research_job.history": {
+        const { library_id, offset } = z
+          .object({
+            library_id: uuid,
+            offset: z.number().int().min(0).max(10000).default(0),
+          })
+          .strict()
+          .parse(p);
+        return researchRuntime!.history(library_id, offset);
+      }
+      case "research_job.configure": {
+        const { library_id, config } = z
+          .object({ library_id: uuid, config: researchConfigSchema })
+          .strict()
+          .parse(p);
+        await researchRuntime!.load();
+        return researchRuntime!.configure(library_id, config);
+      }
+      case "research_job.start": {
+        const { library_id, task, project_id } = z
+          .object({
+            library_id: uuid,
+            task: z.string().min(1).max(4000),
+            project_id: uuid.optional(),
+          })
+          .strict()
+          .parse(p);
+        if (project_id) {
+          const branch = await rpc("world_branch.get", { project_id });
+          if (branch.data.library_id !== library_id)
+            throw Error("SCOPE: 作品の資料庫を確認してください");
+        }
+        return researchRuntime!.start(library_id, task, project_id);
+      }
+      case "research_job.pause": {
+        const { library_id } = z.object({ library_id: uuid }).strict().parse(p);
+        const state = researchRuntime!.status(library_id);
+        return researchRuntime!.configure(library_id, {
+          ...state.config,
+          enabled: false,
+        });
+      }
+      case "research_job.cancel":
+      case "research_job.resume": {
+        const { library_id, id } = z
+          .object({ library_id: uuid, id: uuid })
+          .strict()
+          .parse(p);
+        return action.endsWith("cancel")
+          ? researchRuntime!.cancel(library_id, id)
+          : researchRuntime!.resume(library_id, id);
+      }
+      case "library.fetch": {
+        const { library_id, url, source_kind } = z
+          .object({
+            library_id: uuid,
+            url: z.string().url().max(4096),
+            source_kind: z.enum([
+              "official",
+              "wiki",
+              "analysis",
+              "forum",
+              "fanwork",
+              "user",
+              "unknown",
+            ]),
+          })
+          .strict()
+          .parse(p);
+        const target = webURL(url);
+        return libraryIntake!.create(library_id, {
+          kind: "url",
+          url: target.href,
+          title: target.hostname,
+          source_kind,
+        });
+      }
+      case "library.inbox.retry": {
+        const { library_id, id } = z
+          .object({ library_id: uuid, id: uuid })
+          .strict()
+          .parse(p);
+        return libraryIntake!.run(library_id, id);
+      }
+      case "library.import":
+        return importLibrary(p);
+      case "research.search_key.status":
+        return { configured: !!researchSearchKey() };
+      case "research.search_key.set": {
+        const { key } = z
+          .object({ key: z.string().max(4096) })
+          .strict()
+          .parse(p);
+        const file = path.join(app.getPath("userData"), "research-search.enc");
+        if (!key) {
+          fs.rmSync(file, { force: true });
+          return { configured: false };
+        }
+        if (
+          !safeStorage.isEncryptionAvailable() ||
+          (process.platform === "linux" &&
+            safeStorage.getSelectedStorageBackend() === "basic_text")
+        )
+          throw Error("AUTH: OSの暗号化ストレージを利用できません");
+        fs.writeFileSync(file, safeStorage.encryptString(key));
+        return { configured: true };
+      }
       case "hardware.status":
         return {
           metrics_epoch: reclamationMetrics.epoch,
@@ -4218,6 +4754,7 @@ app.whenReady().then(async () => {
           if (selected.canceled) return null;
           pi?.kill();
           pi = null;
+          await researchRuntime?.shutdown();
           startCore(selected.filePaths[0]);
           return { root: workspace };
         } finally {
@@ -4225,9 +4762,11 @@ app.whenReady().then(async () => {
         }
       }
       case "core.restart":
+        await researchRuntime?.shutdown();
         startCore(workspace);
         return { connected: true };
       case "close":
+        await researchRuntime?.shutdown();
         closing = true;
         win.close();
         return {};
@@ -4331,6 +4870,7 @@ app.whenReady().then(async () => {
           })
           .strict()
           .parse(p);
+        await researchRuntime?.suspendAll();
         stopPi("CANCELLED: ChatGPTの接続を変更します");
         if (core) await rpc("ai.revoke");
         return chatgptAuth.signIn(p);
@@ -4341,6 +4881,7 @@ app.whenReady().then(async () => {
         });
       case "auth.chatgpt.select":
         p = z.object({ profileId: uuid }).strict().parse(p);
+        await researchRuntime?.suspendAll();
         stopPi("CANCELLED: ChatGPTのアカウントを変更しました");
         if (core) await rpc("ai.revoke");
         return chatgptAuth.select(p.profileId);
@@ -4360,6 +4901,7 @@ app.whenReady().then(async () => {
         return chatgptAuth.cancel();
       case "auth.chatgpt.signout":
         z.object({}).strict().parse(p);
+        await researchRuntime?.suspendAll();
         if (chatgptAuth.status().connectorInstalled) {
           stopPi("CANCELLED: ChatGPTからサインアウトしました");
           if (core) await rpc("ai.revoke");
@@ -4374,6 +4916,7 @@ app.whenReady().then(async () => {
         )
           throw new Error("AUTH: 安全なOSストレージを利用できません");
         stopPi("CANCELLED: モデルの接続設定を変更しました");
+        await researchRuntime?.suspendAll();
         fs.writeFileSync(
           path.join(app.getPath("userData"), "provider.enc"),
           safeStorage.encryptString(p.key),
@@ -4381,6 +4924,7 @@ app.whenReady().then(async () => {
         return { configured: true };
       }
       case "auth.signout":
+        await researchRuntime?.suspendAll();
         stopPi("CANCELLED: サインアウトしました");
         fs.rmSync(path.join(app.getPath("userData"), "provider.enc"), {
           force: true,
@@ -4869,6 +5413,8 @@ app.on("before-quit", (event) => {
     return;
   }
   closing = true;
+  libraryIntake?.stop();
+  researchRuntime?.interrupt();
   hardwareAdmissionAbort.abort();
   hardwareAdmissionAbort.abort();
   if (hardwareRuntime?.calibration.status().running && !hardwareClosing) {

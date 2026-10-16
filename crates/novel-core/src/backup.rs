@@ -13,7 +13,8 @@ pub fn backup(root: &Path) -> Result<Value> {
         .follow_links(false)
         .into_iter()
         .filter_entry(|e| {
-            !["backups", "export-jobs"].contains(&e.file_name().to_string_lossy().as_ref())
+            !["backups", "export-jobs", ".world-forks"]
+                .contains(&e.file_name().to_string_lossy().as_ref())
         })
     {
         let entry = entry.map_err(|e| e.to_string())?;
@@ -109,6 +110,26 @@ pub fn restore(root: &Path, data: &[u8]) -> Result<Value> {
             }
             restored.push((e.path(), dest, pid));
         }
+        let project_count = restored.len();
+        let library_dir = safe(&stage, "libraries")?;
+        if library_dir.is_dir() {
+            for entry in fs::read_dir(&library_dir).map_err(|e| e.to_string())? {
+                let entry = entry.map_err(|e| e.to_string())?;
+                let lid = entry.file_name().to_string_lossy().to_string();
+                uuid::Uuid::parse_str(&lid).map_err(|_| error("SCHEMA", "資料庫ID"))?;
+                let dest = safe(root, &format!("libraries/{lid}"))?;
+                if dest.exists() {
+                    return Err(error("CONFLICT", "同じ資料庫が存在します"));
+                }
+                let meta = read_json(&safe(&entry.path(), "library.json")?)?;
+                if meta["schema_version"] != 1 || meta["id"] != lid {
+                    return Err(error("VERSION", "資料庫のバックアップ形式"));
+                }
+                crate::library::recover(&entry.path())?;
+                restored.push((entry.path(), dest, lid));
+            }
+        }
+        fs::create_dir_all(safe(root, "libraries")?).map_err(|e| e.to_string())?;
         for (moved, (src, dest, _)) in restored.iter().enumerate() {
             if let Err(err) = fs::rename(src, dest) {
                 for (original, committed, _) in restored.iter().take(moved).rev() {
@@ -122,7 +143,9 @@ pub fn restore(root: &Path, data: &[u8]) -> Result<Value> {
             let values = read_json(&settings)?;
             write_json(&safe(root, "settings.json")?, &values)?;
         }
-        Ok(json!({"restored":restored.iter().map(|(_,_,pid)|pid).collect::<Vec<_>>()}))
+        Ok(
+            json!({"restored":restored.iter().take(project_count).map(|(_,_,pid)|pid).collect::<Vec<_>>()}),
+        )
     })();
     let _ = fs::remove_dir_all(stage);
     result
