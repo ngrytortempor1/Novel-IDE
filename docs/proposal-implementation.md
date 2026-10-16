@@ -50,4 +50,4 @@
 - [縦書きとルビの簡易プレビュー](quality/proposal/reading-vertical.png)
 - [別タブの変更を検出した推敲画面](quality/proposal/revision-stale.png)
 
-インストーラーの作成・配布は行っていない。使用するにはこの作業ツリーで`npm start`を実行する。
+上記は初期実装時点の検証記録。その後、利用者の依頼で[Ver1.4.2としてWindows用ZIP・インストーラーを掲載](release-1.4.2.md)し、配布版の全114画面試験・内容照合・添付5件の再取得を確認した。[配信記録](quality/v1.4.2/github-delivery.json)。ソースから起動する場合はこの作業ツリーで`npm start`を実行する。

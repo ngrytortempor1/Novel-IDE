@@ -1,0 +1,146 @@
+{
+  "version": "1.4.2",
+  "status": "published-and-verified",
+  "repository": "https://github.com/ngrytortempor1/Dovel-IDE",
+  "visibility": "private",
+  "release_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.2",
+  "release_tag": "v1.4.2",
+  "release_tag_commit": "8f44d7bcadd568217569978da25affba71ebf2ce",
+  "runtime_build_commit": "8f44d7bcadd568217569978da25affba71ebf2ce",
+  "draft": false,
+  "prerelease": false,
+  "published_at": "2026-10-16T03:20:55Z",
+  "verified_at": "2026-10-16T03:21:00.122834+00:00",
+  "assets": [
+    {
+      "name": "Novel-IDE-1.4.2-windows-x64-Setup.exe",
+      "bytes": 259756663,
+      "sha256": "ec5ddba07ddd5ea5afcc2384d77c6db1e5a57a7694cccb7048d299acb8874e70",
+      "github_digest": "sha256:ec5ddba07ddd5ea5afcc2384d77c6db1e5a57a7694cccb7048d299acb8874e70",
+      "asset_id": 645985680,
+      "download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.4.2/Novel-IDE-1.4.2-windows-x64-Setup.exe",
+      "redownload_matches": true
+    },
+    {
+      "name": "Novel-IDE-1.4.2-windows-x64.zip",
+      "bytes": 339649649,
+      "sha256": "78126e6b13fae2ce8e6a210a44f1ff9a2d5e34a66b3bc6a4d2e5162ce8482bc3",
+      "github_digest": "sha256:78126e6b13fae2ce8e6a210a44f1ff9a2d5e34a66b3bc6a4d2e5162ce8482bc3",
+      "asset_id": 645985681,
+      "download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.4.2/Novel-IDE-1.4.2-windows-x64.zip",
+      "redownload_matches": true
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "bytes": 371,
+      "sha256": "8f6f4536b42e3a931f658827ab0b1a2fc44e19930558817d99e81abb9b7a4db0",
+      "github_digest": "sha256:8f6f4536b42e3a931f658827ab0b1a2fc44e19930558817d99e81abb9b7a4db0",
+      "asset_id": 645985676,
+      "download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.4.2/SHA256SUMS.txt",
+      "redownload_matches": true
+    },
+    {
+      "name": "START-HERE.txt",
+      "bytes": 1439,
+      "sha256": "7d8207d5e35f6b4a39411f2b39ace36e0ce86f6a801291d42dbbfc6d6d9640c3",
+      "github_digest": "sha256:7d8207d5e35f6b4a39411f2b39ace36e0ce86f6a801291d42dbbfc6d6d9640c3",
+      "asset_id": 645985677,
+      "download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.4.2/START-HERE.txt",
+      "redownload_matches": true
+    },
+    {
+      "name": "verification.json",
+      "bytes": 3393,
+      "sha256": "dcf492a5c71e24be505139f7d7a6b69b76cd2ba8e2a5bd7550157282d332d82c",
+      "github_digest": "sha256:dcf492a5c71e24be505139f7d7a6b69b76cd2ba8e2a5bd7550157282d332d82c",
+      "asset_id": 645985678,
+      "download_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/download/v1.4.2/verification.json",
+      "redownload_matches": true
+    }
+  ],
+  "asset_download_phase": "draft; hashes rechecked against unchanged published assets",
+  "acceptance": {
+    "typecheck": "passed",
+    "clippy": "passed (-D warnings)",
+    "rust": {
+      "passed": 63,
+      "failed": 0
+    },
+    "python": {
+      "passed": 186,
+      "skipped": 11,
+      "failed": 0
+    },
+    "javascript": {
+      "passed": 178,
+      "failed": 0
+    },
+    "source_e2e": {
+      "passed": 114,
+      "final_related_passed": 17,
+      "evidence": "docs/proposal-implementation.md"
+    },
+    "packaged_e2e": {
+      "passed": 114,
+      "failed": 0,
+      "log": "docs/quality/v1.4.2/packaged-e2e.txt"
+    },
+    "package_integrity": {
+      "passed": 103,
+      "failed": 0,
+      "report": "docs/quality/package-win32-1.4.2.json"
+    },
+    "zip_payload": {
+      "checked_at": "2026-10-16T03:14:09.560457+00:00",
+      "version": "1.4.2",
+      "kind": "windows",
+      "artifact": "Novel-IDE-1.4.2-windows-x64.zip",
+      "artifact_sha256": "78126e6b13fae2ce8e6a210a44f1ff9a2d5e34a66b3bc6a4d2e5162ce8482bc3",
+      "artifact_bytes": 339649649,
+      "payload_files": 1251,
+      "all_payload_sha256_match_stage": true,
+      "nsis_only_stage_helpers_absent_from_portable_zip": [
+        "resources/elevate.exe"
+      ]
+    },
+    "installer_payload": {
+      "checked_at": "2026-10-16T03:14:12.098444+00:00",
+      "version": "1.4.2",
+      "kind": "installer",
+      "artifact": "Novel-IDE-1.4.2-windows-x64-Setup.exe",
+      "artifact_sha256": "ec5ddba07ddd5ea5afcc2384d77c6db1e5a57a7694cccb7048d299acb8874e70",
+      "artifact_bytes": 259756663,
+      "payload_files": 1252,
+      "all_payload_sha256_match_stage": true,
+      "authenticode_present": false,
+      "native_windows_installer_lifecycle": "unverified; this check only unpacks the payload"
+    }
+  },
+  "integration": "Fast-forward publication to existing unprotected main",
+  "pull_request": null,
+  "main_contains_release_commit": true,
+  "latest": true,
+  "hosted_ci": [
+    {
+      "id": 38844921737,
+      "html_url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38844921737",
+      "head_sha": "8f44d7bcadd568217569978da25affba71ebf2ce",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 38805681067,
+      "html_url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38805681067",
+      "head_sha": "891d33c6ebfda5992f66b0cbae10bb6b1847c044",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 38804802503,
+      "html_url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/38804802503",
+      "head_sha": "891d33c6ebfda5992f66b0cbae10bb6b1847c044",
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  ]
+}

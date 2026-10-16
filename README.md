@@ -1,6 +1,6 @@
 # Novel IDE
 
-[Ver1.4.2 Windows版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.2)。工程別の配置、本文幅・文／段落フォーカス、クイック参照、移動履歴、統合推敲、縦書きプレビュー、通読との往復、構成と本文の併記、小型進捗を追加しました。[変更と使い方](docs/release-1.4.2.md)、[実装記録](docs/proposal-implementation.md)。Windows 11 x64向け、未署名。以前の版の履歴は以下に保持します。
+[Ver1.4.2 Windows正式版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.2)を正式版・Latestとして掲載しました。工程別配置、本文幅・フォーカス、クイック参照、移動履歴、統合推敲、縦書き、通読との往復、構成と本文の併記、小型進捗を追加しました。[変更と使い方](docs/release-1.4.2.md)。配布版の画面114件・内容照合103項目、ZIP／Setupの全ファイル照合、添付5件の再取得・SHA-256・GitHub digestの照合が成功しています。[配信記録](docs/quality/v1.4.2/github-delivery.json)。Windows 11 x64向け、未署名。以下は以前の版の履歴です。
 
 [Ver1.4.1 Windows正式版](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.1)を掲載しました。UIの配色・密度・書体・行間・パネル配置と主要9機能のオン・オフに加え、ソース整理と処理の最適化を含みます。[変更と使い方](docs/release-1.4.1.md)。Windows配布版の画面101件・内容照合101項目が成功し、添付5件の再取得・SHA-256とGitHub digestを照合済み。[配信記録](docs/quality/v1.4.1/github-delivery.json)。以下は以前の版の履歴です。
 

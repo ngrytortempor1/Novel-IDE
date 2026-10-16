@@ -30,3 +30,9 @@ Windows 11 x64向け。工程別の画面配置、本文の読みやすさ、資
 ソースの型検査・ビルド、JavaScript178件、Rust63件、Python186件（11件は環境条件でスキップ）が成功しています。全体の画面試験114件と最終調整後の関連17件も成功しました。配布物の検証結果はRelease添付のverification.json、照合用ハッシュはSHA256SUMS.txtを参照してください。
 
 Windows版は未署名です。インストール・削除の全操作、OSの日本語IMEによる今回の実入力、OS全体の150％スケーリング、実AIへの新規推論は今回の検査範囲に含めません。変換イベントとアプリ内150％拡大は自動試験で確認しました。同梱文書は梱包時点のスナップショットです。
+
+## GitHub掲載
+
+2026-10-16、[v1.4.2 Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.2)を正式版・Latestとして掲載しました。tagは実装commit `8f44d7bcadd568217569978da25affba71ebf2ce` を示し、mainに含まれます。非公開設定と旧Releaseを保持しています。
+
+Windows配布版の画面114件、内容照合103項目が成功しました。ZIPの1,251ファイルとSetupの1,252ファイルを作成元と照合し、添付5件はGitHubから再取得して全サイズ・SHA-256・GitHub digestの一致を確認しました。[最終検証](quality/v1.4.2/verification.json)、[配信記録](quality/v1.4.2/github-delivery.json)。追加のGitHub CIは掲載時点で実行中であり、完了済みのローカル検証とは区別します。
