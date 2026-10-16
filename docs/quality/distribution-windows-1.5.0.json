@@ -1,0 +1,13 @@
+{
+  "checked_at": "2026-10-16T08:04:43.886430+00:00",
+  "version": "1.5.0",
+  "kind": "windows",
+  "artifact": "Novel-IDE-1.5.0-windows-x64.zip",
+  "artifact_sha256": "d92205a73d7a617909c8a93c54c6fc908308e418903fe3c7fb889b09029143fc",
+  "artifact_bytes": 341207307,
+  "payload_files": 1299,
+  "all_payload_sha256_match_stage": true,
+  "nsis_only_stage_helpers_absent_from_portable_zip": [
+    "resources/elevate.exe"
+  ]
+}

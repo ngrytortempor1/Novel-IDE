@@ -1,0 +1,112 @@
+{
+  "version": "1.5.0",
+  "status": "local-acceptance-passed",
+  "verified_at": "2026-10-16T08:12:09.301738+00:00",
+  "platform": "Windows 11 x64",
+  "runtime_build_commit": "1d123b863220e9d6f55a0e3ca5ee5518db8500fd",
+  "runtime_implementation_commit": "473cb0da99dbef2288c431a3273504e006b77040",
+  "release_tag": "v1.5.0",
+  "release_tag_target_commit": "1d123b863220e9d6f55a0e3ca5ee5518db8500fd",
+  "application_sources_match_commit": true,
+  "release_url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.5.0",
+  "checks": {
+    "typecheck": "passed",
+    "clippy": "passed (-D warnings)",
+    "rust": {
+      "passed": 63,
+      "failed": 0
+    },
+    "python": {
+      "passed": 220,
+      "skipped": 11,
+      "failed": 0
+    },
+    "javascript": {
+      "passed": 202,
+      "failed": 0,
+      "log": "docs/quality/v1.5.0/node-final.txt"
+    },
+    "source_e2e": {
+      "previous_full_passed": 130,
+      "previous_full_failed": 1,
+      "final_related_passed": 5,
+      "note": "Prior full131 stopped calibration on environmental STALE; final related5 (including calibration) passed. Earlier screenshot-save failure preserved separately.",
+      "log": "docs/quality/v1.5.0/source-final-related.txt"
+    },
+    "packaged_e2e": {
+      "passed": 131,
+      "failed": 0,
+      "log": "docs/quality/v1.5.0/packaged-e2e.txt"
+    },
+    "package_integrity": {
+      "passed": 116,
+      "failed": 0,
+      "report": "docs/quality/package-win32-1.5.0.json"
+    },
+    "zip_payload": {
+      "checked_at": "2026-10-16T08:04:43.886430+00:00",
+      "version": "1.5.0",
+      "kind": "windows",
+      "artifact": "Novel-IDE-1.5.0-windows-x64.zip",
+      "artifact_sha256": "d92205a73d7a617909c8a93c54c6fc908308e418903fe3c7fb889b09029143fc",
+      "artifact_bytes": 341207307,
+      "payload_files": 1299,
+      "all_payload_sha256_match_stage": true,
+      "nsis_only_stage_helpers_absent_from_portable_zip": [
+        "resources/elevate.exe"
+      ]
+    },
+    "installer_payload": {
+      "checked_at": "2026-10-16T08:04:53.457272+00:00",
+      "version": "1.5.0",
+      "kind": "installer",
+      "artifact": "Novel-IDE-1.5.0-windows-x64-Setup.exe",
+      "artifact_sha256": "5f3dc43d4a525713173dded9e59f10ed0e7aa4917f85a5beabb970fa7c01afde",
+      "artifact_bytes": 261212811,
+      "payload_files": 1300,
+      "all_payload_sha256_match_stage": true,
+      "authenticode_present": false,
+      "native_windows_installer_lifecycle": "unverified; this check only unpacks the payload"
+    },
+    "real_ai": {
+      "provider": "Sign in with ChatGPT",
+      "model": "gpt-6.1-sol",
+      "parallel_child_delegation": true,
+      "collection_organization_verification_continuation": "passed after bounded handoff fixes",
+      "pinned_premises_and_manuscripts_unchanged": true,
+      "if_consultation": "このIFでは採用前提に従って乙は第三話で出航を取りやめ、灯台祭りの夜に船で出航する原作資料の展開とは異なります。",
+      "report": "docs/quality/v1.5.0/live-ai.json",
+      "report_sha256": "381cfd4f6b9b223baa1ff2df3bd2e1b97de8db29615e2dd68c67a5076611a7d0",
+      "scope": "Synthetic fiction and two saved sources only; no real web search performed in real-AI evaluation."
+    }
+  },
+  "artifacts": [
+    {
+      "name": "Novel-IDE-1.5.0-windows-x64.zip",
+      "bytes": 341207307,
+      "sha256": "d92205a73d7a617909c8a93c54c6fc908308e418903fe3c7fb889b09029143fc"
+    },
+    {
+      "name": "Novel-IDE-1.5.0-windows-x64-Setup.exe",
+      "bytes": 261212811,
+      "sha256": "5f3dc43d4a525713173dded9e59f10ed0e7aa4917f85a5beabb970fa7c01afde"
+    },
+    {
+      "name": "START-HERE.txt",
+      "bytes": 1593,
+      "sha256": "e0d090919a864d132c7ef214832c5645d5999f303750f77773d306241c351b61"
+    }
+  ],
+  "application_asar_sha256": "dbf0ff1f9560383f1fadc4adb97809188720f3ba4d5f7d5644d8613f72bda761",
+  "core_sha256": "d44baabdbc08c3335acb5da4a90a87ea0afa1455abf15d392662b7c7b34c860c",
+  "package_lock_sha256": "de167c5ad33c9f4a71b8fb81e87935c231f43dca3be6ad5d1fb515a841ca4330",
+  "signed": false,
+  "limits": [
+    "Installer/uninstaller interaction not performed; installer payload only was verified",
+    "OS IME physical input and OS-wide scaling not newly tested; Japanese text, composition events and in-app zoom covered",
+    "Real-AI evaluation covers synthetic sources, not general research accuracy or completeness",
+    "Bundled documentation is a packaging-time snapshot; final records attached separately",
+    "GitHub-hosted CI is separate from local packaged acceptance",
+    "Existing dependency-license inventory has two missing upstream license texts; unchanged dependencies in this feature"
+  ]
+}
