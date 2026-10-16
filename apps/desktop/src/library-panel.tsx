@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { GuideButton } from "./guide-button";
 import type { ResearchConnection, ResearchConfig } from "./library-contract";
 
 const api = window.novel;
@@ -385,6 +386,7 @@ export function LibraryPanel(p: Props) {
   }
   return (
     <section className="library-panel" aria-label="資料庫と世界観">
+      <GuideButton section={tab === "premises" ? "11" : tab === "research" ? "12" : "10"} label="資料庫のこの画面の使い方" />
       <p className="muted">
         原作資料や解釈を集め、作品ごとの前提を選んで書けます。資料の追加で採用設定は変わりません。
       </p>

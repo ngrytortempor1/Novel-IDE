@@ -1,4 +1,5 @@
 import React from "react";
+import { GuideButton } from "./guide-button";
 import {
   featureLabels,
   toolbarLabels,
@@ -47,6 +48,7 @@ export function CustomizationPanel(p: {
   return (
     <section className="customization" aria-label="UIと機能のカスタマイズ">
       <h3>UIのカスタマイズ</h3>
+      <GuideButton section="04" label="表示と配置の使い方" />
       <p className="muted">
         変更はすぐに反映され、このワークスペースに自動保存されます。
       </p>

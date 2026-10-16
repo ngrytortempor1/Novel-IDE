@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { GuideButton } from "./guide-button";
 import { type StoryProps, useStoryWork } from "./story-inspection";
 
 const status: Record<string, string> = {
@@ -87,6 +88,7 @@ export function KnowledgeDebuggerPanel(p: StoryProps) {
   return (
     <section className="writing-card" aria-label="知識と開示順の点検">
       <h3>読者・人物の知識を点検する</h3>
+      <GuideButton section="14" label="知識と開示順の使い方" />
       <p>
         重要な事実を5件まで登録します。開示・習得・使用は著者が指定した証拠だけを調べます。同じ場面内の順序や、嘘・誤解は自動判定しません。
       </p>

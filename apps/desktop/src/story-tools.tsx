@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { orderedScenes } from "./scene-planning";
+import { GuideButton } from "./guide-button";
 import type {
   WorkbenchNode as Node,
   WorkbenchDoc as Doc,
@@ -1054,6 +1055,11 @@ export function StoryTools(
     >
       <div className="panel-heading">
         <strong>{storyToolLabels[p.mode]}</strong>
+        {(p.mode === "views" || p.mode === "matrix") && <GuideButton section="07" label="保存ビューと構成の表の使い方" />}
+        {p.mode === "scene" && <GuideButton guide="06-03" label="場面情報の使い方" />}
+        {p.mode === "transform" && <GuideButton guide="06-11" label="分割・結合の使い方" />}
+        {p.mode === "templates" && <GuideButton guide="05-11" label="資料の型の使い方" />}
+        {p.mode === "origins" && <GuideButton section="22" label="文章の由来の使い方" />}
         {p.mode === "matrix" && (
           <button aria-pressed={p.beside} onClick={p.toggleBeside}>
             {p.beside ? "構成を広く表示" : "本文と並べる"}
@@ -1097,6 +1103,7 @@ export function AIContext(p: {
   return (
     <details className="ai-context">
       <summary>参照情報：許可・候補・取得・除外</summary>
+      <GuideButton guide="20-07" label="AIの取得根拠の読み方" />
       <p>
         実行前の対象：{p.current?.node.title || "未指定"}
         。許可は取得済みを意味しません。

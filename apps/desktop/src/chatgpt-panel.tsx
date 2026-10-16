@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useState, useRef } from "react";
 
 type Status = {
@@ -81,6 +82,7 @@ export function ChatGPTPanel({
   }
   return (
     <section className="chatgpt-account" aria-label="ChatGPTアカウント">
+      <GuideButton section="19" label="ChatGPT接続の使い方" />
       <strong>ChatGPT</strong>
       <p role="status">
         {busy

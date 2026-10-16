@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useMemo, useState } from "react";
 import { MarkdownProse, renderNavigableManuscript } from "./manuscript-preview";
 type Request = {
@@ -115,6 +116,7 @@ export function ExportReading(p: {
     >
       <div className="panel-heading">
         出力対象の簡易確認
+        <GuideButton guide="25-12" label="出力前通読の使い方" />
         <button onClick={p.close} aria-label="出力確認を閉じる">
           ×
         </button>
@@ -184,6 +186,7 @@ export function GeneratedExportInfo(p: { job: any; dirtyIds: string[] }) {
       ));
   return (
     <section aria-label="生成物の対象と版">
+      <GuideButton guide="25-16" label="生成物の版の確認方法" />
       <p>
         {new Date(job.created_at).toLocaleString("ja-JP")}生成／
         {job.preset?.name || "標準"}／

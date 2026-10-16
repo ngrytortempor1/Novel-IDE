@@ -9,6 +9,7 @@ import React, {
   useState,
 } from "react";
 import { describeError } from "./errors";
+import { GuideButton } from "./guide-button";
 import { orderedScenes, type PlanningNode } from "./scene-planning";
 
 type Card = {
@@ -683,6 +684,7 @@ export const PlanningPanel = forwardRef<PlanningHandle, Props>(
       >
         <header className="planning-toolbar">
           <strong>構成ボード</strong>
+          <GuideButton section="06" label="構成と場面設計の使い方" />
           <button
             aria-pressed={view === "sequence"}
             onClick={() => {

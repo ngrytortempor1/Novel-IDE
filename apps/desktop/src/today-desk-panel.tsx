@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { describeError } from "./errors";
 import { workflowLabels, type WorkbenchLayout } from "./workbench-settings";
@@ -185,6 +186,7 @@ export function TodayDeskPanel(p: {
   };
   return (
     <div className="today-desk" aria-busy={busy}>
+      <GuideButton guide="18-05" label="今日の執筆机の使い方" />
       {data && (
         <div role="status">
           <strong>{data.local_date}の執筆</strong>

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { GuideButton } from "./guide-button";
 export function ReferencesPanel(p: {
   projectId: string;
   currentId?: string;
@@ -51,6 +52,7 @@ export function ReferencesPanel(p: {
   }
   return (
     <section aria-label="逆リンクと別名">
+      <GuideButton guide="08-09" label="逆リンクの使い方" />
       <p className="muted">
         正式な内部リンクと、別名による未リンクの言及候補を別に表示します。同名の人物は自動で選びません。
       </p>

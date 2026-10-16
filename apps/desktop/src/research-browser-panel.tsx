@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import DOMPurify from "dompurify";
+import { GuideButton } from "./guide-button";
 import { ResearchResumePanel } from "./research-resume-panel";
 type Props = {
   projectId: string;
@@ -166,6 +167,7 @@ export function ResearchBrowserPanel(p: Props) {
     >
       <div className="panel-heading">
         <strong>Web資料</strong>
+        <GuideButton section="09" label="Web資料の使い方" />
         <button
           aria-label="資料ブラウザーを閉じる"
           onClick={() => {

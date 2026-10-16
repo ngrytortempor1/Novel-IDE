@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useState } from "react";
 import { SpeechReviewPanel } from "./speech-review-panel";
 import { SpeechCoursePanel } from "./speech-course-panel";
@@ -85,6 +86,7 @@ export function SpeechPanel(p: {
   }
   return (
     <section aria-label="日本語読み上げ">
+      <GuideButton section="23" label="日本語読み上げの使い方" />
       <p className="muted">
         Windowsに入っている音声で、原稿を一段落ずつ読みます。ルビの読みを優先します。
       </p>

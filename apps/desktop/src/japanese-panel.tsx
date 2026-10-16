@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useState } from "react";
 import {
   japaneseIssues,
@@ -19,6 +20,7 @@ export function JapanesePanel({
   return (
     <section className="japanese-panel">
       <h3>日本語原稿の点検</h3>
+      <GuideButton guide="15-05" label="日本語点検の使い方" />
       <p className="muted">
         括弧・約物の候補を表示します。作風や提出先の規則に合わせて判断してください。
       </p>

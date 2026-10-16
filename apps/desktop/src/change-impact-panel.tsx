@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { GuideButton } from "./guide-button";
 import { type StoryProps, useStoryWork } from "./story-inspection";
 
 export function ChangeImpactPanel(p: StoryProps) {
@@ -63,6 +64,7 @@ export function ChangeImpactPanel(p: StoryProps) {
   return (
     <section className="writing-card" aria-label="設定変更の影響点検">
       <h3>設定変更の影響を追う</h3>
+      <GuideButton section="13" label="影響点検の使い方" />
       <p>
         変更前を記録 → 元の設定・原稿を編集 → 再探索 →
         周辺原稿を確認します。関連の存在から修正の必要性までは断定しません。

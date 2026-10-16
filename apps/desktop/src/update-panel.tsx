@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useState } from "react";
 import type { UpdateStatus } from "./updater";
 export function UpdatePanel({
@@ -29,6 +30,7 @@ export function UpdatePanel({
   return (
     <section className="update-panel">
       <h3>アプリの更新</h3>
+      <GuideButton section="29" label="アプリ更新の使い方" />
       <p className="muted">
         正式版をGitHubで確認します。ダウンロード後にSHA-256を検証します。
       </p>

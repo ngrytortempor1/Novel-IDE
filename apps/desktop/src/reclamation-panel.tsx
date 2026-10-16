@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useState } from "react";
 import type { ReclamationLedger } from "./reclamation-metrics";
 type Snapshot = ReturnType<ReclamationLedger["status"]>;
@@ -55,6 +56,7 @@ export function ReclamationPanel() {
   return (
     <details aria-label="資源の整理と再取得の計測">
       <summary>資源の整理と再取得の計測</summary>
+      <GuideButton guide="28-07" label="整理の記録の読み方" />
       <p>
         保持参照の破棄確認とOSの常駐量を分けて記録します。RSSの差は他の作業やGCにも左右され、整理の効果だけを表す値ではありません。この記録から自動で設定を変更しません。
       </p>

@@ -1,4 +1,5 @@
 import { LibraryPanel } from "./library-panel";
+import { GuideButton } from "./guide-button";
 import type { ResearchConnection } from "./library-contract";
 import React, { useEffect, useRef, useState } from "react";
 import { DiffEditor } from "./editor-adapter";
@@ -241,6 +242,9 @@ export function WritingPanel(p: Props) {
           </button>
         ))}
       </nav>
+      {tab === "metadata" && <GuideButton section="07" label="項目と絞り込みの使い方" />}
+      {tab === "timeline" && <GuideButton guide="08-04" label="二軸の時系列の使い方" />}
+      {tab === "references" && <GuideButton section="08" label="参照と別名の使い方" />}
       {error && (
         <p role="alert" className="writing-error">
           {error}
@@ -286,6 +290,7 @@ export function WritingPanel(p: Props) {
           {tab === "series" && <SeriesPanel projectId={p.projectId} />}
           {tab === "annotations" && (
             <>
+              <GuideButton section="15" label="注釈と推敲の使い方" />
               <p className="muted">
                 原稿の選択範囲に注釈を残します。本文や書き出しには入りません。
               </p>
@@ -406,6 +411,7 @@ export function WritingPanel(p: Props) {
           )}
           {tab === "milestones" && (
             <>
+              <GuideButton section="16" label="固定版と別案比較の使い方" />
               {variantMode && (
                 <>
                   <h3>
@@ -614,6 +620,7 @@ export function WritingPanel(p: Props) {
           )}
           {tab === "memory" && (
             <>
+              <GuideButton section="17" label="執筆記憶の使い方" />
               <p className="muted">
                 候補を確定すると、対象文書のAI文脈に使えます。出典が変わった記憶は再確認になります。
               </p>
@@ -935,6 +942,7 @@ export function WritingPanel(p: Props) {
           )}
           {tab === "progress" && snapshot && (
             <>
+              <GuideButton section="18" label="目標と進捗の使い方" />
               <RevisionProgressPanel projectId={p.projectId} nodes={p.nodes} />
               <p className="writing-count">
                 {progress?.current_characters?.toLocaleString("ja-JP") || 0}
@@ -1039,6 +1047,7 @@ export function WritingPanel(p: Props) {
           )}
           {tab === "tasks" && (
             <>
+              <GuideButton section="21" label="AI作業と工程の使い方" />
               <ResearchResumePanel
                 projectId={p.projectId}
                 taskId={task?.data?.id}

@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { BoundedGate } from "./resource-registry";
@@ -201,6 +202,7 @@ export function ContinuousManuscript(p: {
     <section className="continuous-manuscript" aria-label="通し原稿">
       <div className="panel-heading">
         <strong>通し原稿</strong>
+        <GuideButton guide="23-04" label="通し原稿の使い方" />
         <button
           onClick={() => {
             setError("");

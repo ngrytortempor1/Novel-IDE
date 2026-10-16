@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useRef, useState } from "react";
 
 export function RevisionProgressPanel(p: {
@@ -85,6 +86,7 @@ export function RevisionProgressPanel(p: {
   return (
     <section aria-label="改稿の完了条件と進捗">
       <h3>改稿の完了条件と進捗</h3>
+      <GuideButton guide="15-12" label="改稿記録の使い方" />
       <p>
         今日確認した解決済み注釈・残した保留・完了工程を選びます。日別で同じIDは1件として集計します。
       </p>

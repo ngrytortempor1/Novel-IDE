@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { firstBy } from "./collection-index";
+import { GuideButton } from "./guide-button";
 type Props = {
   pid: string;
   nodes: any[];
@@ -143,6 +144,7 @@ export function ResearchPanel({
     });
   return (
     <div className="panel-content research-panel">
+      <GuideButton section={tab === "scene_cards" ? "06" : ["events", "relationships", "foreshadows"].includes(tab) ? "08" : "09"} label="資料・構成のこの画面の使い方" />
       {planning && (
         <button onClick={planning}>付箋・ノード・時系列を開く</button>
       )}

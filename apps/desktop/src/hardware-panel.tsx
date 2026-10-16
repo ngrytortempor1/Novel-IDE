@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useState } from "react";
 import { ReclamationPanel } from "./reclamation-panel";
 export function HardwarePanel() {
@@ -65,6 +66,7 @@ export function HardwarePanel() {
     });
   return (
     <section className="self-care" aria-label="端末に合わせた調整">
+      <GuideButton guide="28-10" label="端末調整の使い方" />
       <h3>端末に合わせた調整</h3>
       <p className="muted">
         起動を待たせず保守的な設定から始めます。合成原稿で読み込んだ原稿の保持量を比較し、差が小さい場合は現在の設定を保ちます。

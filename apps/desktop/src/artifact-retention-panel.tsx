@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useRef, useState } from "react";
 
 type Anchor = {
@@ -116,6 +117,7 @@ export function ArtifactRetentionPanel(p: {
     reference = anchors.find((a) => `${a.kind}:${a.id}` === selected);
   return (
     <section aria-label="成果物の参照と保護">
+      <GuideButton guide="21-09" label="成果物の保護と整理の使い方" />
       <h5>成果物の参照と保護</h5>
       <p>
         未解決注釈・固定版・進行中の工程が参照する成果物は、保持期限後も整理から保護します。原稿の版と許可範囲の照合は継続します。

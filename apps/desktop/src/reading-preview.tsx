@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useState } from "react";
 import { MarkdownProse } from "./manuscript-preview";
 
@@ -20,6 +21,7 @@ export function ReadingPreview(p: {
     >
       <div className="panel-heading">
         簡易プレビュー
+        <GuideButton guide="23-01" label="プレビューの使い方" />
         <button aria-label="プレビューを閉じる" onClick={p.close}>
           ×
         </button>

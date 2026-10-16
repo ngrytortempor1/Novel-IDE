@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { orderedScenes, type PlanningNode } from "./scene-planning";
 import { siblingPositions } from "./collection-index";
 import { describeError } from "./errors";
+import { GuideButton } from "./guide-button";
 
 export function SceneOutlinePanel(p: {
   projectId: string;
@@ -144,6 +145,7 @@ export function SceneOutlinePanel(p: {
     <aside ref={root} className="scene-outline-panel" aria-label="構成と本文">
       <div className="panel-heading">
         構成と本文
+        <GuideButton guide="06-10" label="場面一覧の使い方" />
         <button aria-label="構成と本文を閉じる" onClick={p.close}>
           ×
         </button>

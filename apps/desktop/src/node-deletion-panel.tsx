@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { DiffEditor } from "./editor-adapter";
 import { describeError } from "./errors";
+import { GuideButton } from "./guide-button";
 
 type Item = { id: string; title: string; kind: string; path?: string };
 type Props = {
@@ -113,6 +114,7 @@ export function NodeDeletionPanel(p: Props) {
   const ready = preview?.ready && !changed;
   return (
     <section aria-label="削除する場面の依存確認" aria-busy={busy}>
+      <GuideButton guide="01-09" label="削除と依存確認の使い方" />
       {busy && <p role="status">原稿と依存情報の状態を確認・反映しています…</p>}
       <p>
         「{p.node.title}

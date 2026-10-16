@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useRef, useState } from "react";
 
 export function ReviewListeningPanel(p: {
@@ -72,6 +73,7 @@ export function ReviewListeningPanel(p: {
   return (
     <section className="writing-card" aria-label="レビュー候補の聴読待ち">
       <h4>レビュー候補を耳で確認</h4>
+      <GuideButton guide="20-12" label="レビュー聴読の使い方" />
       <p>
         長文や繰返しなど、聞いて確かめたい指摘を選びます。本文を修正するかどうかは著者が判断します。
       </p>

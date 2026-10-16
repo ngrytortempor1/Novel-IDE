@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useRef, useState } from "react";
 
 export function ReviewDisagreementPanel(p: {
@@ -80,6 +81,7 @@ export function ReviewDisagreementPanel(p: {
   return (
     <section className="writing-card" aria-label="指摘の割れを比較する机">
       <h4>指摘の割れを比較する机</h4>
+      <GuideButton guide="20-10" label="指摘比較の使い方" />
       <p>相反すると考える2件を選び、同じ原文と並べて判断します。</p>
       {error && <p role="alert">{error}</p>}
       {created && (

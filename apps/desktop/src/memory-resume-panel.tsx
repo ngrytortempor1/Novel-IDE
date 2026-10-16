@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useRef, useState } from "react";
 
 const emptyChecks = () => ({
@@ -70,6 +71,7 @@ export function MemoryResumePanel(p: {
   return (
     <section className="recovery-notice" aria-label="メモリ保護からの作業再開">
       <h3>メモリ保護からの作業再開</h3>
+      <GuideButton guide="18-09" label="作業再開の確認方法" />
       <p>
         未保存原稿、保存済み版、工程と質問、未適用提案の順に確認してください。復旧用原稿の適用・提案の採用・AIの実行は自動再開しません。
       </p>

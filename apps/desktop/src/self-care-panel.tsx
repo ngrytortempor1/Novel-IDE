@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React from "react";
 import { PiProgressMeter } from "./pi-progress";
 import type { MemoryState } from "./memory-guard";
@@ -40,6 +41,7 @@ export function SelfCarePanel({
   return (
     <section className="self-care" aria-label="自己改善ループ">
       <h3>自己改善ループ</h3>
+      <GuideButton section="28" label="自己点検とメモリ保護の使い方" />
       <p aria-label="アプリ全体のメモリ">
         アプリ全体:{" "}
         {memory?.sample

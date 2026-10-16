@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { GuideButton } from "./guide-button";
 import {
   findSnippets,
   snippetBody,
@@ -50,6 +51,7 @@ export function SnippetPanel(p: {
       role="region"
       aria-label="スニペット管理"
     >
+      <GuideButton section="05" label="定型文の使い方" />
       <p className="muted">
         定型文を挿入し、Tabで入力位置を移動。Ctrl+Alt+Sで検索して挿入できます。
       </p>
@@ -308,6 +310,7 @@ export function SnippetDialog(p: {
             スニペットを保存
           </button>
           <button onClick={p.hide}>閉じて入力を保持</button>
+          <GuideButton guide="05-01" label="定型文作成の使い方" />
           <button disabled={p.busy} onClick={p.discard}>
             この入力を破棄
           </button>

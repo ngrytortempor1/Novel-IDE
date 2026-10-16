@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useMemo, useState } from "react";
 import type {
   BridgeGrant,
@@ -169,6 +170,7 @@ export function PluginGrantPanel(p: {
   return (
     <details className="plugin-grant" open>
       <summary>この作品で共有する範囲</summary>
+      <GuideButton guide="27-02" label="拡張への許可の使い方" />
       <p className="muted">
         選んだ文書と情報の種類を共有します。工程や執筆方針は、根拠の文書もすべて範囲内にある記録だけを渡します。
       </p>

@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useRef, useState } from "react";
 
 function Report(p: { report: any; open: (id: string) => void }) {
@@ -159,6 +160,7 @@ export function RevisionReportPanel(p: {
   return (
     <section aria-label="比較票を作成">
       <h3>根拠付き比較票を作成</h3>
+      <GuideButton guide="15-10" label="比較票の作成方法" />
       {error && <p role="alert">{error}</p>}
       <fieldset disabled={busy}>
         <label>
@@ -302,6 +304,7 @@ export function RevisionReportArchive(p: {
   return (
     <section aria-label="保存した比較票">
       <h3>保存した比較票</h3>
+      <GuideButton guide="15-11" label="比較票の読み方" />
       {error && <p role="alert">{error}</p>}
       {rows.slice(offset, offset + 20).map((r) => (
         <button

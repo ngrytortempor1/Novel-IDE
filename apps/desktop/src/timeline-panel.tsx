@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { GuideButton } from "./guide-button";
 type Props = {
   projectId: string;
   nodes: { id: string; title: string }[];
@@ -57,6 +58,7 @@ export function TimelinePanel(p: Props) {
   }
   return (
     <section aria-label="原稿順と作中時系列">
+      <GuideButton guide="08-04" label="時系列を比べる使い方" />
       <p className="muted">
         原稿順と出来事の時点を別々に表示します。「十年前」などの自由な日付は、確定した時点へ置き換えません。
       </p>

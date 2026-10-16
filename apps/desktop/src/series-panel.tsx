@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useState } from "react";
 export function SeriesPanel(p: { projectId: string }) {
   const [series, setSeries] = useState<any[]>([]),
@@ -93,6 +94,7 @@ export function SeriesPanel(p: { projectId: string }) {
   });
   return (
     <section aria-label="シリーズ共通設定">
+      <GuideButton guide="17-05" label="シリーズ共通設定の使い方" />
       <p className="muted">
         各作品は共通設定の版を固定して参照します。シリーズ側を更新しても、別の巻は自動で変わりません。
       </p>

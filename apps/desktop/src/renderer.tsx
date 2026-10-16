@@ -93,6 +93,8 @@ import { rendererReclamationMetrics } from "./reclamation-metrics";
 import type { CareAIState } from "./pi-harness";
 import { PanelResizer, clampPanelWidth } from "./panel-resizer";
 import { useDialogFocus } from "./dialog-focus";
+import { GuideButton } from "./guide-button";
+import { GUIDE_EVENT, type GuideRequest } from "./guide-types";
 import {
   normalizeWorkbenchSettings,
   normalizeUI,
@@ -158,6 +160,7 @@ declare global {
   }
 }
 const api = window.novel;
+const HelpPanel = React.lazy(() => import("./help-panel"));
 const defaultPreset = {
   id: "default",
   name: "標準原稿",
@@ -342,6 +345,31 @@ function App() {
   const projectChangeInFlight = useRef(false);
   const planningRef = useRef<PlanningHandle>(null);
   const memoryLocked = useRef(false);
+  const [helpRequest, setHelpRequest] = useState<GuideRequest | null>(null);
+  const [helpReady, setHelpReady] = useState(false);
+  const helpVisible = useRef(false);
+  helpVisible.current = !!helpRequest;
+  const helpReturnTo = useRef<HTMLElement | null>(null);
+  const showHelp = useCommittedCallback((request: GuideRequest = {}) => {
+    if (memoryLocked.current || projectChangeInFlight.current) return;
+    if (!helpVisible.current) {
+      helpReturnTo.current = document.activeElement as HTMLElement;
+      setHelpReady(false);
+    }
+    setHelpRequest(request);
+  });
+  useEffect(() => {
+    const open = (event: Event) => showHelp((event as CustomEvent<GuideRequest>).detail || {});
+    window.addEventListener(GUIDE_EVENT, open);
+    return () => window.removeEventListener(GUIDE_EVENT, open);
+  }, [showHelp]);
+  useEffect(() => {
+    if (!helpRequest && helpReturnTo.current) {
+      const target = helpReturnTo.current;
+      helpReturnTo.current = null;
+      if (target.isConnected && !target.closest("[inert]")) target.focus();
+    }
+  }, [helpRequest]);
   function applyMemoryState(state: MemoryState) {
     memoryLocked.current = state.locked;
     for (const engine of Object.values(editorRefs.current))
@@ -353,7 +381,7 @@ function App() {
     const root = document.querySelector<HTMLElement>(".app");
     if (root)
       root.inert =
-        projectChangeInFlight.current || (state.locked && !composing.current);
+        helpVisible.current || projectChangeInFlight.current || (state.locked && !composing.current);
     setMemoryState(state);
   }
   const [palette, setPalette] = useState(""),
@@ -499,6 +527,8 @@ function App() {
   useDialogFocus(
     memoryState?.locked && !composing.current
       ? "memory"
+      : helpRequest
+        ? `feature-help:${helpReady ? "ready" : "loading"}`
       : modal
         ? `modal:${modal.type}`
         : palette
@@ -1826,7 +1856,7 @@ function App() {
     projectChangeInFlight.current = false;
     setRestoringSnapshot(false);
     const root = document.querySelector<HTMLElement>(".app");
-    if (root) root.inert = memoryLocked.current && !composing.current;
+    if (root) root.inert = helpVisible.current || (memoryLocked.current && !composing.current);
   }
   async function applyNodeDeletion(params: any) {
     await prepareNodeDeletion();
@@ -2999,7 +3029,7 @@ function App() {
       id: "help",
       name: "使い方・ショートカット",
       key: keybindings.help,
-      run: () => setModal({ type: "help" }),
+      run: () => showHelp(),
     },
     {
       id: "drafts",
@@ -3268,6 +3298,13 @@ function App() {
       }
       if (memoryLocked.current) return;
       if (e.isComposing || composing.current) return;
+      if (helpRequest) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setHelpRequest(null);
+        }
+        return;
+      }
       if (e.key === "Escape") {
         if (quickReference) {
           e.preventDefault();
@@ -3306,6 +3343,13 @@ function App() {
         .join("+");
       const same = (key: string) =>
         key.toLowerCase() === normalized.toLowerCase();
+      if (same(keybindings.help)) {
+        e.preventDefault();
+        // Monaco also binds F1; do not open its floating command menu beneath the guide.
+        e.stopPropagation();
+        showHelp();
+        return;
+      }
       if ((modal || snippetEditorOpen) && !same(keybindings.save)) return;
       if (same(keybindings.palette)) {
         e.preventDefault();
@@ -3852,6 +3896,7 @@ function App() {
           <ChevronRight size={12} />
           <span>{d.node.title}</span>
           <span className="spacer" />
+          <GuideButton section="02" label="原稿編集の使い方" />
           <DocumentOutline
             key={`${pane}:${d.id}`}
             content={d.content}
@@ -4122,9 +4167,15 @@ function App() {
           "--assistant-width": `${assistantWidth}px`,
         } as React.CSSProperties
       }
-      inert={restoringSnapshot || (!!memoryState?.locked && !composing.current)}
+      inert={!!helpRequest || restoringSnapshot || (!!memoryState?.locked && !composing.current)}
     >
       {memoryProtection}
+      {helpRequest && createPortal(
+        <div inert={!!memoryState?.locked}>
+          <React.Suspense fallback={<div className="overlay feature-help-overlay"><section className="modal" role="dialog" aria-modal="true" aria-label="使い方を読み込み中"><p role="status">使い方を読み込んでいます…</p><button onClick={() => setHelpRequest(null)}>説明を閉じて作業に戻る</button></section></div>}>
+            <HelpPanel request={helpRequest} keybindings={keybindings} ready={setHelpReady} close={() => setHelpRequest(null)} />
+          </React.Suspense>
+        </div>, document.body)}
       {quickReference && features.research && (
         <QuickReference
           projectId={quickReference.projectId}
@@ -4276,9 +4327,9 @@ function App() {
             {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
           </button>
           <button
-            title="使い方（F1）"
+            title={`使い方（${keybindings.help}）`}
             aria-label="使い方"
-            onClick={() => setModal({ type: "help" })}
+            onClick={() => showHelp()}
           >
             <CircleHelp size={17} />
           </button>
@@ -4345,6 +4396,10 @@ function App() {
                   }[panel]
                 }
               </span>
+              {panel === "explorer" && <GuideButton section="01" label="作品と文書の使い方" />}
+              {panel === "search" && <GuideButton section="03" label="検索と移動の使い方" />}
+              {panel === "export" && <GuideButton section="25" label="出力と提出前確認の使い方" />}
+              {panel === "plugins" && <GuideButton section="27" label="拡張機能の使い方" />}
               <button title="閉じる" onClick={() => setSidebar(false)}>
                 <X size={13} />
               </button>
@@ -5290,6 +5345,7 @@ function App() {
                 />
                 <details>
                   <summary>Git連携（任意・ローカルのみ）</summary>
+                  <GuideButton guide="28-13" label="Git履歴の使い方" />
                   <p className="muted">
                     Gitがある環境で、本文・構成・設定をコミットします。添付・会話・出力・ローカル履歴は全体バックアップをご利用ください。
                   </p>
@@ -5409,6 +5465,7 @@ function App() {
                   <Download size={14} />
                   全体バックアップ
                 </button>
+                <GuideButton guide="26-14" label="バックアップと復元の使い方" />
                 <button
                   onClick={() =>
                     safe(async () => {
@@ -5433,6 +5490,7 @@ function App() {
                   <Paperclip size={14} />
                   資料取込
                 </button>
+                <GuideButton section="24" label="原稿と資料の取込方法" />
                 <p className="muted">
                   編集・保存・出力にアカウントは不要です。AIの実モデルを使う場合は、接続先の設定が必要です。
                 </p>
@@ -5934,6 +5992,7 @@ function App() {
                     aria-label="起動エラー"
                   >
                     <h2>ワークスペースを開けませんでした</h2>
+                    <GuideButton guide="26-12" label="起動エラーの対処方法" />
                     <p>{startupError.message}</p>
                     <p>作品や原稿を削除せず、接続と設定を確認できます。</p>
                     <div className="recovery-actions">
@@ -6068,6 +6127,7 @@ function App() {
                 inactive={!browserOpen}
                 hidden={
                   !browserOpen ||
+                  !!helpRequest ||
                   !!palette ||
                   !!modal ||
                   snippetEditorOpen ||
@@ -6297,6 +6357,7 @@ function App() {
             <section className="bottom-panel">
               <div className="panel-heading">
                 <span>出力ジョブ・診断</span>
+                <GuideButton guide="25-13" label="出力ジョブと診断の読み方" />
                 <button
                   aria-label="診断パネルを閉じる"
                   onClick={() => setBottom(false)}
@@ -6411,6 +6472,8 @@ function App() {
             </div>
             <div className="ai-config">
               <span className="ai-badge">WRITING ASSISTANT</span>
+              <GuideButton section="19" label="AI接続と会話の使い方" />
+              <GuideButton section="20" label="AI相談と差分承認の使い方" />
               <select
                 aria-label="AIモード"
                 disabled={aiBusy || careAnalysis?.busy}
@@ -7178,6 +7241,7 @@ function App() {
             )}
             {modal.type === "recovery-list" && (
               <div className="recovery-list">
+                <GuideButton guide="26-09" label="復旧用原稿の確認方法" />
                 <p>
                   保存済み原稿は自動で上書きしません。内容を比較し、編集に戻すか別の原稿として保存できます。
                 </p>
@@ -7300,56 +7364,6 @@ function App() {
                 )}
               </>
             )}
-            {modal.type === "help" && (
-              <div className="help-content">
-                <p>
-                  原稿・人物・資料をひとつの作品に。編集と保存、通常の書き出しはオフラインで利用できます。
-                </p>
-                <ol>
-                  <li>
-                    <strong>作品をつくる</strong>
-                    <span>
-                      「新しい作品」から名前を決め、作品パネルで章・シーンを追加します。
-                    </span>
-                  </li>
-                  <li>
-                    <strong>書いて、整理する</strong>
-                    <span>
-                      2秒後に自動保存。付箋・ノード・時系列は上部の「構成ボード」へ。
-                    </span>
-                  </li>
-                  <li>
-                    <strong>原稿を届ける</strong>
-                    <span>
-                      「出力」でPDF・DOCX・HTML・EPUBを生成。バックアップは設定から作成できます。
-                    </span>
-                  </li>
-                </ol>
-                <dl className="shortcut-list">
-                  {[
-                    ["文書を開く", keybindings.quick],
-                    ["全文検索", keybindings.search],
-                    ["コマンドを検索", keybindings.palette],
-                    ["保存", keybindings.save],
-                    ["集中モード", keybindings.focus],
-                    ["定型文を挿入", keybindings.snippet],
-                    ["エディタを分割", keybindings.split],
-                    ["原稿を書き出す", keybindings.export],
-                    ["このヘルプ", keybindings.help],
-                  ].map(([label, key]) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>
-                        <kbd>{key}</kbd>
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className="muted">
-                  ダイアログはEscで閉じ、Tabで操作できます。集中モードでもEscで元の画面に戻れます。ショートカットとテーマは設定で変更できます。
-                </p>
-              </div>
-            )}
             {modal.type === "ai-action" && (
               <form
                 onSubmit={(e) => {
@@ -7429,6 +7443,7 @@ function App() {
                   safe(createProject);
                 }}
               >
+                <GuideButton guide="01-02" label="作品作成の使い方" />
                 <label>
                   作品名
                   <input
@@ -7524,6 +7539,7 @@ function App() {
                   safe(submitNode);
                 }}
               >
+                <GuideButton guide={modal.node ? "01-07" : "01-05"} label="文書と種類の使い方" />
                 <label>
                   タイトル
                   <input
@@ -7679,6 +7695,7 @@ function App() {
             )}
             {modal.type === "consent" && (
               <>
+                <GuideButton guide="20-06" label="送信前確認の使い方" />
                 <p>
                   送信先:{" "}
                   <strong>
@@ -7740,6 +7757,7 @@ function App() {
             )}
             {modal.type === "proposal" && (
               <>
+                <GuideButton guide="20-13" label="差分提案の確認方法" />
                 <p>{modal.proposal.reason}</p>
                 <div className="diff-labels">
                   <span>現在の原稿</span>
@@ -7775,6 +7793,7 @@ function App() {
             )}
             {modal.type === "history" && (
               <div className="history-list">
+                <GuideButton guide="26-06" label="保存履歴の使い方" />
                 {modal.files.map((file: string) => (
                   <button
                     key={file}
@@ -7867,6 +7886,7 @@ function App() {
             )}
             {modal.type === "conflict" && (
               <>
+                <GuideButton guide="26-04" label="保存競合の対処方法" />
                 <p>
                   ローカルの未保存内容を保持しています。自動で外部変更を上書きしません。
                 </p>

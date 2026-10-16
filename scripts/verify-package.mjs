@@ -54,6 +54,8 @@ ensure("source:icon", hashes.icon === sha(fs.readFileSync("build/icon.png")));
 for (const file of [
   "README-ja.md",
   "THIRD-PARTY-NOTICES.txt",
+  "説明.md",
+  "説明チェックシート.md",
   "docs/recovery.md",
   "docs/release-1.0.md",
   "docs/release-1.1.md",

@@ -1,5 +1,9 @@
 # Windows 11 x64版の起動
 
+現在のWindows x64版は **Ver1.5.1** です。[GitHub Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.5.1)からSetupまたはZIPを取得できます。原稿を保存して旧版を通常終了し、Setupで導入するか、ZIPをすべて展開して **Novel IDE.exe** を起動してください。開発環境の完成フォルダーは `release\v1.5.1\win-unpacked`。
+
+F1／上部の「使い方」から29分野・319項目のガイドを検索できます。各画面の使い方ボタンからも説明を開き、閉じると入力中の作業へ戻れます。[変更と使い方](release-1.5.1.md)。検証範囲・添付のSHA-256はReleaseのverification.jsonとSHA256SUMS.txtを参照してください。以下は旧版の記録です。
+
 **Ver1.5.0** の資料庫と世界観ブランチは「執筆管理」→「資料庫と世界観」から利用します。[操作と範囲](release-1.5.0.md)、[実装・検証記録](research-worlds-1.5.md)。AIは既存のSign in with ChatGPT接続を利用できます。配布物の識別と最終検証結果は[GitHub Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.5.0)の添付を参照してください。完成フォルダーは `release\v1.5.0\win-unpacked`。[添付の再取得照合](quality/v1.5.0/github-delivery.json)も完了しています。以下は1.4.3以前の配布履歴です。
 
 以前のWindows版は **Ver1.4.3**。[GitHub Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.3)から取得できます。旧版で原稿を保存して通常終了してから、Setup.exeで導入するかZIPをすべて展開して **Novel IDE.exe** を起動します。開発環境の完成フォルダーは `release\v1.4.3\win-unpacked`。[変更と使い方](release-1.4.3.md)、[10案の実装範囲](proposal01-implementation.md)。原稿タブの「場面・資料・改稿」から、場面の確認、保存ビュー、構成、改稿などを利用できます。Windows 11 x64向け、未署名。作品は従来の保存先を使えます。以前の版の記録は以下に保持します。

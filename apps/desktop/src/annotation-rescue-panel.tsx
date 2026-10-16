@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useState } from "react";
 
 /** A rescue never chooses an anchor on behalf of the author. The revision from
@@ -29,6 +30,7 @@ export function AnnotationRescuePanel(p: {
   return (
     <section className="writing-card" aria-label="注釈の救済机">
       <h3>注釈の救済机</h3>
+      <GuideButton guide="15-04" label="注釈の付け直しの使い方" />
       <p>
         元の本文版：<code>{a.body_revision}</code> · 位置 {a.start}–{a.end}
         （コードポイント）

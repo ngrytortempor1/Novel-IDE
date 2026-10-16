@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useRef, useState } from "react";
 import { DiffEditor } from "./editor-adapter";
 import { MilestoneResearchChanges } from "./milestone-research-changes";
@@ -106,6 +107,7 @@ export function MilestoneContextPanel(p: Props) {
   return (
     <section className="writing-card" aria-label="固定版の周辺情報と復元前点検">
       <h4>原稿と一緒に残した情報</h4>
+      <GuideButton guide="16-07" label="復元前点検の使い方" />
       {error && <p role="alert">{error}</p>}
       {context?.available === false && (
         <p>

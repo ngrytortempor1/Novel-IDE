@@ -165,6 +165,8 @@ try {
       },
       afterPack: async ({ appOutDir }) => {
         fs.copyFileSync("HANDOFF.md", path.join(appOutDir, "HANDOFF.md"));
+        fs.copyFileSync("説明.md", path.join(appOutDir, "説明.md"));
+        fs.copyFileSync("説明チェックシート.md", path.join(appOutDir, "説明チェックシート.md"));
         fs.copyFileSync("提案.md", path.join(appOutDir, "提案.md"));
         fs.copyFileSync("提案01.md", path.join(appOutDir, "提案01.md"));
         fs.copyFileSync("Bridge.md", path.join(appOutDir, "Bridge.md"));

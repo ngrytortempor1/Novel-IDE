@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useRef, useState } from "react";
 
 const kinds = {
@@ -231,6 +232,7 @@ export function SpeechCoursePanel(p: {
   return (
     <section aria-label="版付き聴読コース">
       <h3>版付き聴読コース</h3>
+      <GuideButton guide="23-10" label="聴読コースの使い方" />
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       <fieldset disabled={busy}>

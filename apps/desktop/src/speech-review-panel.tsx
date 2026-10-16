@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useRef, useState } from "react";
 
 export function SpeechReviewPanel(p: {
@@ -86,6 +87,7 @@ export function SpeechReviewPanel(p: {
   return (
     <section aria-label="音声確認と修正キュー">
       <h3>音声確認と修正キュー</h3>
+      <GuideButton guide="23-16" label="確認印と音声確認の使い方" />
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       <fieldset disabled={busy}>

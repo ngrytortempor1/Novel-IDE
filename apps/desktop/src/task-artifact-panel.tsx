@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useRef, useState } from "react";
 import { ArtifactRetentionPanel } from "./artifact-retention-panel";
 export function TaskArtifactPanel({
@@ -80,6 +81,7 @@ export function TaskArtifactPanel({
   return (
     <section aria-label="保存した作業成果物">
       <h4>保存した作業成果物</h4>
+      <GuideButton guide="21-05" label="作業成果物の確認方法" />
       {error && <p role="alert">{error}</p>}
       {handles?.items.map((h: any) => (
         <button

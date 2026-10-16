@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useRef, useState } from "react";
 import { describeError } from "./errors";
 const names: Record<string, string> = {
@@ -143,6 +144,7 @@ export function ExtensionProposalsPanel(p: {
   return (
     <details className="extension-proposals">
       <summary>拡張から届いた提案を確認</summary>
+      <GuideButton guide="27-06" label="拡張提案の確認方法" />
       <p className="muted">
         内容と出典の版を確認して、一件ずつ登録します。執筆方針は候補に追加し、採用は執筆管理で別に決めます。
       </p>

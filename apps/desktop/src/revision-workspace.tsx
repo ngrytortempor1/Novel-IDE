@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { japaneseIssues } from "./japanese";
 import { countCodePoints } from "./text-metrics";
@@ -301,6 +302,7 @@ export function RevisionWorkspace(p: {
     <aside className="revision-workspace writing-panel" aria-label="統合推敲">
       <div className="panel-heading">
         統合推敲
+        <GuideButton guide="15-08" label="統合推敲の使い方" />
         <button aria-label="統合推敲を閉じる" onClick={p.close}>
           ×
         </button>

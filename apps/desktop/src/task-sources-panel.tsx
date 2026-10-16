@@ -1,3 +1,4 @@
+import { GuideButton } from "./guide-button";
 import React, { useEffect, useRef, useState } from "react";
 
 type Source = {
@@ -189,6 +190,7 @@ export function TaskSourcesPanel(p: {
   return (
     <section aria-label="手順が参照する資料">
       <h4>手順が参照する資料</h4>
+      <GuideButton guide="21-04" label="工程の資料参照の使い方" />
       <p>
         保存した資料のIDと版をこの手順へ結び付けます。資料の変更・削除後は原文を確認して参照する版を選び直してください。原稿の変更やAIへの送信は行いません。
       </p>
