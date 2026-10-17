@@ -62,6 +62,37 @@ jobs:
             test-results/
             playwright-report/
           if-no-files-found: ignore
+  windows-source:
+    # Source and packaged GUI suites retain their full coverage on separate
+    # machines so a long package build does not delay source GUI feedback.
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - run: python -m pip install PyMuPDF
+      - run: npm run build
+      - run: npm run test:e2e
+      - name: Preserve source GUI failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: novel-ide-windows-source-failure-evidence
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
   windows:
     runs-on: windows-latest
     env:
@@ -88,7 +119,7 @@ jobs:
       - name: Research libraries and isolated Pi sessions
         run: node --test --test-concurrency=1 tests/library-intake.test.mjs tests/research-network.test.mjs tests/research-runtime.test.mjs
       - name: Existing feature quality regressions
-        run: node --test --test-concurrency=1 tests/quality-1.6.test.mjs tests/compaction.test.mjs tests/compaction-sdk.test.mjs tests/updater.test.mjs tools/quality16-evidence-io.test.mjs
+        run: node --test --test-concurrency=1 tests/quality-1.6.test.mjs tests/compaction.test.mjs tests/compaction-sdk.test.mjs tests/updater.test.mjs tests/first-window.test.mjs tools/quality16-evidence-io.test.mjs
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: npm test
       - run: npm run test:platform
@@ -110,7 +141,6 @@ jobs:
               Select-Object TimeCreated, Message | Format-List
           }
           exit $testExitCode
-      - run: npm run test:e2e
       - name: Package Windows desktop
         run: |
           # PRs exercise the unpacked Windows runtime in the full GUI suite.

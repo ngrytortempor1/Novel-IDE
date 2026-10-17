@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -18,7 +19,7 @@ test("設定の影響確認と、知識の登録・開示順比較を原稿の�
     },
   });
   try {
-    const page = await app.firstWindow(),
+    const page = await waitForFirstWindow(app),
       errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     const call = (method: string, params: any = {}) =>

@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
@@ -21,7 +22,7 @@ test("壊れた端末設定でも起動し、明示した初期化は作品設�
     },
   });
   try {
-    const page = await app.firstWindow();
+    const page = await waitForFirstWindow(app);
     await expect(
       page.getByRole("button", { name: "新しい作品をはじめる" }),
     ).toBeVisible();

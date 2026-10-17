@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import {
   test,
   expect,
@@ -29,7 +30,7 @@ test.beforeEach(async () => {
       NOVEL_USER_DATA: path.join(root, "user"),
     },
   });
-  page = await app.firstWindow();
+  page = await waitForFirstWindow(app);
   page.on("pageerror", (e) => errors.push(e.message));
   await page.getByRole("button", { name: "新しい作品をはじめる" }).click();
   await page.getByLabel("作品名").fill("Ver1.2の長編検証");

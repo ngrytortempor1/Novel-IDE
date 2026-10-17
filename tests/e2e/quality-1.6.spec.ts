@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -18,7 +19,7 @@ async function fixture() {
       NOVEL_USER_DATA: path.join(root, "user"),
     },
   });
-  const page = await app.firstWindow();
+  const page = await waitForFirstWindow(app);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await waitForStartupSettings(page);
@@ -692,7 +693,7 @@ test("I02/I03: 保存成功の応答を30回失っても再試行と追加入力
     },
   });
   try {
-    const page = await app.firstWindow();
+    const page = await waitForFirstWindow(app);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await waitForStartupSettings(page);

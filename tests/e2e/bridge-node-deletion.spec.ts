@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 // Deferred until all Bridge implementations are ready. No real AI connection.
 import {
   test,
@@ -26,7 +27,7 @@ test("通常の削除で依存を点検し、本文と伏線を代替先へ移�
         NOVEL_USER_DATA: path.join(root, "user"),
       },
     });
-    const page = await app.firstWindow();
+    const page = await waitForFirstWindow(app);
     const call = (method: string, params: any = {}) =>
       page.evaluate(
         ({ method, params }) => (window as any).novel.call(method, params),

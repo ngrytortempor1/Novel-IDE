@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 // Deferred CLI acceptance. Fault injection tests the protocol, not real RSS.
 import {
   test,
@@ -51,7 +52,7 @@ test("保護停止で原稿を退避し、期限切れ要求を拒否して確�
         NOVEL_USER_DATA: path.join(root, "user"),
       },
     });
-    const page = await app.firstWindow();
+    const page = await waitForFirstWindow(app);
     const call = (method: string, params: object = {}) =>
       page.evaluate(({ method, params }) => window.novel.call(method, params), {
         method,

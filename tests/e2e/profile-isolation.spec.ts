@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron, type ElectronApplication } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
@@ -17,7 +18,7 @@ test("別の検証プロファイルの実セッション保存先と合成Cooki
   }));
   try {
     a = await launch("a");
-    await (await a.firstWindow()).getByRole("button", { name: "新しい作品をはじめる" }).waitFor();
+    await (await waitForFirstWindow(a)).getByRole("button", { name: "新しい作品をはじめる" }).waitFor();
     const pa = await paths(a), expectedA = physical(path.join(root, "a", "user"));
     expect(physical(pa.user)).toBe(expectedA);
     expect(physical(pa.session)).toBe(expectedA);
@@ -29,7 +30,7 @@ test("別の検証プロファイルの実セッション保存先と合成Cooki
       await session.defaultSession.cookies.flushStore();
     });
     b = await launch("b");
-    await (await b.firstWindow()).getByRole("button", { name: "新しい作品をはじめる" }).waitFor();
+    await (await waitForFirstWindow(b)).getByRole("button", { name: "新しい作品をはじめる" }).waitFor();
     const pb = await paths(b), expectedB = physical(path.join(root, "b", "user"));
     expect(physical(pb.user)).toBe(expectedB);
     expect(physical(pb.session)).toBe(expectedB);

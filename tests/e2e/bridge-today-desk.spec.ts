@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 // Deferred B001 acceptance: execute by CLI after B001-B065 implementation.
 import {
   test,
@@ -30,7 +31,7 @@ test("今日の机は原稿・参照・作業・集中表示を開き、再起�
         NOVEL_USER_DATA: path.join(root, "user"),
       },
     });
-    page = await app.firstWindow();
+    page = await waitForFirstWindow(app);
     page.on("pageerror", (error) => errors.push(error.stack || error.message));
   };
   const call = (method: string, params: any = {}) =>

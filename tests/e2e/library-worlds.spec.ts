@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -23,7 +24,7 @@ test("ファイル投入を履歴へ残し、選択していない外部ファ�
       NOVEL_USER_DATA: path.join(root, "user"),
     },
   });
-  const page = await app.firstWindow();
+  const page = await waitForFirstWindow(app);
   const call = (method: string, params: any = {}) =>
     page.evaluate(
       ({ method, params }) => (window as any).novel.call(method, params),
@@ -238,7 +239,7 @@ test("執筆相談は固定した前提を受け取り、資料の新版と別�
       NOVEL_USER_DATA: path.join(root, "user"),
     },
   });
-  const page = await app.firstWindow();
+  const page = await waitForFirstWindow(app);
   const call = (method: string, params: any = {}) =>
     page.evaluate(
       ({ method, params }) => (window as any).novel.call(method, params),
@@ -521,7 +522,7 @@ test("資料の投入・編集・採用版の固定・比較・短編の独立�
       NOVEL_USER_DATA: path.join(root, "user"),
     },
   });
-  const page = await app.firstWindow(),
+  const page = await waitForFirstWindow(app),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const call = (method: string, params: any = {}) =>
@@ -683,7 +684,7 @@ test("未保存ノートの保護と、自律調査中の日本語入力・保�
       NOVEL_USER_DATA: path.join(root, "user"),
     },
   });
-  const page = await app.firstWindow();
+  const page = await waitForFirstWindow(app);
   const call = (method: string, params: any = {}) =>
     page.evaluate(
       ({ method, params }) => (window as any).novel.call(method, params),

@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import {
   test,
   expect,
@@ -34,7 +35,7 @@ async function launch() {
       NOVEL_USER_DATA: path.join(root, "user"),
     },
   });
-  page = await desktop.firstWindow();
+  page = await waitForFirstWindow(desktop);
   page.on("pageerror", (e) => errors.push(e.message));
 }
 async function scene(title: string) {
@@ -80,11 +81,24 @@ test("設定画面から手動点検でき、OFF設定と対処履歴が再起�
   await expect
     .poll(async () => (await call("settings.get")).panel)
     .toBe("settings");
-  await panel.getByRole("button", { name: "今すぐ点検・改善" }).click();
-  await expect
-    .poll(async () => (await sys("self-care.status")).history.length)
-    .toBe(1);
-  const state = await sys("self-care.status");
+  // A later debounced Core write can legitimately defer inspection even after
+  // the panel setting was persisted. Retry only that documented outcome; an
+  // actual error/failed verification must reach the assertions unchanged.
+  let state = await sys("self-care.status");
+  const deadline = Date.now() + 5000;
+  for (;;) {
+    const previousId = state.history[0]?.id;
+    await panel.getByRole("button", { name: "今すぐ点検・改善" }).click();
+    await expect.poll(async () => (await sys("self-care.status")).history[0]?.id)
+      .not.toBe(previousId);
+    state = await sys("self-care.status");
+    if (state.history[0].status !== "deferred") break;
+    expect([state.history[0].before, state.history[0].after].filter(Boolean).some(
+      health => health.busy || health.renderer.busy || health.renderer.composing || !health.renderer.ready,
+    )).toBe(true);
+    expect(Date.now(), "manual inspection did not reach idle").toBeLessThan(deadline);
+    await page.waitForTimeout(200);
+  }
   expect(state.running).toBe(false);
   expect(state.config.enabled).toBe(false);
   expect(state.history[0].before.coreAlive).toBe(true);

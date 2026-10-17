@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -17,7 +18,7 @@ test("ボードと資料で場面カードを共有し、原稿順の変更後�
     },
   });
   try {
-    const page = await app.firstWindow();
+    const page = await waitForFirstWindow(app);
     const call = (method: string, params = {}) =>
       page.evaluate(
         ({ method, params }) => (window as any).novel.call(method, params),

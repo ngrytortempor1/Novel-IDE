@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -12,7 +13,7 @@ async function fixture() {
     env: { ...process.env, NOVEL_WORKSPACE: path.join(root, "workspace"), NOVEL_USER_DATA: path.join(root, "user") },
   });
   let desktop = await launch();
-  let page = await desktop.firstWindow();
+  let page = await waitForFirstWindow(desktop);
   const errors: string[] = [];
   const observe = () => page.on("pageerror", e => errors.push(e.stack || e.message));
   observe();
@@ -24,7 +25,7 @@ async function fixture() {
   return {
     get app() { return desktop; },
     get page() { return page; }, root, errors, call,
-    async restart() { await desktop.close(); desktop = await launch(); page = await desktop.firstWindow(); observe(); },
+    async restart() { await desktop.close(); desktop = await launch(); page = await waitForFirstWindow(desktop); observe(); },
     async close() { await desktop.close(); await fs.promises.rm(root, { recursive: true, force: true }); },
   };
 }

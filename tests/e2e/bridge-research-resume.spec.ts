@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 // Deferred CLI acceptance; uses an isolated app and loopback fixture only.
 import {
   test,
@@ -42,13 +43,13 @@ test("引用と工程を保存して閉じ、再起動後も同じURLの取材�
         NOVEL_USER_DATA: path.join(root, "user"),
       },
     });
-    const page = await application.firstWindow();
+    const page = await waitForFirstWindow(application);
     page.on("pageerror", (e) => errors.push(e.message));
     return application;
   }
   try {
     app = await launch();
-    let page = await app.firstWindow();
+    let page = await waitForFirstWindow(app);
     const call = (method: string, params: object = {}) =>
       page.evaluate(({ method, params }) => window.novel.call(method, params), {
         method,
@@ -172,7 +173,7 @@ test("引用と工程を保存して閉じ、再起動後も同じURLの取材�
     await app.close();
     app = undefined;
     app = await launch();
-    page = await app.firstWindow();
+    page = await waitForFirstWindow(app);
     await expect(page.getByLabel("作品を切替")).toHaveValue(pid);
     for (let attempt = 0; attempt < 2; attempt++) {
       await page.getByRole("button", { name: "執筆管理", exact: true }).click();

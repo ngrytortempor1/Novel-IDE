@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import {
   test,
   expect,
@@ -38,7 +39,7 @@ test.beforeAll(async () => {
       NOVEL_USER_DATA: path.join(root, "user"),
     },
   });
-  page = await desktop.firstWindow();
+  page = await waitForFirstWindow(desktop);
   page.on("pageerror", (e) => errors.push(e.message));
   // Resource Timing omits local-file module loads; observe Chromium requests.
   const network = await page.context().newCDPSession(page);

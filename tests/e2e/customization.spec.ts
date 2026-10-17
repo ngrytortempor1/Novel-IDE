@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -19,7 +20,7 @@ async function fixture() {
       },
     });
   let app = await launch();
-  let page = await app.firstWindow();
+  let page = await waitForFirstWindow(app);
   const errors: string[] = [];
   const observe = () => page.on("pageerror", (e) => errors.push(e.message));
   observe();
@@ -61,7 +62,7 @@ async function fixture() {
     async restart() {
       await app.close();
       app = await launch();
-      page = await app.firstWindow();
+      page = await waitForFirstWindow(app);
       observe();
     },
     async close() {

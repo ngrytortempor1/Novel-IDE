@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -23,7 +24,7 @@ async function fixture() {
       NOVEL_USER_DATA: path.join(root, "user"),
     },
   });
-  const page = await app.firstWindow(),
+  const page = await waitForFirstWindow(app),
     errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await waitForStartupSettings(page);

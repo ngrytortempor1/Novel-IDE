@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
@@ -98,7 +99,7 @@ test("構成モードのAI計画を保存し本文の根拠で進捗を更新・
     },
   });
   try {
-    const page = await app.firstWindow(),
+    const page = await waitForFirstWindow(app),
       call = (m: string, p: any = {}) =>
         page.evaluate(({ m, p }) => (window as any).novel.call(m, p), { m, p }),
       system = (m: string, p: any = {}) =>

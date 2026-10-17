@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import {
   test,
   expect,
@@ -51,7 +52,7 @@ test.beforeAll(async () => {
       NOVEL_USER_DATA: path.join(dir, "user"),
     } as any,
   });
-  page = await desktop.firstWindow();
+  page = await waitForFirstWindow(desktop);
   await observeInput(desktop, page);
   page.on("pageerror", (e) => pageErrors.push(e.stack || e.message));
   await expect(
@@ -343,7 +344,7 @@ test("2文書と資料を同時表示し、設定とタブを再起動で復元"
       NOVEL_USER_DATA: path.join(dir, "user"),
     } as any,
   });
-  page = await desktop.firstWindow();
+  page = await waitForFirstWindow(desktop);
   page.on("pageerror", (e) => pageErrors.push(e.stack || e.message));
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.getByRole("tab", { name: "第一場面" })).toBeVisible();

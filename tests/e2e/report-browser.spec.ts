@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
@@ -30,7 +31,7 @@ test("内蔵資料の世代・権限・表示倍率・入力保護・停止期�
     },
   });
   try {
-    const page = await app.firstWindow(),
+    const page = await waitForFirstWindow(app),
       call = (m: string, p: any = {}) =>
         page.evaluate(({ m, p }) => (window as any).novel.call(m, p), { m, p }),
       system = (m: string, p: any = {}) =>

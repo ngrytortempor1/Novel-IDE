@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -19,7 +20,7 @@ test("タブを並べ替え、自分自身へ戻し、別ペインへ移して�
       },
     });
   let desktop = await launch();
-  let page = await desktop.firstWindow();
+  let page = await waitForFirstWindow(desktop);
   const errors: string[] = [];
   const observe = () =>
     page.on("pageerror", (e) => errors.push(e.stack || e.message));
@@ -135,7 +136,7 @@ test("タブを並べ替え、自分自身へ戻し、別ペインへ移して�
       .toEqual([nodes[2].id, nodes[0].id, nodes[1].id]);
     await desktop.close();
     desktop = await launch();
-    page = await desktop.firstWindow();
+    page = await waitForFirstWindow(desktop);
     observe();
     await expect(
       page.getByRole("tab", { name: "人物資料", exact: true }),

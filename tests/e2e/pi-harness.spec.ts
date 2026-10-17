@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import {
   test,
   expect,
@@ -74,7 +75,7 @@ async function launch() {
       NOVEL_USER_DATA: path.join(root, "user"),
     },
   });
-  page = await app.firstWindow();
+  page = await waitForFirstWindow(app);
   page.on("pageerror", (e) => errors.push(e.message));
 }
 async function scene(content: string) {

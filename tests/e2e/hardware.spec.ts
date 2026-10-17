@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -19,7 +20,7 @@ test("端末校正の実処理・保存・取消・再起動と原稿／権限�
     });
   try {
     app = await launch();
-    let page = await app.firstWindow();
+    let page = await waitForFirstWindow(app);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     const call = (method: string, params: object = {}) =>
@@ -189,7 +190,7 @@ test("端末校正の実処理・保存・取消・再起動と原稿／権限�
     await app.close();
     app = undefined;
     app = await launch();
-    page = await app.firstWindow();
+    page = await waitForFirstWindow(app);
     await expect(
       page.locator('.editor-pane[data-pane="main"] textarea.inputarea'),
     ).toBeAttached();

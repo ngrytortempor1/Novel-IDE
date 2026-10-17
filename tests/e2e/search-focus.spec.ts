@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -18,7 +19,7 @@ async function fixture(openDocument = true) {
     },
   });
   try {
-    const page = await desktop.firstWindow();
+    const page = await waitForFirstWindow(desktop);
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.stack || e.message));
     const call = (method: string, params = {}) =>
@@ -174,7 +175,7 @@ test("変更した全文検索ショートカットを再起動後も使え、�
         NOVEL_WORKSPACE: path.join(f.root, "workspace"),
       },
     });
-    const page = await restarted.firstWindow();
+    const page = await waitForFirstWindow(restarted);
     page.on("pageerror", (e) => f.errors.push(e.stack || e.message));
     await expect(page.getByLabel("search", { exact: true })).toHaveValue(
       "Ctrl+Alt+f",

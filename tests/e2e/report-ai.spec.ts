@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -114,7 +115,7 @@ test("根拠検査・質問待ち・予算を引き継ぐ再開・完了会話�
     },
   });
   try {
-    const page = await app.firstWindow();
+    const page = await waitForFirstWindow(app);
     const call = (method: string, params: any = {}) =>
         page.evaluate(
           ({ method, params }) => (window as any).novel.call(method, params),

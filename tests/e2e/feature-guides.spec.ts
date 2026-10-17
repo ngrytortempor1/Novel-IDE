@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import {
   test,
   expect,
@@ -37,7 +38,7 @@ test.beforeAll(async () => {
       NOVEL_USER_DATA: path.join(dir, "user"),
     },
   });
-  page = await desktop.firstWindow();
+  page = await waitForFirstWindow(desktop);
   page.on("pageerror", (e) => errors.push(e.message));
   await expect(page.locator(".saved-state")).toBeVisible();
 });

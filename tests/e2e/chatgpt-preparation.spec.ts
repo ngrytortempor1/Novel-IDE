@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
@@ -12,7 +13,7 @@ test("ChatGPT接続部は操作前に認証・送信を開始せず、原稿編�
     env: { ...process.env, NOVEL_WORKSPACE: path.join(root, "workspace"), NOVEL_USER_DATA: path.join(root, "user") },
   });
   try {
-    const page = await app.firstWindow();
+    const page = await waitForFirstWindow(app);
     const errors: string[] = [], network: string[] = [];
     page.on("pageerror", e => errors.push(e.message));
     page.on("request", request => { if (/^https?:/.test(request.url())) network.push(request.url()); });

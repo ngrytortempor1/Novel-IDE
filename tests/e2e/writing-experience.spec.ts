@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -21,7 +22,7 @@ async function fixture() {
   });
   let page;
   try {
-    page = await app.firstWindow();
+    page = await waitForFirstWindow(app);
   } catch (error) {
     // A failed startup must not leave Electron alive for subsequent fixtures.
     await app.close();

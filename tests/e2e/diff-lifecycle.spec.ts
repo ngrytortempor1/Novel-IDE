@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -22,7 +23,7 @@ test("履歴の比較を計算中に繰り返し閉じても例外や本文・Un
   });
   const errors: string[] = [];
   let succeeded = false;
-  const page = await desktop.firstWindow();
+  const page = await waitForFirstWindow(desktop);
   await observeInput(desktop, page);
   page.on("pageerror", (e) => errors.push(e.stack || e.message));
   const call = (method: string, params: object = {}) =>

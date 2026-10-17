@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
@@ -45,7 +46,7 @@ test("途中指示の日本語容量・件数・送信先を検査し停止し�
     },
   });
   try {
-    const page = await app.firstWindow();
+    const page = await waitForFirstWindow(app);
     const call = (method: string, params: any = {}) =>
       page.evaluate(
         ({ method, params }) => (window as any).novel.call(method, params),

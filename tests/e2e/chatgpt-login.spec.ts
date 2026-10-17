@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import {
   test,
   expect,
@@ -299,7 +300,7 @@ test("実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・�
   let app = await launch();
   try {
     await mockProvider(app);
-    let page = await app.firstWindow();
+    let page = await waitForFirstWindow(app);
     await expect(
       page.getByRole("button", { name: "新しい作品をはじめる" }),
     ).toBeVisible();
@@ -441,7 +442,7 @@ test("実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・�
     await app.close();
     app = await launch();
     await mockProvider(app);
-    page = await app.firstWindow();
+    page = await waitForFirstWindow(app);
     page.on("pageerror", (error) => errors.push(error.message));
     await expect(page.getByLabel("AI接続")).toBeVisible();
     await page.getByLabel("AI接続").selectOption("chatgpt");
@@ -524,7 +525,7 @@ test("不正な本人確認・ログイン取消・完了しない推論を成�
   });
   try {
     await mockProvider(app);
-    const page = await app.firstWindow();
+    const page = await waitForFirstWindow(app);
     await expect(
       page.getByRole("button", { name: "新しい作品をはじめる" }),
     ).toBeVisible();

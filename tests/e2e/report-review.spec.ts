@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
@@ -75,7 +76,7 @@ test("3観点を独立文脈で直列実行し全体予算・出典・著者確�
     },
   });
   try {
-    const page = await app.firstWindow();
+    const page = await waitForFirstWindow(app);
     const call = (m: string, p: any = {}) =>
       page.evaluate(({ m, p }) => (window as any).novel.call(m, p), { m, p });
     const system = (m: string, p: any = {}) =>

@@ -1,3 +1,4 @@
+import { waitForFirstWindow } from "./first-window";
 import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
@@ -72,7 +73,7 @@ test("執筆管理と内蔵資料：本文を保持し引用・Reader・権限�
         return child;
       }) as typeof cp.spawn;
     });
-    const page = await app.firstWindow();
+    const page = await waitForFirstWindow(app);
     page.on("pageerror", (e) => errors.push(e.message));
     const call = (method: string, params: any = {}) =>
       page.evaluate(
