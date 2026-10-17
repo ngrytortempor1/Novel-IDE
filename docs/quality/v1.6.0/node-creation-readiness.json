@@ -1,0 +1,25 @@
+{
+  "version": "1.6.0",
+  "recorded_at": "2026-10-17T22:33:55.753Z",
+  "failed_ci": {
+    "id": 39073153740,
+    "head": "be7bab5df0230d5d7daca875e0859e03334d8a2a",
+    "source_ui_passed": 151,
+    "source_ui_failed": 1,
+    "log": "logs/github-ci-fourth-source-failed.txt",
+    "test": "bridge-node-deletion: initial reference-scene content setup"
+  },
+  "observation": "The third scene was created in Core, but the expected content remained empty. The fixture only focused an existing editor textarea immediately after querying project.structure.",
+  "ordering_in_source": "submitNode awaits node.create, openNode and refresh before closing its modal. A direct Core structure query is not proof that these UI transitions have completed.",
+  "cause_scope": "The missing readiness boundary is established by source inspection; the old trace lacks the DOM snapshot needed to prove the exact focus target or input-loss mechanism. No production storage failure is asserted or excluded by this trace alone.",
+  "test_change": "Before typing once, wait for the existing creation dialog to close, the main editor breadcrumb to show the requested scene, and the textarea to be editable. Original input and persisted-content assertions, 5-second expectation budgets and complete deletion checks remain unchanged. No retry of input or save is added.",
+  "runtime_changed": false,
+  "local_source": {
+    "passed": 20,
+    "log": "logs/ui-node-deletion-ready-source.txt"
+  },
+  "local_packaged": {
+    "status": "pending",
+    "log": "logs/ui-node-deletion-ready-packaged.txt"
+  }
+}

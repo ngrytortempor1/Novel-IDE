@@ -1,0 +1,184 @@
+
+Running 20 tests using 1 worker
+
+
+
+[1A[2K(node:23376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K(node:23376) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[1/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:34248) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:34248) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1A[2K[2/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:37572) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:37572) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1A[2K[3/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:36472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:36472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1A[2K[4/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:35752) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K(node:35752) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1A[2K[5/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+[1A[2K(node:10780) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:10780) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1A[2K[6/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:21500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:21500) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1A[2K[7/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:38012) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K(node:38012) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[8/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:19828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:19828) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1A[2K[9/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:30236) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:30236) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1A[2K[10/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+[1A[2K(node:40480) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:40480) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[11/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:38700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:38700) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1A[2K[12/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:28704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K(node:28704) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[13/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:9952) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K(node:9952) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[14/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:33216) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K(node:33216) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[15/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:18436) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:18436) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1A[2K[16/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:37900) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:37900) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1A[2K[17/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:35744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:35744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1A[2K[18/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:4008) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+
+[1A[2K(node:4008) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[1A[2K[19/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+
+
+[1A[2K(node:4724) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K(node:4724) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1A[2K[20/20] tests\e2e\bridge-node-deletion.spec.ts:14:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする
+[1A[2K  20 passed (55.3s)

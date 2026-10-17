@@ -1,0 +1,847 @@
+﻿2026-10-17T21:58:44.6849872Z Current runner version: '2.337.0'
+2026-10-17T21:58:44.6888407Z ##[group]Runner Image Provisioner
+2026-10-17T21:58:44.6889694Z Hosted Compute Agent
+2026-10-17T21:58:44.6890719Z Version: 20261002.596
+2026-10-17T21:58:44.6891840Z Commit: c3d12f3313a95f25162a1503be624f3b0617f8c0
+2026-10-17T21:58:44.6895978Z Build Date: 2026-10-02T22:28:27Z
+2026-10-17T21:58:44.6897385Z Worker ID: {b3d4167e-36c8-4c6e-82f2-8c97e042ac6b}
+2026-10-17T21:58:44.6898699Z Region: westus
+2026-10-17T21:58:44.6899580Z Cloud: Azure
+2026-10-17T21:58:44.6900437Z ##[endgroup]
+2026-10-17T21:58:44.6902977Z ##[group]Operating System
+2026-10-17T21:58:44.6904228Z Microsoft Windows Server 2025
+2026-10-17T21:58:44.6905242Z 10.0.26100
+2026-10-17T21:58:44.6906034Z Datacenter
+2026-10-17T21:58:44.6906909Z ##[endgroup]
+2026-10-17T21:58:44.6907810Z ##[group]Runner Image
+2026-10-17T21:58:44.6908871Z Image: windows-2025-vs2026
+2026-10-17T21:58:44.6909985Z Version: 20261007.264.1
+2026-10-17T21:58:44.6912512Z Included Software: https://github.com/actions/runner-images/blob/win25-vs2026/20261007.264/images/windows/Windows2025-VS2026-Readme.md
+2026-10-17T21:58:44.6916094Z Image Release: https://github.com/actions/runner-images/releases/tag/win25-vs2026%2F20261007.264
+2026-10-17T21:58:44.6918018Z ##[endgroup]
+2026-10-17T21:58:44.6920027Z ##[group]GITHUB_TOKEN Permissions
+2026-10-17T21:58:44.6922859Z Contents: read
+2026-10-17T21:58:44.6923800Z Metadata: read
+2026-10-17T21:58:44.6924673Z ##[endgroup]
+2026-10-17T21:58:44.6927918Z Secret source: Actions
+2026-10-17T21:58:44.6929457Z Cache mode: write
+2026-10-17T21:58:44.6930664Z Prepare workflow directory
+2026-10-17T21:58:44.7533092Z Prepare all required actions
+2026-10-17T21:58:44.7606184Z Getting action download info
+2026-10-17T21:58:45.1316101Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-10-17T21:58:45.2770175Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-10-17T21:58:45.4626801Z Download action repository 'dtolnay/rust-toolchain@stable' (SHA:b725eda525362e7cf34af9a7243cac1e3f01a7ec)
+2026-10-17T21:58:45.6739461Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-10-17T21:58:45.8403017Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-10-17T21:58:46.3173033Z Complete job name: windows-source
+2026-10-17T21:58:46.4863822Z ##[group]Run actions/checkout@v4
+2026-10-17T21:58:46.4865423Z with:
+2026-10-17T21:58:46.4866381Z   lfs: true
+2026-10-17T21:58:46.4867173Z   repository: ngrytortempor1/Dovel-IDE
+2026-10-17T21:58:46.4874794Z   token: ***
+2026-10-17T21:58:46.4875543Z   ssh-strict: true
+2026-10-17T21:58:46.4876280Z   ssh-user: git
+2026-10-17T21:58:46.4877031Z   persist-credentials: true
+2026-10-17T21:58:46.4877890Z   clean: true
+2026-10-17T21:58:46.4878656Z   sparse-checkout-cone-mode: true
+2026-10-17T21:58:46.4879603Z   fetch-depth: 1
+2026-10-17T21:58:46.4880384Z   fetch-tags: false
+2026-10-17T21:58:46.4881176Z   show-progress: true
+2026-10-17T21:58:46.4881968Z   submodules: false
+2026-10-17T21:58:46.4882743Z   set-safe-directory: true
+2026-10-17T21:58:46.4883612Z   allow-unsafe-pr-checkout: false
+2026-10-17T21:58:46.4884800Z env:
+2026-10-17T21:58:46.4885486Z   PYTHONUTF8: 1
+2026-10-17T21:58:46.4886216Z ##[endgroup]
+2026-10-17T21:58:47.9997619Z Syncing repository: ngrytortempor1/Dovel-IDE
+2026-10-17T21:58:47.9999223Z ##[group]Getting Git version info
+2026-10-17T21:58:47.9999668Z Working directory is 'D:\a\Dovel-IDE\Dovel-IDE'
+2026-10-17T21:58:48.0000429Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-10-17T21:58:48.0000835Z git version 2.56.0.windows.2
+2026-10-17T21:58:48.0001810Z [command]"C:\Program Files\Git\bin\git.exe" lfs version
+2026-10-17T21:58:48.9338136Z git-lfs/3.8.0 (GitHub; windows amd64; go 1.27.0; git aece9221)
+2026-10-17T21:58:48.9368790Z ##[endgroup]
+2026-10-17T21:58:48.9376127Z Temporarily overriding HOME='D:\a\_temp\b412bcd4-454e-4fd9-bc02-ce321606eabc' before making global git config changes
+2026-10-17T21:58:48.9382715Z Adding repository directory to the temporary git global config as a safe directory
+2026-10-17T21:58:48.9390745Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Dovel-IDE\Dovel-IDE
+2026-10-17T21:58:48.9392760Z Deleting the contents of 'D:\a\Dovel-IDE\Dovel-IDE'
+2026-10-17T21:58:48.9393839Z ##[group]Initializing the repository
+2026-10-17T21:58:48.9394585Z [command]"C:\Program Files\Git\bin\git.exe" init D:\a\Dovel-IDE\Dovel-IDE
+2026-10-17T21:58:48.9395499Z Initialized empty Git repository in D:/a/Dovel-IDE/Dovel-IDE/.git/
+2026-10-17T21:58:48.9397357Z [command]"C:\Program Files\Git\bin\git.exe" remote add origin https://github.com/ngrytortempor1/Dovel-IDE
+2026-10-17T21:58:48.9402663Z ##[endgroup]
+2026-10-17T21:58:48.9403557Z ##[group]Disabling automatic garbage collection
+2026-10-17T21:58:48.9415001Z [command]"C:\Program Files\Git\bin\git.exe" config --local gc.auto 0
+2026-10-17T21:58:48.9842288Z ##[endgroup]
+2026-10-17T21:58:48.9843295Z ##[group]Setting up auth
+2026-10-17T21:58:48.9857938Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-10-17T21:58:49.0309516Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-10-17T21:58:50.2949553Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-10-17T21:58:50.3373844Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-10-17T21:58:51.0402456Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-10-17T21:58:51.0836309Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-10-17T21:58:51.7335551Z [command]"C:\Program Files\Git\bin\git.exe" config --local http.https://github.com/.extraheader "AUTHORIZATION: basic ***"
+2026-10-17T21:58:51.7799732Z ##[endgroup]
+2026-10-17T21:58:51.7839428Z [command]"C:\Program Files\Git\bin\git.exe" lfs install --local
+2026-10-17T21:58:52.4043667Z Updated Git hooks.
+2026-10-17T21:58:52.4044624Z Git LFS initialized.
+2026-10-17T21:58:52.4121250Z ##[group]Fetching the repository
+2026-10-17T21:58:52.4140269Z [command]"C:\Program Files\Git\bin\git.exe" -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +be7bab5df0230d5d7daca875e0859e03334d8a2a:refs/remotes/origin/main
+2026-10-17T21:58:55.5017522Z From https://github.com/ngrytortempor1/Dovel-IDE
+2026-10-17T21:58:55.5018676Z  * [new ref]         be7bab5df0230d5d7daca875e0859e03334d8a2a -> origin/main
+2026-10-17T21:58:55.5020182Z ##[endgroup]
+2026-10-17T21:58:55.5020745Z ##[group]Determining the checkout info
+2026-10-17T21:58:55.5021477Z ##[endgroup]
+2026-10-17T21:58:55.5022065Z ##[group]Fetching LFS objects
+2026-10-17T21:58:55.5022736Z [command]"C:\Program Files\Git\bin\git.exe" lfs fetch origin refs/remotes/origin/main
+2026-10-17T21:58:55.6494095Z Fetching reference refs/remotes/origin/main
+2026-10-17T21:59:13.1750311Z ##[endgroup]
+2026-10-17T21:59:13.1762946Z [command]"C:\Program Files\Git\bin\git.exe" sparse-checkout disable
+2026-10-17T21:59:13.2726471Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all extensions.worktreeConfig
+2026-10-17T21:59:13.3228973Z ##[group]Checking out the ref
+2026-10-17T21:59:13.3275495Z [command]"C:\Program Files\Git\bin\git.exe" checkout --progress --force -B main refs/remotes/origin/main
+2026-10-17T21:59:15.1960047Z Updating files:  87% (1595/1815)
+2026-10-17T21:59:15.7742542Z Updating files:  88% (1598/1815)
+2026-10-17T21:59:15.7899081Z Updating files:  88% (1604/1815)
+2026-10-17T21:59:15.7931075Z Updating files:  89% (1616/1815)
+2026-10-17T21:59:15.8058364Z Updating files:  90% (1634/1815)
+2026-10-17T21:59:15.8154335Z Updating files:  91% (1652/1815)
+2026-10-17T21:59:15.8185552Z Updating files:  92% (1670/1815)
+2026-10-17T21:59:15.8216363Z Updating files:  93% (1688/1815)
+2026-10-17T21:59:15.8239668Z Updating files:  94% (1707/1815)
+2026-10-17T21:59:15.8265183Z Updating files:  95% (1725/1815)
+2026-10-17T21:59:15.8324013Z Updating files:  96% (1743/1815)
+2026-10-17T21:59:15.8519495Z Updating files:  97% (1761/1815)
+2026-10-17T21:59:15.8599672Z Updating files:  98% (1779/1815)
+2026-10-17T21:59:15.9042953Z Updating files:  99% (1797/1815)
+2026-10-17T21:59:15.9043668Z Updating files: 100% (1815/1815)
+2026-10-17T21:59:15.9044147Z Updating files: 100% (1815/1815), done.
+2026-10-17T21:59:15.9198767Z Switched to a new branch 'main'
+2026-10-17T21:59:15.9262564Z branch 'main' set up to track 'origin/main'.
+2026-10-17T21:59:16.3084521Z ##[endgroup]
+2026-10-17T21:59:16.3799642Z [command]"C:\Program Files\Git\bin\git.exe" log -1 --format=%H
+2026-10-17T21:59:16.4202618Z be7bab5df0230d5d7daca875e0859e03334d8a2a
+2026-10-17T21:59:16.4735777Z ##[group]Run actions/setup-node@v4
+2026-10-17T21:59:16.4736105Z with:
+2026-10-17T21:59:16.4736283Z   node-version: 24
+2026-10-17T21:59:16.4736465Z   cache: npm
+2026-10-17T21:59:16.4736634Z   always-auth: false
+2026-10-17T21:59:16.4736826Z   check-latest: false
+2026-10-17T21:59:16.4739324Z   token: ***
+2026-10-17T21:59:16.4739494Z env:
+2026-10-17T21:59:16.4739663Z   PYTHONUTF8: 1
+2026-10-17T21:59:16.4739839Z ##[endgroup]
+2026-10-17T21:59:16.6944751Z Found in cache @ C:\hostedtoolcache\windows\node\24.21.0\x64
+2026-10-17T21:59:16.6953137Z (node:2064) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-10-17T21:59:16.6954498Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-10-17T21:59:16.6957877Z ##[group]Environment details
+2026-10-17T21:59:21.8031596Z node: v24.21.0
+2026-10-17T21:59:21.8032361Z npm: 11.19.0
+2026-10-17T21:59:21.8032932Z yarn: 1.22.22
+2026-10-17T21:59:21.8035701Z ##[endgroup]
+2026-10-17T21:59:21.9138773Z [command]C:\Windows\system32\cmd.exe /D /S /C "C:\hostedtoolcache\windows\node\24.21.0\x64\npm.cmd config get cache"
+2026-10-17T21:59:22.4439257Z C:\npm\cache
+2026-10-17T21:59:22.9362802Z npm cache is not found
+2026-10-17T21:59:22.9930158Z ##[group]Run dtolnay/rust-toolchain@stable
+2026-10-17T21:59:22.9930846Z with:
+2026-10-17T21:59:22.9931435Z   toolchain: stable
+2026-10-17T21:59:22.9931750Z env:
+2026-10-17T21:59:22.9932010Z   PYTHONUTF8: 1
+2026-10-17T21:59:22.9932294Z ##[endgroup]
+2026-10-17T21:59:23.0031275Z ##[start-action display=Parse toolchain version;id=__dtolnay_rust-toolchain.parse]
+2026-10-17T21:59:23.0318535Z ##[group]Run if [[ -z $toolchain ]]; then
+2026-10-17T21:59:23.0318903Z [36;1mif [[ -z $toolchain ]]; then[0m
+2026-10-17T21:59:23.0319439Z [36;1m  # GitHub does not enforce `required: true` inputs itself. https://github.com/actions/runner/issues/1070[0m
+2026-10-17T21:59:23.0319989Z [36;1m  echo "'toolchain' is a required input" >&2[0m
+2026-10-17T21:59:23.0320258Z [36;1m  exit 1[0m
+2026-10-17T21:59:23.0320564Z [36;1melif [[ $toolchain =~ ^stable' '[0-9]+' '(year|month|week|day)s?' 'ago$ ]]; then[0m
+2026-10-17T21:59:23.0320970Z [36;1m  if [[ Windows == macOS ]]; then[0m
+2026-10-17T21:59:23.0321517Z [36;1m    echo "toolchain=1.$((($(date -v-$(sed 's/stable \([0-9]*\) \(.\).*/\1\2/' <<< $toolchain) +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-10-17T21:59:23.0322012Z [36;1m  else[0m
+2026-10-17T21:59:23.0322382Z [36;1m    echo "toolchain=1.$((($(date --date "${toolchain#stable }" +%s)/60/60/24-16569)/7/6))" >> $GITHUB_OUTPUT[0m
+2026-10-17T21:59:23.0322815Z [36;1m  fi[0m
+2026-10-17T21:59:23.0323087Z [36;1melif [[ $toolchain =~ ^stable' 'minus' '[0-9]+' 'releases?$ ]]; then[0m
+2026-10-17T21:59:23.0323828Z [36;1m  echo "toolchain=1.$((($(date +%s)/60/60/24-16569)/7/6-${toolchain//[^0-9]/}))" >> $GITHUB_OUTPUT[0m
+2026-10-17T21:59:23.0324266Z [36;1melif [[ $toolchain =~ ^1\.[0-9]+$ ]]; then[0m
+2026-10-17T21:59:23.0324752Z [36;1m  echo "toolchain=1.$((i=${toolchain#1.}, c=($(date +%s)/60/60/24-16569)/7/6, i+9*i*(10*i<=c)+90*i*(100*i<=c)))" >> $GITHUB_OUTPUT[0m
+2026-10-17T21:59:23.0325218Z [36;1melse[0m
+2026-10-17T21:59:23.0325388Z [36;1m  delimiter=EOF[0m
+2026-10-17T21:59:23.0325663Z [36;1m  while [[ $toolchain == *$delimiter* ]]; do delimiter+=_; done[0m
+2026-10-17T21:59:23.0326133Z [36;1m  printf 'toolchain<<%s\n%s\n%s\n' "$delimiter" "$toolchain" "$delimiter" >> $GITHUB_OUTPUT[0m
+2026-10-17T21:59:23.0326522Z [36;1mfi[0m
+2026-10-17T21:59:23.0348984Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-10-17T21:59:23.0349393Z env:
+2026-10-17T21:59:23.0349559Z   PYTHONUTF8: 1
+2026-10-17T21:59:23.0349743Z   toolchain: stable
+2026-10-17T21:59:23.0349941Z ##[endgroup]
+2026-10-17T21:59:23.2211258Z ##[end-action id=__dtolnay_rust-toolchain.parse;outcome=success;conclusion=success;duration_ms=217]
+2026-10-17T21:59:23.2215841Z ##[start-action display=Set $CARGO_HOME;id=__dtolnay_rust-toolchain.__run]
+2026-10-17T21:59:23.2374606Z ##[group]Run echo CARGO_HOME=${CARGO_HOME:-"$USERPROFILE\.cargo"} >> $GITHUB_ENV
+2026-10-17T21:59:23.2375117Z [36;1mecho CARGO_HOME=${CARGO_HOME:-"$USERPROFILE\.cargo"} >> $GITHUB_ENV[0m
+2026-10-17T21:59:23.2392388Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-10-17T21:59:23.2392776Z env:
+2026-10-17T21:59:23.2392939Z   PYTHONUTF8: 1
+2026-10-17T21:59:23.2393125Z ##[endgroup]
+2026-10-17T21:59:23.2848564Z ##[end-action id=__dtolnay_rust-toolchain.__run;outcome=success;conclusion=success;duration_ms=63]
+2026-10-17T21:59:23.2851052Z ##[start-action display=Install rustup if needed;id=__dtolnay_rust-toolchain.__run_2]
+2026-10-17T21:59:23.2860330Z ##[end-action id=__dtolnay_rust-toolchain.__run_2;outcome=skipped;conclusion=skipped;duration_ms=0]
+2026-10-17T21:59:23.2862759Z ##[start-action display=Install rustup if needed on windows;id=__dtolnay_rust-toolchain.__run_3]
+2026-10-17T21:59:23.3017499Z ##[group]Run if ! command -v rustup &>/dev/null; then
+2026-10-17T21:59:23.3017878Z [36;1mif ! command -v rustup &>/dev/null; then[0m
+2026-10-17T21:59:23.3020857Z [36;1m  curl --proto '=https' --tlsv1.2 --retry 10 --retry-connrefused --location --silent --show-error --fail https://win.rustup.rs/x86_64 --output 'D:\a\_temp\rustup-init.exe'[0m
+2026-10-17T21:59:23.3022061Z [36;1m  'D:\a\_temp\rustup-init.exe' --default-toolchain none --no-modify-path -y[0m
+2026-10-17T21:59:23.3022518Z [36;1m  echo "$CARGO_HOME\bin" >> $GITHUB_PATH[0m
+2026-10-17T21:59:23.3022780Z [36;1mfi[0m
+2026-10-17T21:59:23.3040350Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-10-17T21:59:23.3040746Z env:
+2026-10-17T21:59:23.3040910Z   PYTHONUTF8: 1
+2026-10-17T21:59:23.3041137Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-10-17T21:59:23.3041383Z ##[endgroup]
+2026-10-17T21:59:23.3645354Z ##[end-action id=__dtolnay_rust-toolchain.__run_3;outcome=success;conclusion=success;duration_ms=78]
+2026-10-17T21:59:23.3659680Z ##[start-action display=rustup toolchain install stable;id=__dtolnay_rust-toolchain.__run_4]
+2026-10-17T21:59:23.3806276Z ##[group]Run set -f  # split targets and components on commas and whitespace, without glob expansion
+2026-10-17T21:59:23.3806948Z [36;1mset -f  # split targets and components on commas and whitespace, without glob expansion[0m
+2026-10-17T21:59:23.3807370Z [36;1mflags=()[0m
+2026-10-17T21:59:23.3807625Z [36;1mfor t in ${targets//,/ }; do flags+=(--target "$t"); done[0m
+2026-10-17T21:59:23.3808011Z [36;1mfor c in ${components//,/ }; do flags+=(--component "$c"); done[0m
+2026-10-17T21:59:23.3808488Z [36;1mif [[ $toolchain == nightly && -n $components ]]; then flags+=(--allow-downgrade); fi[0m
+2026-10-17T21:59:23.3809042Z [36;1mlog=$(mktemp)[0m
+2026-10-17T21:59:23.3809259Z [36;1mtrap 'rm -f "$log"' EXIT[0m
+2026-10-17T21:59:23.3809495Z [36;1mfor attempt in 1 2 3 4 5; do[0m
+2026-10-17T21:59:23.3810042Z [36;1m  if rustup toolchain install "$toolchain" "${flags[@]}" --profile minimal --no-self-update --force-non-host 2>&1 | tee "$log"; then[0m
+2026-10-17T21:59:23.3810608Z [36;1m    break[0m
+2026-10-17T21:59:23.3810787Z [36;1m  else[0m
+2026-10-17T21:59:23.3810964Z [36;1m    status=$?[0m
+2026-10-17T21:59:23.3811155Z [36;1m  fi[0m
+2026-10-17T21:59:23.3811424Z [36;1m  if [[ $attempt == 5 ]] || ! grep -Fq 'checksum failed for ' "$log" \[0m
+2026-10-17T21:59:23.3811957Z [36;1m      || ! grep -Fq 'this is likely due to an ongoing update of the official release server' "$log"; then[0m
+2026-10-17T21:59:23.3812401Z [36;1m    exit "$status"[0m
+2026-10-17T21:59:23.3812599Z [36;1m  fi[0m
+2026-10-17T21:59:23.3812922Z [36;1m  echo "Retrying rustup toolchain install in 30 seconds (retry $attempt of 4)" >&2[0m
+2026-10-17T21:59:23.3813321Z [36;1m  sleep 30[0m
+2026-10-17T21:59:23.3813499Z [36;1mdone[0m
+2026-10-17T21:59:23.3830457Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-10-17T21:59:23.3830843Z env:
+2026-10-17T21:59:23.3831005Z   PYTHONUTF8: 1
+2026-10-17T21:59:23.3831204Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-10-17T21:59:23.3831446Z   toolchain: stable
+2026-10-17T21:59:23.3831628Z   targets: 
+2026-10-17T21:59:23.3831799Z   components: 
+2026-10-17T21:59:23.3831992Z   RUSTUP_PERMIT_COPY_RENAME: 1
+2026-10-17T21:59:23.3832208Z ##[endgroup]
+2026-10-17T21:59:27.2139620Z info: syncing channel updates for stable-x86_64-pc-windows-msvc
+2026-10-17T21:59:27.7526959Z info: latest update on 2026-10-15 for version 1.99.1 (58cf8f9c3 2026-10-13)
+2026-10-17T21:59:27.7844780Z info: removing previous version of component rustfmt
+2026-10-17T21:59:27.8161321Z info: removing previous version of component clippy
+2026-10-17T21:59:27.8322096Z info: removing previous version of component rust-std for target x86_64-pc-windows-gnu
+2026-10-17T21:59:28.0070215Z info: removing previous version of component rust-std for target i686-pc-windows-msvc
+2026-10-17T21:59:28.1339671Z info: removing previous version of component cargo
+2026-10-17T21:59:28.2610528Z info: removing previous version of component rust-std
+2026-10-17T21:59:28.3582799Z info: removing previous version of component rustc
+2026-10-17T21:59:28.4996796Z info: downloading 7 components
+2026-10-17T21:59:43.0083090Z 
+2026-10-17T21:59:43.6419135Z   stable-x86_64-pc-windows-msvc updated - rustc 1.99.1 (58cf8f9c3 2026-10-13) (from rustc 1.99.0 (b940084d7 2026-09-28))
+2026-10-17T21:59:43.6420047Z 
+2026-10-17T21:59:43.6812486Z ##[end-action id=__dtolnay_rust-toolchain.__run_4;outcome=success;conclusion=success;duration_ms=20315]
+2026-10-17T21:59:43.6822205Z ##[start-action display=rustup default stable;id=__dtolnay_rust-toolchain.__run_5]
+2026-10-17T21:59:43.7000006Z ##[group]Run rustup default "$toolchain" --force-non-host
+2026-10-17T21:59:43.7000427Z [36;1mrustup default "$toolchain" --force-non-host[0m
+2026-10-17T21:59:43.7016932Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-10-17T21:59:43.7017316Z env:
+2026-10-17T21:59:43.7017485Z   PYTHONUTF8: 1
+2026-10-17T21:59:43.7017692Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-10-17T21:59:43.7017952Z   toolchain: stable
+2026-10-17T21:59:43.7018137Z ##[endgroup]
+2026-10-17T21:59:43.7774590Z info: using existing install for stable-x86_64-pc-windows-msvc
+2026-10-17T21:59:43.7827210Z info: default toolchain set to stable-x86_64-pc-windows-msvc
+2026-10-17T21:59:43.8053371Z 
+2026-10-17T21:59:43.8054178Z   stable-x86_64-pc-windows-msvc unchanged - rustc 1.99.1 (58cf8f9c3 2026-10-13)
+2026-10-17T21:59:43.8055098Z 
+2026-10-17T21:59:43.8150626Z ##[end-action id=__dtolnay_rust-toolchain.__run_5;outcome=success;conclusion=success;duration_ms=132]
+2026-10-17T21:59:43.8154131Z ##[start-action display=Create cachekey;id=__dtolnay_rust-toolchain.rustc-version]
+2026-10-17T21:59:43.8296683Z ##[group]Run DATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')
+2026-10-17T21:59:43.8297541Z [36;1mDATE=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-date: \(20[0-9][0-9]\)-\([01][0-9]\)-\([0-3][0-9]\)$/\1\2\3/p')[0m
+2026-10-17T21:59:43.8298228Z [36;1mHASH=$(rustc +"$toolchain" --version --verbose | sed -ne 's/^commit-hash: //p')[0m
+2026-10-17T21:59:43.8298732Z [36;1mecho "cachekey=$(echo $DATE$HASH | head -c12)" >> $GITHUB_OUTPUT[0m
+2026-10-17T21:59:43.8314934Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-10-17T21:59:43.8315321Z env:
+2026-10-17T21:59:43.8315484Z   PYTHONUTF8: 1
+2026-10-17T21:59:43.8315910Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-10-17T21:59:43.8316220Z   toolchain: stable
+2026-10-17T21:59:43.8316403Z ##[endgroup]
+2026-10-17T21:59:44.6330651Z ##[end-action id=__dtolnay_rust-toolchain.rustc-version;outcome=success;conclusion=success;duration_ms=817]
+2026-10-17T21:59:44.6334707Z ##[start-action display=Disable incremental compilation;id=__dtolnay_rust-toolchain.__run_6]
+2026-10-17T21:59:44.6508559Z ##[group]Run if [ -z "${CARGO_INCREMENTAL+set}" ]; then
+2026-10-17T21:59:44.6509170Z [36;1mif [ -z "${CARGO_INCREMENTAL+set}" ]; then[0m
+2026-10-17T21:59:44.6509689Z [36;1m  echo CARGO_INCREMENTAL=0 >> $GITHUB_ENV[0m
+2026-10-17T21:59:44.6510152Z [36;1mfi[0m
+2026-10-17T21:59:44.6536120Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-10-17T21:59:44.6536766Z env:
+2026-10-17T21:59:44.6537041Z   PYTHONUTF8: 1
+2026-10-17T21:59:44.6537382Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-10-17T21:59:44.6537820Z ##[endgroup]
+2026-10-17T21:59:44.7048077Z ##[end-action id=__dtolnay_rust-toolchain.__run_6;outcome=success;conclusion=success;duration_ms=71]
+2026-10-17T21:59:44.7051686Z ##[start-action display=Enable colors in Cargo output;id=__dtolnay_rust-toolchain.__run_7]
+2026-10-17T21:59:44.7225615Z ##[group]Run if [ -z "${CARGO_TERM_COLOR+set}" ]; then
+2026-10-17T21:59:44.7226236Z [36;1mif [ -z "${CARGO_TERM_COLOR+set}" ]; then[0m
+2026-10-17T21:59:44.7226797Z [36;1m  echo CARGO_TERM_COLOR=always >> $GITHUB_ENV[0m
+2026-10-17T21:59:44.7227265Z [36;1mfi[0m
+2026-10-17T21:59:44.7252995Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-10-17T21:59:44.7253648Z env:
+2026-10-17T21:59:44.7254185Z   PYTHONUTF8: 1
+2026-10-17T21:59:44.7254559Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-10-17T21:59:44.7255010Z   CARGO_INCREMENTAL: 0
+2026-10-17T21:59:44.7255327Z ##[endgroup]
+2026-10-17T21:59:44.7828796Z ##[end-action id=__dtolnay_rust-toolchain.__run_7;outcome=success;conclusion=success;duration_ms=77]
+2026-10-17T21:59:44.7834326Z ##[start-action display=Enable Cargo sparse registry;id=__dtolnay_rust-toolchain.__run_8]
+2026-10-17T21:59:44.8046942Z ##[group]Run # implemented in 1.66, stabilized in 1.68, made default in 1.70
+2026-10-17T21:59:44.8047813Z [36;1m# implemented in 1.66, stabilized in 1.68, made default in 1.70[0m
+2026-10-17T21:59:44.8048932Z [36;1mif [ -z "${CARGO_REGISTRIES_CRATES_IO_PROTOCOL+set}" -o -f "D:\a\_temp"/.implicit_cargo_registries_crates_io_protocol ]; then[0m
+2026-10-17T21:59:44.8050147Z [36;1m  if rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[89]\.'; then[0m
+2026-10-17T21:59:44.8051075Z [36;1m    touch "D:\a\_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-10-17T21:59:44.8051915Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=sparse >> $GITHUB_ENV[0m
+2026-10-17T21:59:44.8052825Z [36;1m  elif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.6[67]\.'; then[0m
+2026-10-17T21:59:44.8053756Z [36;1m    touch "D:\a\_temp"/.implicit_cargo_registries_crates_io_protocol || true[0m
+2026-10-17T21:59:44.8054584Z [36;1m    echo CARGO_REGISTRIES_CRATES_IO_PROTOCOL=git >> $GITHUB_ENV[0m
+2026-10-17T21:59:44.8055137Z [36;1m  fi[0m
+2026-10-17T21:59:44.8055771Z [36;1mfi[0m
+2026-10-17T21:59:44.8082074Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-10-17T21:59:44.8082712Z env:
+2026-10-17T21:59:44.8082984Z   PYTHONUTF8: 1
+2026-10-17T21:59:44.8083333Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-10-17T21:59:44.8083775Z   CARGO_INCREMENTAL: 0
+2026-10-17T21:59:44.8084099Z   CARGO_TERM_COLOR: always
+2026-10-17T21:59:44.8084444Z   toolchain: stable
+2026-10-17T21:59:44.8085179Z ##[endgroup]
+2026-10-17T21:59:45.0436274Z ##[end-action id=__dtolnay_rust-toolchain.__run_8;outcome=success;conclusion=success;duration_ms=260]
+2026-10-17T21:59:45.0441517Z ##[start-action display=Work around spurious network errors in curl 8.0;id=__dtolnay_rust-toolchain.__run_9]
+2026-10-17T21:59:45.0653072Z ##[group]Run # https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation
+2026-10-17T21:59:45.0654308Z [36;1m# https://rust-lang.zulipchat.com/#narrow/stream/246057-t-cargo/topic/timeout.20investigation[0m
+2026-10-17T21:59:45.0655390Z [36;1mif rustc +"$toolchain" --version --verbose | grep -q '^release: 1\.7[01]\.'; then[0m
+2026-10-17T21:59:45.0656211Z [36;1m  echo CARGO_HTTP_MULTIPLEXING=false >> $GITHUB_ENV[0m
+2026-10-17T21:59:45.0656717Z [36;1mfi[0m
+2026-10-17T21:59:45.0682369Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-10-17T21:59:45.0683005Z env:
+2026-10-17T21:59:45.0683265Z   PYTHONUTF8: 1
+2026-10-17T21:59:45.0683612Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-10-17T21:59:45.0684039Z   CARGO_INCREMENTAL: 0
+2026-10-17T21:59:45.0684370Z   CARGO_TERM_COLOR: always
+2026-10-17T21:59:45.0684707Z   toolchain: stable
+2026-10-17T21:59:45.0684996Z ##[endgroup]
+2026-10-17T21:59:45.2050727Z ##[end-action id=__dtolnay_rust-toolchain.__run_9;outcome=success;conclusion=success;duration_ms=160]
+2026-10-17T21:59:45.2057905Z ##[start-action display=rustc +stable --version --verbose;id=__dtolnay_rust-toolchain.__run_10]
+2026-10-17T21:59:45.2244764Z ##[group]Run rustc +"$toolchain" --version --verbose
+2026-10-17T21:59:45.2245120Z [36;1mrustc +"$toolchain" --version --verbose[0m
+2026-10-17T21:59:45.2261297Z shell: C:\Program Files\Git\bin\bash.EXE --noprofile --norc -e -o pipefail {0}
+2026-10-17T21:59:45.2261706Z env:
+2026-10-17T21:59:45.2261873Z   PYTHONUTF8: 1
+2026-10-17T21:59:45.2262079Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-10-17T21:59:45.2262458Z   CARGO_INCREMENTAL: 0
+2026-10-17T21:59:45.2263002Z   CARGO_TERM_COLOR: always
+2026-10-17T21:59:45.2263235Z   toolchain: stable
+2026-10-17T21:59:45.2263415Z ##[endgroup]
+2026-10-17T21:59:45.3195045Z rustc 1.99.1 (58cf8f9c3 2026-10-13)
+2026-10-17T21:59:45.3195992Z binary: rustc
+2026-10-17T21:59:45.3196769Z commit-hash: 58cf8f9c35b355199727627d07ae34a4e2846d67
+2026-10-17T21:59:45.3197924Z commit-date: 2026-10-13
+2026-10-17T21:59:45.3198545Z host: x86_64-pc-windows-msvc
+2026-10-17T21:59:45.3199198Z release: 1.99.1
+2026-10-17T21:59:45.3199841Z LLVM version: 23.1.1
+2026-10-17T21:59:45.3339562Z ##[end-action id=__dtolnay_rust-toolchain.__run_10;outcome=success;conclusion=success;duration_ms=128]
+2026-10-17T21:59:45.3563834Z ##[group]Run actions/setup-python@v5
+2026-10-17T21:59:45.3564176Z with:
+2026-10-17T21:59:45.3564358Z   python-version: 3.12
+2026-10-17T21:59:45.3564565Z   check-latest: false
+2026-10-17T21:59:45.3566982Z   token: ***
+2026-10-17T21:59:45.3567173Z   update-environment: true
+2026-10-17T21:59:45.3567397Z   allow-prereleases: false
+2026-10-17T21:59:45.3567601Z   freethreaded: false
+2026-10-17T21:59:45.3567794Z env:
+2026-10-17T21:59:45.3567953Z   PYTHONUTF8: 1
+2026-10-17T21:59:45.3568159Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-10-17T21:59:45.3568410Z   CARGO_INCREMENTAL: 0
+2026-10-17T21:59:45.3568602Z   CARGO_TERM_COLOR: always
+2026-10-17T21:59:45.3568793Z ##[endgroup]
+2026-10-17T21:59:45.5339238Z ##[group]Installed versions
+2026-10-17T21:59:45.5584179Z (node:5660) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-10-17T21:59:45.5585982Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-10-17T21:59:45.5682037Z Successfully set up CPython (3.12.10)
+2026-10-17T21:59:45.5683384Z ##[endgroup]
+2026-10-17T21:59:45.5957359Z ##[group]Run npm ci
+2026-10-17T21:59:45.5957648Z [36;1mnpm ci[0m
+2026-10-17T21:59:45.6743642Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-10-17T21:59:45.6744125Z env:
+2026-10-17T21:59:45.6744362Z   PYTHONUTF8: 1
+2026-10-17T21:59:45.6744981Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-10-17T21:59:45.6745378Z   CARGO_INCREMENTAL: 0
+2026-10-17T21:59:45.6745675Z   CARGO_TERM_COLOR: always
+2026-10-17T21:59:45.6745997Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T21:59:45.6746506Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-10-17T21:59:45.6746996Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T21:59:45.6747454Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T21:59:45.6748100Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T21:59:45.6748438Z ##[endgroup]
+2026-10-17T21:59:51.3848447Z npm warn deprecated rimraf@2.6.3: Rimraf versions prior to v4 are no longer supported
+2026-10-17T21:59:51.9365073Z npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+2026-10-17T21:59:52.7196574Z npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+2026-10-17T21:59:58.7356791Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+2026-10-17T22:00:30.0063183Z 
+2026-10-17T22:00:30.0064488Z added 419 packages, and audited 420 packages in 43s
+2026-10-17T22:00:30.0065285Z 
+2026-10-17T22:00:30.0066400Z 58 packages are looking for funding
+2026-10-17T22:00:30.0069064Z   run `npm fund` for details
+2026-10-17T22:00:30.0084972Z 
+2026-10-17T22:00:30.0085626Z found 0 vulnerabilities
+2026-10-17T22:00:30.0105859Z npm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:
+2026-10-17T22:00:30.0107310Z npm warn install-scripts   @google/genai@2.21.0 (preinstall: echo 'preinstall: no-op')
+2026-10-17T22:00:30.0108851Z npm warn install-scripts   electron-winstaller@5.4.0 (install: node ./script/select-7z-arch.js)
+2026-10-17T22:00:30.0110604Z npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+2026-10-17T22:00:30.0111937Z npm warn install-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)
+2026-10-17T22:00:30.0112956Z npm warn install-scripts
+2026-10-17T22:00:30.0116768Z npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+2026-10-17T22:00:31.6029819Z ##[group]Run python -m pip install PyMuPDF
+2026-10-17T22:00:31.6030440Z [36;1mpython -m pip install PyMuPDF[0m
+2026-10-17T22:00:31.6160126Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-10-17T22:00:31.6160693Z env:
+2026-10-17T22:00:31.6161007Z   PYTHONUTF8: 1
+2026-10-17T22:00:31.6161350Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-10-17T22:00:31.6161789Z   CARGO_INCREMENTAL: 0
+2026-10-17T22:00:31.6162125Z   CARGO_TERM_COLOR: always
+2026-10-17T22:00:31.6162610Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:00:31.6163393Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-10-17T22:00:31.6164217Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:00:31.6164934Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:00:31.6165974Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:00:31.6166590Z ##[endgroup]
+2026-10-17T22:00:36.8634891Z Collecting PyMuPDF
+2026-10-17T22:00:37.0934058Z   Downloading pymupdf-1.28.2-cp310-abi3-win_amd64.whl.metadata (26 kB)
+2026-10-17T22:00:37.1773215Z Downloading pymupdf-1.28.2-cp310-abi3-win_amd64.whl (19.8 MB)
+2026-10-17T22:00:37.6109832Z    ---------------------------------------- 19.8/19.8 MB 59.6 MB/s  0:00:00
+2026-10-17T22:00:38.0298191Z Installing collected packages: PyMuPDF
+2026-10-17T22:00:39.5991873Z Successfully installed PyMuPDF-1.28.2
+2026-10-17T22:00:39.8118196Z ##[group]Run npm run build
+2026-10-17T22:00:39.8118518Z [36;1mnpm run build[0m
+2026-10-17T22:00:39.8191318Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-10-17T22:00:39.8191667Z env:
+2026-10-17T22:00:39.8191839Z   PYTHONUTF8: 1
+2026-10-17T22:00:39.8192322Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-10-17T22:00:39.8192575Z   CARGO_INCREMENTAL: 0
+2026-10-17T22:00:39.8192797Z   CARGO_TERM_COLOR: always
+2026-10-17T22:00:39.8193087Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:00:39.8193547Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-10-17T22:00:39.8193991Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:00:39.8194386Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:00:39.8194773Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:00:39.8195079Z ##[endgroup]
+2026-10-17T22:00:40.6745635Z 
+2026-10-17T22:00:40.6757476Z > novel-ide@1.6.0 build
+2026-10-17T22:00:40.6781638Z > node scripts/build.mjs
+2026-10-17T22:00:40.6802712Z 
+2026-10-17T22:00:44.7427779Z Downloading pandoc 3.1.11.1 (win32-x64)
+2026-10-17T22:00:46.8224850Z Downloading typst 0.14.0 (win32-x64)
+2026-10-17T22:00:47.7460486Z Downloading vc_redist.x64 14.44.35211.0 (win32-x64)
+2026-10-17T22:00:50.2568396Z [36mvite v8.3.4 [32mbuilding client environment for production...[36m[39m
+2026-10-17T22:00:50.2593346Z transforming...
+2026-10-17T22:00:52.0791893Z ✓ 2723 modules transformed.
+2026-10-17T22:00:52.3323306Z rendering chunks...
+2026-10-17T22:00:53.0901018Z computing gzip size...
+2026-10-17T22:00:53.1379903Z dist/renderer/index.html                              0.66 kB │ gzip:   0.39 kB
+2026-10-17T22:00:53.1381197Z dist/renderer/assets/codicon-ngg6Pgfi.ttf           121.97 kB
+2026-10-17T22:00:53.1382318Z dist/renderer/assets/editor.worker-BOfXZGlm.js      280.42 kB
+2026-10-17T22:00:53.1383696Z dist/renderer/assets/index-xoej4x5I.css              45.41 kB │ gzip:   9.71 kB
+2026-10-17T22:00:53.1385575Z dist/renderer/assets/editor-runtime-xM2YrZF0.css    145.98 kB │ gzip:  22.61 kB
+2026-10-17T22:00:53.1387510Z dist/renderer/assets/markdown-Cimd5fb3.js             3.63 kB │ gzip:   1.34 kB
+2026-10-17T22:00:53.1410742Z dist/renderer/assets/help-panel-B-xQEr2_.js         355.17 kB │ gzip:  89.08 kB
+2026-10-17T22:00:53.1412630Z dist/renderer/assets/index-DusiBAef.js              860.15 kB │ gzip: 252.06 kB
+2026-10-17T22:00:53.1413960Z dist/renderer/assets/editor-runtime-CFc6GBdk.js   3,651.95 kB │ gzip: 933.53 kB
+2026-10-17T22:00:53.1414586Z 
+2026-10-17T22:00:53.1458667Z [32m✓ built in 2.90s[39m
+2026-10-17T22:00:53.7858669Z [1m[92m    Updating[0m crates.io index
+2026-10-17T22:00:54.2544851Z [1m[92m Downloading[0m crates ...
+2026-10-17T22:00:54.3104270Z [1m[92m  Downloaded[0m adler2 v2.0.1
+2026-10-17T22:00:54.3971183Z [1m[92m  Downloaded[0m itoa v1.0.18
+2026-10-17T22:00:54.4253632Z [1m[92m  Downloaded[0m chrono v0.4.45
+2026-10-17T22:00:54.5024610Z [1m[92m  Downloaded[0m block-buffer v0.10.4
+2026-10-17T22:00:54.5221115Z [1m[92m  Downloaded[0m serde_derive v1.0.229
+2026-10-17T22:00:54.6182493Z [1m[92m  Downloaded[0m digest v0.10.7
+2026-10-17T22:00:54.6714905Z [1m[92m  Downloaded[0m flate2 v1.1.10
+2026-10-17T22:00:54.7503416Z [1m[92m  Downloaded[0m semver v1.0.28
+2026-10-17T22:00:54.7832975Z [1m[92m  Downloaded[0m quote v1.0.47
+2026-10-17T22:00:54.8210812Z [1m[92m  Downloaded[0m crc32fast v1.5.2
+2026-10-17T22:00:54.8417775Z [1m[92m  Downloaded[0m miniz_oxide v0.9.1
+2026-10-17T22:00:54.8794753Z [1m[92m  Downloaded[0m walkdir v2.5.0
+2026-10-17T22:00:54.9028687Z [1m[92m  Downloaded[0m equivalent v1.0.2
+2026-10-17T22:00:54.9302325Z [1m[92m  Downloaded[0m aho-corasick v1.1.5
+2026-10-17T22:00:55.0559723Z [1m[92m  Downloaded[0m cpufeatures v0.2.17
+2026-10-17T22:00:55.0766802Z [1m[92m  Downloaded[0m uuid v1.27.0
+2026-10-17T22:00:55.1111911Z [1m[92m  Downloaded[0m zip v0.6.6
+2026-10-17T22:00:55.1723491Z [1m[92m  Downloaded[0m regex-syntax v0.8.11
+2026-10-17T22:00:55.2240152Z [1m[92m  Downloaded[0m cfg-if v1.0.5
+2026-10-17T22:00:55.2405979Z [1m[92m  Downloaded[0m hashbrown v0.17.1
+2026-10-17T22:00:55.2938071Z [1m[92m  Downloaded[0m crypto-common v0.1.7
+2026-10-17T22:00:55.3052575Z [1m[92m  Downloaded[0m getrandom v0.4.3
+2026-10-17T22:00:55.3634046Z [1m[92m  Downloaded[0m byteorder v1.5.0
+2026-10-17T22:00:55.3813405Z [1m[92m  Downloaded[0m generic-array v0.14.7
+2026-10-17T22:00:55.4226848Z [1m[92m  Downloaded[0m toml_edit v0.22.27
+2026-10-17T22:00:55.4760451Z [1m[92m  Downloaded[0m autocfg v1.5.1
+2026-10-17T22:00:55.4978722Z [1m[92m  Downloaded[0m bitflags v2.13.2
+2026-10-17T22:00:55.5614045Z [1m[92m  Downloaded[0m html-escape v0.2.15
+2026-10-17T22:00:55.5878530Z [1m[92m  Downloaded[0m num-traits v0.2.19
+2026-10-17T22:00:55.6305595Z [1m[92m  Downloaded[0m serde_core v1.0.229
+2026-10-17T22:00:55.6837052Z [1m[92m  Downloaded[0m indexmap v2.14.2
+2026-10-17T22:00:56.1714609Z [1m[92m  Downloaded[0m memchr v2.8.3
+2026-10-17T22:00:56.2395805Z [1m[92m  Downloaded[0m phf_shared v0.12.1
+2026-10-17T22:00:56.2517416Z [1m[92m  Downloaded[0m simd-adler32 v0.3.10
+2026-10-17T22:00:56.2769915Z [1m[92m  Downloaded[0m proc-macro2 v1.0.107
+2026-10-17T22:00:56.3140202Z [1m[92m  Downloaded[0m phf v0.12.1
+2026-10-17T22:00:56.3286467Z [1m[92m  Downloaded[0m sha2 v0.10.9
+2026-10-17T22:00:56.3688850Z [1m[92m  Downloaded[0m siphasher v1.0.4
+2026-10-17T22:00:56.3871598Z [1m[92m  Downloaded[0m same-file v1.0.6
+2026-10-17T22:00:56.4085254Z [1m[92m  Downloaded[0m windows-link v0.2.1
+2026-10-17T22:00:56.4181218Z [1m[92m  Downloaded[0m regex v1.13.1
+2026-10-17T22:00:56.4736152Z [1m[92m  Downloaded[0m serde_spanned v0.6.9
+2026-10-17T22:00:56.4844365Z [1m[92m  Downloaded[0m version_check v0.9.5
+2026-10-17T22:00:56.4987080Z [1m[92m  Downloaded[0m winapi-util v0.1.11
+2026-10-17T22:00:56.5238371Z [1m[92m  Downloaded[0m toml v0.8.23
+2026-10-17T22:00:56.5488891Z [1m[92m  Downloaded[0m unicase v2.10.0
+2026-10-17T22:00:56.5668485Z [1m[92m  Downloaded[0m zmij v1.0.23
+2026-10-17T22:00:56.5855014Z [1m[92m  Downloaded[0m toml_write v0.1.2
+2026-10-17T22:00:56.5988129Z [1m[92m  Downloaded[0m serde v1.0.229
+2026-10-17T22:00:56.6388298Z [1m[92m  Downloaded[0m toml_datetime v0.6.11
+2026-10-17T22:00:56.6531338Z [1m[92m  Downloaded[0m unicode-ident v1.0.26
+2026-10-17T22:00:56.6878301Z [1m[92m  Downloaded[0m pulldown-cmark v0.13.4
+2026-10-17T22:00:56.7394634Z [1m[92m  Downloaded[0m typenum v1.20.1
+2026-10-17T22:00:56.7706730Z [1m[92m  Downloaded[0m winnow v0.7.15
+2026-10-17T22:00:56.8983535Z [1m[92m  Downloaded[0m serde_json v1.0.151
+2026-10-17T22:00:56.9990042Z [1m[92m  Downloaded[0m syn v3.0.6
+2026-10-17T22:00:57.4863980Z [1m[92m  Downloaded[0m regex-automata v0.4.18
+2026-10-17T22:00:57.5881836Z [1m[92m  Downloaded[0m libc v0.2.190
+2026-10-17T22:00:58.0282358Z [1m[92m  Downloaded[0m chrono-tz v0.10.4
+2026-10-17T22:00:58.0734058Z [1m[92m  Downloaded[0m windows-sys v0.61.2
+2026-10-17T22:00:58.9250780Z [1m[92m   Compiling[0m proc-macro2 v1.0.107
+2026-10-17T22:00:58.9252067Z [1m[92m   Compiling[0m unicode-ident v1.0.26
+2026-10-17T22:00:59.0834440Z [1m[92m   Compiling[0m quote v1.0.47
+2026-10-17T22:01:02.8955290Z [1m[92m   Compiling[0m serde_core v1.0.229
+2026-10-17T22:01:03.6825424Z [1m[92m   Compiling[0m version_check v0.9.5
+2026-10-17T22:01:04.4029942Z [1m[92m   Compiling[0m generic-array v0.14.7
+2026-10-17T22:01:08.9201147Z [1m[92m   Compiling[0m syn v3.0.6
+2026-10-17T22:01:08.9201779Z [1m[92m   Compiling[0m cfg-if v1.0.5
+2026-10-17T22:01:08.9202396Z [1m[92m   Compiling[0m windows-link v0.2.1
+2026-10-17T22:01:08.9202995Z [1m[92m   Compiling[0m serde v1.0.229
+2026-10-17T22:01:08.9496746Z [1m[92m   Compiling[0m serde_derive v1.0.229
+2026-10-17T22:01:09.5035286Z [1m[92m   Compiling[0m memchr v2.8.3
+2026-10-17T22:01:11.9042513Z [1m[92m   Compiling[0m autocfg v1.5.1
+2026-10-17T22:01:12.5068642Z [1m[92m   Compiling[0m typenum v1.20.1
+2026-10-17T22:01:14.8549303Z [1m[92m   Compiling[0m num-traits v0.2.19
+2026-10-17T22:01:15.2900042Z [1m[92m   Compiling[0m crc32fast v1.5.2
+2026-10-17T22:01:15.6615961Z [1m[92m   Compiling[0m windows-sys v0.61.2
+2026-10-17T22:01:15.8047527Z [1m[92m   Compiling[0m adler2 v2.0.1
+2026-10-17T22:01:15.9827629Z [1m[92m   Compiling[0m simd-adler32 v0.3.10
+2026-10-17T22:01:18.0933746Z [1m[92m   Compiling[0m getrandom v0.4.3
+2026-10-17T22:01:18.2788671Z [1m[92m   Compiling[0m siphasher v1.0.4
+2026-10-17T22:01:18.5770692Z [1m[92m   Compiling[0m hashbrown v0.17.1
+2026-10-17T22:01:18.6029444Z [1m[92m   Compiling[0m equivalent v1.0.2
+2026-10-17T22:01:18.6829128Z [1m[92m   Compiling[0m zmij v1.0.23
+2026-10-17T22:01:19.3072400Z [1m[92m   Compiling[0m phf_shared v0.12.1
+2026-10-17T22:01:19.6352982Z [1m[92m   Compiling[0m indexmap v2.14.2
+2026-10-17T22:01:19.6711632Z [1m[92m   Compiling[0m winapi-util v0.1.11
+2026-10-17T22:01:20.0404636Z [1m[92m   Compiling[0m miniz_oxide v0.9.1
+2026-10-17T22:01:22.9922111Z [1m[92m   Compiling[0m serde_spanned v0.6.9
+2026-10-17T22:01:23.1423761Z [1m[92m   Compiling[0m toml_datetime v0.6.11
+2026-10-17T22:01:23.2447814Z [1m[92m   Compiling[0m crypto-common v0.1.7
+2026-10-17T22:01:23.3665349Z [1m[92m   Compiling[0m block-buffer v0.10.4
+2026-10-17T22:01:23.5224743Z [1m[92m   Compiling[0m aho-corasick v1.1.5
+2026-10-17T22:01:23.7802872Z [1m[92m   Compiling[0m toml_write v0.1.2
+2026-10-17T22:01:24.0890583Z [1m[92m   Compiling[0m libc v0.2.190
+2026-10-17T22:01:24.9319754Z [1m[92m   Compiling[0m regex-syntax v0.8.11
+2026-10-17T22:01:35.2287543Z [1m[92m   Compiling[0m winnow v0.7.15
+2026-10-17T22:01:38.8790610Z [1m[92m   Compiling[0m pulldown-cmark v0.13.4
+2026-10-17T22:01:39.3140193Z [1m[92m   Compiling[0m chrono-tz v0.10.4
+2026-10-17T22:01:39.7499623Z [1m[92m   Compiling[0m serde_json v1.0.151
+2026-10-17T22:01:40.2301256Z [1m[92m   Compiling[0m toml_edit v0.22.27
+2026-10-17T22:01:41.4967616Z [1m[92m   Compiling[0m regex-automata v0.4.18
+2026-10-17T22:02:01.4019832Z [1m[92m   Compiling[0m digest v0.10.7
+2026-10-17T22:02:01.7172083Z [1m[92m   Compiling[0m chrono v0.4.45
+2026-10-17T22:02:06.9210034Z [1m[92m   Compiling[0m flate2 v1.1.10
+2026-10-17T22:02:07.2950202Z [1m[92m   Compiling[0m same-file v1.0.6
+2026-10-17T22:02:07.5284843Z [1m[92m   Compiling[0m phf v0.12.1
+2026-10-17T22:02:07.9356298Z [1m[92m   Compiling[0m itoa v1.0.18
+2026-10-17T22:02:08.3357342Z [1m[92m   Compiling[0m byteorder v1.5.0
+2026-10-17T22:02:08.4468560Z [1m[92m   Compiling[0m bitflags v2.13.2
+2026-10-17T22:02:08.6669241Z [1m[92m   Compiling[0m unicase v2.10.0
+2026-10-17T22:02:09.0569509Z [1m[92m   Compiling[0m cpufeatures v0.2.17
+2026-10-17T22:02:09.1092890Z [1m[92m   Compiling[0m sha2 v0.10.9
+2026-10-17T22:02:13.1083176Z [1m[92m   Compiling[0m zip v0.6.6
+2026-10-17T22:02:18.6747872Z [1m[92m   Compiling[0m uuid v1.27.0
+2026-10-17T22:02:20.1565321Z [1m[92m   Compiling[0m walkdir v2.5.0
+2026-10-17T22:02:21.6254014Z [1m[92m   Compiling[0m regex v1.13.1
+2026-10-17T22:02:24.4088486Z [1m[92m   Compiling[0m toml v0.8.23
+2026-10-17T22:02:28.8584238Z [1m[92m   Compiling[0m html-escape v0.2.15
+2026-10-17T22:02:30.0875936Z [1m[92m   Compiling[0m semver v1.0.28
+2026-10-17T22:02:30.9006107Z [1m[92m   Compiling[0m novel-core v0.1.0 (D:\a\Dovel-IDE\Dovel-IDE\crates\novel-core)
+2026-10-17T22:03:44.6917007Z [1m[92m    Finished[0m `release` profile [optimized] target(s) in 2m 50s
+2026-10-17T22:03:44.9360678Z ##[group]Run npm run test:e2e
+2026-10-17T22:03:44.9361103Z [36;1mnpm run test:e2e[0m
+2026-10-17T22:03:44.9498033Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+2026-10-17T22:03:44.9498685Z env:
+2026-10-17T22:03:44.9499054Z   PYTHONUTF8: 1
+2026-10-17T22:03:44.9499473Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-10-17T22:03:44.9500027Z   CARGO_INCREMENTAL: 0
+2026-10-17T22:03:44.9500476Z   CARGO_TERM_COLOR: always
+2026-10-17T22:03:44.9501099Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:03:44.9502066Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-10-17T22:03:44.9502968Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:03:44.9503825Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:03:44.9504639Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:03:44.9505304Z ##[endgroup]
+2026-10-17T22:03:45.7888656Z 
+2026-10-17T22:03:45.7902983Z > novel-ide@1.6.0 test:e2e
+2026-10-17T22:03:45.7913280Z > playwright test
+2026-10-17T22:03:45.7916575Z 
+2026-10-17T22:03:49.4797067Z 
+2026-10-17T22:03:49.4798160Z Running 152 tests using 1 worker
+2026-10-17T22:03:49.4799008Z 
+2026-10-17T22:03:50.3791107Z Downloading Electron binary...
+2026-10-17T22:03:54.5921846Z (node:8500) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+2026-10-17T22:03:54.5924541Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-10-17T22:04:01.9530420Z   ok   1 tests\e2e\bridge-memory-resume.spec.ts:8:1 › 保護停止で原稿を退避し、期限切れ要求を拒否して確認票を手動で閉じる (11.6s)
+2026-10-17T22:04:10.2990483Z   x    2 tests\e2e\bridge-node-deletion.spec.ts:8:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする (8.3s)
+2026-10-17T22:04:11.2580870Z (node:5920) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+2026-10-17T22:04:11.2583766Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-10-17T22:04:20.3565443Z   ok   3 tests\e2e\bridge-research-resume.spec.ts:8:1 › 引用と工程を保存して閉じ、再起動後も同じURLの取材へ戻れる (9.1s)
+2026-10-17T22:04:28.7249929Z   ok   4 tests\e2e\bridge-today-desk.spec.ts:9:1 › 今日の机は原稿・参照・作業・集中表示を開き、再起動と変更確認でも作業を勝手に進めない (8.3s)
+2026-10-17T22:04:39.1494450Z   ok   5 tests\e2e\chatgpt-login.spec.ts:234:1 › 実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・アカウント切替 (10.4s)
+2026-10-17T22:04:44.7735060Z   ok   6 tests\e2e\chatgpt-login.spec.ts:420:1 › 不正な本人確認・ログイン取消・完了しない推論を成功扱いしない (5.6s)
+2026-10-17T22:04:47.5203959Z   ok   7 tests\e2e\chatgpt-preparation.spec.ts:7:1 › ChatGPT接続部は操作前に認証・送信を開始せず、原稿編集と保存を維持する (2.7s)
+2026-10-17T22:04:54.0853000Z   ok   8 tests\e2e\customization.spec.ts:82:1 › UIの配色・密度・書体・行間・パネルを即時反映し、再起動と初期化でも本文・Undo・機能設定を保つ (6.5s)
+2026-10-17T22:05:01.7110188Z   ok   9 tests\e2e\customization.spec.ts:165:1 › 9機能をオフにしてボタン・コマンド・キー起動を止め、再起動後に再びオンにできる (7.6s)
+2026-10-17T22:05:12.0618702Z   ok  10 tests\e2e\customization.spec.ts:216:1 › 使用中の機能は入力を保持し、画面を閉じた後でオフにできる (10.3s)
+2026-10-17T22:05:28.7456050Z   ok  11 tests\e2e\customization.spec.ts:294:1 › ツリーを再描画しない設定変更後も最新の分割ポリシーでShiftクリックを処理する (16.7s)
+2026-10-17T22:08:25.7545317Z   ok  12 tests\e2e\diff-lifecycle.spec.ts:7:1 › 履歴の比較を計算中に繰り返し閉じても例外や本文・Undoの消失がない (2.9m)
+2026-10-17T22:08:32.3624528Z   ok  13 tests\e2e\editor-controls.spec.ts:59:1 › 表示設定を即時反映して再起動し、検索置換・Unicode文字数・Undoを保持する (6.5s)
+2026-10-17T22:08:42.2169585Z   ok  14 tests\e2e\editor-controls.spec.ts:197:1 › 人物・世界観・用語・メモを画面で作り、並列編集とAI停止後の検索・出力・成果物操作を保持する (9.8s)
+2026-10-17T22:08:45.0131727Z   ok  15 tests\e2e\editor-controls.spec.ts:350:1 › 自動保存は入力停止後2秒で開始し、開始前の原稿と保存成功表示を区別する (2.8s)
+2026-10-17T22:08:51.0922067Z   ok  16 tests\e2e\editor-controls.spec.ts:409:1 › 全作品の検索から別作品の原稿へ移動し、対象だけを編集・Undoしてタブを復元する (6.1s)
+2026-10-17T22:09:31.0856487Z   ok  17 tests\e2e\feature-guides.spec.ts:46:1 › チェックシート順の全掲載ガイドを検索し、用途から戻し方までアプリ内で読める (38.6s)
+2026-10-17T22:09:32.2181462Z   ok  18 tests\e2e\feature-guides.spec.ts:87:1 › フォームから該当説明を重ねて開き、入力を保って呼び出し元へ戻る (1.1s)
+2026-10-17T22:09:32.6161604Z   ok  19 tests\e2e\feature-guides.spec.ts:134:1 › 原稿の選択・Undoを保ち、現在のキー設定を表示する (411ms)
+2026-10-17T22:09:33.1634734Z   ok  20 tests\e2e\feature-guides.spec.ts:162:1 › 保存履歴の一覧をガイドボタンと分け、本文比較の入口を保持する (527ms)
+2026-10-17T22:09:33.8612281Z   ok  21 tests\e2e\feature-guides.spec.ts:190:1 › 定型文と構成ボードの未保存フォームから説明を開いて戻れる (696ms)
+2026-10-17T22:09:34.3242214Z   ok  22 tests\e2e\feature-guides.spec.ts:268:1 › 項目の編集中に分類ガイドを開き、逆リンクの画面から個別手順を開ける (439ms)
+2026-10-17T22:09:35.0419488Z   ok  23 tests\e2e\feature-guides.spec.ts:314:1 › 資料庫の入力を保ち、前提・調査の各画面から対応する説明を開く (706ms)
+2026-10-17T22:09:35.4883581Z   ok  24 tests\e2e\feature-guides.spec.ts:374:1 › 影響点検と知識点検の説明を読み、入力中の事実を保持する (413ms)
+2026-10-17T22:09:36.5516293Z   ok  25 tests\e2e\feature-guides.spec.ts:422:1 › 注釈・固定版・記憶・目標の入力からガイドへ往復しても下書きを失わない (1.1s)
+2026-10-17T22:09:37.3266422Z   ok  26 tests\e2e\feature-guides.spec.ts:512:1 › AIの未送信依頼と作業の目的を保ち、読み上げの説明を実行なしで読める (751ms)
+2026-10-17T22:09:41.8580785Z   ok  27 tests\e2e\feature-guides.spec.ts:581:1 › 出力設定と未保存の更新用入力を保ち、取込・復旧・拡張・端末・更新の説明を開く (4.5s)
+2026-10-17T22:09:42.7939230Z   ok  28 tests\e2e\feature-guides.spec.ts:662:1 › 外部資料のネイティブ表示をガイドの間だけ隠し、同じページへ戻る (940ms)
+2026-10-17T22:09:44.6865870Z   ok  29 tests\e2e\feature-guides.spec.ts:717:1 › 明暗両テーマでガイドの自動アクセシビリティ検査と狭い画面の表示を確認する (1.6s)
+2026-10-17T22:09:46.1066618Z   ok  30 tests\e2e\hardware-recovery.spec.ts:6:1 › 壊れた端末設定でも起動し、明示した初期化は作品設定と4 GiB保護を保持する (1.4s)
+2026-10-17T22:09:56.5070104Z   ok  31 tests\e2e\hardware.spec.ts:7:1 › 端末校正の実処理・保存・取消・再起動と原稿／権限／出力枠の保持 (10.4s)
+2026-10-17T22:10:00.6388389Z   ok  32 tests\e2e\library-worlds.spec.ts:9:1 › ファイル投入を履歴へ残し、選択していない外部ファイルを自動取込しない (4.1s)
+2026-10-17T22:10:14.1356502Z   ok  33 tests\e2e\library-worlds.spec.ts:134:1 › 執筆相談は固定した前提を受け取り、資料の新版と別資料庫を区別する (13.5s)
+2026-10-17T22:10:18.7557678Z   ok  34 tests\e2e\library-worlds.spec.ts:489:1 › 資料の投入・編集・採用版の固定・比較・短編の独立分岐を画面から操作する (4.6s)
+2026-10-17T22:10:25.6691858Z   ok  35 tests\e2e\library-worlds.spec.ts:680:1 › 未保存ノートの保護と、自律調査中の日本語入力・保存・Undo (6.9s)
+2026-10-17T22:10:27.8062628Z   ok  36 tests\e2e\memory-ui.spec.ts:144:1 › ボードのみではエディタを読み込まず、画面を横断する接続と再表示の位置を保つ (277ms)
+2026-10-17T22:10:31.5798335Z   ok  37 tests\e2e\memory-ui.spec.ts:168:1 › 閉じたボードの点検でも未保存メモとネイティブUndoを保持し、保存後は解放する (3.8s)
+2026-10-17T22:10:33.8621188Z   ok  38 tests\e2e\memory-ui.spec.ts:210:1 › 4GB診断ログが失敗したらボードを整理せず、保存後の修復要求でだけ解放する (2.3s)
+2026-10-17T22:10:38.4168420Z   ok  39 tests\e2e\memory-ui.spec.ts:264:1 › 遅延エディタと長いプレビューで末尾・サニタイズ・ボードからの復帰を保つ (4.3s)
+2026-10-17T22:10:40.7297319Z   ok  40 tests\e2e\memory.spec.ts:110:1 › アプリ全体の独立監視はMain・Core・画面・監視自身を含み、上限設定を変更できない (17ms)
+2026-10-17T22:10:45.5728607Z   ok  41 tests\e2e\memory.spec.ts:119:1 › 自己改善OFFでも上限時に入力を止め、本文を含まない原因ログを先に保存し整理・保存・再開・Undoできる (4.8s)
+2026-10-17T22:10:50.0901398Z   ok  42 tests\e2e\memory.spec.ts:168:1 › ログ保存に失敗すると整理せず入力停止を維持し、原因解決後の手動再点検で復旧する (4.5s)
+2026-10-17T22:10:54.0525306Z   ok  43 tests\e2e\memory.spec.ts:202:1 › 上限到達時のIMEは既存の変換完了を待ち、整理は確定後に行う (3.2s)
+2026-10-17T22:11:08.5692837Z   ok  44 tests\e2e\pi-harness.spec.ts:164:1 › 会話のチェックポイントを再起動後に復元し、旧ツールを再実行しない (14.4s)
+2026-10-17T22:11:24.9780439Z   ok  45 tests\e2e\pi-harness.spec.ts:221:1 › 大きな原稿は読んだ抜粋にだけ提案し、未読部分とUndoを保持する (16.4s)
+2026-10-17T22:11:30.2676998Z   ok  46 tests\e2e\pi-harness.spec.ts:258:1 › 保守の分析は原稿・執筆会話と分離し、承認後だけ既存の点検を実行する (5.3s)
+2026-10-17T22:11:37.2893279Z   ok  47 tests\e2e\pi-harness.spec.ts:305:1 › 接続失敗・大量出力は一度だけ失敗にし、次の相談と保存を継続する (7.0s)
+2026-10-17T22:11:54.7372957Z   ok  48 tests\e2e\pi-harness.spec.ts:369:1 › 実SDKへの保守モデルが執筆ツールを要求しても本文を取得できない (17.4s)
+2026-10-17T22:12:00.1424444Z   ok  49 tests\e2e\pi-harness.spec.ts:417:1 › 許可範囲・接続先を変更すると旧原稿を再送せず会話の文脈を作り直す (5.4s)
+2026-10-17T22:12:05.7681211Z   ok  50 tests\e2e\pi-harness.spec.ts:468:1 › 応答待ちを中止した後の旧テキスト・完了を次のrunへ混ぜない (5.6s)
+2026-10-17T22:12:11.9096708Z   ok  51 tests\e2e\pi-harness.spec.ts:528:1 › 未表示の選択文書への提案を適用し、正しいエディタにUndoを残す (6.1s)
+2026-10-17T22:12:15.4699039Z   ok  52 tests\e2e\pi-harness.spec.ts:576:1 › 壊れた保守チェックポイントを上書きせず、通常点検を継続する (3.5s)
+2026-10-17T22:13:01.5167431Z   ok  53 tests\e2e\pi-harness.spec.ts:593:1 › 会話を100回切り替えて実行枠を解放し、待機Hostも終了する (46.0s)
+2026-10-17T22:13:06.6989930Z   ok  54 tests\e2e\pi-harness.spec.ts:664:1 › 非表示の推論とツール引数が生成上限を超えたら一度停止し、本文を保持する (5.2s)
+2026-10-17T22:13:11.9613207Z   ok  55 tests\e2e\pi-harness.spec.ts:719:1 › 見出し移動はコードを除き、検索・Escape・原稿切替後も正しい本文へ移動する (5.3s)
+2026-10-17T22:13:16.8590040Z   ok  56 tests\e2e\pi-harness.spec.ts:785:1 › 会話の題名とモードで読み込んだ履歴を絞り、次の50件で検索を継続する (4.9s)
+2026-10-17T22:13:20.5853680Z   ok  57 tests\e2e\planning.spec.ts:94:1 › 色付き付箋と文書ノードを作成し、接続・ドラッグ位置を保存できる (1.3s)
+2026-10-17T22:13:21.6012525Z   ok  58 tests\e2e\planning.spec.ts:162:1 › 既存時系列を読み込み、自然順・数値順・レーン・編集・削除を管理できる (1.0s)
+2026-10-17T22:13:23.2423215Z   ok  59 tests\e2e\planning.spec.ts:230:1 › 競合時に入力を保ち、Ctrl+S・作品切替でも失われない (1.6s)
+2026-10-17T22:13:24.0409854Z   ok  60 tests\e2e\planning.spec.ts:308:1 › 大量のカードを保存しても画面外は描画せず、一覧を50件ずつ辿れる (788ms)
+2026-10-17T22:13:29.3265758Z   ok  61 tests\e2e\planning.spec.ts:358:1 › 4GB保護中の未保存メモと終了時保存を維持し、再起動して再現できる (5.0s)
+2026-10-17T22:13:32.4694939Z   ok  62 tests\e2e\profile-isolation.spec.ts:6:1 › 別の検証プロファイルの実セッション保存先と合成Cookieを分離する (3.1s)
+2026-10-17T22:13:37.6299942Z   ok  63 tests\e2e\quality-1.6.spec.ts:74:1 › I13: nullの未使用欄を含むモデルの範囲・全文提案をCoreで検証し承認前の本文を保持する (5.1s)
+2026-10-17T22:13:41.8737599Z   ok  64 tests\e2e\quality-1.6.spec.ts:232:1 › I03: 起動中のQuick Openを初期読込後に開き、空の一覧で本文検索へ誤移動しない (4.2s)
+2026-10-17T22:13:55.5110085Z   ok  65 tests\e2e\quality-1.6.spec.ts:288:1 › I04: 111場面を50件ずつ正しく表示し、言及検索を列間で共有する (13.6s)
+2026-10-17T22:14:22.6689827Z   ok  66 tests\e2e\quality-1.6.spec.ts:368:1 › I01/I03/I14: ガイドと通読への各100回の往復で原稿・位置・Undoを保持する (27.1s)
+2026-10-17T22:15:04.0763955Z   ok  67 tests\e2e\quality-1.6.spec.ts:441:1 › I03: 分割と資料ペインを各100回開閉して選択範囲とUndoを保持する (41.4s)
+2026-10-17T22:15:10.6054261Z   ok  68 tests\e2e\quality-1.6.spec.ts:502:1 › I09: 点検応答を待つ間の追加入力を失効させ、保存後の再探索は受け付ける (6.5s)
+2026-10-17T22:15:52.4643896Z   ok  69 tests\e2e\quality-1.6.spec.ts:577:1 › I12: 保存した執筆机と工程を100回再開し同じ原稿・参照・工程を保持する (41.8s)
+2026-10-17T22:16:09.5273385Z   ok  70 tests\e2e\quality-1.6.spec.ts:655:1 › I02/I03: 保存成功の応答を30回失っても再試行と追加入力・Undoを保持する (17.1s)
+2026-10-17T22:16:12.4820894Z   ok  71 tests\e2e\quality.spec.ts:91:1 › 初回画面の両テーマにWCAG違反がなく、ヘルプをキーボードで閉じて戻れる (1.9s)
+2026-10-17T22:16:15.2666252Z   ok  72 tests\e2e\quality.spec.ts:122:1 › 集中モードは分割・資料・パネルを保持し、切替後も編集とUndoが続く (2.8s)
+2026-10-17T22:16:15.6836648Z   ok  73 tests\e2e\quality.spec.ts:175:1 › ダイアログはTabを閉じ込め、保存せず閉じたスニペットを失わない (337ms)
+2026-10-17T22:16:18.2541028Z   ok  74 tests\e2e\quality.spec.ts:219:1 › パネル幅のキーボード調整を記憶し、最小ウィンドウでも中央に領域が残る (2.6s)
+2026-10-17T22:16:19.6721345Z   ok  75 tests\e2e\quality.spec.ts:253:1 › タブを矢印で移動でき、原稿がないときは既存作品から再開できる (1.4s)
+2026-10-17T22:16:22.4270106Z   ok  76 tests\e2e\quality.spec.ts:273:1 › スニペットのIME変換中にメモリ保護が入ってもフォーカスを奪わず確定文を保持する (2.5s)
+2026-10-17T22:16:28.7232836Z   ok  77 tests\e2e\recovery.spec.ts:125:1 › 壊れた設定から再試行でき、元の設定を退避して原稿を維持する (6.3s)
+2026-10-17T22:16:33.3030065Z   ok  78 tests\e2e\recovery.spec.ts:204:1 › 作品情報が壊れた起動から別のワークスペースへ移り、元のデータを保持する (4.6s)
+2026-10-17T22:16:39.3176559Z   ok  79 tests\e2e\recovery.spec.ts:241:1 › 保存失敗後の強制終了から未保存のUnicode原稿を復旧し、Undoで元に戻せる (6.0s)
+2026-10-17T22:16:45.8125174Z   ok  80 tests\e2e\recovery.spec.ts:284:1 › 外部で変わった原稿を上書きせず別文書へ復旧し、削除は確認を要求する (6.5s)
+2026-10-17T22:16:49.4810131Z   ok  81 tests\e2e\recovery.spec.ts:337:1 › 集中モードからパネル操作をすると、表示されたパネルで操作を続けられる (3.7s)
+2026-10-17T22:16:52.5569590Z   ok  82 tests\e2e\recovery.spec.ts:355:1 › 同じ設定で二重起動すると既存のアプリを使い、開いた原稿を保持する (3.1s)
+2026-10-17T22:17:00.4079184Z   ok  83 tests\e2e\recovery.spec.ts:398:1 › 連続入力中も復旧用原稿を記録し、IMEの未確定文字は記録しない (7.8s)
+2026-10-17T22:17:04.8631423Z   ok  84 tests\e2e\report-ai.spec.ts:8:1 › 根拠検査・質問待ち・予算を引き継ぐ再開・完了会話の分岐 (4.4s)
+2026-10-17T22:17:10.6416144Z   ok  85 tests\e2e\report-browser.spec.ts:7:1 › 内蔵資料の世代・権限・表示倍率・入力保護・停止期限をWindowsで確認 (5.7s)
+2026-10-17T22:17:14.7833403Z   ok  86 tests\e2e\report-cancel.spec.ts:8:1 › 指摘の保存後に中止し実測予算と成果物を保持して同じ作業を再開 (4.1s)
+2026-10-17T22:17:19.1862616Z   ok  87 tests\e2e\report-instructions.spec.ts:8:1 › 途中指示の日本語容量・件数・送信先を検査し停止したrunから次へ混ぜない (4.4s)
+2026-10-17T22:17:23.0281654Z   ok  88 tests\e2e\report-plan.spec.ts:8:1 › 構成モードのAI計画を保存し本文の根拠で進捗を更新・著者確認の自動完了を拒否 (3.8s)
+2026-10-17T22:17:27.8499259Z   ok  89 tests\e2e\report-review.spec.ts:8:1 › 3観点を独立文脈で直列実行し全体予算・出典・著者確認を保つ (4.8s)
+2026-10-17T22:17:37.1852936Z   ok  90 tests\e2e\report.spec.ts:7:1 › 執筆管理と内蔵資料：本文を保持し引用・Reader・権限・終了を確認する (9.3s)
+2026-10-17T22:17:41.5875196Z   ok  91 tests\e2e\scene-integration.spec.ts:6:1 › ボードと資料で場面カードを共有し、原稿順の変更後も参照と未保存本文を保持する (4.4s)
+2026-10-17T22:17:45.8625735Z   ok  92 tests\e2e\search-focus.spec.ts:114:1 › Quick Openの本文検索へ移動したら元の原稿へフォーカスを戻さず検索欄で入力を続けられる (4.3s)
+2026-10-17T22:17:49.8320425Z   ok  93 tests\e2e\search-focus.spec.ts:147:1 › 全文検索ショートカットとパレットの検索コマンドは検索欄へ移り原稿を保持する (4.0s)
+2026-10-17T22:17:56.3370338Z   ok  94 tests\e2e\search-focus.spec.ts:172:1 › 変更した全文検索ショートカットを再起動後も使え、検索入力が原稿へ入らない (6.5s)
+2026-10-17T22:18:01.0656057Z   ok  95 tests\e2e\search-focus.spec.ts:234:44 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (4.7s)
+2026-10-17T22:18:06.1197505Z   ok  96 tests\e2e\search-focus.spec.ts:234:44 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (5.0s)
+2026-10-17T22:18:10.4477485Z   ok  97 tests\e2e\self-care.spec.ts:90:1 › 設定画面から手動点検でき、OFF設定と対処履歴が再起動後も残る (2.9s)
+2026-10-17T22:18:14.5195754Z   ok  98 tests\e2e\self-care.spec.ts:152:1 › IME中は対処せず、保存失敗の本文とUndoをメモリ整理後も維持 (4.1s)
+2026-10-17T22:18:26.0624790Z   ok  99 tests\e2e\self-care.spec.ts:205:1 › 常駐ループがCore強制終了を自動復旧し、未保存本文を手動で保存できる (11.2s)
+2026-10-17T22:18:32.0794612Z   ok 100 tests\e2e\snippets.spec.ts:80:1 › フォーム作成・お気に入り・検索挿入とプレースホルダーを保存して再起動できる (3.4s)
+2026-10-17T22:18:33.3012112Z   ok 101 tests\e2e\snippets.spec.ts:129:1 › 選択文の記号をそのまま定型文に登録し、書式と挿入をUndoできる (1.2s)
+2026-10-17T22:18:34.1856107Z   ok 102 tests\e2e\snippets.spec.ts:167:1 › おすすめ定型文・外部競合・未保存入力を閉じても保ち、最新版へ保存できる (875ms)
+2026-10-17T22:18:37.5083846Z   ok 103 tests\e2e\snippets.spec.ts:232:1 › 4GiB保護でも未保存定義を解放せず、診断に本文を含めない (3.3s)
+2026-10-17T22:18:40.7357442Z   ok 104 tests\e2e\snippets.spec.ts:294:1 › IME中の保存を延期し、通常終了で未保存の定義を保存する (2.9s)
+2026-10-17T22:18:44.0224603Z   ok 105 tests\e2e\stability.spec.ts:74:1 › 閉じたタブの本文を解放し、再度開くと外部の最新版を読む (1.7s)
+2026-10-17T22:18:44.8670949Z   ok 106 tests\e2e\stability.spec.ts:89:1 › 開いている別タブの未保存内容とUndoは切替後も維持 (834ms)
+2026-10-17T22:18:51.1688195Z   ok 107 tests\e2e\stability.spec.ts:104:1 › 保存失敗で自動再試行を止め、本文を保持して手動復旧 (5.9s)
+2026-10-17T22:18:58.6006164Z   ok 108 tests\e2e\story-inspection.spec.ts:6:1 › 設定の影響確認と、知識の登録・開示順比較を原稿の画面から操作する (7.4s)
+2026-10-17T22:19:02.8633116Z   ok 109 tests\e2e\story-tools.spec.ts:137:1 › 場面の追従・固定・カード編集から戻って本文とUndoを保持する (4.2s)
+2026-10-17T22:19:07.3904662Z   ok 110 tests\e2e\story-tools.spec.ts:195:1 › 保存ビューを固定し再起動後も構成と通読から共用する (4.5s)
+2026-10-17T22:19:11.4321878Z   ok 111 tests\e2e\story-tools.spec.ts:269:1 › 目的別AI操作は送信せず依頼を準備し、本文変更後は送信を拒否する (4.0s)
+2026-10-17T22:19:15.4086612Z   ok 112 tests\e2e\story-tools.spec.ts:308:1 › 資料テンプレートは通常資料として作成し、由来を明示記録する (4.0s)
+2026-10-17T22:19:19.8738113Z   ok 113 tests\e2e\story-tools.spec.ts:353:1 › 別案比較から既存の固定版・差分・改稿理由へ到達する (4.5s)
+2026-10-17T22:19:23.7228905Z   ok 114 tests\e2e\story-tools.spec.ts:391:1 › 出力対象の簡易確認はルビ・設定・保存範囲を共有する (3.8s)
+2026-10-17T22:19:28.6258938Z   ok 115 tests\e2e\story-tools.spec.ts:419:1 › 分割・結合を確認して実行し、再読込後に構造編集を復元できる (4.9s)
+2026-10-17T22:19:33.1435850Z   ok 116 tests\e2e\story-tools.spec.ts:484:1 › 作品テンプレートの予定を確認して三部構成を作成できる (4.5s)
+2026-10-17T22:19:39.3182231Z   ok 117 tests\e2e\story-tools.spec.ts:521:1 › AI文脈は実際のデモ処理の候補と取得根拠を分け、抜粋を開く (6.2s)
+2026-10-17T22:19:48.0015081Z   ok 118 tests\e2e\story-tools.spec.ts:559:1 › マトリクスは狭い画面でもページを区切り、本文へ戻れる (8.7s)
+2026-10-17T22:19:53.6111976Z   ok 119 tests\e2e\story-tools.spec.ts:599:1 › 生成PDFには対象と版を表示し、編集後に古い生成物と示す (5.6s)
+2026-10-17T22:19:57.0764228Z   ok 120 tests\e2e\story-tools.spec.ts:624:1 › 変換イベント中は補助画面へ切り替えず、確定後に開いて閉じられる (3.5s)
+2026-10-17T22:20:00.7125501Z   ok 121 tests\e2e\story-tools.spec.ts:658:1 › マトリクス表示中に構成機能をオフにしても本文が表示される (3.6s)
+2026-10-17T22:20:07.5475072Z   ok 122 tests\e2e\tab-drag.spec.ts:7:1 › タブを並べ替え、自分自身へ戻し、別ペインへ移しても本文とUndo・再起動後の順序を保つ (6.8s)
+2026-10-17T22:20:12.1337981Z   ok 123 tests\e2e\v1.2.spec.ts:64:1 › ルビプレビュー・日本語点検・組版設定・更新の導線 (4.5s)
+2026-10-17T22:20:16.3725766Z   ok 124 tests\e2e\v1.2.spec.ts:116:1 › 場面カード・人物知識のフォームを保存し更新できる (4.2s)
+2026-10-17T22:20:22.3749178Z   ok 125 tests\e2e\v1.2.spec.ts:160:1 › 長編文脈のツール連携と圧縮後の会話継続で原稿を保持する (6.0s)
+2026-10-17T22:20:29.0109856Z   ok 126 tests\e2e\workbench.spec.ts:80:1 › 作品作成、日本語編集、自動保存、分割、スニペット、検索 (5.6s)
+2026-10-17T22:20:30.3480891Z   ok 127 tests\e2e\workbench.spec.ts:150:1 › 日本語PDFとDOCXをオフライン出力してプレビュー (1.3s)
+2026-10-17T22:20:36.9446946Z   ok 128 tests\e2e\workbench.spec.ts:178:1 › Pi SDK模擬プロバイダー、承認前不変、差分適用とUndo (6.6s)
+2026-10-17T22:20:37.6588778Z   ok 129 tests\e2e\workbench.spec.ts:245:1 › WASMクラッシュを隔離してCore保存を継続 (687ms)
+2026-10-17T22:20:37.8806207Z   ok 130 tests\e2e\workbench.spec.ts:274:1 › IPC制約とCore再接続で未保存バッファを保持 (207ms)
+2026-10-17T22:20:43.4063842Z   ok 131 tests\e2e\workbench.spec.ts:297:1 › IME変換中に保存・ショートカットを発火せず、確定後に保存 (5.5s)
+2026-10-17T22:20:51.2571808Z   ok 132 tests\e2e\workbench.spec.ts:333:1 › 2文書と資料を同時表示し、設定とタブを再起動で復元 (7.8s)
+2026-10-17T22:20:53.2216020Z   ok 133 tests\e2e\workbench.spec.ts:389:1 › 資料の時系列・PDF注釈・要約を保存して再読込 (1.9s)
+2026-10-17T22:20:57.2654412Z   ok 134 tests\e2e\workbench.spec.ts:471:1 › SDKプラグインの文書・検索・出力とWASM JSON処理 (4.0s)
+2026-10-17T22:20:57.8303150Z   ok 135 tests\e2e\workbench.spec.ts:543:1 › Web資料は隔離されNode・作品APIへアクセスできない (539ms)
+2026-10-17T22:20:59.7589783Z   ok 136 tests\e2e\workbench.spec.ts:574:1 › 内部リンクの診断が日本語本文の保存を妨げない (1.9s)
+2026-10-17T22:21:00.9634818Z   ok 137 tests\e2e\workbench.spec.ts:603:1 › アプリ終了でも未保存の競合を警告し、コピーで解決できる (1.2s)
+2026-10-17T22:21:00.9972777Z   ok 138 tests\e2e\workbench.spec.ts:657:1 › Renderer例外がなく全操作を完了 (2ms)
+2026-10-17T22:21:01.5742001Z   ok 139 tests\e2e\workbench.spec.ts:660:1 › 保存に成功した未保存文書は正常終了で失われない (510ms)
+2026-10-17T22:21:06.3437311Z   ok 140 tests\e2e\writing-experience.spec.ts:97:1 › 本文幅・文フォーカス・追従の設定が未保存本文とUndoを維持する (4.7s)
+2026-10-17T22:21:10.6740863Z   ok 141 tests\e2e\writing-experience.spec.ts:128:1 › タブで寄り道した後も戻る・進むで原稿と入力位置を復元する (4.3s)
+2026-10-17T22:21:15.4689359Z   ok 142 tests\e2e\writing-experience.spec.ts:174:1 › 選んだツールバーからルビを付け、Undoできる (4.8s)
+2026-10-17T22:21:20.5436004Z   ok 143 tests\e2e\writing-experience.spec.ts:210:1 › 工程ごとの手動配置を復元し、再読込後も現在の配置を保つ (5.1s)
+2026-10-17T22:21:25.1099025Z   ok 144 tests\e2e\writing-experience.spec.ts:260:1 › 別名が重複する資料を選んで参照し、元の入力位置へ戻る (4.6s)
+2026-10-17T22:21:30.1955385Z   ok 145 tests\e2e\writing-experience.spec.ts:312:1 › 縦書きでルビを確認し、段落から本文の対応位置を編集できる (5.1s)
+2026-10-17T22:21:38.6356382Z   ok 146 tests\e2e\writing-experience.spec.ts:349:1 › 統合推敲で規則の候補を保留し、本文変更後は再点検を要求する (8.4s)
+2026-10-17T22:21:58.6409377Z   ok 147 tests\e2e\writing-experience.spec.ts:404:1 › 統合推敲の注釈解決と既存差分の適用・Undoを確認する (20.0s)
+2026-10-17T22:22:02.8118503Z   ok 148 tests\e2e\writing-experience.spec.ts:479:1 › 構成と本文を同時表示し、場面選択・順序・場面カード編集を共有する (4.2s)
+2026-10-17T22:22:07.1902292Z   ok 149 tests\e2e\writing-experience.spec.ts:525:1 › 通し原稿の段落から編集し、読書位置へ戻れる (4.4s)
+2026-10-17T22:22:12.1993573Z   ok 150 tests\e2e\writing-experience.spec.ts:579:1 › 小型進捗は保存後の純増減を表示し、既存の進捗へ接続する (5.0s)
+2026-10-17T22:22:15.5106896Z   ok 151 tests\e2e\writing-experience.spec.ts:616:1 › 本文幅を小画面・拡大表示で収め、変換中は工程切替を保留する (3.3s)
+2026-10-17T22:22:18.5783900Z   ok 152 tests\e2e\writing-experience.spec.ts:668:1 › 別タブにある未保存本文でも古い推敲候補を適用しない (3.1s)
+2026-10-17T22:22:18.6310090Z 
+2026-10-17T22:22:18.6324186Z 
+2026-10-17T22:22:18.6334235Z   1) tests\e2e\bridge-node-deletion.spec.ts:8:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする ──────────────
+2026-10-17T22:22:18.6335226Z 
+2026-10-17T22:22:18.6341241Z     Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBe[2m([22m[32mexpected[39m[2m) // Object.is equality[22m
+2026-10-17T22:22:18.6348663Z 
+2026-10-17T22:22:18.6349548Z     Expected: [32m"𠮷 [場面](novel:77d24cb0-9ec1-4d8d-a2ce-4d4d9d88371d)"[39m
+2026-10-17T22:22:18.6350763Z     Received: [31m""[39m
+2026-10-17T22:22:18.6354389Z 
+2026-10-17T22:22:18.6354590Z     Call Log:
+2026-10-17T22:22:18.6355232Z     - Timeout 5000ms exceeded while waiting on the predicate
+2026-10-17T22:22:18.6355754Z 
+2026-10-17T22:22:18.6358967Z       50 |       await page.keyboard.insertText(content);
+2026-10-17T22:22:18.6359846Z       51 |       await page.keyboard.press("Control+s");
+2026-10-17T22:22:18.6360518Z     > 52 |       await expect
+2026-10-17T22:22:18.6364228Z          |       ^
+2026-10-17T22:22:18.6364707Z       53 |         .poll(
+2026-10-17T22:22:18.6369324Z       54 |           async () =>
+2026-10-17T22:22:18.6370258Z       55 |             (await call("document.read", { project_id: pid, node_id: node.id }))
+2026-10-17T22:22:18.6371455Z         at add (D:\a\Dovel-IDE\Dovel-IDE\tests\e2e\bridge-node-deletion.spec.ts:52:7)
+2026-10-17T22:22:18.6382636Z         at D:\a\Dovel-IDE\Dovel-IDE\tests\e2e\bridge-node-deletion.spec.ts:63:20
+2026-10-17T22:22:18.6383276Z 
+2026-10-17T22:22:18.6384136Z     attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+2026-10-17T22:22:18.6389674Z     test-results\bridge-node-deletion-通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする\trace.zip
+2026-10-17T22:22:18.6390566Z     Usage:
+2026-10-17T22:22:18.6390825Z 
+2026-10-17T22:22:18.6391868Z         npx playwright show-trace test-results\bridge-node-deletion-通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする\trace.zip
+2026-10-17T22:22:18.6397188Z 
+2026-10-17T22:22:18.6397897Z     ────────────────────────────────────────────────────────────────────────────────────────────────
+2026-10-17T22:22:18.6398504Z 
+2026-10-17T22:22:18.6398687Z   1 failed
+2026-10-17T22:22:18.6403272Z     tests\e2e\bridge-node-deletion.spec.ts:8:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする ───────────────
+2026-10-17T22:22:18.6404248Z   151 passed (18.5m)
+2026-10-17T22:22:19.3164553Z ##[error]Process completed with exit code 1.
+2026-10-17T22:22:19.3870602Z ##[group]Run actions/upload-artifact@v4
+2026-10-17T22:22:19.3871031Z with:
+2026-10-17T22:22:19.3871342Z   name: novel-ide-windows-source-failure-evidence
+2026-10-17T22:22:19.3871762Z   path: test-results/
+playwright-report/
+
+2026-10-17T22:22:19.3969623Z   if-no-files-found: ignore
+2026-10-17T22:22:19.3970937Z   compression-level: 6
+2026-10-17T22:22:19.3971529Z   overwrite: false
+2026-10-17T22:22:19.3972067Z   include-hidden-files: false
+2026-10-17T22:22:19.3972470Z env:
+2026-10-17T22:22:19.3972754Z   PYTHONUTF8: 1
+2026-10-17T22:22:19.3973089Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+2026-10-17T22:22:19.3973477Z   CARGO_INCREMENTAL: 0
+2026-10-17T22:22:19.3973779Z   CARGO_TERM_COLOR: always
+2026-10-17T22:22:19.3974213Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:22:19.3975191Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+2026-10-17T22:22:19.3975940Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:22:19.3976528Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:22:19.3977106Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+2026-10-17T22:22:19.3977575Z ##[endgroup]
+2026-10-17T22:22:20.3083160Z (node:8248) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-10-17T22:22:20.3084974Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-10-17T22:22:20.3415153Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-10-17T22:22:20.3418745Z The least common ancestor is D:\a\Dovel-IDE\Dovel-IDE. This will be the root directory of the artifact
+2026-10-17T22:22:20.3420222Z With the provided path, there will be 28 files uploaded
+2026-10-17T22:22:20.3425714Z Artifact name is valid!
+2026-10-17T22:22:20.3427529Z Root directory input is valid!
+2026-10-17T22:22:20.7456367Z Beginning upload of artifact content to blob storage
+2026-10-17T22:22:20.9520070Z (node:8248) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-10-17T22:22:21.7134878Z Uploaded bytes 1942775
+2026-10-17T22:22:21.7851103Z Finished uploading artifact content to blob storage!
+2026-10-17T22:22:21.7852959Z SHA256 digest of uploaded artifact zip is bb7b461d95b26a2a77144b4eb966f7ddf26262aed6bbc02d2b7b71c0aa43e1fc
+2026-10-17T22:22:21.7854449Z Finalizing artifact upload
+2026-10-17T22:22:22.0839707Z Artifact novel-ide-windows-source-failure-evidence.zip successfully finalized. Artifact ID 12116097813
+2026-10-17T22:22:22.0842457Z Artifact novel-ide-windows-source-failure-evidence has been successfully uploaded! Final size is 1942775 bytes. Artifact ID is 12116097813
+2026-10-17T22:22:22.0856644Z Artifact download URL: https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/39073153740/artifacts/12116097813
+2026-10-17T22:22:22.1478709Z Post job cleanup.
+2026-10-17T22:22:22.4350254Z [command]"C:\Program Files\Git\bin\git.exe" version
+2026-10-17T22:22:22.5733794Z git version 2.56.0.windows.2
+2026-10-17T22:22:22.5848667Z Temporarily overriding HOME='D:\a\_temp\dc6b8e55-8c5a-4399-84ad-105d1f1ee1e0' before making global git config changes
+2026-10-17T22:22:22.5872173Z Adding repository directory to the temporary git global config as a safe directory
+2026-10-17T22:22:22.5895654Z [command]"C:\Program Files\Git\bin\git.exe" config --global --add safe.directory D:\a\Dovel-IDE\Dovel-IDE
+2026-10-17T22:22:22.6544416Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp core\.sshCommand
+2026-10-17T22:22:22.6968466Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\""
+2026-10-17T22:22:23.4037713Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-10-17T22:22:23.4404875Z http.https://github.com/.extraheader
+2026-10-17T22:22:23.4459335Z [command]"C:\Program Files\Git\bin\git.exe" config --local --unset-all http.https://github.com/.extraheader
+2026-10-17T22:22:23.4878075Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "sh -c \"git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :\""
+2026-10-17T22:22:24.0943759Z [command]"C:\Program Files\Git\bin\git.exe" config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-10-17T22:22:24.1349725Z [command]"C:\Program Files\Git\bin\git.exe" submodule foreach --recursive "git config --local --show-origin --name-only --get-regexp remote.origin.url"
+2026-10-17T22:22:24.7946610Z Cleaning up orphan processes
+2026-10-17T22:22:24.8272142Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4, actions/setup-python@v5, actions/upload-artifact@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

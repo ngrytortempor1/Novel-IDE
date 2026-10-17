@@ -46,7 +46,14 @@ test("通常の削除で依存を点検し、本文と伏線を代替先へ移�
       const node = (
         await call("project.structure", { project_id: pid })
       ).nodes.find((n: any) => n.title === title);
-      await page.locator(".editor-pane textarea.inputarea").first().focus();
+      // Node creation precedes document loading, refresh and modal closure.
+      // Wait for the same editable scene a user can reach before typing.
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      const pane = page.locator('.editor-pane[data-pane="main"]');
+      await expect(pane.locator(".breadcrumbs")).toContainText(title);
+      const input = pane.locator("textarea.inputarea");
+      await expect(input).toBeEditable();
+      await input.focus();
       await page.keyboard.insertText(content);
       await page.keyboard.press("Control+s");
       await expect
