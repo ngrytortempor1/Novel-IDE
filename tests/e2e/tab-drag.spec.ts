@@ -2,6 +2,7 @@ import { test, expect, _electron as electron } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { waitForStartupSettings } from "./startup-settings";
 
 test("タブを並べ替え、自分自身へ戻し、別ペインへ移しても本文とUndo・再起動後の順序を保つ", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "novel-tab-drag-"));
@@ -29,9 +30,7 @@ test("タブを並べ替え、自分自身へ戻し、別ペインへ移して�
     );
   observe();
   try {
-    await expect(
-      page.getByRole("button", { name: "新しい作品をはじめる" }),
-    ).toBeVisible();
+    await waitForStartupSettings(page);
     const project = await call("project.create", {
       name: "タブ移動の人工検査",
     });

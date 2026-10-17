@@ -1,0 +1,27 @@
+
+Running 18 tests using 1 worker
+
+(node:35448) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:35448) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\e2e\memory-ui.spec.ts:150:1 › ボードのみではエディタを読み込まず、画面を横断する接続と再表示の位置を保つ (195ms)
+  ok  2 tests\e2e\memory-ui.spec.ts:172:1 › 閉じたボードの点検でも未保存メモとネイティブUndoを保持し、保存後は解放する (3.6s)
+  ok  3 tests\e2e\memory-ui.spec.ts:202:1 › 4GB診断ログが失敗したらボードを整理せず、保存後の修復要求でだけ解放する (2.2s)
+  ok  4 tests\e2e\memory-ui.spec.ts:259:1 › 遅延エディタと長いプレビューで末尾・サニタイズ・ボードからの復帰を保つ (3.6s)
+  ok  5 tests\e2e\tab-drag.spec.ts:7:1 › タブを並べ替え、自分自身へ戻し、別ペインへ移しても本文とUndo・再起動後の順序を保つ (3.2s)
+  ok  6 tests\e2e\writing-experience.spec.ts:104:1 › 本文幅・文フォーカス・追従の設定が未保存本文とUndoを維持する (2.2s)
+  ok  7 tests\e2e\writing-experience.spec.ts:136:1 › タブで寄り道した後も戻る・進むで原稿と入力位置を復元する (2.0s)
+  ok  8 tests\e2e\writing-experience.spec.ts:173:1 › 選んだツールバーからルビを付け、Undoできる (1.7s)
+  ok  9 tests\e2e\writing-experience.spec.ts:207:1 › 工程ごとの手動配置を復元し、再読込後も現在の配置を保つ (2.1s)
+  ok 10 tests\e2e\writing-experience.spec.ts:242:1 › 別名が重複する資料を選んで参照し、元の入力位置へ戻る (1.8s)
+  ok 11 tests\e2e\writing-experience.spec.ts:294:1 › 縦書きでルビを確認し、段落から本文の対応位置を編集できる (2.1s)
+  ok 12 tests\e2e\writing-experience.spec.ts:334:1 › 統合推敲で規則の候補を保留し、本文変更後は再点検を要求する (1.7s)
+  ok 13 tests\e2e\writing-experience.spec.ts:386:1 › 統合推敲の注釈解決と既存差分の適用・Undoを確認する (1.9s)
+  ok 14 tests\e2e\writing-experience.spec.ts:458:1 › 構成と本文を同時表示し、場面選択・順序・場面カード編集を共有する (1.9s)
+  ok 15 tests\e2e\writing-experience.spec.ts:500:1 › 通し原稿の段落から編集し、読書位置へ戻れる (2.0s)
+  ok 16 tests\e2e\writing-experience.spec.ts:548:1 › 小型進捗は保存後の純増減を表示し、既存の進捗へ接続する (2.5s)
+  ok 17 tests\e2e\writing-experience.spec.ts:578:1 › 本文幅を小画面・拡大表示で収め、変換中は工程切替を保留する (1.7s)
+  ok 18 tests\e2e\writing-experience.spec.ts:606:1 › 別タブにある未保存本文でも古い推敲候補を適用しない (1.7s)
+
+  18 passed (40.1s)

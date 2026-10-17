@@ -1,0 +1,39 @@
+{
+  "recorded_at": "2026-10-17T20:09:33.778Z",
+  "failed_run": {
+    "id": 39063177685,
+    "url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/39063177685",
+    "source_commit": "daa8d594f105e51ebe24e3da64c5cec4a846ecaa",
+    "source_ui": {
+      "passed": 148,
+      "failed": 4
+    },
+    "log": "logs/github-ci-first-failed.txt"
+  },
+  "changes_scope": "E2E harness only. No application/runtime changes; previously verified runtime and distributions remain byte-identical.",
+  "observations": [
+    {
+      "test": "memory-ui long preview",
+      "change": "Repeat scrolling against measured content-visibility layout within the original five-second visibility budget. Visibility and auto content-visibility assertions remain required."
+    },
+    {
+      "test": "tab-drag initial layout",
+      "change": "Await persisted initial renderer settings before direct Core fixture seeding, using the existing startup helper."
+    },
+    {
+      "test": "writing-experience proposal Undo",
+      "change": "Await closure of the applying modal and editor editability before Undo, rather than treating Core persistence as UI completion."
+    },
+    {
+      "test": "writing-experience small-window startup",
+      "change": "Close the launched fixture when firstWindow fails, so a failed startup cannot leak Electron. The initial timeout cause is undetermined; no retry or timeout increase was added."
+    }
+  ],
+  "local_revalidation": {
+    "passed": 18,
+    "failed": 0,
+    "log": "logs/ui-ci-synchronization.txt"
+  },
+  "repeat_revalidation": "pending",
+  "github_revalidation": "pending"
+}

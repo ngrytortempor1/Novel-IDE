@@ -19,7 +19,14 @@ async function fixture() {
       NOVEL_USER_DATA: path.join(root, "user"),
     },
   });
-  const page = await app.firstWindow();
+  let page;
+  try {
+    page = await app.firstWindow();
+  } catch (error) {
+    // A failed startup must not leave Electron alive for subsequent fixtures.
+    await app.close();
+    throw error;
+  }
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
@@ -432,6 +439,12 @@ test("統合推敲の注釈解決と既存差分の適用・Undoを確認する"
     await expect
       .poll(async () => (await f.read()).content)
       .toBe("改稿。\n" + f.content);
+    // Core persistence precedes annotation relocation and releasing the modal
+    // editor lock. Wait for the actual UI completion before sending Undo.
+    await expect(
+      f.page.getByRole("button", { name: "承認して適用", exact: true }),
+    ).toHaveCount(0);
+    await expect(f.input()).toBeEditable();
     await f.input().focus();
     await f.page.keyboard.press("Control+z");
     await f.page.keyboard.press("Control+s");

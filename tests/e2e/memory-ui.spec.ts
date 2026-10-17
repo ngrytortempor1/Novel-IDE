@@ -283,8 +283,12 @@ test("遅延エディタと長いプレビューで末尾・サニタイズ・�
     delete (window as any).__previewLast;
   });
   const last = page.locator(".markdown-preview h2").last();
-  await last.scrollIntoViewIfNeeded();
-  await expect(last).toBeInViewport();
+  // content-visibility replaces estimated heights as blocks enter the viewport.
+  // Settle the scroll against the measured layout, retaining the visibility gate.
+  await expect(async () => {
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ timeout: 250 });
+  }).toPass({ timeout: 5000 });
   expect(
     await last.evaluate((e) => getComputedStyle(e).contentVisibility),
   ).toBe("auto");
