@@ -1,0 +1,268 @@
+windows	Run npm run test:e2e	﻿2026-10-17T20:18:55.1707294Z ##[group]Run npm run test:e2e
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1707583Z [36;1mnpm run test:e2e[0m
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1753871Z shell: C:\Program Files\PowerShell\7\pwsh.EXE -command ". '{0}'"
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1754058Z env:
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1754158Z   PYTHONUTF8: 1
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1754278Z   CARGO_HOME: C:\Users\runneradmin\.cargo
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1754419Z   CARGO_INCREMENTAL: 0
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1754533Z   CARGO_TERM_COLOR: always
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1754714Z   pythonLocation: C:\hostedtoolcache\windows\Python\3.12.10\x64
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1754957Z   PKG_CONFIG_PATH: C:\hostedtoolcache\windows\Python\3.12.10\x64/lib/pkgconfig
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1755193Z   Python_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1755406Z   Python2_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1755614Z   Python3_ROOT_DIR: C:\hostedtoolcache\windows\Python\3.12.10\x64
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1755786Z   CommandPromptType: Native
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1755972Z   DevEnvDir: C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1756271Z   ExtensionSdkDir: C:\Program Files (x86)\Microsoft SDKs\Windows Kits\10\ExtensionSDKs
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1757482Z   EXTERNAL_INCLUDE: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.51.36231\include;C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.51.36231\ATLMFC\include;C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Auxiliary\VS\include;C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt;C:\Program Files (x86)\Windows Kits\10\\include\10.0.26100.0\\um;C:\Program Files (x86)\Windows Kits\10\\include\10.0.26100.0\\shared;C:\Program Files (x86)\Windows Kits\10\\include\10.0.26100.0\\winrt;C:\Program Files (x86)\Windows Kits\10\\include\10.0.26100.0\\cppwinrt;C:\Program Files (x86)\Windows Kits\NETFXSDK\4.8.1\include\um
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1758639Z   Framework40Version: v4.0
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1758782Z   FrameworkDir: C:\Windows\Microsoft.NET\Framework64\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1759235Z   FrameworkDir64: C:\Windows\Microsoft.NET\Framework64\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1759502Z   FrameworkVersion: v4.0.30319
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1759708Z   FrameworkVersion64: v4.0.30319
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1760115Z   FSHARPINSTALLDIR: C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\FSharp\Tools
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1760591Z   HTMLHelpDir: C:\Program Files (x86)\HTML Help Workshop
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1762347Z   INCLUDE: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.51.36231\include;C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.51.36231\ATLMFC\include;C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Auxiliary\VS\include;C:\Program Files (x86)\Windows Kits\10\include\10.0.26100.0\ucrt;C:\Program Files (x86)\Windows Kits\10\\include\10.0.26100.0\\um;C:\Program Files (x86)\Windows Kits\10\\include\10.0.26100.0\\shared;C:\Program Files (x86)\Windows Kits\10\\include\10.0.26100.0\\winrt;C:\Program Files (x86)\Windows Kits\10\\include\10.0.26100.0\\cppwinrt;C:\Program Files (x86)\Windows Kits\NETFXSDK\4.8.1\include\um
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1765806Z   LIB: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.51.36231\ATLMFC\lib\x64;C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.51.36231\lib\x64;C:\Program Files (x86)\Windows Kits\NETFXSDK\4.8.1\lib\um\x64;C:\Program Files (x86)\Windows Kits\10\lib\10.0.26100.0\ucrt\x64;C:\Program Files (x86)\Windows Kits\10\\lib\10.0.26100.0\\um\x64
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1767299Z   LIBPATH: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.51.36231\ATLMFC\lib\x64;C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.51.36231\lib\x64;C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.51.36231\lib\x86\store\references;C:\Program Files (x86)\Windows Kits\10\UnionMetadata\10.0.26100.0;C:\Program Files (x86)\Windows Kits\10\References\10.0.26100.0;C:\Windows\Microsoft.NET\Framework64\v4.0.30319
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1769552Z   llvmArm64: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\Llvm\ARM64\bin
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1769840Z   llvmX64: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\Llvm\x64\bin
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1770093Z   NETFXSDKDir: C:\Program Files (x86)\Windows Kits\NETFXSDK\4.8.1\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1777589Z   Path: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.51.36231\bin\HostX64\x64;C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\VC\VCPackages;C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\TestWindow;C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\TeamFoundation\Team Explorer;C:\Program Files\Microsoft Visual Studio\18\Enterprise\MSBuild\Current\bin\Roslyn;C:\Program Files (x86)\Microsoft SDKs\Windows\v10.0A\bin\NETFX 4.8.1 Tools\x64\;C:\Program Files (x86)\HTML Help Workshop;C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\FSharp\Tools;C:\Program Files\Microsoft Visual Studio\18\Enterprise\Team Tools\DiagnosticsHub\Collector;C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\Extensions\Microsoft\CodeCoverage.Console;C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\\x64;C:\Program Files (x86)\Windows Kits\10\bin\\x64;C:\Program Files\Microsoft Visual Studio\18\Enterprise\\MSBuild\Current\Bin\amd64;C:\Windows\Microsoft.NET\Framework64\v4.0.30319;C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\;C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\Tools\;C:\Users\runneradmin\AppData\Roaming\Python\Python312\Scripts;C:\hostedtoolcache\windows\Python\3.12.10\x64\Scripts;C:\hostedtoolcache\windows\Python\3.12.10\x64;C:\hostedtoolcache\windows\node\24.21.0\x64;C:\Program Files\MongoDB\Server\7.0\bin;C:\vcpkg;C:\tools\zstd;C:\hostedtoolcache\windows\stack\3.11.1\x64;C:\cabal\bin;C:\\ghcup\bin;C:\mingw64\bin;C:\Program Files\dotnet;C:\Program Files\MySQL\MySQL Server 8.0\bin;C:\Program Files\R\R-4.6.1\bin\x64;C:\SeleniumWebDrivers\GeckoDriver;C:\SeleniumWebDrivers\EdgeDriver\;C:\SeleniumWebDrivers\ChromeDriver;C:\Program Files (x86)\sbt\bin;C:\Program Files (x86)\GitHub CLI;C:\Program Files\Git\bin;C:\Program Files (x86)\pipx_bin;C:\npm\prefix;C:\hostedtoolcache\windows\go\1.24.13\x64\bin;C:\hostedtoolcache\windows\Ruby\3.3.12\x64\bin;C:\Program Files\OpenSSL\bin;C:\tools\kotlinc\bin;C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.20-101\x64\bin;C:\Program Files\ImageMagick-7.1.2-Q16-HDRI;C:\Program Files\Microsoft SDKs\Azure\CLI2\wbin;C:\ProgramData\kind;C:\ProgramData\Chocolatey\bin;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0\;C:\Windows\System32\OpenSSH\;C:\Program Files\WSL\;C:\Program Files\PowerShell\7\;C:\Program Files\Microsoft\Web Platform Installer\;C:\Program Files\Microsoft SQL Server\170\Tools\Binn\;C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn\;C:\Program Files\dotnet\;C:\Program Files (x86)\Windows Kits\10\Windows Performance Toolkit\;C:\Program Files (x86)\WiX Toolset v3.14\bin;C:\Program Files\Microsoft SQL Server\130\DTS\Binn\;C:\Program Files\Microsoft SQL Server\140\DTS\Binn\;C:\Program Files\Microsoft SQL Server\150\DTS\Binn\;C:\Program Files\Microsoft SQL Server\160\DTS\Binn\;C:\Program Files\Microsoft SQL Server\170\DTS\Binn\;C:\ProgramData\chocolatey\lib\pulumi\tools\Pulumi\bin;C:\Program Files\CMake\bin;C:\Strawberry\c\bin;C:\Strawberry\perl\site\bin;C:\Strawberry\perl\bin;C:\ProgramData\chocolatey\lib\maven\apache-maven-3.9.16\bin;C:\Program Files\Microsoft Service Fabric\bin\Fabric\Fabric.Code;C:\Program Files\Microsoft SDKs\Service Fabric\Tools\ServiceFabricLocalClusterManager;C:\Program Files\nodejs\;C:\Program Files\Git\cmd;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\usr\bin;C:\Program Files\GitHub CLI\;c:\tools\php;C:\Program Files\Amazon\AWSCLIV2\;C:\Program Files\Amazon\SessionManagerPlugin\bin\;C:\Program Files\Amazon\AWSSAMCLI\bin\;C:\Program Files\Microsoft SQL Server\130\Tools\Binn\;C:\Program Files\mongosh\;C:\Program Files\LLVM\bin;C:\Program Files (x86)\LLVM\bin;C:\Users\runneradmin\.dotnet\tools;C:\Users\runneradmin\.cargo\bin;C:\Users\runneradmin\AppData\Local\Microsoft\WindowsApps;C:\Program Files (x86)\Microsoft Visual Studio\Installer;C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\Llvm\x64\bin;C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin;C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\VC\Linux\bin\ConnectionManagerExe;C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\vcpkg
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1785677Z   Platform: x64
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1785784Z   UCRTVersion: 10.0.26100.0
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1785940Z   UniversalCRTSdkDir: C:\Program Files (x86)\Windows Kits\10\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1786111Z   use_x64_llvm: true
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1786296Z   VCIDEInstallDir: C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\IDE\VC\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1786568Z   VCINSTALLDIR: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1786820Z   VCPKG_ROOT: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\vcpkg
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1787112Z   VCToolsInstallDir: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Tools\MSVC\14.51.36231\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1787448Z   VCToolsRedistDir: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VC\Redist\MSVC\14.51.36231\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1787682Z   VCToolsVersion: 14.51.36231
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1787810Z   VisualStudioVersion: 18.0
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1788003Z   VS180COMNTOOLS: C:\Program Files\Microsoft Visual Studio\18\Enterprise\Common7\Tools\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1788215Z   VSCMD_ARG_app_plat: Desktop
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1788335Z   VSCMD_ARG_HOST_ARCH: x64
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1788452Z   VSCMD_ARG_TGT_ARCH: x64
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1788559Z   VSCMD_VER: 18.10.3
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1788720Z   VSINSTALLDIR: C:\Program Files\Microsoft Visual Studio\18\Enterprise\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1788967Z   VSSDK150INSTALL: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VSSDK
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1789216Z   VSSDKINSTALL: C:\Program Files\Microsoft Visual Studio\18\Enterprise\VSSDK
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1789572Z   WindowsLibPath: C:\Program Files (x86)\Windows Kits\10\UnionMetadata\10.0.26100.0;C:\Program Files (x86)\Windows Kits\10\References\10.0.26100.0
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1789909Z   WindowsSdkBinPath: C:\Program Files (x86)\Windows Kits\10\bin\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1790112Z   WindowsSdkDir: C:\Program Files (x86)\Windows Kits\10\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1790276Z   WindowsSDKLibVersion: 10.0.26100.0\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1790477Z   WindowsSdkVerBinPath: C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1790677Z   WindowsSDKVersion: 10.0.26100.0\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1790917Z   WindowsSDK_ExecutablePath_x64: C:\Program Files (x86)\Microsoft SDKs\Windows\v10.0A\bin\NETFX 4.8.1 Tools\x64\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1791269Z   WindowsSDK_ExecutablePath_x86: C:\Program Files (x86)\Microsoft SDKs\Windows\v10.0A\bin\NETFX 4.8.1 Tools\
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1791503Z   __DOTNET_ADD_64BIT: 1
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1791619Z   __DOTNET_PREFERRED_BITNESS: 64
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1796496Z   __VSCMD_PREINIT_PATH: C:\Users\runneradmin\AppData\Roaming\Python\Python312\Scripts;C:\hostedtoolcache\windows\Python\3.12.10\x64\Scripts;C:\hostedtoolcache\windows\Python\3.12.10\x64;C:\hostedtoolcache\windows\node\24.21.0\x64;C:\Program Files\MongoDB\Server\7.0\bin;C:\vcpkg;C:\tools\zstd;C:\hostedtoolcache\windows\stack\3.11.1\x64;C:\cabal\bin;C:\\ghcup\bin;C:\mingw64\bin;C:\Program Files\dotnet;C:\Program Files\MySQL\MySQL Server 8.0\bin;C:\Program Files\R\R-4.6.1\bin\x64;C:\SeleniumWebDrivers\GeckoDriver;C:\SeleniumWebDrivers\EdgeDriver\;C:\SeleniumWebDrivers\ChromeDriver;C:\Program Files (x86)\sbt\bin;C:\Program Files (x86)\GitHub CLI;C:\Program Files\Git\bin;C:\Program Files (x86)\pipx_bin;C:\npm\prefix;C:\hostedtoolcache\windows\go\1.24.13\x64\bin;C:\hostedtoolcache\windows\Python\3.12.10\x64\Scripts;C:\hostedtoolcache\windows\Python\3.12.10\x64;C:\hostedtoolcache\windows\Ruby\3.3.12\x64\bin;C:\Program Files\OpenSSL\bin;C:\tools\kotlinc\bin;C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk\17.0.20-101\x64\bin;C:\Program Files\ImageMagick-7.1.2-Q16-HDRI;C:\Program Files\Microsoft SDKs\Azure\CLI2\wbin;C:\ProgramData\kind;C:\ProgramData\Chocolatey\bin;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0\;C:\Windows\System32\OpenSSH\;C:\Program Files\WSL\;C:\Program Files\PowerShell\7\;C:\Program Files\Microsoft\Web Platform Installer\;C:\Program Files\Microsoft SQL Server\170\Tools\Binn\;C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\170\Tools\Binn\;C:\Program Files\dotnet\;C:\Program Files (x86)\Windows Kits\10\Windows Performance Toolkit\;C:\Program Files (x86)\WiX Toolset v3.14\bin;C:\Program Files\Microsoft SQL Server\130\DTS\Binn\;C:\Program Files\Microsoft SQL Server\140\DTS\Binn\;C:\Program Files\Microsoft SQL Server\150\DTS\Binn\;C:\Program Files\Microsoft SQL Server\160\DTS\Binn\;C:\Program Files\Microsoft SQL Server\170\DTS\Binn\;C:\ProgramData\chocolatey\lib\pulumi\tools\Pulumi\bin;C:\Program Files\CMake\bin;C:\Strawberry\c\bin;C:\Strawberry\perl\site\bin;C:\Strawberry\perl\bin;C:\ProgramData\chocolatey\lib\maven\apache-maven-3.9.16\bin;C:\Program Files\Microsoft Service Fabric\bin\Fabric\Fabric.Code;C:\Program Files\Microsoft SDKs\Service Fabric\Tools\ServiceFabricLocalClusterManager;C:\Program Files\nodejs\;C:\Program Files\Git\cmd;C:\Program Files\Git\ucrt64\bin;C:\Program Files\Git\usr\bin;C:\Program Files\GitHub CLI\;c:\tools\php;C:\Program Files (x86)\sbt\bin;C:\Program Files\Amazon\AWSCLIV2\;C:\Program Files\Amazon\SessionManagerPlugin\bin\;C:\Program Files\Amazon\AWSSAMCLI\bin\;C:\Program Files\Microsoft SQL Server\130\Tools\Binn\;C:\Program Files\mongosh\;C:\Program Files\LLVM\bin;C:\Program Files (x86)\LLVM\bin;C:\Users\runneradmin\.dotnet\tools;C:\Users\runneradmin\.cargo\bin;C:\Users\runneradmin\AppData\Local\Microsoft\WindowsApps;C:\Program Files (x86)\Microsoft Visual Studio\Installer
+windows	Run npm run test:e2e	2026-10-17T20:18:55.1801550Z ##[endgroup]
+windows	Run npm run test:e2e	2026-10-17T20:18:55.6655603Z 
+windows	Run npm run test:e2e	2026-10-17T20:18:55.6656443Z > novel-ide@1.6.0 test:e2e
+windows	Run npm run test:e2e	2026-10-17T20:18:55.6656973Z > playwright test
+windows	Run npm run test:e2e	2026-10-17T20:18:55.6657203Z 
+windows	Run npm run test:e2e	2026-10-17T20:18:58.0019976Z 
+windows	Run npm run test:e2e	2026-10-17T20:18:58.0021016Z Running 152 tests using 1 worker
+windows	Run npm run test:e2e	2026-10-17T20:18:58.0021481Z 
+windows	Run npm run test:e2e	2026-10-17T20:18:58.6035681Z Downloading Electron binary...
+windows	Run npm run test:e2e	2026-10-17T20:19:01.4974122Z (node:5276) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+windows	Run npm run test:e2e	2026-10-17T20:19:01.5018853Z (Use `node --trace-deprecation ...` to show where the warning was created)
+windows	Run npm run test:e2e	2026-10-17T20:19:08.5928308Z   ok   1 tests\e2e\bridge-memory-resume.spec.ts:7:1 › 保護停止で原稿を退避し、期限切れ要求を拒否して確認票を手動で閉じる (10.0s)
+windows	Run npm run test:e2e	2026-10-17T20:19:12.3182534Z   ok   2 tests\e2e\bridge-node-deletion.spec.ts:7:1 › 通常の削除で依存を点検し、本文と伏線を代替先へ移して引用を再確認にする (3.6s)
+windows	Run npm run test:e2e	2026-10-17T20:19:17.5072908Z   ok   3 tests\e2e\bridge-research-resume.spec.ts:7:1 › 引用と工程を保存して閉じ、再起動後も同じURLの取材へ戻れる (5.3s)
+windows	Run npm run test:e2e	2026-10-17T20:19:31.1992938Z   ok   4 tests\e2e\bridge-today-desk.spec.ts:8:1 › 今日の机は原稿・参照・作業・集中表示を開き、再起動と変更確認でも作業を勝手に進めない (13.7s)
+windows	Run npm run test:e2e	2026-10-17T20:19:37.2456867Z   ok   5 tests\e2e\chatgpt-login.spec.ts:233:1 › 実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・アカウント切替 (6.0s)
+windows	Run npm run test:e2e	2026-10-17T20:19:43.0720233Z   ok   6 tests\e2e\chatgpt-login.spec.ts:419:1 › 不正な本人確認・ログイン取消・完了しない推論を成功扱いしない (5.8s)
+windows	Run npm run test:e2e	2026-10-17T20:19:45.2789950Z   ok   7 tests\e2e\chatgpt-preparation.spec.ts:6:1 › ChatGPT接続部は操作前に認証・送信を開始せず、原稿編集と保存を維持する (2.2s)
+windows	Run npm run test:e2e	2026-10-17T20:19:50.0465435Z   ok   8 tests\e2e\customization.spec.ts:81:1 › UIの配色・密度・書体・行間・パネルを即時反映し、再起動と初期化でも本文・Undo・機能設定を保つ (4.8s)
+windows	Run npm run test:e2e	2026-10-17T20:19:55.5817831Z   ok   9 tests\e2e\customization.spec.ts:164:1 › 9機能をオフにしてボタン・コマンド・キー起動を止め、再起動後に再びオンにできる (5.5s)
+windows	Run npm run test:e2e	2026-10-17T20:20:08.2943838Z   ok  10 tests\e2e\customization.spec.ts:215:1 › 使用中の機能は入力を保持し、画面を閉じた後でオフにできる (12.7s)
+windows	Run npm run test:e2e	2026-10-17T20:20:11.4699460Z   ok  11 tests\e2e\customization.spec.ts:293:1 › ツリーを再描画しない設定変更後も最新の分割ポリシーでShiftクリックを処理する (3.2s)
+windows	Run npm run test:e2e	2026-10-17T20:22:00.6832148Z   ok  12 tests\e2e\diff-lifecycle.spec.ts:6:1 › 履歴の比較を計算中に繰り返し閉じても例外や本文・Undoの消失がない (1.8m)
+windows	Run npm run test:e2e	2026-10-17T20:22:05.9458172Z   ok  13 tests\e2e\editor-controls.spec.ts:58:1 › 表示設定を即時反映して再起動し、検索置換・Unicode文字数・Undoを保持する (5.2s)
+windows	Run npm run test:e2e	2026-10-17T20:22:12.7087479Z   ok  14 tests\e2e\editor-controls.spec.ts:196:1 › 人物・世界観・用語・メモを画面で作り、並列編集とAI停止後の検索・出力・成果物操作を保持する (6.7s)
+windows	Run npm run test:e2e	2026-10-17T20:22:17.0010383Z   ok  15 tests\e2e\editor-controls.spec.ts:349:1 › 自動保存は入力停止後2秒で開始し、開始前の原稿と保存成功表示を区別する (4.3s)
+windows	Run npm run test:e2e	2026-10-17T20:22:32.2195972Z   ok  16 tests\e2e\editor-controls.spec.ts:408:1 › 全作品の検索から別作品の原稿へ移動し、対象だけを編集・Undoしてタブを復元する (15.2s)
+windows	Run npm run test:e2e	2026-10-17T20:23:02.2486354Z   ok  17 tests\e2e\feature-guides.spec.ts:45:1 › チェックシート順の全掲載ガイドを検索し、用途から戻し方までアプリ内で読める (28.8s)
+windows	Run npm run test:e2e	2026-10-17T20:23:03.1698637Z   ok  18 tests\e2e\feature-guides.spec.ts:86:1 › フォームから該当説明を重ねて開き、入力を保って呼び出し元へ戻る (909ms)
+windows	Run npm run test:e2e	2026-10-17T20:23:03.5017162Z   ok  19 tests\e2e\feature-guides.spec.ts:133:1 › 原稿の選択・Undoを保ち、現在のキー設定を表示する (336ms)
+windows	Run npm run test:e2e	2026-10-17T20:23:04.1516730Z   ok  20 tests\e2e\feature-guides.spec.ts:161:1 › 保存履歴の一覧をガイドボタンと分け、本文比較の入口を保持する (640ms)
+windows	Run npm run test:e2e	2026-10-17T20:23:04.7177173Z   ok  21 tests\e2e\feature-guides.spec.ts:189:1 › 定型文と構成ボードの未保存フォームから説明を開いて戻れる (560ms)
+windows	Run npm run test:e2e	2026-10-17T20:23:05.0443128Z   ok  22 tests\e2e\feature-guides.spec.ts:267:1 › 項目の編集中に分類ガイドを開き、逆リンクの画面から個別手順を開ける (321ms)
+windows	Run npm run test:e2e	2026-10-17T20:23:05.6089378Z   ok  23 tests\e2e\feature-guides.spec.ts:313:1 › 資料庫の入力を保ち、前提・調査の各画面から対応する説明を開く (559ms)
+windows	Run npm run test:e2e	2026-10-17T20:23:05.9829457Z   ok  24 tests\e2e\feature-guides.spec.ts:373:1 › 影響点検と知識点検の説明を読み、入力中の事実を保持する (368ms)
+windows	Run npm run test:e2e	2026-10-17T20:23:06.8264240Z   ok  25 tests\e2e\feature-guides.spec.ts:421:1 › 注釈・固定版・記憶・目標の入力からガイドへ往復しても下書きを失わない (838ms)
+windows	Run npm run test:e2e	2026-10-17T20:23:07.3611142Z   ok  26 tests\e2e\feature-guides.spec.ts:511:1 › AIの未送信依頼と作業の目的を保ち、読み上げの説明を実行なしで読める (529ms)
+windows	Run npm run test:e2e	2026-10-17T20:23:08.2991275Z   ok  27 tests\e2e\feature-guides.spec.ts:580:1 › 出力設定と未保存の更新用入力を保ち、取込・復旧・拡張・端末・更新の説明を開く (931ms)
+windows	Run npm run test:e2e	2026-10-17T20:23:08.7364966Z   ok  28 tests\e2e\feature-guides.spec.ts:661:1 › 外部資料のネイティブ表示をガイドの間だけ隠し、同じページへ戻る (417ms)
+windows	Run npm run test:e2e	2026-10-17T20:23:10.3330301Z   ok  29 tests\e2e\feature-guides.spec.ts:716:1 › 明暗両テーマでガイドの自動アクセシビリティ検査と狭い画面の表示を確認する (1.3s)
+windows	Run npm run test:e2e	2026-10-17T20:23:11.3749018Z   ok  30 tests\e2e\hardware-recovery.spec.ts:5:1 › 壊れた端末設定でも起動し、明示した初期化は作品設定と4 GiB保護を保持する (1.0s)
+windows	Run npm run test:e2e	2026-10-17T20:23:19.8727364Z   ok  31 tests\e2e\hardware.spec.ts:6:1 › 端末校正の実処理・保存・取消・再起動と原稿／権限／出力枠の保持 (8.5s)
+windows	Run npm run test:e2e	2026-10-17T20:23:23.7508403Z   ok  32 tests\e2e\library-worlds.spec.ts:8:1 › ファイル投入を履歴へ残し、選択していない外部ファイルを自動取込しない (3.8s)
+windows	Run npm run test:e2e	2026-10-17T20:23:33.9807413Z   ok  33 tests\e2e\library-worlds.spec.ts:133:1 › 執筆相談は固定した前提を受け取り、資料の新版と別資料庫を区別する (10.2s)
+windows	Run npm run test:e2e	2026-10-17T20:23:38.6604195Z   ok  34 tests\e2e\library-worlds.spec.ts:488:1 › 資料の投入・編集・採用版の固定・比較・短編の独立分岐を画面から操作する (4.7s)
+windows	Run npm run test:e2e	2026-10-17T20:23:44.3967184Z   ok  35 tests\e2e\library-worlds.spec.ts:679:1 › 未保存ノートの保護と、自律調査中の日本語入力・保存・Undo (5.7s)
+windows	Run npm run test:e2e	2026-10-17T20:23:46.4245109Z   ok  36 tests\e2e\memory-ui.spec.ts:143:1 › ボードのみではエディタを読み込まず、画面を横断する接続と再表示の位置を保つ (256ms)
+windows	Run npm run test:e2e	2026-10-17T20:23:50.0676988Z   ok  37 tests\e2e\memory-ui.spec.ts:167:1 › 閉じたボードの点検でも未保存メモとネイティブUndoを保持し、保存後は解放する (3.6s)
+windows	Run npm run test:e2e	2026-10-17T20:23:52.4057761Z   ok  38 tests\e2e\memory-ui.spec.ts:209:1 › 4GB診断ログが失敗したらボードを整理せず、保存後の修復要求でだけ解放する (2.3s)
+windows	Run npm run test:e2e	2026-10-17T20:24:00.5534460Z   x   39 tests\e2e\memory-ui.spec.ts:263:1 › 遅延エディタと長いプレビューで末尾・サニタイズ・ボードからの復帰を保つ (7.9s)
+windows	Run npm run test:e2e	2026-10-17T20:24:02.9556350Z (node:5540) [DEP0190] DeprecationWarning: Passing args to a child process with shell option true can lead to security vulnerabilities, as the arguments are not escaped, only concatenated.
+windows	Run npm run test:e2e	2026-10-17T20:24:02.9557663Z (Use `node --trace-deprecation ...` to show where the warning was created)
+windows	Run npm run test:e2e	2026-10-17T20:24:04.8190488Z   ok  40 tests\e2e\memory.spec.ts:109:1 › アプリ全体の独立監視はMain・Core・画面・監視自身を含み、上限設定を変更できない (24ms)
+windows	Run npm run test:e2e	2026-10-17T20:24:09.6462063Z   ok  41 tests\e2e\memory.spec.ts:118:1 › 自己改善OFFでも上限時に入力を止め、本文を含まない原因ログを先に保存し整理・保存・再開・Undoできる (4.8s)
+windows	Run npm run test:e2e	2026-10-17T20:24:14.0283407Z   ok  42 tests\e2e\memory.spec.ts:167:1 › ログ保存に失敗すると整理せず入力停止を維持し、原因解決後の手動再点検で復旧する (4.4s)
+windows	Run npm run test:e2e	2026-10-17T20:24:16.5495494Z   ok  43 tests\e2e\memory.spec.ts:201:1 › 上限到達時のIMEは既存の変換完了を待ち、整理は確定後に行う (2.2s)
+windows	Run npm run test:e2e	2026-10-17T20:24:25.7890175Z   ok  44 tests\e2e\pi-harness.spec.ts:163:1 › 会話のチェックポイントを再起動後に復元し、旧ツールを再実行しない (9.2s)
+windows	Run npm run test:e2e	2026-10-17T20:24:36.5095662Z   ok  45 tests\e2e\pi-harness.spec.ts:220:1 › 大きな原稿は読んだ抜粋にだけ提案し、未読部分とUndoを保持する (10.7s)
+windows	Run npm run test:e2e	2026-10-17T20:24:41.4571186Z   ok  46 tests\e2e\pi-harness.spec.ts:257:1 › 保守の分析は原稿・執筆会話と分離し、承認後だけ既存の点検を実行する (4.9s)
+windows	Run npm run test:e2e	2026-10-17T20:24:45.8957709Z   ok  47 tests\e2e\pi-harness.spec.ts:304:1 › 接続失敗・大量出力は一度だけ失敗にし、次の相談と保存を継続する (4.4s)
+windows	Run npm run test:e2e	2026-10-17T20:24:51.1596332Z   ok  48 tests\e2e\pi-harness.spec.ts:368:1 › 実SDKへの保守モデルが執筆ツールを要求しても本文を取得できない (5.2s)
+windows	Run npm run test:e2e	2026-10-17T20:25:02.7104668Z   ok  49 tests\e2e\pi-harness.spec.ts:416:1 › 許可範囲・接続先を変更すると旧原稿を再送せず会話の文脈を作り直す (11.6s)
+windows	Run npm run test:e2e	2026-10-17T20:25:06.5511277Z   ok  50 tests\e2e\pi-harness.spec.ts:467:1 › 応答待ちを中止した後の旧テキスト・完了を次のrunへ混ぜない (3.8s)
+windows	Run npm run test:e2e	2026-10-17T20:25:12.1688846Z   ok  51 tests\e2e\pi-harness.spec.ts:527:1 › 未表示の選択文書への提案を適用し、正しいエディタにUndoを残す (5.6s)
+windows	Run npm run test:e2e	2026-10-17T20:25:14.3007823Z   ok  52 tests\e2e\pi-harness.spec.ts:575:1 › 壊れた保守チェックポイントを上書きせず、通常点検を継続する (2.1s)
+windows	Run npm run test:e2e	2026-10-17T20:25:56.0108667Z   ok  53 tests\e2e\pi-harness.spec.ts:592:1 › 会話を100回切り替えて実行枠を解放し、待機Hostも終了する (41.3s)
+windows	Run npm run test:e2e	2026-10-17T20:25:59.0313008Z   ok  54 tests\e2e\pi-harness.spec.ts:663:1 › 非表示の推論とツール引数が生成上限を超えたら一度停止し、本文を保持する (3.4s)
+windows	Run npm run test:e2e	2026-10-17T20:26:03.3855780Z   ok  55 tests\e2e\pi-harness.spec.ts:718:1 › 見出し移動はコードを除き、検索・Escape・原稿切替後も正しい本文へ移動する (4.4s)
+windows	Run npm run test:e2e	2026-10-17T20:26:07.4142692Z   ok  56 tests\e2e\pi-harness.spec.ts:784:1 › 会話の題名とモードで読み込んだ履歴を絞り、次の50件で検索を継続する (4.0s)
+windows	Run npm run test:e2e	2026-10-17T20:26:10.4639577Z   ok  57 tests\e2e\planning.spec.ts:93:1 › 色付き付箋と文書ノードを作成し、接続・ドラッグ位置を保存できる (1.2s)
+windows	Run npm run test:e2e	2026-10-17T20:26:11.3390101Z   ok  58 tests\e2e\planning.spec.ts:161:1 › 既存時系列を読み込み、自然順・数値順・レーン・編集・削除を管理できる (865ms)
+windows	Run npm run test:e2e	2026-10-17T20:26:12.7800782Z   ok  59 tests\e2e\planning.spec.ts:229:1 › 競合時に入力を保ち、Ctrl+S・作品切替でも失われない (1.4s)
+windows	Run npm run test:e2e	2026-10-17T20:26:13.4059118Z   ok  60 tests\e2e\planning.spec.ts:307:1 › 大量のカードを保存しても画面外は描画せず、一覧を50件ずつ辿れる (611ms)
+windows	Run npm run test:e2e	2026-10-17T20:26:17.6471882Z   ok  61 tests\e2e\planning.spec.ts:357:1 › 4GB保護中の未保存メモと終了時保存を維持し、再起動して再現できる (4.1s)
+windows	Run npm run test:e2e	2026-10-17T20:26:19.8943476Z   ok  62 tests\e2e\profile-isolation.spec.ts:5:1 › 別の検証プロファイルの実セッション保存先と合成Cookieを分離する (2.2s)
+windows	Run npm run test:e2e	2026-10-17T20:26:24.2432399Z   ok  63 tests\e2e\quality-1.6.spec.ts:73:1 › I13: nullの未使用欄を含むモデルの範囲・全文提案をCoreで検証し承認前の本文を保持する (4.3s)
+windows	Run npm run test:e2e	2026-10-17T20:26:27.2581713Z   ok  64 tests\e2e\quality-1.6.spec.ts:231:1 › I03: 起動中のQuick Openを初期読込後に開き、空の一覧で本文検索へ誤移動しない (3.0s)
+windows	Run npm run test:e2e	2026-10-17T20:26:39.6205156Z   ok  65 tests\e2e\quality-1.6.spec.ts:287:1 › I04: 111場面を50件ずつ正しく表示し、言及検索を列間で共有する (12.4s)
+windows	Run npm run test:e2e	2026-10-17T20:27:07.3321265Z   ok  66 tests\e2e\quality-1.6.spec.ts:367:1 › I01/I03/I14: ガイドと通読への各100回の往復で原稿・位置・Undoを保持する (27.7s)
+windows	Run npm run test:e2e	2026-10-17T20:27:33.2024272Z   ok  67 tests\e2e\quality-1.6.spec.ts:440:1 › I03: 分割と資料ペインを各100回開閉して選択範囲とUndoを保持する (25.9s)
+windows	Run npm run test:e2e	2026-10-17T20:27:36.0853839Z   ok  68 tests\e2e\quality-1.6.spec.ts:501:1 › I09: 点検応答を待つ間の追加入力を失効させ、保存後の再探索は受け付ける (2.9s)
+windows	Run npm run test:e2e	2026-10-17T20:28:07.9854300Z   ok  69 tests\e2e\quality-1.6.spec.ts:576:1 › I12: 保存した執筆机と工程を100回再開し同じ原稿・参照・工程を保持する (31.9s)
+windows	Run npm run test:e2e	2026-10-17T20:28:25.1583256Z   ok  70 tests\e2e\quality-1.6.spec.ts:654:1 › I02/I03: 保存成功の応答を30回失っても再試行と追加入力・Undoを保持する (17.2s)
+windows	Run npm run test:e2e	2026-10-17T20:28:27.4924456Z   ok  71 tests\e2e\quality.spec.ts:90:1 › 初回画面の両テーマにWCAG違反がなく、ヘルプをキーボードで閉じて戻れる (1.5s)
+windows	Run npm run test:e2e	2026-10-17T20:28:29.3178501Z   ok  72 tests\e2e\quality.spec.ts:121:1 › 集中モードは分割・資料・パネルを保持し、切替後も編集とUndoが続く (1.8s)
+windows	Run npm run test:e2e	2026-10-17T20:28:29.6091096Z   ok  73 tests\e2e\quality.spec.ts:174:1 › ダイアログはTabを閉じ込め、保存せず閉じたスニペットを失わない (285ms)
+windows	Run npm run test:e2e	2026-10-17T20:28:31.5106662Z   ok  74 tests\e2e\quality.spec.ts:218:1 › パネル幅のキーボード調整を記憶し、最小ウィンドウでも中央に領域が残る (1.8s)
+windows	Run npm run test:e2e	2026-10-17T20:28:32.4063417Z   ok  75 tests\e2e\quality.spec.ts:252:1 › タブを矢印で移動でき、原稿がないときは既存作品から再開できる (926ms)
+windows	Run npm run test:e2e	2026-10-17T20:28:34.9217452Z   ok  76 tests\e2e\quality.spec.ts:272:1 › スニペットのIME変換中にメモリ保護が入ってもフォーカスを奪わず確定文を保持する (2.3s)
+windows	Run npm run test:e2e	2026-10-17T20:28:39.2844355Z   ok  77 tests\e2e\recovery.spec.ts:124:1 › 壊れた設定から再試行でき、元の設定を退避して原稿を維持する (4.3s)
+windows	Run npm run test:e2e	2026-10-17T20:28:42.5029881Z   ok  78 tests\e2e\recovery.spec.ts:203:1 › 作品情報が壊れた起動から別のワークスペースへ移り、元のデータを保持する (3.2s)
+windows	Run npm run test:e2e	2026-10-17T20:28:48.0771467Z   ok  79 tests\e2e\recovery.spec.ts:240:1 › 保存失敗後の強制終了から未保存のUnicode原稿を復旧し、Undoで元に戻せる (5.6s)
+windows	Run npm run test:e2e	2026-10-17T20:28:53.9386025Z   ok  80 tests\e2e\recovery.spec.ts:283:1 › 外部で変わった原稿を上書きせず別文書へ復旧し、削除は確認を要求する (5.9s)
+windows	Run npm run test:e2e	2026-10-17T20:28:56.6356906Z   ok  81 tests\e2e\recovery.spec.ts:336:1 › 集中モードからパネル操作をすると、表示されたパネルで操作を続けられる (2.7s)
+windows	Run npm run test:e2e	2026-10-17T20:28:58.8859548Z   ok  82 tests\e2e\recovery.spec.ts:354:1 › 同じ設定で二重起動すると既存のアプリを使い、開いた原稿を保持する (2.2s)
+windows	Run npm run test:e2e	2026-10-17T20:29:06.3562429Z   ok  83 tests\e2e\recovery.spec.ts:397:1 › 連続入力中も復旧用原稿を記録し、IMEの未確定文字は記録しない (7.5s)
+windows	Run npm run test:e2e	2026-10-17T20:29:10.1435165Z   ok  84 tests\e2e\report-ai.spec.ts:7:1 › 根拠検査・質問待ち・予算を引き継ぐ再開・完了会話の分岐 (3.7s)
+windows	Run npm run test:e2e	2026-10-17T20:29:15.1324965Z   ok  85 tests\e2e\report-browser.spec.ts:6:1 › 内蔵資料の世代・権限・表示倍率・入力保護・停止期限をWindowsで確認 (5.0s)
+windows	Run npm run test:e2e	2026-10-17T20:29:17.6353674Z   ok  86 tests\e2e\report-cancel.spec.ts:7:1 › 指摘の保存後に中止し実測予算と成果物を保持して同じ作業を再開 (2.5s)
+windows	Run npm run test:e2e	2026-10-17T20:29:20.5613582Z   ok  87 tests\e2e\report-instructions.spec.ts:7:1 › 途中指示の日本語容量・件数・送信先を検査し停止したrunから次へ混ぜない (2.9s)
+windows	Run npm run test:e2e	2026-10-17T20:29:23.9580725Z   ok  88 tests\e2e\report-plan.spec.ts:7:1 › 構成モードのAI計画を保存し本文の根拠で進捗を更新・著者確認の自動完了を拒否 (3.3s)
+windows	Run npm run test:e2e	2026-10-17T20:29:27.4583783Z   ok  89 tests\e2e\report-review.spec.ts:7:1 › 3観点を独立文脈で直列実行し全体予算・出典・著者確認を保つ (3.4s)
+windows	Run npm run test:e2e	2026-10-17T20:29:35.6464644Z   ok  90 tests\e2e\report.spec.ts:6:1 › 執筆管理と内蔵資料：本文を保持し引用・Reader・権限・終了を確認する (8.2s)
+windows	Run npm run test:e2e	2026-10-17T20:29:39.0741783Z   ok  91 tests\e2e\scene-integration.spec.ts:5:1 › ボードと資料で場面カードを共有し、原稿順の変更後も参照と未保存本文を保持する (3.4s)
+windows	Run npm run test:e2e	2026-10-17T20:29:42.4594952Z   ok  92 tests\e2e\search-focus.spec.ts:113:1 › Quick Openの本文検索へ移動したら元の原稿へフォーカスを戻さず検索欄で入力を続けられる (3.3s)
+windows	Run npm run test:e2e	2026-10-17T20:29:45.3301662Z   ok  93 tests\e2e\search-focus.spec.ts:146:1 › 全文検索ショートカットとパレットの検索コマンドは検索欄へ移り原稿を保持する (2.9s)
+windows	Run npm run test:e2e	2026-10-17T20:29:49.8010008Z   ok  94 tests\e2e\search-focus.spec.ts:171:1 › 変更した全文検索ショートカットを再起動後も使え、検索入力が原稿へ入らない (4.5s)
+windows	Run npm run test:e2e	2026-10-17T20:29:52.9892699Z   ok  95 tests\e2e\search-focus.spec.ts:233:44 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (3.2s)
+windows	Run npm run test:e2e	2026-10-17T20:29:55.8512484Z   ok  96 tests\e2e\search-focus.spec.ts:233:44 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (2.9s)
+windows	Run npm run test:e2e	2026-10-17T20:29:58.7841380Z   ok  97 tests\e2e\self-care.spec.ts:89:1 › 設定画面から手動点検でき、OFF設定と対処履歴が再起動後も残る (2.1s)
+windows	Run npm run test:e2e	2026-10-17T20:30:01.6902327Z   ok  98 tests\e2e\self-care.spec.ts:135:1 › IME中は対処せず、保存失敗の本文とUndoをメモリ整理後も維持 (2.9s)
+windows	Run npm run test:e2e	2026-10-17T20:30:12.6141629Z   ok  99 tests\e2e\self-care.spec.ts:188:1 › 常駐ループがCore強制終了を自動復旧し、未保存本文を手動で保存できる (10.8s)
+windows	Run npm run test:e2e	2026-10-17T20:30:16.1556201Z   ok 100 tests\e2e\snippets.spec.ts:79:1 › フォーム作成・お気に入り・検索挿入とプレースホルダーを保存して再起動できる (2.0s)
+windows	Run npm run test:e2e	2026-10-17T20:30:16.7473540Z   ok 101 tests\e2e\snippets.spec.ts:128:1 › 選択文の記号をそのまま定型文に登録し、書式と挿入をUndoできる (582ms)
+windows	Run npm run test:e2e	2026-10-17T20:30:17.2829422Z   ok 102 tests\e2e\snippets.spec.ts:166:1 › おすすめ定型文・外部競合・未保存入力を閉じても保ち、最新版へ保存できる (530ms)
+windows	Run npm run test:e2e	2026-10-17T20:30:19.5823233Z   ok 103 tests\e2e\snippets.spec.ts:231:1 › 4GiB保護でも未保存定義を解放せず、診断に本文を含めない (2.3s)
+windows	Run npm run test:e2e	2026-10-17T20:30:24.6075625Z   ok 104 tests\e2e\snippets.spec.ts:293:1 › IME中の保存を延期し、通常終了で未保存の定義を保存する (4.8s)
+windows	Run npm run test:e2e	2026-10-17T20:30:30.9204703Z   ok 105 tests\e2e\stability.spec.ts:73:1 › 閉じたタブの本文を解放し、再度開くと外部の最新版を読む (2.8s)
+windows	Run npm run test:e2e	2026-10-17T20:30:31.6859593Z   ok 106 tests\e2e\stability.spec.ts:88:1 › 開いている別タブの未保存内容とUndoは切替後も維持 (759ms)
+windows	Run npm run test:e2e	2026-10-17T20:30:38.3149945Z   ok 107 tests\e2e\stability.spec.ts:103:1 › 保存失敗で自動再試行を止め、本文を保持して手動復旧 (6.3s)
+windows	Run npm run test:e2e	2026-10-17T20:30:45.8545494Z   ok 108 tests\e2e\story-inspection.spec.ts:5:1 › 設定の影響確認と、知識の登録・開示順比較を原稿の画面から操作する (7.5s)
+windows	Run npm run test:e2e	2026-10-17T20:31:01.0733738Z   ok 109 tests\e2e\story-tools.spec.ts:136:1 › 場面の追従・固定・カード編集から戻って本文とUndoを保持する (15.2s)
+windows	Run npm run test:e2e	2026-10-17T20:31:04.0420241Z   ok 110 tests\e2e\story-tools.spec.ts:194:1 › 保存ビューを固定し再起動後も構成と通読から共用する (3.0s)
+windows	Run npm run test:e2e	2026-10-17T20:31:06.3154977Z   ok 111 tests\e2e\story-tools.spec.ts:268:1 › 目的別AI操作は送信せず依頼を準備し、本文変更後は送信を拒否する (2.3s)
+windows	Run npm run test:e2e	2026-10-17T20:31:08.6892387Z   ok 112 tests\e2e\story-tools.spec.ts:307:1 › 資料テンプレートは通常資料として作成し、由来を明示記録する (2.4s)
+windows	Run npm run test:e2e	2026-10-17T20:31:11.2135291Z   ok 113 tests\e2e\story-tools.spec.ts:352:1 › 別案比較から既存の固定版・差分・改稿理由へ到達する (2.5s)
+windows	Run npm run test:e2e	2026-10-17T20:31:13.6094951Z   ok 114 tests\e2e\story-tools.spec.ts:390:1 › 出力対象の簡易確認はルビ・設定・保存範囲を共有する (2.4s)
+windows	Run npm run test:e2e	2026-10-17T20:31:16.7235767Z   ok 115 tests\e2e\story-tools.spec.ts:418:1 › 分割・結合を確認して実行し、再読込後に構造編集を復元できる (3.1s)
+windows	Run npm run test:e2e	2026-10-17T20:31:20.1878591Z   ok 116 tests\e2e\story-tools.spec.ts:483:1 › 作品テンプレートの予定を確認して三部構成を作成できる (3.4s)
+windows	Run npm run test:e2e	2026-10-17T20:31:33.8602941Z   ok 117 tests\e2e\story-tools.spec.ts:520:1 › AI文脈は実際のデモ処理の候補と取得根拠を分け、抜粋を開く (13.7s)
+windows	Run npm run test:e2e	2026-10-17T20:31:38.0201858Z   ok 118 tests\e2e\story-tools.spec.ts:558:1 › マトリクスは狭い画面でもページを区切り、本文へ戻れる (4.2s)
+windows	Run npm run test:e2e	2026-10-17T20:31:41.2730354Z   ok 119 tests\e2e\story-tools.spec.ts:598:1 › 生成PDFには対象と版を表示し、編集後に古い生成物と示す (3.2s)
+windows	Run npm run test:e2e	2026-10-17T20:31:43.5504036Z   ok 120 tests\e2e\story-tools.spec.ts:623:1 › 変換イベント中は補助画面へ切り替えず、確定後に開いて閉じられる (2.3s)
+windows	Run npm run test:e2e	2026-10-17T20:31:45.7079555Z   ok 121 tests\e2e\story-tools.spec.ts:657:1 › マトリクス表示中に構成機能をオフにしても本文が表示される (2.2s)
+windows	Run npm run test:e2e	2026-10-17T20:31:49.9600079Z   ok 122 tests\e2e\tab-drag.spec.ts:6:1 › タブを並べ替え、自分自身へ戻し、別ペインへ移しても本文とUndo・再起動後の順序を保つ (4.2s)
+windows	Run npm run test:e2e	2026-10-17T20:31:52.6706217Z   ok 123 tests\e2e\v1.2.spec.ts:63:1 › ルビプレビュー・日本語点検・組版設定・更新の導線 (2.7s)
+windows	Run npm run test:e2e	2026-10-17T20:31:54.9596549Z   ok 124 tests\e2e\v1.2.spec.ts:115:1 › 場面カード・人物知識のフォームを保存し更新できる (2.3s)
+windows	Run npm run test:e2e	2026-10-17T20:31:58.3534946Z   ok 125 tests\e2e\v1.2.spec.ts:159:1 › 長編文脈のツール連携と圧縮後の会話継続で原稿を保持する (3.4s)
+windows	Run npm run test:e2e	2026-10-17T20:32:04.0530713Z   ok 126 tests\e2e\workbench.spec.ts:79:1 › 作品作成、日本語編集、自動保存、分割、スニペット、検索 (5.0s)
+windows	Run npm run test:e2e	2026-10-17T20:32:05.3277368Z   ok 127 tests\e2e\workbench.spec.ts:149:1 › 日本語PDFとDOCXをオフライン出力してプレビュー (1.3s)
+windows	Run npm run test:e2e	2026-10-17T20:32:12.0081290Z   ok 128 tests\e2e\workbench.spec.ts:177:1 › Pi SDK模擬プロバイダー、承認前不変、差分適用とUndo (6.7s)
+windows	Run npm run test:e2e	2026-10-17T20:32:13.0533694Z   ok 129 tests\e2e\workbench.spec.ts:244:1 › WASMクラッシュを隔離してCore保存を継続 (1.0s)
+windows	Run npm run test:e2e	2026-10-17T20:32:13.4806854Z   ok 130 tests\e2e\workbench.spec.ts:273:1 › IPC制約とCore再接続で未保存バッファを保持 (416ms)
+windows	Run npm run test:e2e	2026-10-17T20:32:18.6588605Z   ok 131 tests\e2e\workbench.spec.ts:296:1 › IME変換中に保存・ショートカットを発火せず、確定後に保存 (5.2s)
+windows	Run npm run test:e2e	2026-10-17T20:32:24.4263641Z   ok 132 tests\e2e\workbench.spec.ts:332:1 › 2文書と資料を同時表示し、設定とタブを再起動で復元 (5.8s)
+windows	Run npm run test:e2e	2026-10-17T20:32:28.9447554Z   ok 133 tests\e2e\workbench.spec.ts:388:1 › 資料の時系列・PDF注釈・要約を保存して再読込 (4.5s)
+windows	Run npm run test:e2e	2026-10-17T20:32:36.6677773Z   ok 134 tests\e2e\workbench.spec.ts:470:1 › SDKプラグインの文書・検索・出力とWASM JSON処理 (7.7s)
+windows	Run npm run test:e2e	2026-10-17T20:32:36.8569504Z   ok 135 tests\e2e\workbench.spec.ts:542:1 › Web資料は隔離されNode・作品APIへアクセスできない (177ms)
+windows	Run npm run test:e2e	2026-10-17T20:32:39.1805831Z   ok 136 tests\e2e\workbench.spec.ts:573:1 › 内部リンクの診断が日本語本文の保存を妨げない (2.3s)
+windows	Run npm run test:e2e	2026-10-17T20:32:41.9452170Z   ok 137 tests\e2e\workbench.spec.ts:602:1 › アプリ終了でも未保存の競合を警告し、コピーで解決できる (2.7s)
+windows	Run npm run test:e2e	2026-10-17T20:32:41.9454058Z   ok 138 tests\e2e\workbench.spec.ts:656:1 › Renderer例外がなく全操作を完了 (1ms)
+windows	Run npm run test:e2e	2026-10-17T20:32:42.5751858Z   ok 139 tests\e2e\workbench.spec.ts:659:1 › 保存に成功した未保存文書は正常終了で失われない (603ms)
+windows	Run npm run test:e2e	2026-10-17T20:33:03.1172543Z   ok 140 tests\e2e\writing-experience.spec.ts:96:1 › 本文幅・文フォーカス・追従の設定が未保存本文とUndoを維持する (20.5s)
+windows	Run npm run test:e2e	2026-10-17T20:33:05.8299448Z   ok 141 tests\e2e\writing-experience.spec.ts:127:1 › タブで寄り道した後も戻る・進むで原稿と入力位置を復元する (2.7s)
+windows	Run npm run test:e2e	2026-10-17T20:33:08.3759997Z   ok 142 tests\e2e\writing-experience.spec.ts:173:1 › 選んだツールバーからルビを付け、Undoできる (2.5s)
+windows	Run npm run test:e2e	2026-10-17T20:33:11.4014995Z   ok 143 tests\e2e\writing-experience.spec.ts:209:1 › 工程ごとの手動配置を復元し、再読込後も現在の配置を保つ (3.0s)
+windows	Run npm run test:e2e	2026-10-17T20:33:13.9710788Z   ok 144 tests\e2e\writing-experience.spec.ts:259:1 › 別名が重複する資料を選んで参照し、元の入力位置へ戻る (2.6s)
+windows	Run npm run test:e2e	2026-10-17T20:33:16.7449543Z   ok 145 tests\e2e\writing-experience.spec.ts:311:1 › 縦書きでルビを確認し、段落から本文の対応位置を編集できる (2.8s)
+windows	Run npm run test:e2e	2026-10-17T20:33:20.0839498Z   ok 146 tests\e2e\writing-experience.spec.ts:348:1 › 統合推敲で規則の候補を保留し、本文変更後は再点検を要求する (3.3s)
+windows	Run npm run test:e2e	2026-10-17T20:33:42.4757543Z   ok 147 tests\e2e\writing-experience.spec.ts:403:1 › 統合推敲の注釈解決と既存差分の適用・Undoを確認する (22.4s)
+windows	Run npm run test:e2e	2026-10-17T20:33:45.4962541Z   ok 148 tests\e2e\writing-experience.spec.ts:478:1 › 構成と本文を同時表示し、場面選択・順序・場面カード編集を共有する (3.0s)
+windows	Run npm run test:e2e	2026-10-17T20:33:48.3966373Z   ok 149 tests\e2e\writing-experience.spec.ts:524:1 › 通し原稿の段落から編集し、読書位置へ戻れる (2.9s)
+windows	Run npm run test:e2e	2026-10-17T20:33:52.6964162Z   ok 150 tests\e2e\writing-experience.spec.ts:578:1 › 小型進捗は保存後の純増減を表示し、既存の進捗へ接続する (4.3s)
+windows	Run npm run test:e2e	2026-10-17T20:33:55.2007144Z   ok 151 tests\e2e\writing-experience.spec.ts:615:1 › 本文幅を小画面・拡大表示で収め、変換中は工程切替を保留する (2.5s)
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5152856Z   ok 152 tests\e2e\writing-experience.spec.ts:667:1 › 別タブにある未保存本文でも古い推敲候補を適用しない (2.3s)
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5502119Z 
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5507884Z 
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5516106Z   1) tests\e2e\memory-ui.spec.ts:263:1 › 遅延エディタと長いプレビューで末尾・サニタイズ・ボードからの復帰を保つ ───────────────────────
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5517489Z 
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5518183Z     Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeInViewport[2m([22m[2m)[22m failed
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5518603Z 
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5518759Z     Locator:  locator('.markdown-preview h2').last()
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5519086Z     Expected: in viewport
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5519389Z     Received: viewport ratio 0
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5519959Z     Timeout:  250ms
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5520085Z 
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5520201Z     Call log:
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5520577Z     [2m  - Expect "toBeInViewport" with timeout 250ms[22m
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5521009Z     [2m  - waiting for locator('.markdown-preview h2').last()[22m
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5521470Z     [2m    3 × locator resolved to <h2>見出し599</h2>[22m
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5521840Z     [2m      - unexpected value "viewport ratio 0"[22m
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5522021Z 
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5522062Z 
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5522195Z     Call Log:
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5522502Z     - Timeout 5000ms exceeded while waiting on the predicate
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5522733Z 
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5522891Z       289 |     await last.scrollIntoViewIfNeeded();
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5523269Z       290 |     await expect(last).toBeInViewport({ timeout: 250 });
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5523620Z     > 291 |   }).toPass({ timeout: 5000 });
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5523897Z           |      ^
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5524134Z       292 |   expect(
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5524479Z       293 |     await last.evaluate((e) => getComputedStyle(e).contentVisibility),
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5524871Z       294 |   ).toBe("auto");
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5525212Z         at D:\a\Dovel-IDE\Dovel-IDE\tests\e2e\memory-ui.spec.ts:291:6
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5525436Z 
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5525805Z     attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5526411Z     test-results\memory-ui-遅延エディタと長いプレビューで末尾・サニタイズ・ボードからの復帰を保つ\trace.zip
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5526776Z     Usage:
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5532200Z 
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5532769Z         npx playwright show-trace test-results\memory-ui-遅延エディタと長いプレビューで末尾・サニタイズ・ボードからの復帰を保つ\trace.zip
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5533117Z 
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5533457Z     ────────────────────────────────────────────────────────────────────────────────────────────────
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5533768Z 
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5533947Z   1 failed
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5534443Z     tests\e2e\memory-ui.spec.ts:263:1 › 遅延エディタと長いプレビューで末尾・サニタイズ・ボードからの復帰を保つ ────────────────────────
+windows	Run npm run test:e2e	2026-10-17T20:33:57.5599325Z   151 passed (15.0m)
+windows	Run npm run test:e2e	2026-10-17T20:33:58.1572304Z ##[error]Process completed with exit code 1.

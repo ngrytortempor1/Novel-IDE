@@ -285,10 +285,36 @@ test("遅延エディタと長いプレビューで末尾・サニタイズ・�
   const last = page.locator(".markdown-preview h2").last();
   // content-visibility replaces estimated heights as blocks enter the viewport.
   // Settle the scroll against the measured layout, retaining the visibility gate.
-  await expect(async () => {
-    await last.scrollIntoViewIfNeeded();
-    await expect(last).toBeInViewport({ timeout: 250 });
-  }).toPass({ timeout: 5000 });
+  try {
+    await expect(async () => {
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport({ timeout: 250 });
+    }).toPass({ timeout: 5000 });
+  } finally {
+    const geometry = await last.evaluate((element) => {
+      const ancestors = [];
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        const style = getComputedStyle(node);
+        ancestors.push({
+          tag: node.tagName, className: node.className,
+          rect: node.getBoundingClientRect().toJSON(),
+          scrollTop: node.scrollTop, scrollHeight: node.scrollHeight,
+          clientHeight: node.clientHeight, scrollLeft: node.scrollLeft,
+          scrollWidth: node.scrollWidth, clientWidth: node.clientWidth,
+          overflow: style.overflow, contentVisibility: style.contentVisibility,
+          display: style.display, position: style.position,
+        });
+      }
+      return {width: innerWidth, height: innerHeight, devicePixelRatio, ancestors};
+    });
+    await test.info().attach("preview-tail-geometry", {
+      body: Buffer.from(JSON.stringify(geometry, null, 2)),
+      contentType: "application/json",
+    });
+    await test.info().attach("preview-tail-screen", {
+      body: await page.screenshot(), contentType: "image/png",
+    });
+  }
   expect(
     await last.evaluate((e) => getComputedStyle(e).contentVisibility),
   ).toBe("auto");
