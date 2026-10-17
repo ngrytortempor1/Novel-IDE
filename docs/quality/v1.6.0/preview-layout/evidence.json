@@ -1,0 +1,58 @@
+{
+  "version": "1.6.0",
+  "recorded_at": "2026-10-17T20:41:28.162Z",
+  "cause": "At a 1024x768 outer window, the resume notice inherited a nonwrapping flex row. Its text shrank to narrow columns and consumed the editor height. The reading preview and its scroll viewport had zero height. Repeated scrolling did not fix this.",
+  "before": {
+    "viewport": [
+      1008,
+      703
+    ],
+    "editor_height": 0,
+    "preview_height": 0,
+    "geometry": "before-geometry.json",
+    "screenshot": "before.png"
+  },
+  "after": {
+    "viewport": [
+      1008,
+      703
+    ],
+    "editor_height": 127,
+    "preview_height": 120,
+    "geometry": "after-geometry.json",
+    "screenshot": "after.png"
+  },
+  "change": "Bound the existing resume notice height with internal scrolling and normal block flow; preserve a minimum reading viewport. No additional application feature.",
+  "regression": {
+    "tests": 4,
+    "repetitions": 5,
+    "passed": 20,
+    "log": "../logs/preview-layout-repeat.txt",
+    "original_viewport_assertion_restored": true,
+    "no_scroll_retry_or_timeout_increase": true
+  },
+  "runtime_changes": {
+    "main": false,
+    "host": false,
+    "core": false,
+    "renderer": true
+  },
+  "renderer_html_sha256": "1d4acae65eb49f38d236e6c1fed1f6f7a268d3394b53c163f8aedebc9f4ca8ff",
+  "pending": [
+    "fresh full source and packaged UI suites",
+    "fresh 600-cycle renderer soak and native editor memory",
+    "rebuilt distributions and GitHub CI"
+  ],
+  "ci_reproduction": {
+    "run_id": 39067410817,
+    "url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/39067410817",
+    "geometry": "ci-before-geometry.json",
+    "screenshot": "ci-before.png",
+    "editor_height": 0,
+    "preview_height": 0,
+    "viewport": [
+      1008,
+      655
+    ]
+  }
+}

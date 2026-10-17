@@ -257,6 +257,11 @@ test("4GB診断ログが失敗したらボードを整理せず、保存後の�
 });
 
 test("遅延エディタと長いプレビューで末尾・サニタイズ・ボードからの復帰を保つ", async () => {
+  // Reproduce the small Windows desktop where the resume notice previously
+  // consumed all editor height. Keep every existing panel open for this check.
+  await desktop.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].setSize(1024, 768),
+  );
   await page
     .locator(".tree-title")
     .filter({ hasText: "長いプレビュー" })
@@ -283,13 +288,9 @@ test("遅延エディタと長いプレビューで末尾・サニタイズ・�
     delete (window as any).__previewLast;
   });
   const last = page.locator(".markdown-preview h2").last();
-  // content-visibility replaces estimated heights as blocks enter the viewport.
-  // Settle the scroll against the measured layout, retaining the visibility gate.
   try {
-    await expect(async () => {
-      await last.scrollIntoViewIfNeeded();
-      await expect(last).toBeInViewport({ timeout: 250 });
-    }).toPass({ timeout: 5000 });
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport();
   } finally {
     const geometry = await last.evaluate((element) => {
       const ancestors = [];

@@ -659,7 +659,7 @@ kbd {
 .preview-controls label { display: grid; gap: 4px; font-size: 11px; }
 .preview-controls input { width: 65px; }
 .reading-preview > p, .reading-preview > small { padding-inline: 12px; font-size: 11px; }
-.reading-preview-content { flex: 1; min-height: 0; overflow: auto; }
+.reading-preview-content { flex: 1; min-height: 120px; overflow: auto; }
 .reading-preview-content .prose { font-size: inherit; }
 .reading-preview-content [data-source-line]:focus-visible { outline: 2px solid var(--accent); }
 .reading-preview-content[data-direction="vertical"] .prose { writing-mode: vertical-rl; text-orientation: mixed; height: 100%; width: max-content; max-width: none; box-sizing: border-box; line-height: 2; overflow-wrap: anywhere; }
@@ -1661,6 +1661,14 @@ kbd {
 .recovery-notice button {
   flex-shrink: 0;
 }
+/* Keep the existing resume checks reachable without consuming the editor. */
+.recovery-notice.memory-resume-notice {
+  display: block;
+  max-height: min(26vh, 180px);
+  overflow: auto;
+}
+.memory-resume-notice > button { margin: 3px 6px 3px 0; }
+.memory-resume-notice h3 { margin-block: 4px 8px; }
 .recovery-list {
   display: flex;
   flex-direction: column;

@@ -2,7 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-const output = path.resolve('docs/quality/v1.6.0');
+const acceptanceRoot = path.resolve('docs/quality/v1.6.0');
+const output = path.resolve(process.argv[2] || acceptanceRoot);
+if (!output.startsWith(acceptanceRoot + path.sep) && output !== acceptanceRoot) throw Error('Performance output must stay in the version evidence directory');
+fs.mkdirSync(output, {recursive:true});
 const order = ['baseline-1', 'candidate-1', 'candidate-2', 'baseline-2', 'baseline-3', 'candidate-3'];
 const series = {started_at: new Date().toISOString(), protocol: 'performance-protocol.json', script_sha256: createHash('sha256').update(fs.readFileSync('scripts/benchmark-ui.mjs')).digest('hex'), runs: []};
 for (const name of order) {
@@ -10,9 +13,10 @@ for (const name of order) {
   const executable = path.resolve(`release/v${baseline ? '1.5.1' : '1.6.0'}/win-unpacked/Novel IDE.exe`);
   const report = path.join(output, `benchmark-${name}-final.json`);
   if (fs.existsSync(report)) throw Error(`Do not overwrite performance evidence: ${report}`);
-  const modelCases = () => JSON.parse(fs.readFileSync(path.join(output, 'real-ai-validated.json'), 'utf8')).cases.length;
+  const modelCases = () => JSON.parse(fs.readFileSync(path.join(acceptanceRoot, 'real-ai-validated.json'), 'utf8')).cases.length;
   const start = new Date().toISOString(), concurrentStart = modelCases();
   const result = spawnSync(process.execPath, ['scripts/benchmark-ui.mjs', report], {env: {...process.env, NOVEL_TEST_EXECUTABLE: executable, NOVEL_BENCHMARK_INPUT_SAMPLES: '200'}, windowsHide: true, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: 300000});
+  fs.mkdirSync(path.join(output, 'logs'), {recursive:true});
   fs.writeFileSync(path.join(output, 'logs', `benchmark-${name}-final.txt`), (result.stdout || '') + (result.stderr || ''));
   if (result.status !== 0) throw Error(`${name} failed: ${result.status} ${result.error || ''}`);
   const data = JSON.parse(fs.readFileSync(report, 'utf8'));

@@ -5,9 +5,10 @@ import math
 import pathlib
 import random
 import statistics
+import sys
 
 root = pathlib.Path(__file__).resolve().parents[1]
-folder = root / 'docs/quality/v1.6.0'
+folder = root / (sys.argv[1] if len(sys.argv) > 1 else 'docs/quality/v1.6.0')
 series = json.loads((folder / 'performance-series.json').read_text(encoding='utf8'))
 assert series['complete'] and len(series['runs']) == 6
 runs = [(row, json.loads((folder / row['report']).read_text(encoding='utf8'))) for row in series['runs']]

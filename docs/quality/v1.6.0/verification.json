@@ -1,7 +1,7 @@
 {
   "version": "1.6.0",
   "assembled_at": "2026-10-17T19:35:45.188Z",
-  "local_automatic_acceptance": "passed-with-documented-qualifications",
+  "local_automatic_acceptance": "pending-preview-layout-revalidation",
   "record_scope": "This final source/release attachment includes post-packaging payload hashes. Documentation embedded in ZIP/Setup is the packaging-time snapshot and cannot contain its own final artifact hash.",
   "publication": "pending; see publication.json once GitHub CI and re-download finish",
   "specification": {
@@ -421,5 +421,6 @@
     "Installer payload verified against tested stage; installer install/uninstall lifecycle and code signing were not performed. Distribution is unsigned.",
     "Observed performance differences and model outputs apply to retained fixtures and environment. No universal superiority over competing applications is claimed.",
     "Earlier failed/interrupted runs remain in logs and reports. A count of individually passing cases in a failed run is not whole-suite acceptance."
-  ]
+  ],
+  "preview_layout_revalidation": "preview-layout/evidence.json"
 }

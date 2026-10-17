@@ -69,7 +69,7 @@ export function MemoryResumePanel(p: {
   if (!pending.length && !snapshot?.failed && !error) return null;
   const ticket = comparison?.ticket;
   return (
-    <section className="recovery-notice" aria-label="メモリ保護からの作業再開">
+    <section className="recovery-notice memory-resume-notice" aria-label="メモリ保護からの作業再開">
       <h3>メモリ保護からの作業再開</h3>
       <GuideButton guide="18-09" label="作業再開の確認方法" />
       <p>
