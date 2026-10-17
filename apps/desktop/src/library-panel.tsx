@@ -88,6 +88,9 @@ export function LibraryPanel(p: Props) {
     [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false);
   const generation = useRef(0),
+    working = useRef(false),
+    noteRequest = useRef(0),
+    pendingNoteSave = useRef<any>(undefined),
     alive = useRef(true),
     forkOperation = useRef(crypto.randomUUID()),
     request = useRef(0),
@@ -115,6 +118,7 @@ export function LibraryPanel(p: Props) {
   useEffect(() => {
     generation.current++;
     branchDirty.current = false;
+    setBusy(false);
     setLid("");
     setBranch(undefined);
     setNote(undefined);
@@ -247,7 +251,8 @@ export function LibraryPanel(p: Props) {
     };
   }, [lid]);
   async function work(fn: () => Promise<void>) {
-    if (busy) return;
+    if (working.current) return;
+    working.current = true;
     const gen = generation.current;
     setBusy(true);
     setError("");
@@ -258,6 +263,7 @@ export function LibraryPanel(p: Props) {
     } catch (e: any) {
       if (gen === generation.current) setError(e.message || String(e));
     } finally {
+      working.current = false;
       if (alive.current && gen === generation.current) setBusy(false);
     }
   }
@@ -286,11 +292,17 @@ export function LibraryPanel(p: Props) {
   async function openNote(id: string) {
     if (!discard()) return;
     const gen = generation.current;
+    const token = ++noteRequest.current;
     const result = await api.call("library.note.read", {
       library_id: lid,
       note_id: id,
     });
-    if (gen !== generation.current) return;
+    if (
+      !alive.current ||
+      gen !== generation.current ||
+      token !== noteRequest.current
+    )
+      return;
     const parts = result.data.path.slice(6).split("/");
     parts.pop();
     setNote({
@@ -307,11 +319,17 @@ export function LibraryPanel(p: Props) {
   async function openSource(id: string) {
     if (!discard()) return;
     const gen = generation.current;
+    const token = ++noteRequest.current;
     const s = await api.call("library.source.read", {
       library_id: lid,
       source_id: id,
     });
-    if (gen !== generation.current) return;
+    if (
+      !alive.current ||
+      gen !== generation.current ||
+      token !== noteRequest.current
+    )
+      return;
     setSource(s);
     setNote(undefined);
     setDirty(false);
@@ -321,7 +339,8 @@ export function LibraryPanel(p: Props) {
     setDirty(true);
   }
   async function saveNote() {
-    const saved = await api.call("library.note.write", {
+    const gen = generation.current;
+    const payload = {
       library_id: lid,
       note_id: note.note_id,
       operation_id: crypto.randomUUID(),
@@ -333,7 +352,31 @@ export function LibraryPanel(p: Props) {
       nature: note.nature,
       sources: note.sources,
       links: note.links || [],
-    });
+    };
+    let request = pendingNoteSave.current;
+    if (
+      !request ||
+      request.library_id !== lid ||
+      request.note_id !== note.note_id ||
+      request.revision !== note.revision
+    )
+      request = payload;
+    pendingNoteSave.current = request;
+    let saved = await api.call("library.note.write", request);
+    pendingNoteSave.current = undefined;
+    if (!alive.current || gen !== generation.current) return;
+    const newer = Object.keys(payload).some(
+      (key) =>
+        !["operation_id", "revision"].includes(key) &&
+        JSON.stringify(request[key]) !==
+          JSON.stringify(payload[key as keyof typeof payload]),
+    );
+    if (newer) {
+      pendingNoteSave.current = { ...payload, revision: saved.revision };
+      saved = await api.call("library.note.write", pendingNoteSave.current);
+      pendingNoteSave.current = undefined;
+      if (!alive.current || gen !== generation.current) return;
+    }
     setNote((n: any) => ({ ...n, ...saved.data, revision: saved.revision }));
     setDirty(false);
     setNotice("資料ノートを保存しました。");
@@ -344,11 +387,16 @@ export function LibraryPanel(p: Props) {
     setBranch(data);
   }
   async function saveBranch(data: any) {
+    const gen = generation.current;
     const b = await api.call("world_branch.save", {
       project_id: p.projectId,
       revision: branch.revision,
       data,
     });
+    if (!alive.current || gen !== generation.current)
+      throw Error(
+        "STALE: 保存先の作品または資料庫が変わりました。現在の前提を確認してください",
+      );
     branchDirty.current = false;
     setBranch(b);
     return b;
@@ -386,7 +434,10 @@ export function LibraryPanel(p: Props) {
   }
   return (
     <section className="library-panel" aria-label="資料庫と世界観">
-      <GuideButton section={tab === "premises" ? "11" : tab === "research" ? "12" : "10"} label="資料庫のこの画面の使い方" />
+      <GuideButton
+        section={tab === "premises" ? "11" : tab === "research" ? "12" : "10"}
+        label="資料庫のこの画面の使い方"
+      />
       <p className="muted">
         原作資料や解釈を集め、作品ごとの前提を選んで書けます。資料の追加で採用設定は変わりません。
       </p>
@@ -1012,6 +1063,12 @@ export function LibraryPanel(p: Props) {
                 {branch.data.premises.map((r: any) => (
                   <div className="library-premise" key={r.id}>
                     <strong>{premiseKinds[r.kind]}</strong>
+                    {r.note_id && (
+                      <small>
+                        採用資料の固定版：{r.source_revision?.slice(0, 12)}
+                        （資料庫の更新とは別です）
+                      </small>
+                    )}
                     <textarea
                       aria-label={`${premiseKinds[r.kind]}の内容`}
                       value={r.text}
@@ -1091,8 +1148,17 @@ export function LibraryPanel(p: Props) {
                       <details>
                         <summary>固定版と現在版を見る</summary>
                         <h4>固定した版</h4>
+                        <small>
+                          {comparison.branch.data.premises
+                            .find((x: any) => x.id === r.id)
+                            ?.source_revision?.slice(0, 12)}
+                        </small>
                         <pre>{r.before.content}</pre>
                         <h4>現在の版</h4>
+                        <small>
+                          {r.current.revision.slice(0, 12)}
+                          （採用するまで作品の固定版は変わりません）
+                        </small>
                         <pre>{r.current.data.content}</pre>
                         <button
                           onClick={() =>

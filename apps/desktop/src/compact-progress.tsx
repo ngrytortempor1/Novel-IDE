@@ -38,6 +38,8 @@ export function CompactProgress(p: { projectId: string; open(): void }) {
   }, [p.projectId]);
   useEffect(() => {
     let live = true;
+    setData(undefined);
+    setError("");
     void (async () => {
       const goals = (
         await window.novel.call("writing.goals.get", {

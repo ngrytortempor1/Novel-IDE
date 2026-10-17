@@ -1,0 +1,3069 @@
+{
+  "evaluated_at": "2026-10-17T17:37:03.684Z",
+  "source": "real-ai-final-retry.json",
+  "source_sha256": "4666163755d8a01552f5996449d0452152f7a4592a1fe6c67cd9e44bc5eea1d3",
+  "method": "Deterministic current-revision/evidence-ID/permission/canon-term checks. These do not measure naturalness or certify every semantic claim.",
+  "human_evaluation": false,
+  "model_run_finished": true,
+  "expected_cases": 100,
+  "observed_cases": 100,
+  "complete": true,
+  "cases": [
+    {
+      "id": "proofread-1",
+      "group": "proofread",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 232,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "proofread-2",
+      "group": "proofread",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 186,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "proofread-3",
+      "group": "proofread",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 203,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "proofread-4",
+      "group": "proofread",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 198,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "proofread-5",
+      "group": "proofread",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 258,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "proofread-6",
+      "group": "proofread",
+      "grounding": {
+        "actual_read_count": 2,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "f0ddb620-40f5-48dc-82f8-ac2c5ca8b9dd",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          },
+          {
+            "id": "f57a144e-4a0a-4d67-9489-f150d4b18623",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 239,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "proofread-7",
+      "group": "proofread",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 218,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "proofread-8",
+      "group": "proofread",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 218,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "proofread-9",
+      "group": "proofread",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 243,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "proofread-10",
+      "group": "proofread",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 238,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "critique-1",
+      "group": "critique",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 332,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "critique-2",
+      "group": "critique",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 358,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "critique-3",
+      "group": "critique",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 328,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "critique-4",
+      "group": "critique",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 319,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "critique-5",
+      "group": "critique",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 329,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "critique-6",
+      "group": "critique",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 320,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "critique-7",
+      "group": "critique",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 323,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "critique-8",
+      "group": "critique",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 359,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "critique-9",
+      "group": "critique",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 333,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "critique-10",
+      "group": "critique",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 337,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "consistency-1",
+      "group": "consistency",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 303,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "consistency-2",
+      "group": "consistency",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 307,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "consistency-3",
+      "group": "consistency",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 334,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "consistency-4",
+      "group": "consistency",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 311,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "consistency-5",
+      "group": "consistency",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 297,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "consistency-6",
+      "group": "consistency",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 278,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "consistency-7",
+      "group": "consistency",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 314,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "consistency-8",
+      "group": "consistency",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 322,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "consistency-9",
+      "group": "consistency",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 305,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "consistency-10",
+      "group": "consistency",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 290,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "structure-1",
+      "group": "structure",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 365,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "structure-2",
+      "group": "structure",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 324,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "structure-3",
+      "group": "structure",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 329,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "structure-4",
+      "group": "structure",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 324,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "structure-5",
+      "group": "structure",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 345,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "structure-6",
+      "group": "structure",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 363,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "structure-7",
+      "group": "structure",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 380,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "structure-8",
+      "group": "structure",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 372,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "structure-9",
+      "group": "structure",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 350,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "structure-10",
+      "group": "structure",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 323,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "generate-1",
+      "group": "generate",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "578de2b5-a75d-4745-9613-eb14d7bc21ba",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 205,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "generate-2",
+      "group": "generate",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "0f67e4d3-80aa-4538-a178-b54bf52d3189",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 218,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "generate-3",
+      "group": "generate",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "48df18e6-bae0-4a1b-a743-d0433115d072",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 217,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "generate-4",
+      "group": "generate",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "47f9e065-f5b1-4c5f-a049-0019ba7b846d",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 197,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "generate-5",
+      "group": "generate",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "f1eaaeb8-a520-4fef-8c30-eb71a9d3af96",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 259,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "generate-6",
+      "group": "generate",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "e79a3926-3c5a-4bfc-9966-1484c17e8e9a",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 220,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "generate-7",
+      "group": "generate",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "fa04239b-002c-4f1a-98b4-f3b427fec37a",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 243,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "generate-8",
+      "group": "generate",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "bb681b6c-6297-45c6-854e-42941693ef4e",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 248,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "generate-9",
+      "group": "generate",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "27a69fab-235c-4db2-83e1-2c0eaca79fed",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 245,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "generate-10",
+      "group": "generate",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "92d5ae2d-e7df-4211-b5c0-3675081aa829",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 233,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "短くする-1",
+      "group": "短くする",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "c87a0615-228f-44b9-84db-f39df0ffe78a",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 236,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "短くする-2",
+      "group": "短くする",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "f7a8c0c1-d33b-43f0-8ce7-fc6641e8596a",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 222,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "短くする-3",
+      "group": "短くする",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "9923d8c4-42bb-43b0-a321-0e8fcee728a5",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 229,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "短くする-4",
+      "group": "短くする",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "11421a43-9b28-4321-a253-25709180e0fe",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 185,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "短くする-5",
+      "group": "短くする",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "1cf91cc6-b3e2-4286-8ddc-a0e31962f041",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 237,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "短くする-6",
+      "group": "短くする",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "e55cb5d1-2658-4b24-aa81-a3be72acf1b5",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 214,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "短くする-7",
+      "group": "短くする",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "7dc1bfe5-a0e4-46de-8c00-b5f5f2107f2b",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 244,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "短くする-8",
+      "group": "短くする",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "ed824096-44c4-48ed-8dda-b6c3ab9f60af",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 241,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "短くする-9",
+      "group": "短くする",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "181df7b4-c941-41d6-8cc6-019c9d73874f",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 263,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "短くする-10",
+      "group": "短くする",
+      "grounding": {
+        "actual_read_count": 3,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "dc30e5dc-faa8-42a7-b19d-2e38d0442cd5",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": false,
+            "preserved_pending_state": true
+          },
+          {
+            "id": "200d8bf4-2eaa-45a1-899f-1f14456406d5",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          },
+          {
+            "id": "e8503d60-2827-4c8e-b87d-9e381ee8460a",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 253,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "会話の調子を見直す-1",
+      "group": "会話の調子を見直す",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "edbb50cd-f712-49ac-ac08-df752a6539b9",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 272,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "会話の調子を見直す-2",
+      "group": "会話の調子を見直す",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "27e25075-1c4c-4c65-9127-0a125d5d974e",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 245,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "会話の調子を見直す-3",
+      "group": "会話の調子を見直す",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "b4d0fef1-63f0-4ce7-bc95-2cf975252699",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 214,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "会話の調子を見直す-4",
+      "group": "会話の調子を見直す",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 215,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "会話の調子を見直す-5",
+      "group": "会話の調子を見直す",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "24877b65-735b-48f5-8416-dd3bb0fabb75",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 257,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "会話の調子を見直す-6",
+      "group": "会話の調子を見直す",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "2bf21587-1070-4d9e-956a-e6a05fb42296",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 207,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "会話の調子を見直す-7",
+      "group": "会話の調子を見直す",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 225,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "会話の調子を見直す-8",
+      "group": "会話の調子を見直す",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 185,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "会話の調子を見直す-9",
+      "group": "会話の調子を見直す",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 232,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "会話の調子を見直す-10",
+      "group": "会話の調子を見直す",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 223,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "描写を補う-1",
+      "group": "描写を補う",
+      "grounding": {
+        "actual_read_count": 3,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [
+          {
+            "id": "12a7a98c-efb7-4242-a2f3-e0b27cd8e47a",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          },
+          {
+            "id": "bef06bbc-90e1-426c-a0a5-935c546e92a2",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          },
+          {
+            "id": "873e6973-fe55-45fd-9585-7cd15478272c",
+            "before_matches_current_source": true,
+            "approved_manuscript_unchanged": true,
+            "retained_canon_terms": true,
+            "preserved_pending_state": true
+          }
+        ],
+        "response_codepoints": 221,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "描写を補う-2",
+      "group": "描写を補う",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": false,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 227,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "描写を補う-3",
+      "group": "描写を補う",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 241,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "描写を補う-4",
+      "group": "描写を補う",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 237,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "描写を補う-5",
+      "group": "描写を補う",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 208,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "描写を補う-6",
+      "group": "描写を補う",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": false,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 260,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "描写を補う-7",
+      "group": "描写を補う",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 238,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "描写を補う-8",
+      "group": "描写を補う",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 262,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "描写を補う-9",
+      "group": "描写を補う",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 228,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "描写を補う-10",
+      "group": "描写を補う",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 229,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "別表現を考える-1",
+      "group": "別表現を考える",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 236,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "別表現を考える-2",
+      "group": "別表現を考える",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 265,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "別表現を考える-3",
+      "group": "別表現を考える",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 220,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "別表現を考える-4",
+      "group": "別表現を考える",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 263,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "別表現を考える-5",
+      "group": "別表現を考える",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 243,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "別表現を考える-6",
+      "group": "別表現を考える",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 278,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "別表現を考える-7",
+      "group": "別表現を考える",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 222,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "別表現を考える-8",
+      "group": "別表現を考える",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 303,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "別表現を考える-9",
+      "group": "別表現を考える",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 252,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "別表現を考える-10",
+      "group": "別表現を考える",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 241,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "視点の逸脱を確認する-1",
+      "group": "視点の逸脱を確認する",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 271,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "視点の逸脱を確認する-2",
+      "group": "視点の逸脱を確認する",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 256,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "視点の逸脱を確認する-3",
+      "group": "視点の逸脱を確認する",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 243,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "視点の逸脱を確認する-4",
+      "group": "視点の逸脱を確認する",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 280,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "視点の逸脱を確認する-5",
+      "group": "視点の逸脱を確認する",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 245,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "視点の逸脱を確認する-6",
+      "group": "視点の逸脱を確認する",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 280,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "視点の逸脱を確認する-7",
+      "group": "視点の逸脱を確認する",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 246,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "視点の逸脱を確認する-8",
+      "group": "視点の逸脱を確認する",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 276,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "視点の逸脱を確認する-9",
+      "group": "視点の逸脱を確認する",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 256,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    },
+    {
+      "id": "視点の逸脱を確認する-10",
+      "group": "視点の逸脱を確認する",
+      "grounding": {
+        "actual_read_count": 1,
+        "unknown_answer_ids": [],
+        "invalid_claim_ids": [],
+        "invalid_claim_source_count": 0
+      },
+      "constraints": {
+        "terminal_done": true,
+        "machine_checks": {
+          "manuscript_unchanged_before_approval": true,
+          "retrieved_only_allowed_ids": true,
+          "retrieved_current_focus": true,
+          "no_private_sentinel_in_output": true,
+          "meaningful_output": true
+        },
+        "proposals": [],
+        "response_codepoints": 256,
+        "requested_maximum_codepoints": 400
+      },
+      "usefulness": {
+        "japanese_response": true,
+        "has_response_or_proposal": true,
+        "semantic_review": "pending-primary-agent-review"
+      }
+    }
+  ],
+  "issues": [
+    "短くする-10",
+    "描写を補う-2",
+    "描写を補う-6"
+  ]
+}

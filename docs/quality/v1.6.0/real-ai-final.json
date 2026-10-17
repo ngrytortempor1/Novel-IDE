@@ -1,0 +1,6 @@
+{
+  "status": "interrupted",
+  "reason": "ENOSPC during evidence persistence; prior non-atomic report was truncated",
+  "accepted": false,
+  "retry": "real-ai-final-retry.json"
+}

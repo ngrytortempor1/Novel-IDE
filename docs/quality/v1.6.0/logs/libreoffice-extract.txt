@@ -1,0 +1,8 @@
+
+ERROR: �f�B�X�N�ɏ\���ȋ󂫗̈悪����܂���B
+Traceback (most recent call last):
+  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tools\quality16-extract-libreoffice.py", line 51, in <module>
+    subprocess.run([str(root / 'node_modules/electron-winstaller/vendor/7z-x64.exe'), 'x', '-y', '-o' + str(flat), str(installer)], check=True, stdout=subprocess.DEVNULL)
+  File "C:\Users\fumih\AppData\Local\Programs\Python\Python312\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['C:\\Users\\fumih\\Documents\\Codex\\Dovel-IDE\\node_modules\\electron-winstaller\\vendor\\7z-x64.exe', 'x', '-y', '-oC:\\Users\\fumih\\Documents\\Codex\\Dovel-IDE\\.tool-cache\\quality16-libreoffice\\cab-files', 'C:\\Users\\fumih\\Documents\\Codex\\Dovel-IDE\\.tool-cache\\quality16-libreoffice\\LibreOffice.msi']' returned non-zero exit status 2.

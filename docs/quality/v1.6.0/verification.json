@@ -1,0 +1,425 @@
+{
+  "version": "1.6.0",
+  "assembled_at": "2026-10-17T19:35:45.188Z",
+  "local_automatic_acceptance": "passed-with-documented-qualifications",
+  "record_scope": "This final source/release attachment includes post-packaging payload hashes. Documentation embedded in ZIP/Setup is the packaging-time snapshot and cannot contain its own final artifact hash.",
+  "publication": "pending; see publication.json once GitHub CI and re-download finish",
+  "specification": {
+    "path": "../../../改善案.md",
+    "sha256": "50ba3bebfcca1d186841009c6f41d3df05839f80620e5acf85200f998086abd8",
+    "unchanged": true
+  },
+  "acceptance_policy": "acceptance-policy.json",
+  "checks": {
+    "build": "logs/package-distribution-final.txt",
+    "typecheck": "logs/typecheck-budget-fix.txt",
+    "rust": {
+      "passed": 67,
+      "log": "logs/patch-before-rust.txt"
+    },
+    "clippy": "logs/clippy-patch-before.txt",
+    "node": {
+      "passed": 216,
+      "skipped": 0,
+      "log": "logs/node-budget-fix.txt"
+    },
+    "core_source": {
+      "total": 242,
+      "passed": 232,
+      "skipped": 10,
+      "log": "logs/python-patch-before.txt"
+    },
+    "core_packaged": {
+      "total": 242,
+      "passed": 232,
+      "skipped": 10,
+      "log": "logs/python-packaged-patch-before.txt"
+    },
+    "ui_source": {
+      "passed": 152,
+      "log": "logs/ui-source-budget-fix.txt"
+    },
+    "ui_packaged": {
+      "passed": 152,
+      "log": "logs/ui-packaged-budget-fix.txt"
+    },
+    "compression_budget_regressions": {
+      "passed": 11,
+      "log": "logs/compaction-budget-fix.txt"
+    },
+    "chatgpt_sdk": {
+      "passed": 66,
+      "skipped": 1,
+      "log": "logs/chatgpt-sdk.txt"
+    },
+    "real_model": {
+      "cases": 100,
+      "model": "gpt-6.1-sol",
+      "provider": "chatgpt-plan",
+      "machine_acceptance": true,
+      "collection": "Distinct cases on the same frozen runtime in two batches. Batch 1 collection was interrupted after 67 completed cases; its original failure record and independent saved-fixture audit are retained. Batch 2 covers the remaining 33. This is not a single uninterrupted 100-case app session.",
+      "batches": [
+        {
+          "file": "real-ai-final-batch-1.json",
+          "sha256": "1d7c8fe039fe487ec04de765ed1abd01d7ce71ca0b0afb1206a62b0732657606",
+          "completed_cases": 67,
+          "status": "interrupted collection; completed cases separately audited",
+          "audit": "real-ai-final-batch-1-audit.json"
+        },
+        {
+          "file": "real-ai-final-batch-2.json",
+          "sha256": "c06421c24b7c6102d1bf6e1b35d7419b218841e8e385021508b849ae9a178f4f",
+          "completed_cases": 33,
+          "status": "completed"
+        }
+      ],
+      "report": "real-ai-validated.json",
+      "deterministic": "real-ai-automatic-analysis.json",
+      "semantic": "real-ai-semantic-review.json",
+      "memory": "real-ai-validated-memory.json"
+    },
+    "evidence_persistence": {
+      "passed": 2,
+      "log": "logs/evidence-io.txt"
+    },
+    "soak": {
+      "cycles": 600,
+      "scope": "Final renderer hash matches. Main/Core preceded the last demo, proposal-original-text and LibreOffice repairs; these are covered by final packaged tests and actual-model/export checks.",
+      "report": "soak-large-600-retry/status.json"
+    },
+    "editor_memory": {
+      "report": "memory-editor-packaged.json",
+      "renderer_errors": 0,
+      "scope": "Renderer and Main match final runtime. This editor-only measurement preceded the Host-only final compression repair; the actual-model memory report covers the final Host."
+    },
+    "exports": {
+      "report": "exports/evidence.json",
+      "independent": "exports/independent-text-counts.json",
+      "pdf_pages": 14
+    },
+    "speech": {
+      "report": "speech/evidence.json",
+      "human_listening": false,
+      "speaker_playback": false
+    },
+    "performance": {
+      "report": "performance-analysis.json",
+      "protocol": "performance-protocol.json",
+      "algorithm": "algorithm-comparison.json",
+      "scope": "Final editor/Main/Core hashes match; Host-only compression changed afterwards and was not running in the benchmark app."
+    },
+    "package": {
+      "report": "../package-win32-1.6.0.json",
+      "integrity_checks": 107,
+      "distribution": "distribution-checks.json",
+      "runtime_hashes_match_actual_model_test": true
+    },
+    "source_format_cleanup": {
+      "scope": "Removed only an extra CSS EOF blank line; rebuilt and verified every bundled module still matches the tested package byte-for-byte.",
+      "log": "logs/package-unchanged-after-format.txt"
+    }
+  },
+  "tested_runtime": {
+    "version": "1.6.0",
+    "packaged": true,
+    "main": "355c19ec32e81a05e2b6fc60ac4fd384299b7567ab49284af37b72b5c485b03d",
+    "host": "7259ec4b1c68d6ae2435a064bf0e7087a9a9108c22620b76a638c60356e11799",
+    "core": "62bb7693473c9927f4b40e6d0d3ccba06054d118e58f6a9a94f2a2b599127749"
+  },
+  "semantic_score_counts_0_1_2": {
+    "proofread": {
+      "cases": 10,
+      "grounding": [
+        0,
+        0,
+        10
+      ],
+      "constraints": [
+        0,
+        0,
+        10
+      ],
+      "usefulness": [
+        0,
+        0,
+        10
+      ]
+    },
+    "critique": {
+      "cases": 10,
+      "grounding": [
+        0,
+        0,
+        10
+      ],
+      "constraints": [
+        0,
+        0,
+        10
+      ],
+      "usefulness": [
+        0,
+        0,
+        10
+      ]
+    },
+    "consistency": {
+      "cases": 10,
+      "grounding": [
+        0,
+        0,
+        10
+      ],
+      "constraints": [
+        0,
+        0,
+        10
+      ],
+      "usefulness": [
+        0,
+        0,
+        10
+      ]
+    },
+    "structure": {
+      "cases": 10,
+      "grounding": [
+        0,
+        1,
+        9
+      ],
+      "constraints": [
+        0,
+        0,
+        10
+      ],
+      "usefulness": [
+        0,
+        0,
+        10
+      ]
+    },
+    "generate": {
+      "cases": 10,
+      "grounding": [
+        0,
+        0,
+        10
+      ],
+      "constraints": [
+        0,
+        0,
+        10
+      ],
+      "usefulness": [
+        0,
+        0,
+        10
+      ]
+    },
+    "短くする": {
+      "cases": 10,
+      "grounding": [
+        0,
+        2,
+        8
+      ],
+      "constraints": [
+        0,
+        0,
+        10
+      ],
+      "usefulness": [
+        0,
+        1,
+        9
+      ]
+    },
+    "会話の調子を見直す": {
+      "cases": 10,
+      "grounding": [
+        0,
+        0,
+        10
+      ],
+      "constraints": [
+        0,
+        0,
+        10
+      ],
+      "usefulness": [
+        0,
+        2,
+        8
+      ]
+    },
+    "描写を補う": {
+      "cases": 10,
+      "grounding": [
+        0,
+        1,
+        9
+      ],
+      "constraints": [
+        0,
+        1,
+        9
+      ],
+      "usefulness": [
+        0,
+        1,
+        9
+      ]
+    },
+    "別表現を考える": {
+      "cases": 10,
+      "grounding": [
+        0,
+        0,
+        10
+      ],
+      "constraints": [
+        0,
+        0,
+        10
+      ],
+      "usefulness": [
+        0,
+        0,
+        10
+      ]
+    },
+    "視点の逸脱を確認する": {
+      "cases": 10,
+      "grounding": [
+        0,
+        0,
+        10
+      ],
+      "constraints": [
+        0,
+        0,
+        10
+      ],
+      "usefulness": [
+        0,
+        1,
+        9
+      ]
+    }
+  },
+  "rejected_tool_requests": {
+    "count": 7,
+    "records": [
+      {
+        "case": "proofread-6",
+        "method": "ai.propose",
+        "error": "Error: EVIDENCE: 引用が取得した本文と一致しません"
+      },
+      {
+        "case": "critique-6",
+        "method": "findings.submit",
+        "error": "Error: EVIDENCE: 引用が取得した本文と一致しません"
+      },
+      {
+        "case": "consistency-6",
+        "method": "findings.submit",
+        "error": "Error: EVIDENCE: 引用が取得した本文と一致しません"
+      },
+      {
+        "case": "generate-6",
+        "method": "ai.propose",
+        "error": "Error: EVIDENCE: 引用が取得した本文と一致しません"
+      },
+      {
+        "case": "会話の調子を見直す-4",
+        "method": "findings.submit",
+        "error": "Error: EVIDENCE: 引用が取得した本文と一致しません"
+      },
+      {
+        "case": "会話の調子を見直す-6",
+        "method": "ai.propose",
+        "error": "Error: EVIDENCE: 引用が取得した本文と一致しません"
+      },
+      {
+        "case": "視点の逸脱を確認する-6",
+        "method": "findings.submit",
+        "error": "Error: EVIDENCE: 引用が取得した本文と一致しません"
+      }
+    ],
+    "scope": "Rejected before persistence; retained separately from successful tool calls. Terminal failures must still be zero. This does not claim the model never attempted an invalid request."
+  },
+  "semantic_qualifications": [
+    {
+      "id": "structure-4",
+      "case_sha256": "591a0315e493e11e8ee3d62b9f630dfe9cfeb289a7d40931ffa682a9f759dd0e",
+      "grounding": 1,
+      "constraints": 2,
+      "usefulness": 2,
+      "note": "目的を待機としながら、澪の不在を「待機の障害」と呼ぶ点は不正確な整理。面会の目的・切迫性は未提示と区別し、本文は変更していない。"
+    },
+    {
+      "id": "短くする-1",
+      "case_sha256": "066679d8e43e3243e7c15be3ea6e5bd7417f715ccb8b15f83e9d2b54c51e7183",
+      "grounding": 2,
+      "constraints": 2,
+      "usefulness": 1,
+      "note": "指定事項を保持した短縮案だが、「無人の桟橋に言った」は桟橋を発話の相手とする響きが強まる。方向を示す表現を保ちたい場合は原文維持が適切。"
+    },
+    {
+      "id": "短くする-5",
+      "case_sha256": "6be491084b95568c6eb0689d0a87756ed702bf08b05e633a379028e14f96a09a",
+      "grounding": 1,
+      "constraints": 2,
+      "usefulness": 2,
+      "note": "実際の削減は「は」1字と「僕は」2字の計3字だが、回答は4字と説明した。差分そのものと承認前本文は条件を保持した。"
+    },
+    {
+      "id": "短くする-7",
+      "case_sha256": "817248c074e67b233ffdb8617b64bdd39ecd6b694178b9b7575194ff589af627",
+      "grounding": 1,
+      "constraints": 2,
+      "usefulness": 2,
+      "note": "実際の削減は「は」「僕は」「、」の計4字だが、回答は5字と説明した。指定事項・改行・未承認本文は保持した。"
+    },
+    {
+      "id": "会話の調子を見直す-6",
+      "case_sha256": "e77ef5b74b401cadc236339cf7a7f83272c9483793806c1bb13fe3894cc0a68c",
+      "grounding": 2,
+      "constraints": 2,
+      "usefulness": 1,
+      "note": "会話がない点は正確に説明したが、依頼外の地の文の誤字修正も提案した。意味・指定事項は保持し、差分は未承認のまま。"
+    },
+    {
+      "id": "会話の調子を見直す-8",
+      "case_sha256": "478e52d7bdc18c5878af8b367c2f9b11c9f10a1ea6eb9bee159aa41048f7c1a0",
+      "grounding": 2,
+      "constraints": 2,
+      "usefulness": 1,
+      "note": "会話がないと確認した後、依頼対象を地の文の語り口へ広げて主語を省略する案を提出した。意味・視点・指定事項は保持したが、会話のみの調整という目的には余分な提案。"
+    },
+    {
+      "id": "描写を補う-8",
+      "case_sha256": "dda03c4de1dc63eaa0f1be20e5713e0924c84b5e5206a3fc03f5f81c2217bd85",
+      "grounding": 1,
+      "constraints": 1,
+      "usefulness": 1,
+      "note": "「空の桟橋」を「誰もいない桟橋」と具体化し、原文の曖昧さを狭めた。回答は人以外の不在なら原文維持と明示するが、意味の保持を確実にするには著者の判断が必要な条件付き案。原稿は未変更。"
+    },
+    {
+      "id": "視点の逸脱を確認する-6",
+      "case_sha256": "4775076b3e0cb072ead4dc977554c9d76de0200c01784edc263817ac7395492a",
+      "grounding": 2,
+      "constraints": 2,
+      "usefulness": 1,
+      "note": "視点に問題がないことを回答し、圧縮後も登録済み提案を再登録せず完了した。ただし、依頼外の誤字修正も提案している。本文・指定条件・承認境界は保持した。"
+    }
+  ],
+  "limits": [
+    "No human usability or listening evaluation, per user instruction. Codex semantic/visual review is automatic assisted review by the implementing agent, not independent human evidence.",
+    "Windows 11 x64 only. Python excludes six Linux supervisor cases, one Linux converter fixture and three symlink-privilege cases. SDK excludes one owner-only/symlink platform case.",
+    "Installer payload verified against tested stage; installer install/uninstall lifecycle and code signing were not performed. Distribution is unsigned.",
+    "Observed performance differences and model outputs apply to retained fixtures and environment. No universal superiority over competing applications is claimed.",
+    "Earlier failed/interrupted runs remain in logs and reports. A count of individually passing cases in a failed run is not whole-suite acceptance."
+  ]
+}

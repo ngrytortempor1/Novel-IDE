@@ -17,17 +17,21 @@ if (
         !item.startsWith("--deadline=") &&
         !item.startsWith("--duration-ms=") &&
         !item.startsWith("--dataset=") &&
+        !item.startsWith("--min-cycles=") &&
         !item.startsWith("--output="),
     )
 )
   throw new Error(
-    "Use --deadline=ISO or --duration-ms=1000..86400000, --dataset=small|large, --output=directory",
+    "Use --deadline=ISO or --duration-ms=1000..86400000, --min-cycles=0..100000, --dataset=small|large, --output=directory",
   );
 const argument = process.argv.find((item) => item.startsWith("--deadline="));
 const durationArgument = process.argv.find((item) =>
   item.startsWith("--duration-ms="),
 );
 const duration = durationArgument ? Number(durationArgument.slice(14)) : 30_000;
+const minimumCycles = Number(process.argv.find(item => item.startsWith("--min-cycles="))?.slice(13) || 0);
+if (!Number.isSafeInteger(minimumCycles) || minimumCycles < 0 || minimumCycles > 100000)
+  throw new Error("Specify a valid minimum cycle count");
 const dataset =
   process.argv.find((item) => item.startsWith("--dataset="))?.slice(10) ||
   "small";
@@ -66,6 +70,7 @@ const status = {
   state: "starting",
   fixture_root: root,
   cycles: 0,
+  minimum_cycles: minimumCycles,
   errors: [],
   samples: [],
   versions: [],
@@ -452,7 +457,7 @@ try {
     deadline = Date.now() + duration;
     status.deadline = new Date(deadline).toISOString();
   }
-  while (Date.now() < deadline) {
+  while (Date.now() < deadline || status.cycles < minimumCycles) {
     const scene = scenes[status.cycles % scenes.length];
     await quick(scene);
     let before = (

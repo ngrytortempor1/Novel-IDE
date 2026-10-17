@@ -30,38 +30,61 @@ export function ChatGPTPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const mounted = useRef(true);
+  const requests = useRef(0),
+    running = useRef(false),
+    selectedModel = useRef(model);
+  selectedModel.current = model;
   const system = window.novel.system;
   async function refresh() {
+    const request = ++requests.current;
     const next = await system("auth.chatgpt.status");
-    setStatus(next);
-    setProfiles(await system("auth.chatgpt.profiles"));
+    const nextProfiles = await system("auth.chatgpt.profiles");
+    if (!mounted.current || request !== requests.current) return;
     if (next.planUsageEnabled) {
       const available: Model[] = await system("auth.chatgpt.models");
+      const verified = await system("auth.chatgpt.status");
+      if (!mounted.current || request !== requests.current) return;
+      if (
+        verified.account?.id !== next.account?.id ||
+        !verified.planUsageEnabled
+      )
+        throw Error(
+          "STALE: ChatGPTのアカウントが変わりました。モデル一覧を再読込してください",
+        );
+      setStatus(next);
+      setProfiles(nextProfiles);
       setModels(available);
-      if (mounted.current && !available.some((item) => item.slug === model))
+      if (!available.some((item) => item.slug === selectedModel.current))
         onModel(available[0]?.slug ?? "");
     } else {
+      setStatus(next);
+      setProfiles(nextProfiles);
       setModels([]);
       if (mounted.current) onModel("");
     }
   }
   useEffect(() => {
     mounted.current = true;
-    void refresh().catch(() =>
-      setError("ChatGPTの接続を確認できません。再ログインしてください。"),
-    );
+    void refresh().catch(() => {
+      if (mounted.current && !running.current)
+        setError("ChatGPTの接続を確認できません。再ログインしてください。");
+    });
     return () => {
       mounted.current = false;
+      requests.current++;
     };
   }, []);
   async function run(action: string, params = {}) {
+    if (running.current) return;
+    running.current = true;
+    requests.current++;
     setError("");
     setBusy(true);
     try {
       await system(action, params);
     } catch (cause) {
       const message = String(cause);
-      if (!message.includes("CANCELLED"))
+      if (mounted.current && !message.includes("CANCELLED"))
         setError(
           action.endsWith("signout")
             ? "サインアウトの確認に失敗しました。ChatGPTの設定でも接続を確認してください。"
@@ -71,13 +94,16 @@ export function ChatGPTPanel({
       try {
         await refresh();
       } catch {
-        setModels([]);
-        if (mounted.current) onModel("");
-        setError(
-          "モデル一覧を取得できません。接続とプラン利用を確認し、再読込してください。",
-        );
+        if (mounted.current) {
+          setModels([]);
+          if (mounted.current) onModel("");
+          setError(
+            "モデル一覧を取得できません。接続とプラン利用を確認し、再読込してください。",
+          );
+        }
       }
-      setBusy(false);
+      running.current = false;
+      if (mounted.current) setBusy(false);
     }
   }
   return (

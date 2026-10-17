@@ -87,6 +87,8 @@ jobs:
       - run: node --test tests/hardware-profile.test.mjs tests/resource-registry.test.mjs tests/feature-guides.test.mjs
       - name: Research libraries and isolated Pi sessions
         run: node --test --test-concurrency=1 tests/library-intake.test.mjs tests/research-network.test.mjs tests/research-runtime.test.mjs
+      - name: Existing feature quality regressions
+        run: node --test --test-concurrency=1 tests/quality-1.6.test.mjs tests/compaction.test.mjs tests/compaction-sdk.test.mjs tests/updater.test.mjs tools/quality16-evidence-io.test.mjs
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: npm test
       - run: npm run test:platform

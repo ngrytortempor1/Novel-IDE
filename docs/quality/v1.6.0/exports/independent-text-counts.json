@@ -1,0 +1,56 @@
+{
+  "horizontal": {
+    "pages": 4,
+    "sha256": "9c0cfb9103101d7d092a555c46694c2e9931a34f92af2aa7263d69146d7822a2",
+    "expected_counts_match": true,
+    "counts": {
+      "𠮷": 2,
+      "静かな夜": 40,
+      "としょかん": 2,
+      "よしの": 2,
+      "最初に出力する本文": 1,
+      "後から出力する本文": 1
+    },
+    "page_text_lengths": [
+      335,
+      198,
+      333,
+      198
+    ],
+    "fonts": [
+      "TYUNTK+NotoSerifCJKjp-Regular-Identity-H"
+    ]
+  },
+  "vertical": {
+    "pages": 10,
+    "sha256": "02fe09c8eb42de73ad767a40a84ff4f276c639d71e1e908ae124680d475c5f0b",
+    "expected_counts_match": true,
+    "counts": {
+      "𠮷": 2,
+      "静かな夜": 40,
+      "としょかん": 2,
+      "よしの": 2,
+      "最初に出力する本文": 1,
+      "後から出力する本文": 1
+    },
+    "page_text_lengths": [
+      52,
+      39,
+      154,
+      154,
+      132,
+      50,
+      39,
+      154,
+      154,
+      132
+    ],
+    "fonts": [
+      "BAAAAA+NotoSerifJP-Regular",
+      "CAAAAA+UDDigiKyokashoN-Bold",
+      "DAAAAA+NotoSerifJP-Regular",
+      "EAAAAA+UDDigiKyokashoN-Bold",
+      "FAAAAA+NotoSerifJP-Regular"
+    ]
+  }
+}

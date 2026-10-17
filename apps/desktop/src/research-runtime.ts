@@ -69,6 +69,7 @@ export class ResearchRuntime {
   private ticking = false;
   private closed = false;
   private generation = 0;
+  private cancelledJobs = new Set<string>();
   private work = "";
   private writes = Promise.resolve();
   private enqueues = Promise.resolve();
@@ -146,6 +147,7 @@ export class ResearchRuntime {
     await this.writes;
     this.configs.clear();
     this.jobs.clear();
+    this.cancelledJobs.clear();
     this.savedContexts.clear();
     this.savedAt.clear();
     this.lastPlan.clear();
@@ -353,6 +355,18 @@ export class ResearchRuntime {
     task: string,
     options: Partial<ResearchJob> = {},
   ) {
+    const generation = this.generation;
+    const allowed = () =>
+      !this.closed &&
+      generation === this.generation &&
+      [options.parent_id, options.continuation_of].every(
+        (id) =>
+          !id ||
+          (!this.cancelledJobs.has(id) &&
+            !["cancelled", "failed"].includes(this.jobs.get(id)?.state || "")),
+      );
+    if (!allowed())
+      throw Error("CANCELLED: 取り消した調査から子の処理を開始できません");
     task = z.string().min(1).max(4000).parse(task);
     if (options.id && this.jobs.has(options.id)) {
       const existing = this.jobs.get(options.id)!;
@@ -405,7 +419,16 @@ export class ResearchRuntime {
     };
     job.work_area = `.state/work/${job.id}`;
     job.run_limits = { ...piBudgets.research };
+    if (!allowed()) throw Error("CANCELLED: 調査の登録を取り消しました");
     await this.persist(job);
+    if (!allowed()) {
+      if (generation === this.generation) {
+        job.state = "cancelled";
+        await this.persist(job);
+        this.jobs.set(job.id, job);
+      }
+      throw Error("CANCELLED: 調査の登録中に中止されました");
+    }
     this.jobs.set(job.id, job);
     return job;
   }
@@ -440,8 +463,8 @@ export class ResearchRuntime {
       for (const child of this.jobs.values())
         if (
           child.library_id === lid &&
-          child.parent_id &&
-          ids.has(child.parent_id)
+          ((child.parent_id && ids.has(child.parent_id)) ||
+            (child.continuation_of && ids.has(child.continuation_of)))
         )
           ids.add(child.id);
     }
@@ -452,16 +475,19 @@ export class ResearchRuntime {
       )
     )
       return this.status(lid);
+    // Establish the barrier before awaiting any child exit or disk write.
+    for (const target of ids) {
+      this.cancelledJobs.add(target);
+      const row = this.jobs.get(target)!;
+      if (target === id || !["done", "failed"].includes(row.state))
+        row.state = "cancelled";
+    }
     for (const target of ids) {
       const row = this.jobs.get(target)!;
       const active = this.active.get(target);
       if (active)
         await this.finish(active, "cancelled", "著者が調査を取り消しました");
-      else if (
-        !["done", "failed", "cancelled"].includes(row.state) ||
-        target === id
-      ) {
-        row.state = "cancelled";
+      else if (row.state === "cancelled") {
         await this.persist(row);
       }
     }
@@ -472,6 +498,7 @@ export class ResearchRuntime {
     if (!job || job.library_id !== lid) throw Error("NOT_FOUND: 調査ジョブ");
     if (job.state === "done") return job;
     if (this.active.has(id)) return job;
+    this.cancelledJobs.delete(id);
     job.state = "queued";
     job.retry_at = 0;
     job.attempts = 0;
@@ -622,6 +649,8 @@ export class ResearchRuntime {
           await this.launch(job);
         } catch (e) {
           if (this.closed || generation !== this.generation) return;
+          if (this.cancelledJobs.has(job.id) || job.state === "cancelled")
+            continue;
           job.state = "waiting";
           job.error = errorText(e);
           job.retry_at =
@@ -685,6 +714,7 @@ export class ResearchRuntime {
           "main",
         );
         this.jobs.delete(job.id);
+        this.cancelledJobs.delete(job.id);
       });
       this.writes = operation.then(
         () => {},
@@ -740,6 +770,7 @@ export class ResearchRuntime {
     if (
       this.closed ||
       a.settled ||
+      this.cancelledJobs.has(a.job.id) ||
       this.active.get(a.job.id) !== a ||
       this.work !== this.d.workspace()
     )
@@ -748,6 +779,7 @@ export class ResearchRuntime {
   }
   private async launch(job: ResearchJob) {
     const config = this.configs.get(job.library_id)!;
+    const generation = this.generation;
     if (job.attempts >= 3) {
       job.state = "failed";
       job.error = "再試行の上限です。状態を確認して再開してください";
@@ -766,10 +798,15 @@ export class ResearchRuntime {
     await this.quota(job.library_id, "model", 10, reservation);
     if (
       this.closed ||
+      generation !== this.generation ||
+      this.cancelledJobs.has(job.id) ||
       !this.configs.get(job.library_id)?.enabled ||
       !["queued", "waiting"].includes(job.state)
-    )
+    ) {
+      if (generation === this.generation && this.work === this.d.workspace())
+        await this.quota(job.library_id, "model", 0, reservation, true);
       throw Error("CANCELLED: 調査の起動を取り消しました");
+    }
     const harness = new PiHarness();
     const scope = {
       library: job.library_id,
@@ -1381,6 +1418,10 @@ export class ResearchRuntime {
         });
       });
     if (generation !== this.generation) return;
+    if (this.cancelledJobs.has(a.job.id)) {
+      state = "cancelled";
+      error = "著者が調査を取り消しました";
+    }
     a.job.state = state;
     if (state === "done") a.job.handoff_complete = false;
     a.job.error = error;
@@ -1456,7 +1497,12 @@ export class ResearchRuntime {
         job,
         [...this.jobs.values()].filter((child) => child.parent_id === job.id),
       );
-    if (this.closed || job.state !== "done" || job.handoff_complete !== false)
+    if (
+      this.closed ||
+      this.cancelledJobs.has(job.id) ||
+      job.state !== "done" ||
+      job.handoff_complete !== false
+    )
       return;
     if (job.role === "collector") {
       await this.enqueue(

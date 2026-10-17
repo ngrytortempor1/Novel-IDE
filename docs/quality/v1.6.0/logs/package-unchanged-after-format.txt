@@ -1,0 +1,17 @@
+TAP version 13
+# Subtest: Bundled Pandoc converts Japanese without host data files
+ok 1 - Bundled Pandoc converts Japanese without host data files
+  ---
+  duration_ms: 148.986
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 201.7301
+{"platform":"win32","version":"1.6.0","passed":107}

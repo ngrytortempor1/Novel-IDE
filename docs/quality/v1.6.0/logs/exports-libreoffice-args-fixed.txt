@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tools\quality16-exports.py", line 52, in <module>
+    assert job["state"] == "succeeded", job["diagnostics"]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ['ENGINE: LibreOfficeからPDFが生成されませんでした']

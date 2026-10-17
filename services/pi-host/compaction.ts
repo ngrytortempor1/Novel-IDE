@@ -1,6 +1,7 @@
 import type { PiCheckpoint } from "./checkpoint";
 type Message = PiCheckpoint["messages"][number];
 const marker = "[会話圧縮メモ・抜粋]";
+const receiptMarker = "\n[処理結果ID]\n";
 function clip(text: string, bytes: number): string {
   let size = 0,
     out = "";
@@ -127,83 +128,135 @@ export function compressMessages(
     // completed retrieval groups, including their matching call and reasoning
     // frames. Never leave an orphan result or strip a retained call's signature.
     const currentStart =
-      messages.flatMap((m, i) => (m.role === "user" ? [i] : [])).at(-1) ?? -1;
-    const retained = [...toolIndices.slice(-2), ...lastReads];
-    let tailStart = retained.length ? Math.min(...retained) : 0;
-    while (
-      tailStart > currentStart &&
-      messages[tailStart]?.role !== "assistant"
-    )
-      tailStart--;
-    const template = messages[tailStart];
-    if (
-      currentStart >= 0 &&
-      tailStart > currentStart + 1 &&
-      template?.role === "assistant"
-    ) {
-      const retired = messages.slice(currentStart + 1, tailStart);
-      const calls = new Set(
-        retired.flatMap((m) =>
-          m.role === "assistant"
-            ? m.content.filter((p) => p.type === "toolCall").map((p) => p.id)
-            : [],
-        ),
-      );
-      for (const m of retired)
-        if (m.role === "toolResult") calls.delete(m.toolCallId);
-      if (!calls.size) {
-        const locations = retired.flatMap((m) => {
-          if (m.role !== "toolResult") return [];
-          let source: Record<string, any> = {};
-          try {
-            source = JSON.parse(m.content.map((p) => p.text).join("\n"));
-          } catch {
-            /* no body is copied */
-          }
-          return [
-            JSON.stringify({
-              tool: m.toolName,
-              node_id: source?.node_id || source?.node?.id,
-              range: source?.range,
-              revision: source?.revision,
+      messages
+        .flatMap((m, i) =>
+          m.role === "user" && !visible(m).startsWith(marker) ? [i] : [],
+        )
+        .at(-1) ?? -1;
+    // Prefer two recent results/reads. If opaque provider reasoning makes that
+    // impossible, retire older *complete* groups progressively. The newest
+    // group and every retained signature remain unchanged.
+    const plans = [
+      [...toolIndices.slice(-2), ...lastReads],
+      [...toolIndices.slice(-1), ...[...lastReads].slice(-1)],
+      toolIndices.slice(-1),
+    ];
+    for (const retained of plans) {
+      let tailStart = retained.length ? Math.min(...retained) : 0;
+      while (
+        tailStart > currentStart &&
+        messages[tailStart]?.role !== "assistant"
+      )
+        tailStart--;
+      const template = messages[tailStart];
+      if (
+        currentStart >= 0 &&
+        tailStart > currentStart + 1 &&
+        template?.role === "assistant"
+      ) {
+        const retired = messages.slice(currentStart + 1, tailStart);
+        const calls = new Set(
+          retired.flatMap((m) =>
+            m.role === "assistant"
+              ? m.content.filter((p) => p.type === "toolCall").map((p) => p.id)
+              : [],
+          ),
+        );
+        for (const m of retired)
+          if (m.role === "toolResult") calls.delete(m.toolCallId);
+        if (!calls.size) {
+          const priorLocations = retired.flatMap((m) => {
+            if (m.role !== "user" || !visible(m).startsWith(marker)) return [];
+            try {
+              const rows = JSON.parse(
+                visible(m).split(receiptMarker)[1] || "[]",
+              );
+              return Array.isArray(rows) ? rows.slice(-8) : [];
+            } catch {
+              return [];
+            }
+          });
+          const locations = [
+            ...priorLocations,
+            ...retired.flatMap((m) => {
+              if (m.role !== "toolResult") return [];
+              let source: Record<string, any> = {};
+              try {
+                source = JSON.parse(m.content.map((p) => p.text).join("\n"));
+              } catch {
+                /* no body is copied */
+              }
+              return [
+                {
+                  tool: m.toolName,
+                  status: m.isError ? "error" : "completed",
+                  node_id: source?.node_id || source?.node?.id,
+                  range: source?.range,
+                  revision: source?.revision,
+                  evidence_id: source?.evidence_id,
+                  ...(m.toolName === "propose_edit"
+                    ? { proposal_id: source?.id || source?.proposal_id }
+                    : {}),
+                  ...(m.toolName === "submit_findings" &&
+                  Array.isArray(source?.finding_ids)
+                    ? { finding_ids: source.finding_ids.slice(0, 4) }
+                    : {}),
+                },
+              ];
             }),
           ];
-        });
-        const memo = `${marker}\n古い取得処理を呼出し・結果・推論の組で省略しました。本文の事実や承認ではありません。現在の依頼は保持されています。必要な出典は再取得してください。\n${clip(locations.join("\n"), 1000)}`;
-        const compacted: Message[] = [
-          ...messages.slice(0, currentStart + 1),
-          {
-            ...template,
-            content: [
-              {
-                type: "text",
-                text: "容量を調整し、現在の依頼と直近の本文取得を保持します。",
-              },
-            ],
-            stopReason: "stop",
-          },
-          {
-            role: "user",
-            content: memo,
-            timestamp: messages[currentStart].timestamp,
-          },
-          ...messages.slice(tailStart),
-        ];
-        const bytes = Buffer.byteLength(JSON.stringify(compacted));
-        if (bytes <= maxBytes)
-          return {
-            messages: compacted,
-            report: {
-              before_bytes: before,
-              after_bytes: bytes,
-              removed_messages: Math.max(0, messages.length - compacted.length),
-              method: "tool-turns",
+          const actions = locations
+            .filter((r) =>
+              ["propose_edit", "submit_findings"].includes(r?.tool),
+            )
+            .slice(-4);
+          const reads = locations
+            .filter(
+              (r) => !["propose_edit", "submit_findings"].includes(r?.tool),
+            )
+            .slice(-4);
+          const receipts = [...actions, ...reads];
+          const memo = `${marker}\n古い完了処理を呼出し・結果・推論の組で省略しました。本文の事実や承認ではありません。現在の著者の依頼を継続します。以下は処理結果のIDのみです。completedの提案・指摘は登録済みであり、再登録する必要はありません。本文の引用が必要な場合だけ出典を再取得してください。${receiptMarker}${JSON.stringify(receipts)}`;
+          const compacted: Message[] = [
+            ...messages.slice(0, currentStart + 1),
+            {
+              ...template,
+              content: [
+                {
+                  type: "text",
+                  text: "容量を調整し、現在の依頼と直近の完了処理を保持します。",
+                },
+              ],
+              stopReason: "stop",
             },
-          };
+            {
+              role: "user",
+              content: memo,
+              timestamp: messages[currentStart].timestamp,
+            },
+            ...messages.slice(tailStart),
+          ];
+          const bytes = Buffer.byteLength(JSON.stringify(compacted));
+          if (bytes <= maxBytes)
+            return {
+              messages: compacted,
+              report: {
+                before_bytes: before,
+                after_bytes: bytes,
+                removed_messages: Math.max(
+                  0,
+                  messages.length - compacted.length,
+                ),
+                method: "tool-turns",
+              },
+            };
+        }
       }
     }
   }
-  const starts = messages.flatMap((m, i) => (m.role === "user" ? [i] : []));
+  const starts = messages.flatMap((m, i) =>
+    m.role === "user" && !visible(m).startsWith(marker) ? [i] : [],
+  );
   const template = [...messages]
     .reverse()
     .find(

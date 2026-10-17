@@ -1,0 +1,49 @@
+test_i02_30_replays_conflicts_and_forced_restarts_preserve_unicode (test_quality_16.Quality16.test_i02_30_replays_conflicts_and_forced_restarts_preserve_unicode) ... ok
+test_i02_streaming_backup_restores_all_target_file_hashes (test_quality_16.Quality16.test_i02_streaming_backup_restores_all_target_file_hashes) ... ERROR
+test_i06_empty_intake_is_not_a_normal_source_and_note_receipts_check_current (test_quality_16.Quality16.test_i06_empty_intake_is_not_a_normal_source_and_note_receipts_check_current) ... ERROR
+test_i07_32_premises_and_source_update_keep_the_adopted_revision (test_quality_16.Quality16.test_i07_32_premises_and_source_update_keep_the_adopted_revision) ... ERROR
+test_i09_exact_document_and_aggregate_boundaries_do_not_silently_truncate (test_quality_16.Quality16.test_i09_exact_document_and_aggregate_boundaries_do_not_silently_truncate) ... ok
+test_i09_quote_cannot_extend_past_the_saved_manuscript (test_quality_16.Quality16.test_i09_quote_cannot_extend_past_the_saved_manuscript) ... ok
+test_i12_heading_newline_count_matches_the_display_definition (test_quality_16.Quality16.test_i12_heading_newline_count_matches_the_display_definition) ... ok
+test_i14_4096_codepoint_boundary_ranges_rejoin_without_loss (test_quality_16.Quality16.test_i14_4096_codepoint_boundary_ranges_rejoin_without_loss) ... ok
+
+======================================================================
+ERROR: test_i02_streaming_backup_restores_all_target_file_hashes (test_quality_16.Quality16.test_i02_streaming_backup_restores_all_target_file_hashes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\test_quality_16.py", line 66, in test_i02_streaming_backup_restores_all_target_file_hashes
+    library = self.rpc.call("library.create", {"name": "バックアップの人工資料"})
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\test_core.py", line 18, in call
+    if 'error' in r:raise RuntimeError(r['error']['message'])
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: SCHEMA: theme は文字列です
+
+======================================================================
+ERROR: test_i06_empty_intake_is_not_a_normal_source_and_note_receipts_check_current (test_quality_16.Quality16.test_i06_empty_intake_is_not_a_normal_source_and_note_receipts_check_current)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\test_quality_16.py", line 84, in test_i06_empty_intake_is_not_a_normal_source_and_note_receipts_check_current
+    library = self.rpc.call("library.create", {"name": "人工資料庫"})["id"]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\test_core.py", line 18, in call
+    if 'error' in r:raise RuntimeError(r['error']['message'])
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: SCHEMA: theme は文字列です
+
+======================================================================
+ERROR: test_i07_32_premises_and_source_update_keep_the_adopted_revision (test_quality_16.Quality16.test_i07_32_premises_and_source_update_keep_the_adopted_revision)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\test_quality_16.py", line 97, in test_i07_32_premises_and_source_update_keep_the_adopted_revision
+    lid = self.rpc.call("library.create", {"name": "前提を固定する人工資料"})["id"]
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\test_core.py", line 18, in call
+    if 'error' in r:raise RuntimeError(r['error']['message'])
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: SCHEMA: theme は文字列です
+
+----------------------------------------------------------------------
+Ran 8 tests in 10.685s
+
+FAILED (errors=3)

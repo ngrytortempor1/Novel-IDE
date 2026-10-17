@@ -21,7 +21,13 @@ type Row = {
   revision: string;
   start: number;
   end: number;
+  last: boolean;
 };
+function containsPoint(row: Row, point: number) {
+  return (
+    row.start <= point && (point < row.end || (row.last && point === row.end))
+  );
+}
 export function ContinuousManuscript(p: {
   projectId: string;
   nodeIds?: string[];
@@ -112,6 +118,7 @@ export function ContinuousManuscript(p: {
               revision: d.revision,
               start,
               end: Math.min(start + 4096, d.codepoints),
+              last: chunk === d.chunks - 1,
             });
           }
         }
@@ -120,8 +127,7 @@ export function ContinuousManuscript(p: {
           const index = rows.findIndex(
             (row) =>
               row.node_id === p.resume!.nodeId &&
-              row.start <= p.resume!.start &&
-              row.end >= p.resume!.start,
+              containsPoint(row, p.resume!.start),
           );
           if (index >= 0) {
             setSegment(Math.floor(index / 256));
@@ -190,10 +196,7 @@ export function ContinuousManuscript(p: {
   }
   function edit(id: string, point?: number, revision?: string) {
     const row = rows.find(
-      (row) =>
-        row.node_id === id &&
-        row.start <= (point || 0) &&
-        row.end >= (point || 0),
+      (row) => row.node_id === id && containsPoint(row, point || 0),
     );
     remember(row, point);
     p.open(id, point, revision);
@@ -320,10 +323,15 @@ export function ContinuousManuscript(p: {
                     cache={cache.current}
                     gate={gate}
                     open={edit}
-                    resumePoint={resumePending.current?.nodeId === row.node_id &&
-                      resumePending.current.start >= row.start && resumePending.current.start <= row.end
-                      ? resumePending.current.start : undefined}
-                    resumed={() => { resumePending.current = undefined; }}
+                    resumePoint={
+                      resumePending.current?.nodeId === row.node_id &&
+                      containsPoint(row, resumePending.current.start)
+                        ? resumePending.current.start
+                        : undefined
+                    }
+                    resumed={() => {
+                      resumePending.current = undefined;
+                    }}
                   />
                 )}
               </div>
@@ -349,14 +357,21 @@ function ReadChunk(p: {
   const root = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (content == null || p.resumePoint == null) return;
-    const target = [...(root.current?.querySelectorAll<HTMLElement>("[data-paragraph-start]") || [])]
-      .filter((element) => Number(element.dataset.paragraphStart) <= p.resumePoint!)
+    const target = [
+      ...(root.current?.querySelectorAll<HTMLElement>(
+        "[data-paragraph-start]",
+      ) || []),
+    ]
+      .filter(
+        (element) => Number(element.dataset.paragraphStart) <= p.resumePoint!,
+      )
       .at(-1);
     if (!target) return;
     const frame = requestAnimationFrame(() => {
       const parent = target.closest(".continuous-scroll");
       if (!parent || !target.isConnected) return;
-      parent.scrollTop += target.getBoundingClientRect().top - parent.getBoundingClientRect().top;
+      parent.scrollTop +=
+        target.getBoundingClientRect().top - parent.getBoundingClientRect().top;
       p.resumed();
     });
     return () => cancelAnimationFrame(frame);

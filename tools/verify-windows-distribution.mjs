@@ -23,13 +23,32 @@ for (const file of files(stage)) expected.set(file, await sha(path.join(stage, f
 const checks = {};
 for (const [kind, suffix] of [["zip", ".zip"], ["installer", "-Setup.exe"]]) {
   const artifact = `Novel-IDE-${version}-windows-x64${suffix}`;
-  const target = path.join(evidence, kind);
+  let target = path.join(evidence, kind === "installer" ? "installer-wrapper" : kind);
   const extraction = spawnSync(sevenZip, ["x", "-y", `-o${target}`, path.join(root, artifact)], {
     encoding: "utf8", windowsHide: true, maxBuffer: 4 * 1024 * 1024,
   });
   fs.writeFileSync(path.join(evidence, `${kind}-extraction.txt`),
     (extraction.stdout || "") + (extraction.stderr || ""));
   if (extraction.status !== 0) throw new Error(`${kind}: extraction failed (${extraction.status})`);
+  let installerWrapper;
+  if (kind === "installer") {
+    const wrapperFiles = files(target);
+    const applicationArchives = wrapperFiles.filter(file => /(?:^|\/)app-[^/]+\.7z$/.test(file));
+    if (applicationArchives.length) {
+      if (applicationArchives.length !== 1 || applicationArchives[0] !== "$PLUGINSDIR/app-64.7z")
+        throw new Error("Installer must contain exactly one x64 application archive");
+      const applicationArchive = path.join(target, applicationArchives[0]);
+      installerWrapper = { application_archive: applicationArchives[0], application_archive_sha256: await sha(applicationArchive), files: [] };
+      for (const file of wrapperFiles)
+        installerWrapper.files.push({ path: file, sha256: await sha(path.join(target, file)) });
+      target = path.join(evidence, "installer");
+      const unpacked = spawnSync(sevenZip, ["x", "-y", `-o${target}`, applicationArchive], {
+        encoding: "utf8", windowsHide: true, maxBuffer: 4 * 1024 * 1024,
+      });
+      fs.writeFileSync(path.join(evidence, "installer-application-extraction.txt"), (unpacked.stdout || "") + (unpacked.stderr || ""));
+      if (unpacked.status !== 0) throw new Error(`Installer application extraction failed (${unpacked.status})`);
+    }
+  }
   const actual = files(target);
   for (const file of actual) {
     if (!expected.has(file) || expected.get(file) !== await sha(path.join(target, file)))
@@ -44,6 +63,7 @@ for (const [kind, suffix] of [["zip", ".zip"], ["installer", "-Setup.exe"]]) {
     artifact_sha256: await sha(path.join(root, artifact)),
     payload_files: actual.length, all_payload_sha256_match_stage: true,
     absent_stage_helpers: missing,
+    ...(installerWrapper ? { installer_wrapper: installerWrapper } : {}),
   };
 }
 const report = {

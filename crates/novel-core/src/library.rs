@@ -170,6 +170,12 @@ pub fn ingest(ws: &Workspace, p: &Value) -> Result<Value> {
         return Err(error("SCHEMA", "資料の題名を入力してください"));
     }
     let content = store::string(p, "content", LIMIT / 2)?;
+    if content.trim().is_empty() {
+        return Err(error(
+            "READER",
+            "資料の本文が空です。取得結果を確認して再投入してください",
+        ));
+    }
     let url = p["url"].as_str().unwrap_or("");
     if url.len() > 4096
         || !(url.is_empty() || url.starts_with("https://") || url.starts_with("http://"))
@@ -255,6 +261,9 @@ pub fn note_write(ws: &Workspace, p: &Value) -> Result<Value> {
             let saved = load(&safe(&root, path)?)?;
             if saved["request_hash"] != request_hash {
                 return Err(error("CONFLICT", "整理操作IDに異なる内容があります"));
+            }
+            if note_read(ws, p)?["revision"] != saved["result"]["revision"] {
+                return Err(error("CONFLICT", "前回の整理操作は完了していますが、資料ノートはその後に変更されています。現在版と比較してください"));
             }
             return Ok(saved["result"].clone());
         }

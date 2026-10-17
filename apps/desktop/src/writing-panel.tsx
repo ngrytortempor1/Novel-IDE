@@ -34,6 +34,7 @@ type Props = {
   nodes: Node[];
   selection: () => { text: string; start: number; end: number } | null;
   save: () => Promise<boolean>;
+  sourceVersion?: () => number;
   open: (id: string) => void;
   inspect?: (source: any) => Promise<void>;
   close: () => void;

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { orderedScenes } from "./scene-planning";
 import { GuideButton } from "./guide-button";
 import type {
@@ -477,8 +477,12 @@ export function SceneMatrix(
     "research.get",
     "metadata.schema.get",
   ]);
-  const [columns, setColumns] = useState<string[]>([]),
+  const [columns, setColumns] = useState<string[] | null>(null),
     [page, setPage] = useState(0);
+  useEffect(() => {
+    setColumns(null);
+    setPage(0);
+  }, [p.pid]);
   const [links, setLinks] = useState<
     Record<string, { formal: Set<string>; mentioned: Set<string> }>
   >({});
@@ -527,12 +531,24 @@ export function SceneMatrix(
       title: `項目：${f.name}`,
     })),
   ];
-  const chosen = columns.length
-    ? columns
-    : available.slice(0, 4).map((n) => n.id);
+  const chosen =
+    columns !== null
+      ? columns.filter((id) => available.some((n) => n.id === id)).slice(0, 8)
+      : available.slice(0, 4).map((n) => n.id);
   const pageCount = Math.max(1, Math.ceil(scenes.length / 50)),
     currentPage = Math.min(page, pageCount - 1);
   const research = data["research.get"];
+  const cardsByNode = useMemo(
+    () =>
+      new Map<string, any>(
+        research?.scene_cards.map((c: any) => [c.node_id, c]) || [],
+      ),
+    [research],
+  );
+  const nodesById = useMemo(
+    () => new Map(p.nodes.map((n) => [n.id, n])),
+    [p.nodes],
+  );
   useEffect(() => {
     let live = true;
     setLinks({});
@@ -540,41 +556,41 @@ export function SceneMatrix(
     setCell(undefined);
     async function load() {
       const result: typeof links = {};
-      for (const target of chosen.filter((id) => !id.startsWith("field:"))) {
-        const formal = new Set<string>(),
-          mentioned = new Set<string>();
-        for (const [method, ids] of [
-          ["links.backlinks", formal],
-          ["mentions.query", mentioned],
-        ] as const) {
-          let cursor = 0;
-          for (let count = 0; count < 20; count++) {
-            const q = await api.call(method, {
-              project_id: p.pid,
-              ...(method === "links.backlinks" ? { target_id: target } : {}),
-              cursor,
-              limit: 100,
-            });
-            if (!live) return;
-            for (const item of q.items)
-              if (
-                method === "links.backlinks" ||
-                item.candidate_ids?.includes(target)
-              )
-                ids.add(item.node_id);
-            if (q.truncated)
-              throw Error(
-                "言及候補が上限を超えています。評価を完了できません。",
-              );
-            if (q.next_cursor == null) break;
-            if (count === 19)
-              throw Error(
-                "参照が2,000件を超えています。列の対象を絞ってください。",
-              );
-            cursor = q.next_cursor;
+      const targets = chosen.filter((id) => !id.startsWith("field:"));
+      for (const target of targets)
+        result[target] = { formal: new Set(), mentioned: new Set() };
+      // Mentions is a project-wide query. Read its pages once for all columns,
+      // rather than rescanning the same manuscripts up to eight times.
+      const requests = [
+        ...targets.map((target) => ({ method: "links.backlinks", target })),
+        ...(targets.length ? [{ method: "mentions.query", target: "" }] : []),
+      ];
+      for (const { method, target } of requests) {
+        let cursor = 0;
+        for (let count = 0; count < 20; count++) {
+          const q = await api.call(method, {
+            project_id: p.pid,
+            ...(method === "links.backlinks" ? { target_id: target } : {}),
+            cursor,
+            limit: 100,
+          });
+          if (!live) return;
+          for (const item of q.items) {
+            if (method === "links.backlinks")
+              result[target].formal.add(item.node_id);
+            else
+              for (const id of item.candidate_ids || [])
+                result[id]?.mentioned.add(item.node_id);
           }
+          if (q.truncated)
+            throw Error("言及候補が上限を超えています。評価を完了できません。");
+          if (q.next_cursor == null) break;
+          if (count === 19)
+            throw Error(
+              "参照が2,000件を超えています。列の対象を絞ってください。",
+            );
+          cursor = q.next_cursor;
         }
-        result[target] = { formal, mentioned };
       }
       if (live) setLinks(result);
     }
@@ -584,13 +600,14 @@ export function SceneMatrix(
     return () => {
       live = false;
     };
-  }, [p.pid, research, chosen.join(",")]);
+  }, [p.pid, research, chosen.join(","), p.nodes]);
+  useEffect(() => setCell(undefined), [meta]);
   function value(nid: string, id: string) {
     if (id.startsWith("field:")) {
       const v = meta?.values[nid]?.[id.slice(6)];
       return v == null || v === "" ? "未登録" : `著者の登録：${String(v)}`;
     }
-    const card = research?.scene_cards.find((c: any) => c.node_id === nid);
+    const card = cardsByNode.get(nid);
     if (card?.pov_id === id) return "視点";
     if ([card?.place_id, card?.world_id].includes(id))
       return "明示関連：場面カード";
@@ -697,12 +714,9 @@ export function SceneMatrix(
       {cell && (
         <section className="writing-card">
           <p>
-            {p.nodes.find((n) => n.id === cell.scene)?.title}：{cell.reason}
+            {nodesById.get(cell.scene)?.title}：{value(cell.scene, cell.column)}
           </p>
-          <p>
-            {research?.scene_cards.find((c: any) => c.node_id === cell.scene)
-              ?.title || "場面の目的は未記入"}
-          </p>
+          <p>{cardsByNode.get(cell.scene)?.title || "場面の目的は未記入"}</p>
           <button onClick={() => void w.run(() => p.open(cell.scene))}>
             この場面を開く
           </button>
@@ -1055,11 +1069,21 @@ export function StoryTools(
     >
       <div className="panel-heading">
         <strong>{storyToolLabels[p.mode]}</strong>
-        {(p.mode === "views" || p.mode === "matrix") && <GuideButton section="07" label="保存ビューと構成の表の使い方" />}
-        {p.mode === "scene" && <GuideButton guide="06-03" label="場面情報の使い方" />}
-        {p.mode === "transform" && <GuideButton guide="06-11" label="分割・結合の使い方" />}
-        {p.mode === "templates" && <GuideButton guide="05-11" label="資料の型の使い方" />}
-        {p.mode === "origins" && <GuideButton section="22" label="文章の由来の使い方" />}
+        {(p.mode === "views" || p.mode === "matrix") && (
+          <GuideButton section="07" label="保存ビューと構成の表の使い方" />
+        )}
+        {p.mode === "scene" && (
+          <GuideButton guide="06-03" label="場面情報の使い方" />
+        )}
+        {p.mode === "transform" && (
+          <GuideButton guide="06-11" label="分割・結合の使い方" />
+        )}
+        {p.mode === "templates" && (
+          <GuideButton guide="05-11" label="資料の型の使い方" />
+        )}
+        {p.mode === "origins" && (
+          <GuideButton section="22" label="文章の由来の使い方" />
+        )}
         {p.mode === "matrix" && (
           <button aria-pressed={p.beside} onClick={p.toggleBeside}>
             {p.beside ? "構成を広く表示" : "本文と並べる"}

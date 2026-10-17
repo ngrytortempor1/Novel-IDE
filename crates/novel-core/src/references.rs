@@ -436,6 +436,7 @@ impl ReferenceIndex {
                         let raw = &content[span.clone()];
                         let matches: Vec<_> = machine
                             .find_overlapping_iter(&*text)
+                            .filter(|m| alias_boundary(&text, m.start(), m.end()))
                             .take(cursor + limit + 1 - seen.min(cursor + limit))
                             .collect();
                         let points: BTreeSet<_> =
@@ -468,6 +469,15 @@ impl ReferenceIndex {
         *self = Self::default();
         count
     }
+}
+// Latin abbreviations/names inside a longer ASCII identifier are not standalone
+// mentions. Japanese particles and adjacent Japanese text remain candidates:
+// this is a literal candidate search, not a morphological or identity verdict.
+fn alias_boundary(text: &str, start: usize, end: usize) -> bool {
+    let word = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'_';
+    let bytes = text.as_bytes();
+    !(word(bytes[start]) && start > 0 && word(bytes[start - 1])
+        || word(bytes[end - 1]) && end < bytes.len() && word(bytes[end]))
 }
 /// Sparse raw Markdown mapping. Unmappable parser normalization is explicitly marked,
 /// never guessed as a Monaco or code-point position.
@@ -538,6 +548,30 @@ fn raw_positions(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn aliases_exclude_ascii_identifier_fragments_and_keep_japanese_candidates() {
+        for (text, alias, expected) in [
+            ("Bob", "Bob", true),
+            ("(Bob)", "Bob", true),
+            ("Bobcat", "Bob", false),
+            ("xBob", "Bob", false),
+            ("Bob_x", "Bob", false),
+            ("_Bob", "Bob", false),
+            ("Bobさん", "Bob", true),
+            ("私はBob", "Bob", true),
+            ("夏祭り", "夏", true),
+            ("𠮷野さん", "𠮷野", true),
+            ("SAIL", "AI", false),
+            ("AI研究", "AI", true),
+        ] {
+            let start = text.find(alias).unwrap();
+            assert_eq!(
+                alias_boundary(text, start, start + alias.len()),
+                expected,
+                "{text}: {alias}"
+            );
+        }
+    }
     #[test]
     fn formal_links_ignore_code_and_html() {
         let nid = id();

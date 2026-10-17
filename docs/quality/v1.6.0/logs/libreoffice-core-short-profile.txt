@@ -1,0 +1,7 @@
+warning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+test_LibreOffice_DOCX_to_PDF_alternative (test_core.CoreTests.test_LibreOffice_DOCX_to_PDF_alternative) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 11.425s
+
+OK

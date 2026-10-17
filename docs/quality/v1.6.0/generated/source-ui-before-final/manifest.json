@@ -1,0 +1,125 @@
+{
+  "scope": "Earlier source tests; see logs/core-all.txt and logs/ui-all-startup-race-failed.txt. Not final-package evidence.",
+  "files": [
+    {
+      "original_test_output": "docs/benchmark-windows-core.json",
+      "file": "docs__benchmark-windows-core.json",
+      "sha256": "9ae731905220bae0897c1e97394556ccd0bc6662ccbd154643f94eb9b64a26c8"
+    },
+    {
+      "original_test_output": "docs/memory-protection.png",
+      "file": "docs__memory-protection.png",
+      "sha256": "01483d760e03cd60f623183bdbdb00d7763fbb368f988eb0601661687c54e3d0"
+    },
+    {
+      "original_test_output": "docs/planning-demo.png",
+      "file": "docs__planning-demo.png",
+      "sha256": "a35d2ef67b9fd3a1b524804b659d9158eebcbe7832d8668f6f5b7323b4e63b02"
+    },
+    {
+      "original_test_output": "docs/quality/accessibility-welcome-dark.json",
+      "file": "docs__quality__accessibility-welcome-dark.json",
+      "sha256": "fbf4d077857a3161d78f20a5ffe1a8191ec5e2bca1de9fccb7d69a3c414b07ae"
+    },
+    {
+      "original_test_output": "docs/quality/accessibility-welcome-light.json",
+      "file": "docs__quality__accessibility-welcome-light.json",
+      "sha256": "eb95d63ca9860d64c769af008f78ccbbf609b362d2e246823496018c660d913a"
+    },
+    {
+      "original_test_output": "docs/quality/accessibility-workbench-dark.json",
+      "file": "docs__quality__accessibility-workbench-dark.json",
+      "sha256": "43fbca814e553465042e05b92b9b0a138324dec17f1527cc037f856d4a218664"
+    },
+    {
+      "original_test_output": "docs/quality/draft-recovery.png",
+      "file": "docs__quality__draft-recovery.png",
+      "sha256": "1dd363951479341e67d2014ebfb08c43d5ae954e5f3a9cb965dbb0bfa9beb3f8"
+    },
+    {
+      "original_test_output": "docs/quality/focus-mode.png",
+      "file": "docs__quality__focus-mode.png",
+      "sha256": "8a50cad32ec39ab32c938c4285f7e73cc2f9d863fb86e021e04025895c3bfacb"
+    },
+    {
+      "original_test_output": "docs/quality/proposal01/context-evidence.png",
+      "file": "docs__quality__proposal01__context-evidence.png",
+      "sha256": "f28460dd392ecfa0882061177e37c2abfccc59c493b45cad63ee121ce41c1cbe"
+    },
+    {
+      "original_test_output": "docs/quality/proposal01/export-reading.png",
+      "file": "docs__quality__proposal01__export-reading.png",
+      "sha256": "669c430456500808e432637b92bcaddf2f34e83a7150d842a359a0888583d077"
+    },
+    {
+      "original_test_output": "docs/quality/proposal01/matrix-narrow.png",
+      "file": "docs__quality__proposal01__matrix-narrow.png",
+      "sha256": "10f1daea9194d9bf05ab654cedc0491b7a6b935664724919541a4640bfeaa180"
+    },
+    {
+      "original_test_output": "docs/quality/proposal01/matrix.png",
+      "file": "docs__quality__proposal01__matrix.png",
+      "sha256": "d0db01af061a90578ef200f506faf18f64638a1f60bd124b14fa20da19bd8b19"
+    },
+    {
+      "original_test_output": "docs/quality/proposal01/scene-inspector.png",
+      "file": "docs__quality__proposal01__scene-inspector.png",
+      "sha256": "8933b676049b617c6b57f7912217025de03d13b8400b5be6fe506f211797475b"
+    },
+    {
+      "original_test_output": "docs/quality/startup-recovered.png",
+      "file": "docs__quality__startup-recovered.png",
+      "sha256": "dd933715937ca99af1c008bb7144eb6db09066bb419cf361ea1213a3efbff3e0"
+    },
+    {
+      "original_test_output": "docs/quality/v1.2.1/scene-sequence.png",
+      "file": "docs__quality__v1.2.1__scene-sequence.png",
+      "sha256": "cd8faafe88f5e5f2e6fffbe6b68493509323c4618cb3efb5fe611aad6e484743"
+    },
+    {
+      "original_test_output": "docs/quality/v1.2/update-settings.png",
+      "file": "docs__quality__v1.2__update-settings.png",
+      "sha256": "18474f6922073886ce1ddb34b32263218925ff7519f868f4ee94b9f19349b7b9"
+    },
+    {
+      "original_test_output": "docs/quality/v1.3.0/browser.png",
+      "file": "docs__quality__v1.3.0__browser.png",
+      "sha256": "04ac265d34ea63c6bc03e843432d1ac1c2944233e49c1b3e2e5392c31fecf57b"
+    },
+    {
+      "original_test_output": "docs/quality/v1.3.1/hardware-calibration.json",
+      "file": "docs__quality__v1.3.1__hardware-calibration.json",
+      "sha256": "c27eeee5a1254324d19a73c7e0e55d1ab4a9ca45f073277805fc1791961906ac"
+    },
+    {
+      "original_test_output": "docs/quality/welcome-dark.png",
+      "file": "docs__quality__welcome-dark.png",
+      "sha256": "04bd99475836d043b2d9f81607351eb14280f1277e1350937b0c17c17fc3f5ed"
+    },
+    {
+      "original_test_output": "docs/quality/welcome-light.png",
+      "file": "docs__quality__welcome-light.png",
+      "sha256": "d7c7415c77573b8f6ee26b6ad9b5df55eebcb88c12f11311099b6303e574dfed"
+    },
+    {
+      "original_test_output": "docs/quality/workbench-dark.png",
+      "file": "docs__quality__workbench-dark.png",
+      "sha256": "47384db26f904c423b64da69c735dedf4abaddf39016edf92269af92f8fcad7b"
+    },
+    {
+      "original_test_output": "docs/self-care.png",
+      "file": "docs__self-care.png",
+      "sha256": "2b2efdbe5d0b73c67e8615054d0e8dff7c132e1da475ed3edc186abdffd2ce1f"
+    },
+    {
+      "original_test_output": "docs/workbench-light.png",
+      "file": "docs__workbench-light.png",
+      "sha256": "5ec853a104a1d4b1b2195aa3a3492eec8320f063124c23de96cc1f65a7c27650"
+    },
+    {
+      "original_test_output": "docs/workbench.png",
+      "file": "docs__workbench.png",
+      "sha256": "b3ffb39d95b4dae9eea2448777e1d2306ee8d37d85af69bac0b7f7658da5fd0c"
+    }
+  ]
+}

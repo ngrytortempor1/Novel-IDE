@@ -109,14 +109,30 @@ export function speechRange(
   start: number,
   length: number,
 ) {
+  if (
+    !Number.isSafeInteger(start) ||
+    !Number.isSafeInteger(length) ||
+    start < 0 ||
+    length <= 0 ||
+    !spans.length
+  )
+    return undefined;
   const end = start + length;
-  let first: SpeechSpan | undefined, last: SpeechSpan | undefined;
-  for (const span of spans) {
-    if (span.speechEnd > start && span.speechStart < end) {
-      first ??= span;
-      last = span;
+  if (!Number.isSafeInteger(end) || end > spans[spans.length - 1].speechEnd)
+    return undefined;
+  // Word events arrive for every word; do not scan an entire long paragraph.
+  const lower = (predicate: (span: SpeechSpan) => boolean) => {
+    let left = 0,
+      right = spans.length;
+    while (left < right) {
+      const middle = (left + right) >>> 1;
+      if (predicate(spans[middle])) right = middle;
+      else left = middle + 1;
     }
-  }
+    return left;
+  };
+  const first = spans[lower((span) => span.speechEnd > start)];
+  const last = spans[lower((span) => span.speechStart >= end) - 1];
   return first && last
     ? { start: first.rawStart, end: last.rawEnd }
     : undefined;

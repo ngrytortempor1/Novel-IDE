@@ -1,0 +1,100 @@
+
+Running 30 tests using 1 worker
+
+(node:16800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16800) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.1s)
+  ok  2 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (1.8s)
+(node:35760) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:35760) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  3 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.1s)
+  ok  4 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (1.7s)
+(node:38236) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:38236) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  5 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.2s)
+  ok  6 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (1.7s)
+(node:39792) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:39792) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  7 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.2s)
+  ok  8 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (1.7s)
+(node:28016) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28016) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  9 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.2s)
+  ok 10 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (1.8s)
+(node:13016) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13016) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 11 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.2s)
+  ok 12 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (1.7s)
+(node:36708) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:36708) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 13 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.2s)
+  ok 14 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (1.8s)
+(node:9276) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9276) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 15 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.1s)
+  ok 16 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (1.6s)
+(node:29180) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29180) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 17 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.5s)
+  ok 18 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (2.3s)
+(node:5124) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:5124) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 19 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.1s)
+  ok 20 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (1.7s)
+(node:28428) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28428) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 21 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.2s)
+  ok 22 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (1.8s)
+(node:3932) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:3932) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 23 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.1s)
+  ok 24 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (1.7s)
+(node:39780) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:39780) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 25 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.2s)
+  ok 26 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (1.7s)
+(node:39076) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:39076) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 27 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.2s)
+  ok 28 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (1.7s)
+(node:40696) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:40696) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 29 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (2.2s)
+  ok 30 tests\e2e\search-focus.spec.ts:210:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタなし） (1.5s)
+
+  30 passed (1.1m)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m

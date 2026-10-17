@@ -346,6 +346,14 @@ impl Workspace {
             ));
         }
         snapshot(&r, &nid, &old)?;
+        if document_revision(&r, n["path"].as_str().ok_or("SCHEMA: path")?)? != text(p, "revision")?
+        {
+            crate::writing_progress::abandon(self, &pid, &operation_id)?;
+            return Err(error(
+                "CONFLICT",
+                "保存準備中に本文が外部で変更されました。差分を確認してください",
+            ));
+        }
         atomic(&path, content.as_bytes())?;
         let history_warning = snapshot(&r, &nid, &content).err();
         crate::writing_progress::recover(self, &pid)?;

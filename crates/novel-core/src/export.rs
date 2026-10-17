@@ -757,6 +757,57 @@ fn walk_blocks(
     }
     Ok(())
 }
+fn libreoffice_path_arg(path: &Path) -> String {
+    // Rust's canonical Windows paths may have a verbatim prefix. It is a
+    // filesystem namespace marker, not part of a file URL's authority/path.
+    let normalized = path.to_string_lossy().replace('\\', "/");
+    if let Some(unc) = normalized.strip_prefix("//?/UNC/") {
+        format!("//{unc}")
+    } else {
+        normalized
+            .strip_prefix("//?/")
+            .unwrap_or(&normalized)
+            .to_owned()
+    }
+}
+
+fn libreoffice_profile_url(profile: &Path) -> String {
+    let normalized = libreoffice_path_arg(profile);
+    let encoded = normalized
+        .bytes()
+        .map(|b| {
+            if b.is_ascii_alphanumeric() || b"/:-._".contains(&b) {
+                (b as char).to_string()
+            } else {
+                format!("%{b:02X}")
+            }
+        })
+        .collect::<String>();
+    if encoded.starts_with("//") {
+        format!("file:{encoded}")
+    } else if encoded.starts_with('/') {
+        format!("file://{encoded}")
+    } else {
+        format!("file:///{encoded}")
+    }
+}
+
+struct LibreOfficeProfile(PathBuf);
+impl LibreOfficeProfile {
+    fn create() -> Result<Self> {
+        // LibreOffice creates deeply nested configuration files. A profile
+        // inside the project/job path can exceed Windows' legacy path limit.
+        let path = std::env::temp_dir().join(format!("novel-lo-{}", uuid::Uuid::new_v4()));
+        fs::create_dir(&path).map_err(|e| error("IO", &e.to_string()))?;
+        Ok(Self(path))
+    }
+}
+impl Drop for LibreOfficeProfile {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
 #[allow(clippy::too_many_arguments)] // A private adapter entrypoint; the public API is engine-independent.
 fn convert(
     root: &Path,
@@ -789,25 +840,8 @@ fn convert(
                     libreoffice_path()
                 }
             });
-        let profile = work
-            .join("libreoffice-profile")
-            .to_string_lossy()
-            .replace('\\', "/");
-        let encoded = profile
-            .bytes()
-            .map(|b| {
-                if b.is_ascii_alphanumeric() || b"/:-._".contains(&b) {
-                    (b as char).to_string()
-                } else {
-                    format!("%{b:02X}")
-                }
-            })
-            .collect::<String>();
-        let url = if encoded.starts_with('/') {
-            format!("file://{encoded}")
-        } else {
-            format!("file:///{encoded}")
-        };
+        let profile = LibreOfficeProfile::create()?;
+        let url = libreoffice_profile_url(&profile.0);
         run(
             Command::new(engine)
                 .arg(format!("-env:UserInstallation={url}"))
@@ -817,8 +851,8 @@ fn convert(
                     "pdf:writer_pdf_Export",
                     "--outdir",
                 ])
-                .arg(&outputdir)
-                .arg(&docx),
+                .arg(libreoffice_path_arg(&outputdir))
+                .arg(libreoffice_path_arg(&docx)),
             cancel,
         )?;
         let pdf = outputdir.join("lo-input.pdf");
@@ -1020,6 +1054,15 @@ fn patch_docx(path: &Path, p: &Value) -> Result<()> {
         f.read_to_end(&mut b).map_err(|e| e.to_string())?;
         if name == "word/document.xml" {
             let mut s = String::from_utf8(b).map_err(|e| e.to_string())?;
+            if p["writing_mode"] == "vertical" {
+                // Pandoc's zero-width VML horizontal rule occupies an entire
+                // page in vertical Writer layout. Use the equivalent native
+                // paragraph border so scene separators remain in the flow.
+                s = s.replace(
+                    r#"<w:p><w:r><w:pict><v:rect style="width:0;height:1.5pt" o:hralign="center" o:hrstd="t" o:hr="t" /></w:pict></w:r></w:p>"#,
+                    r#"<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1"/></w:pBdr></w:pPr></w:p>"#,
+                );
+            }
             let (w, h) = match p["paper"].as_str().unwrap_or("a4") {
                 "a5" => (8391, 11906),
                 "b5" => (9978, 14173),
@@ -1165,6 +1208,43 @@ fn replace_xml_tag(mut s: String, tag: &str, replacement: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn libreoffice_profile_is_unique_and_removed_after_use() {
+        let first = super::LibreOfficeProfile::create().unwrap();
+        let second = super::LibreOfficeProfile::create().unwrap();
+        assert_ne!(first.0, second.0);
+        assert_eq!(first.0.parent(), Some(std::env::temp_dir().as_path()));
+        let path = first.0.clone();
+        assert!(path.is_dir());
+        std::fs::write(path.join("test-state"), b"temporary").unwrap();
+        drop(first);
+        assert!(!path.exists());
+        assert!(second.0.is_dir());
+    }
+
+    #[test]
+    fn libreoffice_profiles_use_file_urls_without_windows_namespace_markers() {
+        for (path, expected) in [
+            (r"C:\work\profile", "file:///C:/work/profile"),
+            (r"\\?\C:\work\profile", "file:///C:/work/profile"),
+            (r"\\server\share\profile", "file://server/share/profile"),
+            (
+                r"\\?\UNC\server\share\profile",
+                "file://server/share/profile",
+            ),
+            ("/tmp/profile", "file:///tmp/profile"),
+            (
+                r"C:\作品 #1\profile",
+                "file:///C:/%E4%BD%9C%E5%93%81%20%231/profile",
+            ),
+            ("/tmp/100%/profile", "file:///tmp/100%25/profile"),
+        ] {
+            assert_eq!(
+                super::libreoffice_profile_url(std::path::Path::new(path)),
+                expected
+            );
+        }
+    }
     use super::*;
 
     #[test]

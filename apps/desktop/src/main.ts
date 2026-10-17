@@ -185,7 +185,10 @@ async function researchCredentials(raw: unknown, ensure: () => void) {
   if (config.provider === "openai") {
     const key = providerSecret();
     if (!key) throw Error("AUTH: AI接続でAPIキーを設定してください");
-    return { key, contextIdentity: createHash("sha256").update(key).digest("hex") };
+    return {
+      key,
+      contextIdentity: createHash("sha256").update(key).digest("hex"),
+    };
   }
   if (config.provider === "local") {
     const endpoint = new URL(config.endpoint || "http://127.0.0.1:11434/v1");
@@ -199,7 +202,11 @@ async function researchCredentials(raw: unknown, ensure: () => void) {
       throw Error(
         "NETWORK: ローカルモデルは認証を含まないループバックURLのみです",
       );
-    return { key: "local", endpoint: endpoint.href, contextIdentity: endpoint.href };
+    return {
+      key: "local",
+      endpoint: endpoint.href,
+      contextIdentity: endpoint.href,
+    };
   }
   await chatgptAuth.restore();
   ensure();
@@ -226,7 +233,12 @@ async function researchCredentials(raw: unknown, ensure: () => void) {
   ).start();
   try {
     verify();
-    return { key: bridge.key, endpoint: bridge.endpoint, bridge, contextIdentity: digest({provider:"chatgpt",account}) };
+    return {
+      key: bridge.key,
+      endpoint: bridge.endpoint,
+      bridge,
+      contextIdentity: digest({ provider: "chatgpt", account }),
+    };
   } catch (e) {
     bridge.close();
     throw e;
@@ -368,6 +380,10 @@ const patchSchema = z
     start: z.number().int().nonnegative(),
     end: z.number().int().nonnegative(),
     text: z.string().max(64 * 1024),
+    before: z
+      .string()
+      .max(64 * 1024)
+      .optional(),
   })
   .strict();
 const piProposalSchema = z
@@ -1562,14 +1578,21 @@ async function rawRPC(
 ): Promise<any> {
   if (protectedRecovery && (actor !== "ui" || !memoryRecoveryRPC.has(method)))
     throw new Error("PERMISSION: 保護中の退避経路は限定されています");
-  const stoppingResearch = actor === "main" &&
-    ((method === "library.state.read" && ["runtime","job"].includes((params as any).key)) ||
-     (method === "library.state.write" &&
-      (((params as any).key === "runtime" && (params as any).data?.config?.enabled === false) ||
-       ((params as any).key === "job" && ["queued","paused","cancelled"].includes((params as any).data?.state)))));
+  const stoppingResearch =
+    actor === "main" &&
+    ((method === "library.state.read" &&
+      ["runtime", "job"].includes((params as any).key)) ||
+      (method === "library.state.write" &&
+        (((params as any).key === "runtime" &&
+          (params as any).data?.config?.enabled === false) ||
+          ((params as any).key === "job" &&
+            ["queued", "paused", "cancelled"].includes(
+              (params as any).data?.state,
+            )))));
   if (
     memoryGuard?.isLocked() &&
-    !stoppingResearch && (actor !== "ui" || (!memoryAllowedRPC.has(method) && !protectedRecovery))
+    !stoppingResearch &&
+    (actor !== "ui" || (!memoryAllowedRPC.has(method) && !protectedRecovery))
   )
     throw new Error("MEMORY_LIMIT: メモリ保護のため新しい処理を停止しています");
   if (!core?.stdin?.writable) throw new Error("CORE_STOPPED: 再接続が必要です");

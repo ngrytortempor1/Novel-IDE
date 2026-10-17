@@ -230,6 +230,7 @@ function App() {
   );
   const [docs, setDocs] = useState<Record<string, Doc>>({}),
     docsRef = useRef(docs),
+    inspectionSourceVersion = useRef(0),
     [tabs, setTabs] = useState<string[]>([]),
     [active, setActive] = useState(""),
     [secondary, setSecondary] = useState(""),
@@ -359,7 +360,8 @@ function App() {
     setHelpRequest(request);
   });
   useEffect(() => {
-    const open = (event: Event) => showHelp((event as CustomEvent<GuideRequest>).detail || {});
+    const open = (event: Event) =>
+      showHelp((event as CustomEvent<GuideRequest>).detail || {});
     window.addEventListener(GUIDE_EVENT, open);
     return () => window.removeEventListener(GUIDE_EVENT, open);
   }, [showHelp]);
@@ -381,7 +383,9 @@ function App() {
     const root = document.querySelector<HTMLElement>(".app");
     if (root)
       root.inert =
-        helpVisible.current || projectChangeInFlight.current || (state.locked && !composing.current);
+        helpVisible.current ||
+        projectChangeInFlight.current ||
+        (state.locked && !composing.current);
     setMemoryState(state);
   }
   const [palette, setPalette] = useState(""),
@@ -473,6 +477,16 @@ function App() {
     composing = useRef(false),
     locks = useRef(new Set<string>()),
     saves = useRef(new Map<string, Promise<void>>()),
+    saveAttempts = useRef(
+      new Map<
+        string,
+        {
+          doc: Doc;
+          operationId: string;
+          annotations: ReturnType<AnnotationController["capture"]>;
+        }
+      >(),
+    ),
     checks = useRef(new Set<string>()),
     checkErrors = useRef(new Map<string, string>()),
     lastInputAt = useRef(0),
@@ -529,13 +543,13 @@ function App() {
       ? "memory"
       : helpRequest
         ? `feature-help:${helpReady ? "ready" : "loading"}`
-      : modal
-        ? `modal:${modal.type}`
-        : palette
-          ? `palette:${palette}`
-          : snippetEditorOpen
-            ? "snippet"
-            : "",
+        : modal
+          ? `modal:${modal.type}`
+          : palette
+            ? `palette:${palette}`
+            : snippetEditorOpen
+              ? "snippet"
+              : "",
     !!memoryState?.locked && composing.current,
   );
   const careContext = useRef({ tabs, pdfUrl, ready, aiBusy });
@@ -828,6 +842,17 @@ function App() {
   }
   function updateDocs(fn: (d: Record<string, Doc>) => Record<string, Doc>) {
     const next = fn(docsRef.current);
+    // Inspection follows authoritative editor buffers, before React commits.
+    // Saving flags/revisions do not change the text being inspected.
+    if (
+      Object.keys(next).some(
+        (id) =>
+          next[id].content !== docsRef.current[id]?.content ||
+          next[id].pid !== docsRef.current[id]?.pid,
+      ) ||
+      Object.keys(docsRef.current).some((id) => !next[id])
+    )
+      inspectionSourceVersion.current++;
     docsRef.current = next;
     setDocs(next);
   }
@@ -1766,48 +1791,92 @@ function App() {
       return Promise.resolve();
     const work = (async () => {
       locks.current.add(id);
-      const content = d.content;
-      const annotationCapture = annotationController.capture(
-        enginesFor(id, d.pid)[0],
-      );
       updateDocs((prev) => ({ ...prev, [id]: { ...prev[id], saving: true } }));
       try {
-        const res = await api.call("document.write", {
-          project_id: d.pid,
-          node_id: id,
-          revision: d.revision,
-          content,
-          operation_id: crypto.randomUUID(),
-        });
-        updateDocs((prev) => ({
-          ...prev,
-          [id]: {
-            ...prev[id],
-            revision: res.revision,
-            dirty: prev[id].content !== content,
-            saving: false,
-            saveError: undefined,
-          },
-        }));
-        try {
-          await annotationController.saved(d, res.revision, annotationCapture);
-        } catch (e) {
-          report(
-            "本文は保存済みです。注釈の追従を確認してください：" +
-              describeError(e).message,
+        // A lost reply is not a failed disk write. Replay that exact operation
+        // before saving a newer buffer; Core can then return its saved receipt.
+        for (let pass = 0; pass < 2; pass++) {
+          const latest = docsRef.current[id];
+          if (!latest || latest.pid !== d.pid || !latest.dirty) break;
+          let attempt = saveAttempts.current.get(id);
+          if (
+            !attempt ||
+            attempt.doc.pid !== latest.pid ||
+            attempt.doc.revision !== latest.revision
+          ) {
+            attempt = {
+              doc: latest,
+              operationId: crypto.randomUUID(),
+              annotations: annotationController.capture(
+                enginesFor(id, latest.pid)[0],
+              ),
+            };
+            saveAttempts.current.set(id, attempt);
+          }
+          const { doc: submitted } = attempt;
+          updateDocs((prev) =>
+            !prev[id] || prev[id].pid !== submitted.pid
+              ? prev
+              : {
+                  ...prev,
+                  [id]: { ...prev[id], saving: true },
+                },
           );
+          const res = await api.call("document.write", {
+            project_id: submitted.pid,
+            node_id: id,
+            revision: submitted.revision,
+            content: submitted.content,
+            operation_id: attempt.operationId,
+          });
+          saveAttempts.current.delete(id);
+          if (res.history_warning)
+            report(
+              "本文は保存済みです。保存履歴の記録を確認してください：" +
+                res.history_warning,
+            );
+          updateDocs((prev) =>
+            !prev[id] || prev[id].pid !== submitted.pid
+              ? prev
+              : {
+                  ...prev,
+                  [id]: {
+                    ...prev[id],
+                    revision: res.revision,
+                    dirty: prev[id].content !== submitted.content,
+                    saving: false,
+                    saveError: undefined,
+                  },
+                },
+          );
+          try {
+            await annotationController.saved(
+              submitted,
+              res.revision,
+              attempt.annotations,
+            );
+          } catch (e) {
+            report(
+              "本文は保存済みです。注釈の追従を確認してください：" +
+                describeError(e).message,
+            );
+          }
         }
       } catch (e) {
         const { code, message: m } = describeError(e);
-        updateDocs((prev) => ({
-          ...prev,
-          [id]: {
-            ...prev[id],
-            saving: false,
-            saveError: m,
-            conflict: code === "CONFLICT" ? m : prev[id].conflict,
-          },
-        }));
+        updateDocs((prev) =>
+          !prev[id] || prev[id].pid !== d.pid
+            ? prev
+            : {
+                ...prev,
+                [id]: {
+                  ...prev[id],
+                  saving: false,
+                  saveError: m,
+                  conflict: code === "CONFLICT" ? m : prev[id].conflict,
+                },
+              },
+        );
         report(e);
       } finally {
         locks.current.delete(id);
@@ -1856,7 +1925,9 @@ function App() {
     projectChangeInFlight.current = false;
     setRestoringSnapshot(false);
     const root = document.querySelector<HTMLElement>(".app");
-    if (root) root.inert = helpVisible.current || (memoryLocked.current && !composing.current);
+    if (root)
+      root.inert =
+        helpVisible.current || (memoryLocked.current && !composing.current);
   }
   async function applyNodeDeletion(params: any) {
     await prepareNodeDeletion();
@@ -3869,7 +3940,10 @@ function App() {
       for (const id of removed) delete next[id];
       return next;
     });
-    for (const id of removed) checkErrors.current.delete(id);
+    for (const id of removed) {
+      checkErrors.current.delete(id);
+      saveAttempts.current.delete(id);
+    }
   }
   function renderEditor(id: string, pane: string) {
     const d = docs[id];
@@ -4167,15 +4241,43 @@ function App() {
           "--assistant-width": `${assistantWidth}px`,
         } as React.CSSProperties
       }
-      inert={!!helpRequest || restoringSnapshot || (!!memoryState?.locked && !composing.current)}
+      inert={
+        !!helpRequest ||
+        restoringSnapshot ||
+        (!!memoryState?.locked && !composing.current)
+      }
     >
       {memoryProtection}
-      {helpRequest && createPortal(
-        <div inert={!!memoryState?.locked}>
-          <React.Suspense fallback={<div className="overlay feature-help-overlay"><section className="modal" role="dialog" aria-modal="true" aria-label="使い方を読み込み中"><p role="status">使い方を読み込んでいます…</p><button onClick={() => setHelpRequest(null)}>説明を閉じて作業に戻る</button></section></div>}>
-            <HelpPanel request={helpRequest} keybindings={keybindings} ready={setHelpReady} close={() => setHelpRequest(null)} />
-          </React.Suspense>
-        </div>, document.body)}
+      {helpRequest &&
+        createPortal(
+          <div inert={!!memoryState?.locked}>
+            <React.Suspense
+              fallback={
+                <div className="overlay feature-help-overlay">
+                  <section
+                    className="modal"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="使い方を読み込み中"
+                  >
+                    <p role="status">使い方を読み込んでいます…</p>
+                    <button onClick={() => setHelpRequest(null)}>
+                      説明を閉じて作業に戻る
+                    </button>
+                  </section>
+                </div>
+              }
+            >
+              <HelpPanel
+                request={helpRequest}
+                keybindings={keybindings}
+                ready={setHelpReady}
+                close={() => setHelpRequest(null)}
+              />
+            </React.Suspense>
+          </div>,
+          document.body,
+        )}
       {quickReference && features.research && (
         <QuickReference
           projectId={quickReference.projectId}
@@ -4396,10 +4498,18 @@ function App() {
                   }[panel]
                 }
               </span>
-              {panel === "explorer" && <GuideButton section="01" label="作品と文書の使い方" />}
-              {panel === "search" && <GuideButton section="03" label="検索と移動の使い方" />}
-              {panel === "export" && <GuideButton section="25" label="出力と提出前確認の使い方" />}
-              {panel === "plugins" && <GuideButton section="27" label="拡張機能の使い方" />}
+              {panel === "explorer" && (
+                <GuideButton section="01" label="作品と文書の使い方" />
+              )}
+              {panel === "search" && (
+                <GuideButton section="03" label="検索と移動の使い方" />
+              )}
+              {panel === "export" && (
+                <GuideButton section="25" label="出力と提出前確認の使い方" />
+              )}
+              {panel === "plugins" && (
+                <GuideButton section="27" label="拡張機能の使い方" />
+              )}
               <button title="閉じる" onClick={() => setSidebar(false)}>
                 <X size={13} />
               </button>
@@ -6195,6 +6305,7 @@ function App() {
                     : null
                 }
                 save={saveAll}
+                sourceVersion={() => inspectionSourceVersion.current}
                 open={(id) => safe(() => openNode(id))}
                 inspect={(source) => safe(() => inspectEvidence(source))}
                 close={() => setWritingOpen(false)}
@@ -7102,7 +7213,7 @@ function App() {
           }
         }}
       />
-      {palette && (
+      {palette && ready && (
         <CommandPalette
           mode={palette}
           query={paletteQuery}
@@ -7539,7 +7650,10 @@ function App() {
                   safe(submitNode);
                 }}
               >
-                <GuideButton guide={modal.node ? "01-07" : "01-05"} label="文書と種類の使い方" />
+                <GuideButton
+                  guide={modal.node ? "01-07" : "01-05"}
+                  label="文書と種類の使い方"
+                />
                 <label>
                   タイトル
                   <input
@@ -7794,42 +7908,42 @@ function App() {
             {modal.type === "history" && (
               <>
                 <GuideButton guide="26-06" label="保存履歴の使い方" />
-              <div className="history-list">
-                {modal.files.map((file: string) => (
-                  <button
-                    key={file}
-                    onClick={() =>
-                      safe(async () => {
-                        const old = await api.call("history.read", {
-                          project_id: modal.pid,
-                          node_id: modal.node_id,
-                          snapshot: file,
-                        });
-                        setModal({
-                          ...modal,
-                          type: "history-diff",
-                          snapshot: file,
-                          original: old.content,
-                          modified:
-                            modal.node_id === "structure"
-                              ? JSON.stringify(
-                                  await api.call("project.structure", {
-                                    project_id: modal.pid,
-                                  }),
-                                  null,
-                                  2,
-                                )
-                              : docsRef.current[modal.node_id]?.content || "",
-                        });
-                      })
-                    }
-                  >
-                    {new Date(Number(file.split("-")[0])).toLocaleString()}
-                    <ChevronRight size={13} />
-                  </button>
-                ))}
-                {!modal.files.length && <p>保存すると履歴が作成されます。</p>}
-              </div>
+                <div className="history-list">
+                  {modal.files.map((file: string) => (
+                    <button
+                      key={file}
+                      onClick={() =>
+                        safe(async () => {
+                          const old = await api.call("history.read", {
+                            project_id: modal.pid,
+                            node_id: modal.node_id,
+                            snapshot: file,
+                          });
+                          setModal({
+                            ...modal,
+                            type: "history-diff",
+                            snapshot: file,
+                            original: old.content,
+                            modified:
+                              modal.node_id === "structure"
+                                ? JSON.stringify(
+                                    await api.call("project.structure", {
+                                      project_id: modal.pid,
+                                    }),
+                                    null,
+                                    2,
+                                  )
+                                : docsRef.current[modal.node_id]?.content || "",
+                          });
+                        })
+                      }
+                    >
+                      {new Date(Number(file.split("-")[0])).toLocaleString()}
+                      <ChevronRight size={13} />
+                    </button>
+                  ))}
+                  {!modal.files.length && <p>保存すると履歴が作成されます。</p>}
+                </div>
               </>
             )}
             {modal.type === "history-diff" && (

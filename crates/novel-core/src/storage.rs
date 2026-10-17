@@ -99,7 +99,7 @@ pub fn atomic(path: &Path, data: &[u8]) -> Result<()> {
     }
     result
 }
-fn replace(source: &Path, target: &Path) -> Result<()> {
+pub(crate) fn replace(source: &Path, target: &Path) -> Result<()> {
     #[cfg(windows)]
     {
         use std::os::windows::ffi::OsStrExt;

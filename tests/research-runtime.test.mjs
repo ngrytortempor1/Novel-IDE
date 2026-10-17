@@ -11,6 +11,62 @@ import http from "node:http";
 import { ResearchRuntime } from "../dist/research-runtime.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..");
+
+test(
+  "I08: 子の保存待ちと取消が競合しても子・続きの実行が復活しない",
+  { timeout: 45000 },
+  async (t) => {
+    const f = await fixture(t);
+    await f.runtime.configure(f.library.id, config());
+    f.admit(false);
+    const parent = await f.runtime.enqueue(
+      f.library.id,
+      "coordinator",
+      "取消を検証する親",
+    );
+    const continuation = await f.runtime.enqueue(
+      f.library.id,
+      "coordinator",
+      "取消を検証する続き",
+      { continuation_of: parent.id },
+    );
+    const persist = f.runtime.persist.bind(f.runtime);
+    let entered, release;
+    const started = new Promise((r) => (entered = r)),
+      gate = new Promise((r) => (release = r));
+    f.runtime.persist = async (job) => {
+      if (job.task === "保存中の子") {
+        entered();
+        await gate;
+      }
+      return persist(job);
+    };
+    const child = f.runtime.enqueue(f.library.id, "collector", "保存中の子", {
+      parent_id: parent.id,
+    });
+    const rejected = assert.rejects(child, /CANCELLED/);
+    await started;
+    await f.runtime.cancel(f.library.id, parent.id);
+    release();
+    await rejected;
+    const status = f.runtime.status(f.library.id);
+    assert.equal(status.active.length, 0);
+    assert.equal(
+      status.jobs.find((j) => j.id === continuation.id).state,
+      "cancelled",
+    );
+    assert.equal(
+      status.jobs.find((j) => j.task === "保存中の子").state,
+      "cancelled",
+    );
+    await assert.rejects(
+      f.runtime.enqueue(f.library.id, "collector", "取消後の子", {
+        parent_id: parent.id,
+      }),
+      /CANCELLED/,
+    );
+  },
+);
 const config = (provider = "mock", endpoint) => ({
   enabled: true,
   connection: {

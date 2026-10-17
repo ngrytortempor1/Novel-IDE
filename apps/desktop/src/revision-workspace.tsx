@@ -68,11 +68,23 @@ export function RevisionWorkspace(p: {
   const [context, setContext] = useState(""),
     [stale, setStale] = useState(false),
     [loading, setLoading] = useState(false);
-  const [proposalRange, setProposalRange] = useState<{ start: number; end: number }>();
+  const [proposalRange, setProposalRange] = useState<{
+    start: number;
+    end: number;
+  }>();
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [epoch, setEpoch] = useState(0);
   const requests = useRef(0);
+  const working = useRef(false);
+  useEffect(() => {
+    setSelected("");
+    setAnnotations(undefined);
+    setProposals([]);
+    setDecisions(undefined);
+    setJapanese(undefined);
+    setError("");
+  }, [p.projectId]);
   const call = (method: string, params = {}) =>
     window.novel.call(method, { project_id: p.projectId, ...params });
   useEffect(
@@ -85,8 +97,11 @@ export function RevisionWorkspace(p: {
             "document.saved",
             "dependencies.changed",
           ].includes(event)
-        )
+        ) {
+          requests.current++;
+          setStale(true);
           setEpoch((v) => v + 1);
+        }
       }),
     [p.projectId],
   );
@@ -216,7 +231,10 @@ export function RevisionWorkspace(p: {
         setContext(excerpt(doc.content, start, end));
         setStale(changed);
         if (candidate.kind === "ai")
-          setProposalRange({ start, end: Math.min(end, countCodePoints(doc.content)) });
+          setProposalRange({
+            start,
+            end: Math.min(end, countCodePoints(doc.content)),
+          });
       }
     })()
       .catch((e) => {
@@ -240,6 +258,8 @@ export function RevisionWorkspace(p: {
     p.projectId,
   ]);
   const work = async (fn: () => Promise<void>) => {
+    if (working.current) return;
+    working.current = true;
     setBusy(true);
     setError("");
     try {
@@ -247,6 +267,7 @@ export function RevisionWorkspace(p: {
     } catch (e) {
       setError(describeError(e).message);
     } finally {
+      working.current = false;
       setBusy(false);
     }
   };
@@ -258,8 +279,7 @@ export function RevisionWorkspace(p: {
         ? {}
         : {
             [candidate.nodeId]:
-              candidate.kind === "japanese" &&
-              local?.pid === p.projectId
+              candidate.kind === "japanese" && local?.pid === p.projectId
                 ? local.revision
                 : candidate.revision,
           };

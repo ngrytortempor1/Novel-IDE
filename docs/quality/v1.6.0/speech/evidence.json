@@ -1,0 +1,192 @@
+{
+  "checked_at": "2026-10-17T16:08:52.230Z",
+  "os": "Windows",
+  "raw": "𠮷野は｜黒猫《くろねこ》と黒猫を見た。第12章、午後7時。",
+  "revision": "a45438b3284bbd5f57b5dacb91d28def2f52558b71852a2a6f183df19cd3e143",
+  "speaker_playback": false,
+  "human_listening": "not performed; user requested automatic evaluation only",
+  "runs": [
+    {
+      "rate": 0,
+      "voice": "Microsoft Haruka Desktop",
+      "culture": "ja-JP",
+      "file": "rate-0.wav",
+      "sha256": "7b9da09aa986ba8f58dd08a91340edf114941018c8ebb6f8e75ff09f4183d8a7",
+      "bytes": 254394,
+      "native_word_ranges": [
+        {
+          "start": 0,
+          "end": 1,
+          "text": "𠮷"
+        },
+        {
+          "start": 1,
+          "end": 2,
+          "text": "野"
+        },
+        {
+          "start": 2,
+          "end": 3,
+          "text": "は"
+        },
+        {
+          "start": 4,
+          "end": 6,
+          "text": "黒猫"
+        },
+        {
+          "start": 12,
+          "end": 13,
+          "text": "と"
+        },
+        {
+          "start": 13,
+          "end": 15,
+          "text": "黒猫"
+        },
+        {
+          "start": 15,
+          "end": 16,
+          "text": "を"
+        },
+        {
+          "start": 16,
+          "end": 17,
+          "text": "見"
+        },
+        {
+          "start": 17,
+          "end": 18,
+          "text": "た"
+        },
+        {
+          "start": 19,
+          "end": 23,
+          "text": "第12章"
+        },
+        {
+          "start": 19,
+          "end": 23,
+          "text": "第12章"
+        },
+        {
+          "start": 19,
+          "end": 23,
+          "text": "第12章"
+        },
+        {
+          "start": 19,
+          "end": 23,
+          "text": "第12章"
+        },
+        {
+          "start": 24,
+          "end": 28,
+          "text": "午後7時"
+        },
+        {
+          "start": 24,
+          "end": 28,
+          "text": "午後7時"
+        },
+        {
+          "start": 24,
+          "end": 28,
+          "text": "午後7時"
+        }
+      ],
+      "range_bounds_match_raw_codepoints": true
+    },
+    {
+      "rate": 2,
+      "voice": "Microsoft Haruka Desktop",
+      "culture": "ja-JP",
+      "file": "rate-2.wav",
+      "sha256": "47d30e6ffd07583a866ad4c3dc02e9ac82a9aa6e03a8765362bfe7bcbe087b41",
+      "bytes": 204796,
+      "native_word_ranges": [
+        {
+          "start": 0,
+          "end": 1,
+          "text": "𠮷"
+        },
+        {
+          "start": 1,
+          "end": 2,
+          "text": "野"
+        },
+        {
+          "start": 2,
+          "end": 3,
+          "text": "は"
+        },
+        {
+          "start": 4,
+          "end": 6,
+          "text": "黒猫"
+        },
+        {
+          "start": 12,
+          "end": 13,
+          "text": "と"
+        },
+        {
+          "start": 13,
+          "end": 15,
+          "text": "黒猫"
+        },
+        {
+          "start": 15,
+          "end": 16,
+          "text": "を"
+        },
+        {
+          "start": 16,
+          "end": 17,
+          "text": "見"
+        },
+        {
+          "start": 17,
+          "end": 18,
+          "text": "た"
+        },
+        {
+          "start": 19,
+          "end": 23,
+          "text": "第12章"
+        },
+        {
+          "start": 19,
+          "end": 23,
+          "text": "第12章"
+        },
+        {
+          "start": 19,
+          "end": 23,
+          "text": "第12章"
+        },
+        {
+          "start": 19,
+          "end": 23,
+          "text": "第12章"
+        },
+        {
+          "start": 24,
+          "end": 28,
+          "text": "午後7時"
+        },
+        {
+          "start": 24,
+          "end": 28,
+          "text": "午後7時"
+        },
+        {
+          "start": 24,
+          "end": 28,
+          "text": "午後7時"
+        }
+      ],
+      "range_bounds_match_raw_codepoints": true
+    }
+  ]
+}

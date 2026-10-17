@@ -1,0 +1,13 @@
+{
+  "version": "1.6.0",
+  "specification": "../../../改善案.md",
+  "specification_unchanged": true,
+  "user_override": {
+    "received_on": "2026-10-18",
+    "request": "人による評価は行わず、自動検証を希望する",
+    "scope": "複数人の操作評価・実音声の聴き取り評価を実施しない。自動検証を完了条件とする。",
+    "reporting": "人手評価や聞こえ方を合格済みとしない。実モデルと固定応答、位置対応と実発音の評価を分けて記録する。"
+  },
+  "release_authorization": "改善案.mdを完全に実装し、全て実装し終えたらテストをして、通ったらGithubに1.6として上げてください。",
+  "remaining_conditions": "全自動受入条件の完了、失敗の修正と再検証、Windows配布物の検証、GitHubのソース・1.6.0配布物・ハッシュ・再取得照合。"
+}

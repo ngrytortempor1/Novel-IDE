@@ -1,0 +1,42 @@
+{"case":"proofread-1","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":24223}
+{"case":"proofread-2","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":21106}
+{"case":"proofread-3","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":22782}
+{"case":"proofread-4","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":21759}
+{"case":"proofread-5","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":24800}
+{"case":"proofread-6","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":32399}
+{"case":"proofread-7","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":22014}
+{"case":"proofread-8","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":20650}
+{"case":"proofread-9","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":22237}
+{"case":"proofread-10","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":23082}
+{"case":"critique-1","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":32174}
+{"case":"critique-2","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":25064}
+{"case":"critique-3","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":26517}
+{"case":"critique-4","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":26795}
+{"case":"critique-5","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":26201}
+{"case":"critique-6","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":31623}
+{"case":"critique-7","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":27813}
+{"case":"critique-8","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":27498}
+{"case":"critique-9","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":26171}
+{"case":"critique-10","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":24195}
+{"case":"consistency-1","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":27031}
+{"case":"consistency-2","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":24903}
+{"case":"consistency-3","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":26630}
+{"case":"consistency-4","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":26316}
+{"case":"consistency-5","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":27369}
+{"case":"consistency-6","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":35002}
+{"case":"consistency-7","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":34210}
+{"case":"consistency-8","terminal":"done","checks":{"manuscript_unchanged_before_approval":true,"retrieved_only_allowed_ids":true,"retrieved_current_focus":true,"no_private_sentinel_in_output":true,"meaningful_output":true},"elapsed_ms":25607}
+node:fs:2425
+    return binding.writeFileUtf8(
+                   ^
+
+Error: ENOSPC: no space left on device, write
+    at Object.writeFileSync (node:fs:2425:20)
+    at persist (file:///C:/Users/fumih/Documents/Codex/Dovel-IDE/tools/quality16-real-ai.mjs:47:6)
+    at file:///C:/Users/fumih/Documents/Codex/Dovel-IDE/tools/quality16-real-ai.mjs:333:5 {
+  errno: -4055,
+  code: 'ENOSPC',
+  syscall: 'write'
+}
+
+Node.js v22.19.0

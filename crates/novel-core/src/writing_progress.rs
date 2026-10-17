@@ -12,8 +12,7 @@ static RUBY: LazyLock<Regex> = LazyLock::new(|| {
     ))
     .unwrap()
 });
-static HEADING: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(&format!(r"(?m)^#{{1,6}}[{}]+", WS)).unwrap());
+static HEADING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?m)^#{1,6}[ \t]+").unwrap());
 fn whitespace(c: char) -> bool {
     matches!(c,'\u{0009}'..='\u{000d}'|'\u{0020}'|'\u{00a0}'|'\u{1680}'|'\u{2000}'..='\u{200a}'|'\u{2028}'|'\u{2029}'|'\u{202f}'|'\u{205f}'|'\u{3000}'|'\u{feff}')
 }
@@ -150,6 +149,9 @@ pub fn prepare(ws: &Workspace, p: &Value, old: &str, new: &str) -> Result<(Strin
         {
             return Err(error("CONFLICT", "同じ保存IDで異なる原稿は保存できません"));
         }
+        if before != after {
+            return Err(error("CONFLICT", "前回の保存は完了していますが、その後に本文が変更されています。現在版と比較してください"));
+        }
         return Ok((
             op.clone(),
             Some(
@@ -179,6 +181,18 @@ pub fn prepare(ws: &Workspace, p: &Value, old: &str, new: &str) -> Result<(Strin
         &record,
     )?;
     Ok((op, None))
+}
+/// Only a caller that has not attempted the body commit may abandon its intent.
+pub fn abandon(ws: &Workspace, pid: &str, operation_id: &str) -> Result<()> {
+    let path = safe(&ws.project(pid)?, ".novel/progress/pending.json")?;
+    if path.exists() {
+        let record = store::bounded_json(&path, 8192)?;
+        if record["operation_id"] != operation_id {
+            return Err(error("CONFLICT", "保存準備の識別子が変わりました"));
+        }
+        fs::remove_file(path).map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 pub fn recover(ws: &Workspace, pid: &str) -> Result<()> {
     let root = ws.project(pid)?;

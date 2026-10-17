@@ -195,12 +195,17 @@ export class ResearchNetwork {
   async fetch(url: string, signal: AbortSignal) {
     signal = AbortSignal.any([signal, AbortSignal.timeout(12000)]);
     const page = await this.request(url, signal);
-    if (!/html/.test(page.type))
+    if (!/html/i.test(page.type)) {
+      if (!page.body.trim())
+        throw Error(
+          "READER: 資料の本文が空です。通常表示で内容を確認してください",
+        );
       return {
         url: page.url,
         title: new URL(page.url).hostname,
         content: page.body,
       };
+    }
     return new Promise<{ url: string; title: string; content: string }>(
       (resolve, reject) => {
         const child = spawn(
@@ -243,11 +248,21 @@ export class ResearchNetwork {
         child.stderr.resume();
         child.on("error", (e) => finish(e));
         child.stdin.on("error", (e) => finish(e));
-        child.on("exit", () => {
+        // stdout may still contain its final Japanese multibyte chunk at exit.
+        // Wait for pipe closure before parsing the complete worker response.
+        child.on("close", (code) => {
           if (settled) return;
           try {
             const data = JSON.parse(output);
             if (data.error) throw Error(data.error);
+            if (
+              code !== 0 ||
+              typeof data.result?.markdown !== "string" ||
+              !data.result.markdown.trim()
+            )
+              throw Error(
+                "READER: 本文抽出が完了しませんでした。通常表示で内容を確認してください",
+              );
             finish(undefined, {
               url: page.url,
               title: data.result.title,

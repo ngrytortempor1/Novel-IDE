@@ -1,0 +1,21 @@
+warning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+test_LibreOffice_DOCX_to_PDF_alternative (test_core.CoreTests.test_LibreOffice_DOCX_to_PDF_alternative) ... FAIL
+
+======================================================================
+FAIL: test_LibreOffice_DOCX_to_PDF_alternative (test_core.CoreTests.test_LibreOffice_DOCX_to_PDF_alternative)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\test_core.py", line 256, in test_LibreOffice_DOCX_to_PDF_alternative
+    j=self.export('pdf',preset={'pdf_engine':'libreoffice','chapter_break':True,'paper':'a5','margin_mm':20,'page_numbers':True});self.assertEqual(j['state'],'succeeded',j)
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\test_core.py", line 48, in export
+    return self.wait_job(self.rpc.call('export.submit',p)['job_id'])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\test_core.py", line 45, in wait_job
+    self.fail('export timeout: '+json.dumps(j,ensure_ascii=False))
+AssertionError: export timeout: {"artifacts": [], "created_at": 1792255614657, "diagnostics": [], "id": "afb0183f-7586-465a-a52b-d3be3a610e0f", "node_ids": [], "percent": 90, "preset": {"chapter_break": true, "margin_mm": 20, "page_numbers": true, "paper": "a5", "pdf_engine": "libreoffice"}, "project_id": "e6de105e-209f-4fa2-873f-f18eb47813f1", "range": null, "selection_order": false, "source_revisions": {"3f2a6fff-6747-4e54-8e13-cfd78fae1d23": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "81631991-50d8-4810-a8db-d07af9eaae5a": "34264b5bb250d2284ad0f42f5f9490fd140e776970a86fa40c7d3f8391008429", "d2979533-7ca3-459e-ae9d-c48bd3b7d72d": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "eaa5557e-654d-4c0f-a23f-96b16de90985": "8d19bbdc401ba03f135178c757df64262fa16d8fc509ed435e9bb9a904709cc6"}, "state": "running", "structure_revision": "774389fe54a200d65d74b7f25de3e8aa1c8014b4bddd5d4f94222b9a915a3203", "updated_at": 1792255614987}
+
+----------------------------------------------------------------------
+Ran 1 test in 60.178s
+
+FAILED (failures=1)

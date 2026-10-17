@@ -1,0 +1,116 @@
+��͒� "node(?:.exe)?[" ]+tools[/\]quality16-real-ai.mjs" - ���I���� [] �Z�b�g�ł��B
+�����ꏊ �s:1 ����:72
++ ... re-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'node(? ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException
+ 
+��͒� "node(?:.exe)?[" ]+tools[/\]quality16-real-ai.mjs" - ���I���� [] �Z�b�g�ł��B
+�����ꏊ �s:1 ����:72
++ ... re-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'node(? ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException
+ 
+��͒� "node(?:.exe)?[" ]+tools[/\]quality16-real-ai.mjs" - ���I���� [] �Z�b�g�ł��B
+�����ꏊ �s:1 ����:72
++ ... re-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'node(? ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException
+ 
+��͒� "node(?:.exe)?[" ]+tools[/\]quality16-real-ai.mjs" - ���I���� [] �Z�b�g�ł��B
+�����ꏊ �s:1 ����:72
++ ... re-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'node(? ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException
+ 
+��͒� "node(?:.exe)?[" ]+tools[/\]quality16-real-ai.mjs" - ���I���� [] �Z�b�g�ł��B
+�����ꏊ �s:1 ����:72
++ ... re-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'node(? ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException
+ 
+��͒� "node(?:.exe)?[" ]+tools[/\]quality16-real-ai.mjs" - ���I���� [] �Z�b�g�ł��B
+�����ꏊ �s:1 ����:72
++ ... re-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'node(? ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException
+ 
+��͒� "node(?:.exe)?[" ]+tools[/\]quality16-real-ai.mjs" - ���I���� [] �Z�b�g�ł��B
+�����ꏊ �s:1 ����:72
++ ... re-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'node(? ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException
+ 
+��͒� "node(?:.exe)?[" ]+tools[/\]quality16-real-ai.mjs" - ���I���� [] �Z�b�g�ł��B
+�����ꏊ �s:1 ����:72
++ ... re-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'node(? ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException
+ 
+��͒� "node(?:.exe)?[" ]+tools[/\]quality16-real-ai.mjs" - ���I���� [] �Z�b�g�ł��B
+�����ꏊ �s:1 ����:72
++ ... re-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'node(? ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException
+ 
+��͒� "node(?:.exe)?[" ]+tools[/\]quality16-real-ai.mjs" - ���I���� [] �Z�b�g�ł��B
+�����ꏊ �s:1 ����:72
++ ... re-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'node(? ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException
+ 
+��͒� "node(?:.exe)?[" ]+tools[/\]quality16-real-ai.mjs" - ���I���� [] �Z�b�g�ł��B
+�����ꏊ �s:1 ����:72
++ ... re-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'node(? ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException
+ 
+��͒� "node(?:.exe)?[" ]+tools[/\]quality16-real-ai.mjs" - ���I���� [] �Z�b�g�ł��B
+�����ꏊ �s:1 ����:72
++ ... re-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'node(? ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException
+ 
+��͒� "node(?:.exe)?[" ]+tools[/\]quality16-real-ai.mjs" - ���I���� [] �Z�b�g�ł��B
+�����ꏊ �s:1 ����:72
++ ... re-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'node(? ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException
+ 
+��͒� "node(?:.exe)?[" ]+tools[/\]quality16-real-ai.mjs" - ���I���� [] �Z�b�g�ł��B
+�����ꏊ �s:1 ����:72
++ ... re-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'node(? ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException
+ 
+��͒� "node(?:.exe)?[" ]+tools[/\]quality16-real-ai.mjs" - ���I���� [] �Z�b�g�ł��B
+�����ꏊ �s:1 ����:72
++ ... re-Object { $_.Name -eq 'node.exe' -and $_.CommandLine -match 'node(? ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (:) [], ArgumentException
+    + FullyQualifiedErrorId : System.ArgumentException
+ 
+file:///C:/Users/fumih/Documents/Codex/Dovel-IDE/tools/quality16-model-memory.mjs:14
+    if (!(run.finished_at || run.stopped_reason)) throw Error("Evaluation harness not found while report is incomplete");
+                                                        ^
+
+Error: Evaluation harness not found while report is incomplete
+    at file:///C:/Users/fumih/Documents/Codex/Dovel-IDE/tools/quality16-model-memory.mjs:14:57
+    at ModuleJob.run (node:internal/modules/esm/module_job:345:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:651:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.19.0

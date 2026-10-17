@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tools\quality16-exports.py", line 51, in <module>
+    job = case.wait_job(submitted["job_id"])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\test_core.py", line 45, in wait_job
+    self.fail('export timeout: '+json.dumps(j,ensure_ascii=False))
+  File "C:\Users\fumih\AppData\Local\Programs\Python\Python312\Lib\unittest\case.py", line 715, in fail
+    raise self.failureException(msg)
+AssertionError: export timeout: {"artifacts": [], "created_at": 1792255633724, "diagnostics": [], "id": "f9433f71-7657-4bbb-bc7f-6a58414accd4", "node_ids": ["c5e9d629-4335-4619-8184-8f5196b47150", "4ba4ccbe-d43d-4ef6-bd40-f651d86fd57b"], "percent": 90, "preset": {"chapter_break": true, "font_size": 11, "margin_mm": 18, "page_numbers": true, "paper": "a5", "pdf_engine": "libreoffice", "writing_mode": "vertical"}, "project_id": "07b83fe6-b0ff-4e0d-b334-0672bcb89fdb", "range": null, "selection_order": true, "source_revisions": {"462ab732-b7e1-4ed2-bbfe-fd1bdecf23e5": "e240e4822b9a3c552b87b03bb86309413c6a648aad0d555bf0aab9588cf9bb45", "4ba4ccbe-d43d-4ef6-bd40-f651d86fd57b": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "a08cf352-095c-4d02-95b9-4dd553ef6bc9": "a30eeed21aacaa919790755acb29cd5514584eda297e122ad61a6184565b578a", "c5e9d629-4335-4619-8184-8f5196b47150": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}, "state": "running", "structure_revision": "783c86674dc902f188efc8c6fcb988a03b79a8002ce35051e0b2386f38a8d1f8", "updated_at": 1792255634038}

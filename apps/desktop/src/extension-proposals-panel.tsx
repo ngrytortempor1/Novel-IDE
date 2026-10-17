@@ -1,5 +1,5 @@
 import { GuideButton } from "./guide-button";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { describeError } from "./errors";
 const names: Record<string, string> = {
   annotation: "注釈",
@@ -17,27 +17,33 @@ const statuses: Record<string, string> = {
 };
 function ProposalText(p: { value: string; label: string }) {
   const [page, setPage] = useState(0);
-  const chars = Array.from(p.value);
+  const chars = useMemo(() => Array.from(p.value), [p.value]);
   const total = Math.max(1, Math.ceil(chars.length / 4000));
+  const currentPage = Math.min(page, total - 1);
+  useEffect(() => setPage(0), [p.value]);
   return (
     <div>
       <pre
         aria-label={p.label}
         style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
       >
-        {chars.slice(page * 4000, page * 4000 + 4000).join("") || "（なし）"}
+        {chars.slice(currentPage * 4000, currentPage * 4000 + 4000).join("") ||
+          "（なし）"}
       </pre>
       {total > 1 && (
         <nav aria-label={`${p.label}の続き`}>
-          <button disabled={!page} onClick={() => setPage(page - 1)}>
+          <button
+            disabled={!currentPage}
+            onClick={() => setPage(currentPage - 1)}
+          >
             前の部分
           </button>
           <span>
-            {page + 1} / {total}
+            {currentPage + 1} / {total}
           </span>
           <button
-            disabled={page + 1 >= total}
-            onClick={() => setPage(page + 1)}
+            disabled={currentPage + 1 >= total}
+            onClick={() => setPage(currentPage + 1)}
           >
             次の部分
           </button>

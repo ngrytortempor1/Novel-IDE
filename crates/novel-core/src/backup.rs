@@ -1,45 +1,77 @@
 use crate::storage::*;
 use serde_json::{json, Value};
-use std::{
-    fs,
-    io::{Read, Write},
-    path::Path,
-};
+use std::{fs, io::Read, path::Path};
 pub fn backup(root: &Path) -> Result<Value> {
-    let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-    let opt =
-        zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-    for entry in walkdir::WalkDir::new(root)
-        .follow_links(false)
-        .into_iter()
-        .filter_entry(|e| {
-            !["backups", "export-jobs", ".world-forks"]
-                .contains(&e.file_name().to_string_lossy().as_ref())
-        })
-    {
-        let entry = entry.map_err(|e| e.to_string())?;
-        if is_link(&fs::symlink_metadata(entry.path()).map_err(|e| e.to_string())?) {
-            return Err(error(
-                "PATH",
-                "バックアップにシンボリックリンクを含められません",
-            ));
-        }
-        if entry.file_type().is_file() {
-            let rel = entry
-                .path()
-                .strip_prefix(root)
-                .map_err(|e| e.to_string())?
-                .to_string_lossy()
-                .replace('\\', "/");
-            writer.start_file(rel, opt).map_err(|e| e.to_string())?;
-            let bytes = fs::read(entry.path()).map_err(|e| e.to_string())?;
-            writer.write_all(&bytes).map_err(|e| e.to_string())?;
-        }
-    }
-    let bytes = writer.finish().map_err(|e| e.to_string())?.into_inner();
     let dest = safe(root, &format!("backups/{}-{}.zip", timestamp(), id()))?;
-    atomic(&dest, &bytes)?;
-    Ok(json!({"path":dest.to_string_lossy(),"bytes":bytes.len()}))
+    fs::create_dir_all(dest.parent().ok_or("PATH: backup")?).map_err(|e| e.to_string())?;
+    let temp = safe(root, &format!("backups/.{}.tmp", id()))?;
+    let result = (|| {
+        // Write ZIP entries through bounded buffers. A long workspace must not
+        // allocate both all source bytes and the complete compressed archive.
+        let output = fs::OpenOptions::new()
+            .write(true)
+            .read(true)
+            .create_new(true)
+            .open(&temp)
+            .map_err(|e| e.to_string())?;
+        let mut writer = zip::ZipWriter::new(output);
+        let mut files = 0;
+        let mut total = 0u64;
+        let opt =
+            zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        for entry in walkdir::WalkDir::new(root)
+            .follow_links(false)
+            .into_iter()
+            .filter_entry(|e| {
+                !["backups", "export-jobs", ".world-forks"]
+                    .contains(&e.file_name().to_string_lossy().as_ref())
+            })
+        {
+            let entry = entry.map_err(|e| e.to_string())?;
+            if is_link(&fs::symlink_metadata(entry.path()).map_err(|e| e.to_string())?) {
+                return Err(error(
+                    "PATH",
+                    "バックアップにシンボリックリンクを含められません",
+                ));
+            }
+            if entry.file_type().is_file() {
+                files += 1;
+                if files > 100_000 {
+                    return Err(error("LIMIT", "バックアップのファイル数上限です"));
+                }
+                let rel = entry
+                    .path()
+                    .strip_prefix(root)
+                    .map_err(|e| e.to_string())?
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                writer.start_file(rel, opt).map_err(|e| e.to_string())?;
+                let input = fs::File::open(entry.path()).map_err(|e| e.to_string())?;
+                let copied = std::io::copy(
+                    &mut input.take(2_000_000_001u64.saturating_sub(total)),
+                    &mut writer,
+                )
+                .map_err(|e| e.to_string())?;
+                total += copied;
+                if total > 2_000_000_000 {
+                    return Err(error("LIMIT", "バックアップの展開容量上限です"));
+                }
+            }
+        }
+        let file = writer.finish().map_err(|e| e.to_string())?;
+        file.sync_all().map_err(|e| e.to_string())?;
+        let bytes = file.metadata().map_err(|e| e.to_string())?.len();
+        if bytes > 512_000_000 {
+            return Err(error("LIMIT", "復元可能なバックアップ容量を超えています"));
+        }
+        drop(file);
+        replace(&temp, &dest)?;
+        Ok(json!({"path":dest.to_string_lossy(),"bytes":bytes}))
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    result
 }
 pub fn restore(root: &Path, data: &[u8]) -> Result<Value> {
     if data.len() > 512_000_000 {

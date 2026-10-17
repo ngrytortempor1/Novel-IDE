@@ -1,0 +1,53 @@
+{
+  "checked_at": "2026-10-17T16:16:23.734Z",
+  "engine": {
+    "name": "axe-core",
+    "version": "4.10.3"
+  },
+  "violations": [],
+  "passes": 23,
+  "incomplete": [
+    {
+      "id": "color-contrast",
+      "nodes": [
+        [
+          ".eyebrow"
+        ],
+        [
+          "h1"
+        ],
+        [
+          ".welcome > p"
+        ],
+        [
+          ".text-button"
+        ],
+        [
+          ".welcome-shortcuts > span:nth-child(1)"
+        ],
+        [
+          "span:nth-child(1) > kbd"
+        ],
+        [
+          ".welcome-shortcuts > span:nth-child(2)"
+        ],
+        [
+          "span:nth-child(2) > kbd"
+        ],
+        [
+          ".welcome-shortcuts > span:nth-child(3)"
+        ],
+        [
+          "span:nth-child(3) > kbd"
+        ],
+        [
+          ".local-note"
+        ],
+        [
+          "textarea"
+        ]
+      ]
+    }
+  ],
+  "scope": "Automated Chromium WCAG checks; not a screen-reader acceptance test"
+}

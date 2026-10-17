@@ -58,13 +58,21 @@ fn run(ws: &Workspace, pid: &str, args: &[&str]) -> Result<String> {
     let out = child.stdout.take().unwrap();
     let reader = thread::spawn(move || {
         let mut b = vec![];
-        let _ = out.take(1_000_000).read_to_end(&mut b);
-        b
+        out.take(1_000_001).read_to_end(&mut b).map(|_| b)
     });
     let deadline = Instant::now() + Duration::from_secs(10);
     loop {
         if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
-            let bytes = reader.join().unwrap_or_default();
+            let bytes = reader
+                .join()
+                .map_err(|_| error("GIT", "Git応答の読み取りを確認できません"))?
+                .map_err(|_| error("GIT", "Git応答の取得に失敗しました"))?;
+            if bytes.len() > 1_000_000 {
+                return Err(error(
+                    "LIMIT",
+                    "Git応答は1 MBまでです。対象の変更を整理して再実行してください",
+                ));
+            }
             if !status.success() {
                 return Err(error(
                     "GIT",

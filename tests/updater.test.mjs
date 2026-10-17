@@ -67,6 +67,29 @@ test("SHA-256の不一致では成果物を残さない", async (t) => {
   await assert.rejects(updater.download(), /SHA-256/);
   assert.deepEqual(await fs.readdir(root), []);
 });
+
+test("I16: 再取得失敗と保存先消失の後は検証済み表示を解除する", async (t) => {
+  let corrupt = false;
+  const { updater } = await fixture(t, async (address) =>
+    address.endsWith("/latest")
+      ? Response.json(release())
+      : new Response(corrupt ? Buffer.alloc(bytes.length) : bytes),
+  );
+  await updater.check();
+  await updater.download();
+  const initial = await updater.verifiedFile();
+  corrupt = true;
+  await assert.rejects(updater.download(), /SHA-256/);
+  assert.equal(updater.getStatus().downloaded, false);
+  await assert.rejects(updater.verifiedFile(), /検証済み/);
+  corrupt = false;
+  await updater.download();
+  const current = await updater.verifiedFile();
+  await fs.unlink(current);
+  await assert.rejects(updater.verifiedFile());
+  assert.equal(updater.getStatus().downloaded, false);
+  assert.deepEqual(await fs.readFile(initial), bytes);
+});
 test("配信先の転送でHTTP・別ホストを拒否する", async (t) => {
   const { updater } = await fixture(t, async (u) =>
     u.endsWith("/latest")

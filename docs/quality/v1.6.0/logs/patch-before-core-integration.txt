@@ -1,0 +1,6 @@
+test_i13_patch_original_text_is_checked_before_a_proposal_is_persisted (test_quality_16.Quality16.test_i13_patch_original_text_is_checked_before_a_proposal_is_persisted) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 0.193s
+
+OK

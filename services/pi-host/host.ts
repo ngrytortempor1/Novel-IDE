@@ -146,14 +146,29 @@ const patches = Type.Array(
     start: Type.Integer({ minimum: 0 }),
     end: Type.Integer({ minimum: 0 }),
     text: Type.String({ maxLength: 64 * 1024 }),
+    before: Type.String({
+      maxLength: 64 * 1024,
+      description:
+        "変更前のstart以上end未満の本文。取得した原文をそのまま写す。挿入は空文字。座標だけでなく原文も照合する。",
+    }),
   }),
   { minItems: 1, maxItems: 64 },
 );
 const proposalParameters = Type.Object({
   node_id: Type.String(),
   base_revision: Type.String(),
-  after: Type.Optional(Type.String()),
-  patches: Type.Optional(patches),
+  after: Type.Optional(
+    Type.Union([Type.String(), Type.Null()], {
+      description:
+        "全文取得した小さな原稿ではこちらを優先する。変更後全文。patchesを使う場合はnull。空文字は全文削除の提案。",
+    }),
+  ),
+  patches: Type.Optional(
+    Type.Union([patches, Type.Null()], {
+      description:
+        "範囲パッチ。afterを使う場合はnull。afterと同時に内容を指定しない。",
+    }),
+  ),
   reason: Type.String({ maxLength: 4000 }),
   claims: Type.Optional(
     Type.Array(
@@ -309,6 +324,13 @@ async function prompt(input: any) {
         ensure(run);
         if (signal?.aborted) throw new Error("CANCELLED");
         emit(run, { type: "tool-log", name, state: "start" });
+        // Strict provider schemas may require every property. null denotes the
+        // unused alternative; Core still receives exactly one existing form.
+        if (method === "ai.propose") {
+          args = { ...args };
+          if (args.after === null) delete args.after;
+          if (args.patches === null) delete args.patches;
+        }
         const result = await tool(
           run,
           method,
@@ -423,7 +445,7 @@ async function prompt(input: any) {
                 name: "propose_edit",
                 label: "変更提案",
                 description:
-                  "読んだ版の抜粋範囲内へ非重複のpatchesを提案する。start/endはUnicodeコードポイントの半開区間。全文を読めた小さな原稿だけafterを使える。原稿への直接適用はできない。",
+                  "全文取得した小さな原稿はafterを優先する。抜粋では非重複のpatchesを提案する。start/endはUnicodeコードポイントの半開区間で、beforeはその範囲の取得原文と完全一致させる。原稿への直接適用はできない。",
                 parameters: proposalParameters,
                 execute: execute("propose_edit", "ai.propose"),
               }),
@@ -835,6 +857,20 @@ async function prompt(input: any) {
             "BUDGET: 今回の依頼・ツール結果だけで容量上限です。依頼や取得範囲を縮めてください";
         throw error;
       }
+      // Reserve the existing final model turn for a response. The provider's
+      // tool declarations are removed through the SDK's system-frame API;
+      // the model cannot spend this last turn requesting another tool loop.
+      if (run.profile === "author" && run.turns >= run.limits.turns)
+        return [
+          ...compressed,
+          {
+            role: "system" as const,
+            content:
+              "今回のモデル呼出しは最後です。追加ツールは使えません。取得済みの根拠と保存済みの提案・指摘を区別し、確認できた結果と未解決事項を著者に回答してください。未完了の処理を成功と説明しないでください。",
+            toolsRemoved: enabled.map((t) => ({ name: t.name })),
+            timestamp: Date.now(),
+          },
+        ];
       return compressed;
     };
     unsubscribe = session.subscribe((e) => {
@@ -979,7 +1015,11 @@ function mockStream(
     const results = context.messages
       .slice(lastUser + 1)
       .filter((m) => m.role === "toolResult");
-    const count = context.messages.filter((m) => m.role === "user").length;
+    // The demo's label must not change midway through a request when automatic
+    // compression retires older user messages or inserts an extractive memo.
+    const count = (input.__mockTurnCount ??= context.messages.filter(
+      (m) => m.role === "user",
+    ).length);
     const msg: AssistantMessage = {
       role: "assistant",
       content: [],
@@ -1125,7 +1165,13 @@ function mockStream(
       ];
       msg.stopReason = "toolUse";
     } else if (
-      results.length === (longContext ? 2 : 1) &&
+      (maintenance || !!readResult) &&
+      !results.some(
+        (m: any) =>
+          !m.isError &&
+          m.toolName ===
+            (maintenance ? "propose_maintenance_action" : "propose_edit"),
+      ) &&
       (maintenance || input.mode !== "critique")
     ) {
       const doc = JSON.parse(
@@ -1154,6 +1200,7 @@ function mockStream(
                         {
                           start: doc.range.end,
                           end: doc.range.end,
+                          before: "",
                           text: "\n<!-- 模擬修正提案 -->",
                         },
                       ],

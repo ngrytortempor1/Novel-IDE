@@ -6,6 +6,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
+const inputSamples = Number(process.env.NOVEL_BENCHMARK_INPUT_SAMPLES || 50);
+if (!Number.isSafeInteger(inputSamples) || inputSamples < 12 || inputSamples > 500)
+  throw new Error("Input samples must be an integer from 12 to 500");
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "novel-benchmark-"));
 const workspace = path.join(root, "workspace");
 const output = process.argv[2] || "docs/quality/benchmark-ui-current.json";
@@ -171,7 +174,7 @@ try {
         });
       }
       await page.keyboard.press("Control+End");
-      for (let n = 0; n < 50; n++) {
+      for (let n = 0; n < inputSamples; n++) {
         const begin = performance.now();
         await session.send("Input.insertText", { text: "字" });
         await page.evaluate(
@@ -226,7 +229,7 @@ try {
           }),
         { projectId: project.id, nodeId: first.id },
       );
-      if (saved.content !== sceneContent + "字".repeat(50))
+      if (saved.content !== sceneContent + "字".repeat(inputSamples))
         throw new Error(
           `Benchmark input mismatch: length=${saved.content.length}, head=${saved.content.slice(0, 12)}, tail=${saved.content.slice(-12)}`,
         );
@@ -341,7 +344,8 @@ try {
           dpi: devicePixelRatio,
         },
       }));
-      uiEnvironment.versions = await desktop.evaluate(() => ({
+      uiEnvironment.versions = await desktop.evaluate(({ app }) => ({
+        application: app.getVersion(),
         electron: process.versions.electron,
         node: process.versions.node,
         chrome: process.versions.chrome,
@@ -362,7 +366,8 @@ try {
     source_base_commit: execFileSync("git", ["rev-parse", "HEAD"], {
       encoding: "utf8",
     }).trim(),
-    application_version: JSON.parse(fs.readFileSync("package.json")).version,
+    application_version: uiEnvironment.versions.application,
+    source_tree_version: JSON.parse(fs.readFileSync("package.json")).version,
     benchmark_script_sha256: sha("scripts/benchmark-ui.mjs"),
     packaged: Boolean(process.env.NOVEL_TEST_EXECUTABLE),
     core_sha256: sha(binary),
@@ -400,14 +405,14 @@ try {
       "Five repeated launches after fixture creation; OS cache is not cleared. Input timing includes CDP/Playwright round-trip to the next animation frame. IPC search and rendered search are measured separately with 20 distinct queries. Rendered search starts at the input event and includes the 250ms debounce, Core IPC, all 500 matching result DOM nodes, visibility of the first result and two animation frames after commit. Animation frames provide a paint opportunity, not a physical-display timestamp. No Microsoft IME input or long-duration soak is measured.",
   };
   data.ui_dataset =
-    "500 scenes / 1,000,000 Japanese characters plus 9,500 line breaks; 50 typed characters added";
+    `500 scenes / 1,000,000 Japanese characters plus 9,500 line breaks; ${inputSamples} typed characters added`;
   data.scene_characters = sceneContent.length;
   data.japanese_characters_before_input =
     sceneContent.replaceAll("\n", "").length * 500;
   data.warm_start_ms = startups.map((n) => Math.round(n));
   data.warm_start_p95_ms = Math.round(p95(startups));
   data.input_to_next_frame_p95_ms = Number(p95(inputTimes).toFixed(2));
-  data.input_samples = 50;
+  data.input_samples = inputSamples;
   data.search_samples = 20;
   data.search_p95_ms = Number(p95(searchTimes).toFixed(2));
   data.search_input_to_render_p95_ms = Number(
@@ -439,7 +444,10 @@ try {
 } finally {
   if (desktop) await desktop.close();
   await stopCore();
-  await fs.promises.rm(root, {
+  const resolved = path.resolve(root);
+  if (path.dirname(resolved) !== path.resolve(os.tmpdir()) || !path.basename(resolved).startsWith("novel-benchmark-"))
+    throw Error("Unsafe benchmark cleanup");
+  await fs.promises.rm(resolved, {
     recursive: true,
     force: true,
     maxRetries: 5,

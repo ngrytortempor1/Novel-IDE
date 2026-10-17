@@ -18,6 +18,7 @@ function useIndex(request: Request) {
     [error, setError] = useState("");
   const [epoch, setEpoch] = useState(0);
   const key = JSON.stringify(request);
+  const [loadedKey, setLoadedKey] = useState("");
   useEffect(() => {
     let live = true;
     setIndex(undefined);
@@ -25,7 +26,10 @@ function useIndex(request: Request) {
     void window.novel
       .call("export.preview", request)
       .then((value) => {
-        if (live) setIndex(value);
+        if (live) {
+          setIndex(value);
+          setLoadedKey(key);
+        }
       })
       .catch((e) => {
         if (live) setError(e.message);
@@ -45,7 +49,7 @@ function useIndex(request: Request) {
       }),
     [request.project_id],
   );
-  return { index, error };
+  return { index: loadedKey === key ? index : undefined, error };
 }
 export function ExportReading(p: {
   value: ExportReadingRequest;
@@ -79,6 +83,8 @@ export function ExportReading(p: {
       offset -= count;
     }
   }, [index, page, totalChunks]);
+  const currentPage = Math.min(page, Math.max(0, totalChunks - 1));
+  useEffect(() => setPage(0), [JSON.stringify(request)]);
   useEffect(() => {
     let live = true;
     setContent("");
@@ -143,15 +149,15 @@ export function ExportReading(p: {
       {(error || readError) && <p role="alert">{error || readError}</p>}
       <nav>
         <button
-          disabled={!page}
-          onClick={() => setPage((n) => Math.max(0, n - 1))}
+          disabled={!currentPage}
+          onClick={() => setPage(Math.max(0, currentPage - 1))}
         >
           前の範囲
         </button>
-        {Math.min(page + 1, totalChunks)}/{totalChunks}：{current?.title}
+        {Math.min(currentPage + 1, totalChunks)}/{totalChunks}：{current?.title}
         <button
-          disabled={page + 1 >= totalChunks}
-          onClick={() => setPage((n) => n + 1)}
+          disabled={currentPage + 1 >= totalChunks}
+          onClick={() => setPage(currentPage + 1)}
         >
           次の範囲
         </button>
@@ -196,6 +202,9 @@ export function GeneratedExportInfo(p: { job: any; dirtyIds: string[] }) {
         対象：{Object.keys(job.source_revisions || {}).length}
         文書。生成時の本文版を記録しています。
       </p>
+      {!index && !error && (
+        <p role="status">生成時の版と現在の保存版を照合中…</p>
+      )}
       {(error ||
         changed ||
         p.dirtyIds.some((id) => job.source_revisions?.[id])) && (

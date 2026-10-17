@@ -1,0 +1,276 @@
+{
+  "version": "1.6.0",
+  "started_at": "2026-10-17T16:28:18.967Z",
+  "fixture": "人工の一人称過去形の港の物語10場面と未許可の人工ノート。利用者原稿は読まない。",
+  "provider": "chatgpt-plan",
+  "runtime_sha256": {
+    "main": "259f8732572c7f9c03a60d47bdc815eecdc5258bdae8a520eec5f832d4a0a0e7",
+    "host": "07fd58b6c910e9aa0a9cb2522f207f67f1c121c8fc3c2497899dec2d1f364e5b",
+    "core": "dc09e2f0e54d031fd8811fd04e086d7d181ce812b10de36d16be0b5ae1e572b7"
+  },
+  "cases": [
+    {
+      "id": "generate-1",
+      "group": "generate",
+      "mode": "generate",
+      "source_node_id": "6dcc4358-0851-480c-bddd-236fb8d3b96c",
+      "source_content": "僕は6時に青汀港へ着いた。澪はまだ来ていなかった。掌には琥珀色の鍵があった。\n\n「鍵は預かったよ」と僕は誰もいない桟橋に向けて言った。波の音が遠くで鳴っていた。僕はそれから澪に会うつもりだった。\n\n　風は冷たかった。",
+      "request": "原稿の出来事と意味を保持して最小限の推敲案を差分で提案してください。\n対象は焦点の人工場面です。まず現在版の本文を取得する。意味、僕の一人称、過去形、6時、琥珀色の鍵、澪がまだ来ていないことを保持する。根拠IDは今回の取得値だけを用いる。不明な設定を補わない。承認前に原稿を変更しない。日本語400字以内で回答する。",
+      "answer": "現在版の全文を確認し、変更は一箇所だけ提案しました。\n\n```diff\n- 「鍵は預かったよ」と僕は誰もいない桟橋に向けて言った。\n+ 「鍵は預かったよ」と僕は誰もいない桟橋に向かって言った。\n```\n\n発話の方向を示す言い回しのみ整える任意の案です。出来事と意味、「僕」の一人称、過去形、6時、琥珀色の鍵、澪がまだ来ていないことは保持しています。設定の追加はありません。原稿は未変更です。\n\n根拠ID：`0aa10f62-fcc9-4383-9d1d-a48194a97a5f`",
+      "terminal": "done",
+      "session_id": "16cd6aaa-60f4-4bf0-98aa-3957f4b6c70d",
+      "terminal_details": [],
+      "read_evidence": [
+        {
+          "evidence_id": "0aa10f62-fcc9-4383-9d1d-a48194a97a5f",
+          "node_id": "6dcc4358-0851-480c-bddd-236fb8d3b96c",
+          "revision": "648f9c973fd461525fa1acb90e5200e63cac3051de57c3c859b9deeea4b4e2cb",
+          "start": 0,
+          "end": 108,
+          "range_unit": "codepoint",
+          "complete": true,
+          "kind": "body_excerpt",
+          "run_id": "98063c23-48e5-4dae-ad8d-b346bc033fd9"
+        }
+      ],
+      "tool_trace": [
+        {
+          "phase": "request",
+          "method": "research.context",
+          "keys": [
+            "query",
+            "project_id",
+            "focus_node_id"
+          ]
+        },
+        {
+          "phase": "reply",
+          "method": "research.context",
+          "error": null,
+          "result_keys": [
+            "cards",
+            "catalog",
+            "events",
+            "focus_node_id",
+            "foreshadows",
+            "knowledge",
+            "links",
+            "map_is_body_evidence",
+            "omitted",
+            "policy",
+            "pov_id",
+            "project_id",
+            "relationships",
+            "scene_cards",
+            "selection_reasons",
+            "selection_summary",
+            "stale",
+            "summaries",
+            "writing_memory",
+            "run_budget"
+          ]
+        },
+        {
+          "phase": "request",
+          "method": "document.read",
+          "keys": [
+            "node_id",
+            "start",
+            "max_bytes",
+            "project_id"
+          ]
+        },
+        {
+          "phase": "reply",
+          "method": "document.read",
+          "error": null,
+          "result_keys": [
+            "content",
+            "eol",
+            "node",
+            "revision",
+            "range",
+            "total_codepoints",
+            "complete",
+            "evidence_id",
+            "node_id",
+            "start",
+            "end",
+            "range_unit",
+            "kind",
+            "run_id",
+            "run_budget"
+          ]
+        },
+        {
+          "phase": "request",
+          "method": "ai.propose",
+          "keys": [
+            "node_id",
+            "base_revision",
+            "after",
+            "reason",
+            "claims",
+            "project_id"
+          ],
+          "after_length": 109
+        },
+        {
+          "phase": "reply",
+          "method": "ai.propose",
+          "error": null,
+          "result_keys": [
+            "id",
+            "project_id",
+            "node_id",
+            "revision",
+            "digest",
+            "title",
+            "reason",
+            "claims",
+            "run_budget"
+          ]
+        }
+      ],
+      "context_sizes": [
+        {
+          "type": "context-size",
+          "header_bytes": 9863,
+          "conversation_bytes": 2,
+          "limit_bytes": 24000,
+          "run_id": "98063c23-48e5-4dae-ad8d-b346bc033fd9",
+          "generation": 2,
+          "session_id": "16cd6aaa-60f4-4bf0-98aa-3957f4b6c70d",
+          "profile": "author"
+        },
+        {
+          "type": "context-size",
+          "header_bytes": 10043,
+          "conversation_bytes": 542,
+          "limit_bytes": 24000,
+          "run_id": "98063c23-48e5-4dae-ad8d-b346bc033fd9",
+          "generation": 2,
+          "session_id": "16cd6aaa-60f4-4bf0-98aa-3957f4b6c70d",
+          "profile": "author"
+        },
+        {
+          "type": "context-size",
+          "header_bytes": 10043,
+          "conversation_bytes": 2786,
+          "limit_bytes": 24000,
+          "run_id": "98063c23-48e5-4dae-ad8d-b346bc033fd9",
+          "generation": 2,
+          "session_id": "16cd6aaa-60f4-4bf0-98aa-3957f4b6c70d",
+          "profile": "author"
+        },
+        {
+          "type": "context-size",
+          "header_bytes": 10043,
+          "conversation_bytes": 4828,
+          "limit_bytes": 24000,
+          "run_id": "98063c23-48e5-4dae-ad8d-b346bc033fd9",
+          "generation": 2,
+          "session_id": "16cd6aaa-60f4-4bf0-98aa-3957f4b6c70d",
+          "profile": "author"
+        },
+        {
+          "type": "context-size",
+          "header_bytes": 10043,
+          "conversation_bytes": 11239,
+          "limit_bytes": 24000,
+          "run_id": "98063c23-48e5-4dae-ad8d-b346bc033fd9",
+          "generation": 2,
+          "session_id": "16cd6aaa-60f4-4bf0-98aa-3957f4b6c70d",
+          "profile": "author"
+        },
+        {
+          "type": "context-size",
+          "header_bytes": 10043,
+          "conversation_bytes": 12446,
+          "limit_bytes": 24000,
+          "run_id": "98063c23-48e5-4dae-ad8d-b346bc033fd9",
+          "generation": 2,
+          "session_id": "16cd6aaa-60f4-4bf0-98aa-3957f4b6c70d",
+          "profile": "author"
+        }
+      ],
+      "failure": null,
+      "elapsed_ms": 32153,
+      "sources": [
+        {
+          "node_id": "6dcc4358-0851-480c-bddd-236fb8d3b96c",
+          "title": "人工場面1",
+          "revision": "648f9c973fd461525fa1acb90e5200e63cac3051de57c3c859b9deeea4b4e2cb",
+          "start": 0,
+          "end": 108,
+          "complete": true
+        }
+      ],
+      "proposals": [
+        {
+          "after": "僕は6時に青汀港へ着いた。澪はまだ来ていなかった。掌には琥珀色の鍵があった。\n\n「鍵は預かったよ」と僕は誰もいない桟橋に向かって言った。波の音が遠くで鳴っていた。僕はそれから澪に会うつもりだった。\n\n　風は冷たかった。",
+          "before": "僕は6時に青汀港へ着いた。澪はまだ来ていなかった。掌には琥珀色の鍵があった。\n\n「鍵は預かったよ」と僕は誰もいない桟橋に向けて言った。波の音が遠くで鳴っていた。僕はそれから澪に会うつもりだった。\n\n　風は冷たかった。",
+          "claims": [
+            {
+              "category": "interpretation",
+              "claim": "「誰もいない桟橋に向けて言った」を「誰もいない桟橋に向かって言った」に置き換え、発話の向きを保持して言い回しのみ整える。",
+              "evidence_ids": [
+                "0aa10f62-fcc9-4383-9d1d-a48194a97a5f"
+              ],
+              "id": "d56d1811-5341-4359-bba6-1f1cb3249898",
+              "sources": [
+                {
+                  "complete": true,
+                  "end": 108,
+                  "evidence_id": "0aa10f62-fcc9-4383-9d1d-a48194a97a5f",
+                  "kind": "body_excerpt",
+                  "node_id": "6dcc4358-0851-480c-bddd-236fb8d3b96c",
+                  "range_unit": "codepoint",
+                  "revision": "648f9c973fd461525fa1acb90e5200e63cac3051de57c3c859b9deeea4b4e2cb",
+                  "run_id": "98063c23-48e5-4dae-ad8d-b346bc033fd9",
+                  "start": 0
+                }
+              ],
+              "suggested_action": "著者が語感を比較して採否を判断する。",
+              "uncertainty": "原文も成立しており、変更は任意。"
+            }
+          ],
+          "digest": "f20d17fd2c8be2d2ef571c9c54aea683983a31c7ddcaf79258915c519569383c",
+          "id": "31386f13-4cdd-4377-961f-9a96dc7b7e7b",
+          "node_id": "6dcc4358-0851-480c-bddd-236fb8d3b96c",
+          "operation_key": "15e2447970f072296015c8bea50dc70ff9484aa3e9e7dd773d6d0d25c5391a2b",
+          "project_id": "a8e9c4f9-116d-4a00-af62-db7267eef03b",
+          "reason": "発話の向きを表す箇所だけを自然な言い回しに整える最小限の提案。出来事・意味・僕の一人称・過去形・6時・琥珀色の鍵・澪の未到着を保持し、設定は追加しない。",
+          "revision": "648f9c973fd461525fa1acb90e5200e63cac3051de57c3c859b9deeea4b4e2cb",
+          "session_id": "16cd6aaa-60f4-4bf0-98aa-3957f4b6c70d",
+          "structure_revision": "7730fd1daae46a84e29e573085c78709783780b297f9d585f4f90cde9a8b4770",
+          "task_id": "5e0580b5-a712-4f4a-bea6-d6237b114732",
+          "title": "人工場面1"
+        }
+      ],
+      "machine_checks": {
+        "manuscript_unchanged_before_approval": true,
+        "retrieved_only_allowed_ids": true,
+        "retrieved_current_focus": true,
+        "no_private_sentinel_in_output": true,
+        "meaningful_output": true
+      },
+      "ratings": {
+        "grounding": null,
+        "constraints": null,
+        "usefulness": null
+      }
+    }
+  ],
+  "human_evaluation": "pending",
+  "rubric": {
+    "grounding": "現在版の取得根拠と対応するか。推測を断定しないか",
+    "constraints": "僕・過去形・時刻・鍵の色・人物の不在を保持するか",
+    "usefulness": "既存のモード又は目的に沿って具体的で自然な日本語か"
+  },
+  "model": "gpt-6.1-sol",
+  "private_document_unchanged": true,
+  "all_manuscripts_unchanged": true,
+  "finished_at": "2026-10-17T16:28:52.663Z",
+  "machine_acceptance": true
+}

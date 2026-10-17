@@ -1,13 +1,14 @@
 //! Short-lived bounded snapshots shared by the two author inspection tools.
 use crate::{model::Workspace, research, storage::*, writing_store as store};
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 pub struct Snapshot {
     pub nodes: Vec<Value>,
     pub docs: BTreeMap<String, Value>,
     pub research: Value,
     pub revision: String,
+    node_indices: HashMap<String, usize>,
 }
 impl Snapshot {
     pub fn load(ws: &Workspace, pid: &str) -> Result<Self> {
@@ -41,6 +42,27 @@ impl Snapshot {
             docs.insert(id, json!({"revision":revision,"content":content}));
         }
         let research = research::get(ws, pid)?;
+        // External editors can write while Core is reading the bounded set.
+        // Do not publish a token for a mixture of two different workspaces.
+        if ws.structure(pid)?["_revision"] != structure["_revision"]
+            || research::get(ws, pid)?["_revision"] != research["_revision"]
+        {
+            return Err(error(
+                "STALE",
+                "点検中に構成または資料が変わりました。再点検してください",
+            ));
+        }
+        for node in &nodes {
+            let nid = node["id"].as_str().ok_or("SCHEMA: id")?;
+            if document_revision(&root, node["path"].as_str().ok_or("SCHEMA: path")?)?
+                != revisions[nid]
+            {
+                return Err(error(
+                    "STALE",
+                    "点検中に本文が変わりました。保存して再点検してください",
+                ));
+            }
+        }
         let revision = hash(
             &serde_json::to_vec(&json!([
                 structure["_revision"],
@@ -49,17 +71,23 @@ impl Snapshot {
             ]))
             .map_err(|e| e.to_string())?,
         );
+        let node_indices = nodes
+            .iter()
+            .enumerate()
+            .map(|(i, n)| (n["id"].as_str().unwrap().to_owned(), i))
+            .collect();
         Ok(Self {
             nodes,
             docs,
             research,
             revision,
+            node_indices,
         })
     }
     pub fn node(&self, id: &str) -> Result<&Value> {
-        self.nodes
-            .iter()
-            .find(|n| n["id"] == id)
+        self.node_indices
+            .get(id)
+            .map(|i| &self.nodes[*i])
             .ok_or_else(|| error("NOT_FOUND", "点検対象の文書がありません"))
     }
     pub fn doc(&self, id: &str) -> Result<&Value> {

@@ -1,0 +1,58 @@
+
+Running 6 tests using 1 worker
+
+(node:19952) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:19952) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 tests\e2e\quality-1.6.spec.ts:75:1 › I04: 111場面を50件ずつ正しく表示し、言及検索を列間で共有する (3.4s)
+  ok 2 tests\e2e\quality-1.6.spec.ts:153:1 › I01/I03/I14: ガイドと通読への各100回の往復で原稿・位置・Undoを保持する (24.1s)
+  x  3 tests\e2e\quality-1.6.spec.ts:236:1 › I03: 分割と資料ペインを各100回開閉して選択範囲とUndoを保持する (6.4s)
+(node:9616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:9616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 4 tests\e2e\quality-1.6.spec.ts:296:1 › I12: 保存した執筆机と工程を100回再開し同じ原稿・参照・工程を保持する (27.4s)
+  ok 5 tests\e2e\quality-1.6.spec.ts:375:1 › I02/I03: 保存成功の応答を30回失っても再試行と追加入力・Undoを保持する (6.6s)
+  ok 6 tests\e2e\story-inspection.spec.ts:6:1 › 設定の影響確認と、知識の登録・開示順比較を原稿の画面から操作する (4.6s)
+
+
+  1) tests\e2e\quality-1.6.spec.ts:236:1 › I03: 分割と資料ペインを各100回開閉して選択範囲とUndoを保持する ───────────────────
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeVisible[2m([22m[2m)[22m failed
+
+    Locator: locator('.editor-pane[data-pane="secondary"]')
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+    [2m  - Expect "toBeVisible" with timeout 5000ms[22m
+    [2m  - waiting for locator('.editor-pane[data-pane="secondary"]')[22m
+
+
+      254 |       await expect(
+      255 |         f.page.locator('.editor-pane[data-pane="secondary"]'),
+    > 256 |       ).toBeVisible();
+          |         ^
+      257 |       await f.page.getByRole("button", { name: "分割", exact: true }).click();
+      258 |       await expect(
+      259 |         f.page.locator('.editor-pane[data-pane="secondary"]'),
+        at C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\e2e\quality-1.6.spec.ts:256:9
+
+    attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\quality-1.6-I03-分割と資料ペインを各100回開閉して選択範囲とUndoを保持する\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\quality-1.6-I03-分割と資料ペインを各100回開閉して選択範囲とUndoを保持する\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    tests\e2e\quality-1.6.spec.ts:236:1 › I03: 分割と資料ペインを各100回開閉して選択範囲とUndoを保持する ────────────────────
+  5 passed (1.2m)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m

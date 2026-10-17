@@ -190,6 +190,10 @@ pub fn layout(ws: &Workspace, p: &Value) -> Result<Value> {
     }
     let mut chronological = Vec::new();
     let mut warnings = Vec::new();
+    let events_by_id: HashMap<&str, &Value> = events
+        .iter()
+        .filter_map(|event| event["id"].as_str().map(|id| (id, event)))
+        .collect();
     for (calendar, mut group) in groups {
         group.sort_by(|a, b| {
             a.0.cmp(&b.0)
@@ -218,9 +222,9 @@ pub fn layout(ws: &Workspace, p: &Value) -> Result<Value> {
                 serde_json::from_str(e["timeline_after"].as_str().unwrap_or("[]"))
                     .map_err(|_| error("SCHEMA", "前後関係"))?;
             for parent in after {
-                if let Some(prev) = events.iter().find(|v| v["id"].as_str() == Some(&parent)) {
-                    if e["timeline_precision"] == "day"
-                        && prev["timeline_precision"] == "day"
+                if let Some(prev) = events_by_id.get(parent.as_str()) {
+                    if e["timeline_precision"].as_str().unwrap_or("day") == "day"
+                        && prev["timeline_precision"].as_str().unwrap_or("day") == "day"
                         && prev["timeline_calendar"].as_str().unwrap_or("gregorian") == calendar
                         && time(prev, "timeline_end")?
                             .or(time(prev, "timeline_start")?)
@@ -244,7 +248,25 @@ pub fn layout(ws: &Workspace, p: &Value) -> Result<Value> {
         .iter()
         .map(|e| json!({"event":e,"rank":e["node_id"].as_str().and_then(|id|ranks.get(id))}))
         .collect();
-    narrative.sort_by_key(|e| e["rank"].as_u64().unwrap_or(u64::MAX));
+    narrative.sort_by(|a, b| {
+        a["rank"]
+            .as_u64()
+            .unwrap_or(u64::MAX)
+            .cmp(&b["rank"].as_u64().unwrap_or(u64::MAX))
+            .then_with(|| {
+                a["event"]["order"]
+                    .as_f64()
+                    .unwrap_or(0.)
+                    .total_cmp(&b["event"]["order"].as_f64().unwrap_or(0.))
+            })
+            .then_with(|| a["event"]["id"].as_str().cmp(&b["event"]["id"].as_str()))
+    });
+    warnings.sort_by(|a, b| {
+        a["event_id"]
+            .as_str()
+            .cmp(&b["event_id"].as_str())
+            .then_with(|| a["after_id"].as_str().cmp(&b["after_id"].as_str()))
+    });
     let ids: HashSet<_> = events.iter().filter_map(|e| e["id"].as_str()).collect();
     Ok(
         json!({"chronological":chronological,"narrative":narrative,"unknown":unknown,"warnings":warnings,"revision":data["_revision"],"event_count":ids.len()}),

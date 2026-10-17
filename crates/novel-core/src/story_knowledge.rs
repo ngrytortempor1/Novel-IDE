@@ -130,7 +130,7 @@ fn evidence_status(snapshot: &Snapshot, value: &Value) -> &'static str {
     if value.get("quote").is_some() {
         let start = value["start"].as_u64().unwrap_or(u64::MAX) as usize;
         let end = value["end"].as_u64().unwrap_or(0) as usize;
-        if end < start {
+        if end <= start || value["quote"].as_str().unwrap_or("").chars().count() != end - start {
             return "stale";
         }
         let quote: String = doc["content"]

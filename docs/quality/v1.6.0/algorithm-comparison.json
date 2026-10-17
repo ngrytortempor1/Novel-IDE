@@ -1,0 +1,114 @@
+{
+  "baseline_commit": "9e4dd41",
+  "measured_at": "2026-10-17T16:01:14.924Z",
+  "guide_search": {
+    "samples_each": 1000,
+    "warmup_each": 100,
+    "queries": [
+      "保存",
+      "資料",
+      "原稿",
+      "PDF",
+      "版",
+      "注釈",
+      "音声",
+      "参照",
+      "人物 追加",
+      "ｕｎｄｏ",
+      "保存 失敗",
+      "読み上げ",
+      "存在しない検索語"
+    ],
+    "baseline_results_preserved": true,
+    "baseline_p95_ms": 0.6347000000000662,
+    "candidate_p95_ms": 0.08400000000000318,
+    "method": "Same process, alternating order; loaded source modules, not UI paint timing"
+  },
+  "japanese": {
+    "case_definition": "Each rule: 20 prose positives, 20 prose negatives, 20 excluded Markdown positives; fixed expected labels defined by source syntax",
+    "baseline": {
+      "ellipsis": {
+        "tp": 20,
+        "fn": 0,
+        "fp": 3,
+        "tn": 37,
+        "precision": 0.8695652173913043,
+        "recall": 1
+      },
+      "dash": {
+        "tp": 20,
+        "fn": 0,
+        "fp": 3,
+        "tn": 37,
+        "precision": 0.8695652173913043,
+        "recall": 1
+      },
+      "punctuation-space": {
+        "tp": 20,
+        "fn": 0,
+        "fp": 3,
+        "tn": 37,
+        "precision": 0.8695652173913043,
+        "recall": 1
+      },
+      "dialogue-period": {
+        "tp": 20,
+        "fn": 0,
+        "fp": 3,
+        "tn": 37,
+        "precision": 0.8695652173913043,
+        "recall": 1
+      },
+      "bracket": {
+        "tp": 20,
+        "fn": 0,
+        "fp": 3,
+        "tn": 37,
+        "precision": 0.8695652173913043,
+        "recall": 1
+      }
+    },
+    "candidate": {
+      "ellipsis": {
+        "tp": 20,
+        "fn": 0,
+        "fp": 0,
+        "tn": 40,
+        "precision": 1,
+        "recall": 1
+      },
+      "dash": {
+        "tp": 20,
+        "fn": 0,
+        "fp": 0,
+        "tn": 40,
+        "precision": 1,
+        "recall": 1
+      },
+      "punctuation-space": {
+        "tp": 20,
+        "fn": 0,
+        "fp": 0,
+        "tn": 40,
+        "precision": 1,
+        "recall": 1
+      },
+      "dialogue-period": {
+        "tp": 20,
+        "fn": 0,
+        "fp": 0,
+        "tn": 40,
+        "precision": 1,
+        "recall": 1
+      },
+      "bracket": {
+        "tp": 20,
+        "fn": 0,
+        "fp": 0,
+        "tn": 40,
+        "precision": 1,
+        "recall": 1
+      }
+    }
+  }
+}

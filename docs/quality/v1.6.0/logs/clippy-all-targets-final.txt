@@ -1,0 +1,23 @@
+    Checking fastrand v2.5.0
+    Checking once_cell v1.21.4
+    Checking wait-timeout v0.2.1
+    Checking fnv v1.0.7
+    Checking bit-vec v0.8.0
+    Checking quick-error v1.2.3
+    Checking unarray v0.1.4
+    Checking getrandom v0.3.4
+    Checking zerocopy v0.8.62
+    Checking num-traits v0.2.19
+    Checking rand_core v0.9.5
+    Checking tempfile v3.27.0
+    Checking bit-set v0.8.0
+    Checking rand v0.9.5
+    Checking rand_xorshift v0.4.0
+    Checking chrono v0.4.45
+    Checking rusty-fork v0.3.1
+    Checking chrono-tz v0.10.4
+    Checking ppv-lite86 v0.2.21
+    Checking rand_chacha v0.9.0
+    Checking proptest v1.11.0
+    Checking novel-core v0.1.0 (C:\Users\fumih\Documents\Codex\Dovel-IDE\crates\novel-core)
+    Finished `release` profile [optimized] target(s) in 7.51s

@@ -73,23 +73,32 @@ export const allGuides: IndexedGuide[] = guideSections.flatMap((section) =>
 const normalize = (value: string) =>
   value.normalize("NFKC").toLocaleLowerCase("ja").trim();
 
+// Static guide prose is loaded with this module. Normalize it once instead of
+// rebuilding all 319 articles on every keystroke in the help search field.
+const searchIndex = allGuides.map((guide) => ({
+  guide,
+  content: normalize(
+    [
+      guide.title,
+      guide.sectionTitle,
+      guide.when,
+      guide.entry,
+      guide.before,
+      ...guide.steps,
+      guide.result,
+      guide.changes,
+      guide.trouble,
+      ...(guide.keywords || []),
+    ].join(" "),
+  ),
+}));
+
 export function searchGuides(query: string, section = ""): IndexedGuide[] {
   const words = normalize(query).split(/\s+/u).filter(Boolean);
-  return allGuides.filter((guide) => {
-    if (section && guide.sectionId !== section) return false;
-    const content = normalize(
-      [
-        guide.title,
-        guide.when,
-        guide.entry,
-        guide.before,
-        ...guide.steps,
-        guide.result,
-        guide.changes,
-        guide.trouble,
-        ...(guide.keywords || []),
-      ].join(" "),
-    );
-    return words.every((word) => content.includes(word));
-  });
+  return searchIndex
+    .filter(({ guide, content }) => {
+      if (section && guide.sectionId !== section) return false;
+      return words.every((word) => content.includes(word));
+    })
+    .map(({ guide }) => guide);
 }

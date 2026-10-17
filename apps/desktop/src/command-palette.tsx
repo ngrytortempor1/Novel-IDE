@@ -68,8 +68,9 @@ export function CommandPalette(p: {
               if (e.key === "Enter") {
                 e.preventDefault();
                 e.stopPropagation();
-                p.items[selected]?.run();
                 p.close();
+                if (p.items[selected]) p.items[selected].run();
+                else if (p.mode === "file") p.search(p.query);
               }
             }}
           />

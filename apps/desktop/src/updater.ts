@@ -202,6 +202,9 @@ export class AppUpdater {
     if (this.busy) throw new Error("BUSY: 更新処理中です");
     if (!this.asset) throw new Error("UPDATE: 先に更新を確認してください");
     this.busy = true;
+    // Do not leave a preceding successful download displayed after a failed retry.
+    this.downloadedPath = undefined;
+    this.status.downloaded = false;
     const temporary = path.join(this.directory, `${randomUUID()}.part`);
     try {
       await fs.mkdir(this.directory, { recursive: true });
@@ -256,8 +259,10 @@ export class AppUpdater {
   async verifiedFile(): Promise<string> {
     if (!this.downloadedPath || !this.asset)
       throw new Error("UPDATE: 検証済み更新ファイルがありません");
-    const file = await fs.open(this.downloadedPath, "r");
+    const savedPath = this.downloadedPath;
+    let file: Awaited<ReturnType<typeof fs.open>> | undefined;
     try {
+      file = await fs.open(savedPath, "r");
       const stat = await file.stat();
       if (stat.size !== this.asset.size)
         throw new Error("UPDATE: 更新ファイルが変更されています");
@@ -266,9 +271,13 @@ export class AppUpdater {
         hash.update(chunk);
       if (hash.digest("hex") !== this.asset.digest!.slice(7).toLowerCase())
         throw new Error("UPDATE: 更新ファイルが変更されています");
-      return this.downloadedPath;
+      return savedPath;
+    } catch (e) {
+      this.downloadedPath = undefined;
+      this.status.downloaded = false;
+      throw e;
     } finally {
-      await file.close();
+      await file?.close();
     }
   }
 }

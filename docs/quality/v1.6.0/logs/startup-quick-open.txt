@@ -1,0 +1,15 @@
+
+Running 1 test using 1 worker
+
+(node:22824) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22824) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 tests\e2e\quality-1.6.spec.ts:75:1 › I03: 起動中のQuick Openを初期読込後に開き、空の一覧で本文検索へ誤移動しない (2.8s)
+
+  1 passed (3.6s)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report[39m
+[36m[39m

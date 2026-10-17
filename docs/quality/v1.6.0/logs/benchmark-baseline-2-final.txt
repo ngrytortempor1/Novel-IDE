@@ -1,0 +1,1 @@
+{"output":"C:\\Users\\fumih\\Documents\\Codex\\Dovel-IDE\\docs\\quality\\v1.6.0\\benchmark-baseline-2-final.json","warm_start_p95_ms":1480,"input_p95_ms":17.77,"search_p95_ms":97.77,"search_input_to_render_p95_ms":345.4}

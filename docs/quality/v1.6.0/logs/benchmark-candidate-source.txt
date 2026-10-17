@@ -1,0 +1,1 @@
+{"output":"docs/quality/v1.6.0/benchmark-candidate-source.json","warm_start_p95_ms":1432,"input_p95_ms":18.52,"search_p95_ms":100.58,"search_input_to_render_p95_ms":341}

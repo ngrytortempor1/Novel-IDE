@@ -33,9 +33,13 @@ pub fn proposed_text(before: &str, params: &Value) -> Result<String> {
             ));
         }
         let replacement = text(patch, "text")?;
+        let expected = patch
+            .get("before")
+            .map(|v| v.as_str().ok_or("SCHEMA: patch before"))
+            .transpose()?;
         boundaries.insert(start as usize);
         boundaries.insert(end as usize);
-        ranges.push((start as usize, end as usize, replacement));
+        ranges.push((start as usize, end as usize, replacement, expected));
         previous_start = Some(start);
         previous_end = end;
     }
@@ -47,7 +51,10 @@ pub fn proposed_text(before: &str, params: &Value) -> Result<String> {
     }
     offsets.insert(total, before.len());
     let mut size = before.len();
-    for (start, end, replacement) in &ranges {
+    for (start, end, replacement, expected) in &ranges {
+        if expected.is_some_and(|text| text != &before[offsets[start]..offsets[end]]) {
+            return Err(error("CONFLICT", "範囲パッチの変更前本文が一致しません。取得した現在版の本文とコードポイント位置を確認してください"));
+        }
         size = size - (offsets[end] - offsets[start]) + replacement.len();
     }
     if size > 20_000_000 {
@@ -55,7 +62,7 @@ pub fn proposed_text(before: &str, params: &Value) -> Result<String> {
     }
     let mut output = String::with_capacity(size);
     let mut previous = 0;
-    for (start, end, replacement) in ranges {
+    for (start, end, replacement, _) in ranges {
         output.push_str(&before[previous..offsets[&start]]);
         output.push_str(&replacement);
         previous = offsets[&end];
@@ -68,6 +75,42 @@ pub fn proposed_text(before: &str, params: &Value) -> Result<String> {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn matching_coordinates_alone_do_not_accept_the_wrong_original_text() {
+        let original = "𠮷😀\r\n琥珀色の鍵。";
+        assert!(proposed_text(
+            original,
+            &json!({"patches":[{"start":6,"end":7,"before":"は","text":""}]})
+        )
+        .unwrap_err()
+        .contains("CONFLICT"));
+        assert_eq!(
+            proposed_text(
+                original,
+                &json!({"patches":[{"start":4,"end":7,"before":"琥珀色","text":"琥珀色"}]})
+            )
+            .unwrap(),
+            original
+        );
+        assert_eq!(
+            proposed_text(
+                original,
+                &json!({"patches":[{"start":2,"end":4,"before":"\r\n","text":"\n"}]})
+            )
+            .unwrap(),
+            "𠮷😀\n琥珀色の鍵。"
+        );
+        assert!(proposed_text(
+            original,
+            &json!({"patches":[{"start":2,"end":2,"before":"文字","text":"追加"}]})
+        )
+        .is_err());
+        assert!(proposed_text(
+            original,
+            &json!({"patches":[{"start":0,"end":1,"before":null,"text":"吉"}]})
+        )
+        .is_err());
+    }
     #[test]
     fn patches_preserve_unicode_and_original_line_endings() {
         let before = "　𠮷é\r\n尾😀";
@@ -128,9 +171,10 @@ mod tests {
             let replacement: String = (0..replacement_len)
                 .map(|_| alphabet[choose(alphabet.len())])
                 .collect();
+            let removed: String = original[start..end].iter().collect();
             let edited = proposed_text(
                 &before,
-                &json!({"patches":[{"start":start,"end":end,"text":replacement}]}),
+                &json!({"patches":[{"start":start,"end":end,"before":removed,"text":replacement}]}),
             )
             .unwrap();
             let expected: String = original[..start]
@@ -140,10 +184,9 @@ mod tests {
                 .chain(original[end..].iter().copied())
                 .collect();
             assert_eq!(edited, expected);
-            let removed: String = original[start..end].iter().collect();
             let restored = proposed_text(
                 &edited,
-                &json!({"patches":[{"start":start,"end":start+replacement_len,"text":removed}]}),
+                &json!({"patches":[{"start":start,"end":start+replacement_len,"before":replacement,"text":removed}]}),
             )
             .unwrap();
             assert_eq!(restored, before);

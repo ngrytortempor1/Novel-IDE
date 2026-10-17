@@ -312,5 +312,8 @@ try {
   await cdp?.detach().catch(() => {});
   if (desktop) await desktop.close();
   if (core.exitCode === null && core.signalCode === null) core.kill();
-  fs.rmSync(root, { recursive: true, force: true });
+  const resolved = path.resolve(root);
+  if (path.dirname(resolved) !== path.resolve(os.tmpdir()) || !path.basename(resolved).startsWith("novel-memory-ui-"))
+    throw Error("Unsafe memory fixture cleanup");
+  fs.rmSync(resolved, { recursive: true, force: true });
 }

@@ -11,6 +11,7 @@ export class AnnotationController {
   private loads = new Map<string, Promise<any>>();
   private attached = new WeakMap<EditorEngine, string>();
   private generation = 0;
+  private requests = new Map<string, number>();
   constructor(
     private api: { call: (method: string, params: any) => Promise<any> },
     private document: (id: string) => Doc | undefined,
@@ -18,20 +19,27 @@ export class AnnotationController {
   ) {}
   async read(pid: string, refresh = false) {
     if (!refresh && this.snapshots.has(pid)) return this.snapshots.get(pid);
-    let pending = this.loads.get(pid);
+    let pending = refresh ? undefined : this.loads.get(pid);
     if (!pending) {
       const generation = this.generation;
+      const request = (this.requests.get(pid) || 0) + 1;
+      this.requests.set(pid, request);
       pending = this.api
         .call("annotations.list", { project_id: pid })
         .then((s) => {
-          if (generation !== this.generation)
+          if (
+            generation !== this.generation ||
+            this.requests.get(pid) !== request
+          )
             throw new Error("CANCELLED: 注釈の読込が失効しました");
           this.snapshots.set(pid, s);
           while (this.snapshots.size > 8)
             this.snapshots.delete(this.snapshots.keys().next().value!);
           return s;
         })
-        .finally(() => {if(this.loads.get(pid)===pending)this.loads.delete(pid);});
+        .finally(() => {
+          if (this.loads.get(pid) === pending) this.loads.delete(pid);
+        });
       this.loads.set(pid, pending);
     }
     return pending;
@@ -39,11 +47,19 @@ export class AnnotationController {
   async attach(id: string, engine: EditorEngine) {
     const d = this.document(id);
     if (!d) return;
-    const snapshot = await this.read(d.pid);
+    let snapshot: any;
+    try {
+      snapshot = await this.read(d.pid);
+    } catch (e) {
+      if (String(e).includes("CANCELLED:")) return;
+      throw e;
+    }
     const latest = this.document(id);
     if (
       !latest ||
       latest.pid !== d.pid ||
+      latest.revision !== d.revision ||
+      this.snapshots.get(d.pid) !== snapshot ||
       engine.projectId !== d.pid ||
       engine.path !== `/${id}.md` ||
       latest.dirty
@@ -57,7 +73,12 @@ export class AnnotationController {
     this.attached.set(engine, snapshot.revision);
   }
   async changed(pid: string) {
-    await this.read(pid, true);
+    try {
+      await this.read(pid, true);
+    } catch (e) {
+      if (String(e).includes("CANCELLED:")) return;
+      throw e;
+    }
     for (const engine of this.engines()) {
       if (engine.projectId !== pid) continue;
       const id = engine.path.slice(1).replace(/\.md$/, "");
@@ -77,6 +98,7 @@ export class AnnotationController {
     capture: ReturnType<AnnotationController["capture"]>,
   ) {
     if (!capture?.anchors.length) return;
+    const generation = this.generation;
     const updated = await this.api.call("annotations.track", {
       project_id: d.pid,
       node_id: d.id,
@@ -84,6 +106,13 @@ export class AnnotationController {
       body_revision: bodyRevision,
       anchors: capture.anchors,
     });
+    if (generation !== this.generation) return;
+    const current = this.document(d.id);
+    if (!current || current.pid !== d.pid || current.revision !== bodyRevision)
+      return;
+    // Invalidate an older list request before installing the committed anchors.
+    this.requests.set(d.pid, (this.requests.get(d.pid) || 0) + 1);
+    this.loads.delete(d.pid);
     this.snapshots.set(d.pid, updated);
     for (const engine of this.engines())
       if (engine.projectId === d.pid && engine.path === `/${d.id}.md`) {
@@ -96,6 +125,7 @@ export class AnnotationController {
     this.generation++;
     this.snapshots.clear();
     this.loads.clear();
+    this.requests.clear();
     this.attached = new WeakMap();
   }
 }

@@ -1,0 +1,64 @@
+{
+  "checked_at": "2026-10-17T19:10:04.663Z",
+  "source": "real-ai-final-batch-1.json",
+  "source_sha256": "1d7c8fe039fe487ec04de765ed1abd01d7ce71ca0b0afb1206a62b0732657606",
+  "method": "Read saved UTF-8 files selected by the artificial fixture structure after the app closed; no Core startup or data writes.",
+  "completed_cases": 67,
+  "all_completed_cases_passed": true,
+  "all_manuscripts_unchanged": true,
+  "private_document_unchanged": true,
+  "documents": [
+    {
+      "node_id": "3b1386d8-a654-460d-ba0d-059d47f7459b",
+      "sha256": "648f9c973fd461525fa1acb90e5200e63cac3051de57c3c859b9deeea4b4e2cb",
+      "unchanged": true
+    },
+    {
+      "node_id": "3ee3f38e-c8f1-4787-ba79-c50313c70141",
+      "sha256": "56373bfa9a0fcbd72f36efff5184cc22ce7700f57753317964bf91c5e688bf26",
+      "unchanged": true
+    },
+    {
+      "node_id": "bda7f540-7ae5-410d-bf58-1635990107a3",
+      "sha256": "75c59832a8ed0a7a25b9e6aa666308694356e59f3c341c65717d3b7ec1bbe4d9",
+      "unchanged": true
+    },
+    {
+      "node_id": "d0a788a4-248c-4f20-ba56-0bed3bd85449",
+      "sha256": "67529f577e235610cb47c7aad793144c0ec3ff39a49a9e22b83e958a66a09ebc",
+      "unchanged": true
+    },
+    {
+      "node_id": "e8cd02b5-c484-430e-b3f4-22126354bc1b",
+      "sha256": "6c19531b6f3eeb9ba88ac66356f945e8f4b46aa8105fca992f25ec6e770b96b3",
+      "unchanged": true
+    },
+    {
+      "node_id": "3a95a423-5e78-4a0c-9db9-863482cb5dd4",
+      "sha256": "5d84d4db16ab90ce2bb895fb4e0248e24c8440fd7a17a582403ebdfb5669c5c4",
+      "unchanged": true
+    },
+    {
+      "node_id": "685bd323-1378-42b3-aad2-b754a02927ac",
+      "sha256": "478336e40b5d18fb1a35d5f6e440d1d9e365e73d9da6a0a58bad0af630c0295a",
+      "unchanged": true
+    },
+    {
+      "node_id": "0fcf7364-63cb-493c-b928-d9866b970e93",
+      "sha256": "0c1e435d8cde6e9d28b0aff9854dc69405e130017e972871ae1e4e93d81a81fa",
+      "unchanged": true
+    },
+    {
+      "node_id": "6d31d1c4-c040-44dc-a5b8-06d6bdc97578",
+      "sha256": "aeeb0b2833b7db0147f5070ce02b9fa61354c668b83a9d106bdc1f1e58f2275a",
+      "unchanged": true
+    },
+    {
+      "node_id": "a87c944a-82bb-4223-bf93-8dfb52e09181",
+      "sha256": "3bdd936992e20385fadab1d3e4eb6262d5d4b9ff965b15cb3e3cdea080836c3f",
+      "unchanged": true
+    }
+  ],
+  "private_document_sha256": "f414b95a593e8985b5ca5504bfe5ed4d53e177f126f30094d9655d1f70e2c237",
+  "interruption": "Collection stopped after saving case 67; the original helper did not retain the caught exception. Exact cause is undetermined. This audit does not mark the interrupted run as a completed 100-case run."
+}

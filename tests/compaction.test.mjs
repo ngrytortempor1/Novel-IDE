@@ -29,6 +29,130 @@ const checkpoint = (messages) => ({
   context_key: "a".repeat(64),
   messages,
 });
+
+test("同じ依頼を繰り返し圧縮しても、著者の全文と登録済み提案・指摘のIDを失わない", () => {
+  const request = user(
+    "今回の条件。".repeat(50) + "末尾条件：僕・過去形・琥珀色を保持する。",
+  );
+  const group = (name, id, result) => [
+    {
+      ...answer(""),
+      content: [
+        { type: "thinking", thinking: "", thinkingSignature: "s".repeat(3500) },
+        { type: "toolCall", id, name, arguments: {} },
+      ],
+      stopReason: "toolUse",
+    },
+    {
+      role: "toolResult",
+      toolCallId: id,
+      toolName: name,
+      content: [{ type: "text", text: JSON.stringify(result) }],
+      isError: false,
+      timestamp: 1,
+    },
+  ];
+  let messages = [
+    request,
+    ...group("propose_edit", "p", { id: "already-proposed", state: "pending" }),
+    ...group("submit_findings", "f", { finding_ids: ["already-recorded"] }),
+  ];
+  const tools = new Set([
+    "propose_edit",
+    "submit_findings",
+    "query_context",
+    "read_scene",
+  ]);
+  for (let i = 0; i < 6; i++) {
+    messages.push(
+      ...group("query_context", `q${i}`, { catalog: [] }),
+      ...group("read_scene", `r${i}`, {
+        node_id: "scene",
+        evidence_id: `e${i}`,
+        revision: "a".repeat(64),
+        content: "原稿",
+      }),
+    );
+    const result = compressMessages(messages, 8000, true);
+    assert.ok(result.report);
+    messages = result.messages;
+    assert.deepEqual(messages[0], request);
+    const text = JSON.stringify(messages);
+    assert.ok(text.includes("already-proposed"));
+    assert.ok(text.includes("already-recorded"));
+    assert.equal(
+      messages.filter(
+        (m) =>
+          m.role === "user" && m.content.startsWith("[会話圧縮メモ・抜粋]"),
+      ).length,
+      1,
+    );
+    validateCheckpoint(
+      checkpoint([...messages, answer("保存済みの案を確認する。")]),
+      tools,
+    );
+  }
+});
+
+test("短い現在依頼でも二つの署名が容量を満たすとき、直近の完全な取得だけを残す", () => {
+  const group = (name, id, size, body) => [
+    {
+      ...answer(""),
+      content: [
+        { type: "thinking", thinking: "", thinkingSignature: "s".repeat(size) },
+        { type: "toolCall", id, name, arguments: {} },
+      ],
+      stopReason: "toolUse",
+    },
+    {
+      role: "toolResult",
+      toolCallId: id,
+      toolName: name,
+      content: [{ type: "text", text: JSON.stringify(body) }],
+      isError: false,
+      timestamp: 1,
+    },
+  ];
+  const request = user(
+    "僕の一人称と過去形を保持し、現在版で推敲案を提示する。",
+  );
+  const query = group("query_context", "map", 4000, { scope: "one-scene" });
+  const read = group("read_scene", "read", 3500, {
+    evidence_id: "current-evidence",
+    node_id: "scene",
+    revision: "a".repeat(64),
+    range: { start: 0, end: 4 },
+    content: "人工原稿",
+  });
+  const compacted = compressMessages([request, ...query, ...read], 6500, true);
+  assert.equal(compacted.report.method, "tool-turns");
+  assert.deepEqual(compacted.messages[0], request);
+  assert.deepEqual(compacted.messages.slice(-2), read);
+  assert.ok(!JSON.stringify(compacted.messages).includes('"id":"map"'));
+  validateCheckpoint(
+    checkpoint([...compacted.messages, answer("現在版の提案。")]),
+    new Set(["query_context", "read_scene"]),
+  );
+  const proposal = group("propose_edit", "proposal", 3800, {
+    id: "existing-proposal",
+    state: "pending",
+  });
+  const afterProposal = compressMessages(
+    [request, ...query, ...read, ...proposal],
+    6500,
+    true,
+  );
+  assert.deepEqual(afterProposal.messages[0], request);
+  assert.deepEqual(afterProposal.messages.slice(-2), proposal);
+  assert.ok(
+    JSON.stringify(afterProposal.messages).includes("current-evidence"),
+  );
+  assert.ok(!JSON.stringify(afterProposal.messages).includes("人工原稿"));
+  validateCheckpoint(
+    checkpoint([...afterProposal.messages, answer("著者の承認を待つ。")]),
+    new Set(["query_context", "read_scene", "propose_edit"]),
+  );
+});
 test("完了turn単位で自動圧縮し直近の依頼とUnicodeを維持する", () => {
   const messages = Array.from({ length: 16 }, (_, i) => [
     user(`依頼${i}𠮷😀` + "著者の指示。".repeat(120)),

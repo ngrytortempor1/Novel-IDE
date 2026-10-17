@@ -1,0 +1,19 @@
+warning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+test_LibreOffice_DOCX_to_PDF_alternative (test_core.CoreTests.test_LibreOffice_DOCX_to_PDF_alternative) ... FAIL
+
+======================================================================
+FAIL: test_LibreOffice_DOCX_to_PDF_alternative (test_core.CoreTests.test_LibreOffice_DOCX_to_PDF_alternative)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\test_core.py", line 256, in test_LibreOffice_DOCX_to_PDF_alternative
+    j=self.export('pdf',preset={'pdf_engine':'libreoffice','chapter_break':True,'paper':'a5','margin_mm':20,'page_numbers':True});self.assertEqual(j['state'],'succeeded',j)
+                                                                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'failed' != 'succeeded'
+- failed
++ succeeded
+ : {'artifacts': [], 'created_at': 1792255753565, 'diagnostics': ['ENGINE: LibreOfficeからPDFが生成されませんでした'], 'id': '6e3f6ce2-3def-42dd-a52e-2ac49fffcf70', 'node_ids': [], 'percent': 0, 'preset': {'chapter_break': True, 'margin_mm': 20, 'page_numbers': True, 'paper': 'a5', 'pdf_engine': 'libreoffice'}, 'project_id': 'b8f4c4b5-27ec-4fb8-b28d-b11fd9da8003', 'range': None, 'selection_order': False, 'source_revisions': {'0323be9e-2426-495f-9c07-5c73a74db057': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', '46379077-852b-428e-8e43-972d501ee745': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', '6066f7b5-4dee-4094-a9e4-fbc3babcd126': '34264b5bb250d2284ad0f42f5f9490fd140e776970a86fa40c7d3f8391008429', 'e6e81a72-cf4d-4a15-9474-d269a4051c4a': '8d19bbdc401ba03f135178c757df64262fa16d8fc509ed435e9bb9a904709cc6'}, 'state': 'failed', 'structure_revision': 'bcff67d5c846533f4991bac3f63ea73d9a64f944dbae7fba7f8ccaeef8e24118', 'updated_at': 1792255759272}
+
+----------------------------------------------------------------------
+Ran 1 test in 5.974s
+
+FAILED (failures=1)

@@ -61,6 +61,7 @@ for (const file of [
   "docs/release-1.1.md",
   "提案.md",
   "提案01.md",
+  "改善案.md",
   "docs/proposal01-implementation.md",
   `docs/release-${pkg.version}.md`,
   "Gomibako/Algorithm.md",
@@ -104,7 +105,10 @@ if (platform === process.platform) {
   ensure("bundled-tools:embedded-data", true);
   execFileSync(process.execPath, ["--test", "tests/converter-tools.test.mjs"], {
     stdio: "inherit",
-    env: { ...process.env, NOVEL_TEST_TOOLS: path.join(root, "resources/tools") },
+    env: {
+      ...process.env,
+      NOVEL_TEST_TOOLS: path.join(root, "resources/tools"),
+    },
   });
   checks["bundled-pandoc-without-host-data"] = true;
 }
