@@ -1,0 +1,35 @@
+name: Packaged startup diagnostic
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnose:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: novel-ide-windows-x64
+          run-id: 39074414827
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: .tool-cache/startup-probe-assets
+      - run: Expand-Archive -LiteralPath .tool-cache/startup-probe-assets/Novel-IDE-1.6.0-windows-x64.zip -DestinationPath .tool-cache/startup-probe-stock
+      - run: node tests/fixtures/prepare-startup-probe.mjs .tool-cache/startup-probe-stock .tool-cache/startup-probe-app
+      - run: node tests/fixtures/packaged-startup-probe.mjs '.tool-cache/startup-probe-app/Novel IDE.exe' docs/quality/v1.6.0/startup-probe.json 20
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: packaged-startup-diagnostic
+          include-hidden-files: true
+          path: |
+            docs/quality/v1.6.0/startup-probe.json
+            .tool-cache/startup-probe-app-preparation.json
+          if-no-files-found: warn
