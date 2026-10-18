@@ -1,0 +1,21 @@
+
+7-Zip [64] 16.04 : Copyright (c) 1999-2016 Igor Pavlov : 2016-10-04
+
+Scanning the drive for archives:
+1 file, 275187033 bytes (263 MiB)
+
+Extracting archive: C:\Users\fumih\Documents\Codex\Dovel-IDE\release\v1.6.0\payload-check-UeerF7\installer-wrapper\$PLUGINSDIR\app-64.7z
+--
+Path = C:\Users\fumih\Documents\Codex\Dovel-IDE\release\v1.6.0\payload-check-UeerF7\installer-wrapper\$PLUGINSDIR\app-64.7z
+Type = 7z
+Physical Size = 275187033
+Headers Size = 23550
+Method = Delta LZMA2:20 LZMA:20 BCJ2
+Solid = -
+Blocks = 1690
+
+
+Archives with Errors: 1
+
+
+ERROR: �f�B�X�N�ɏ\���ȋ󂫗̈悪����܂���B

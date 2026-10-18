@@ -1,0 +1,11 @@
+
+Running 2 tests using 1 worker
+
+(node:25324) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25324) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 tests\e2e\bridge-research-resume.spec.ts:14:1 › 引用と工程を保存して閉じ、再起動後も同じURLの取材へ戻れる (3.5s)
+  ok 2 tests\e2e\report.spec.ts:7:1 › 執筆管理と内蔵資料：本文を保持し引用・Reader・権限・終了を確認する (3.9s)
+
+  2 passed (8.1s)

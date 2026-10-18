@@ -1,0 +1,1 @@
+{"checked_at":"2026-10-17T23:42:23.872Z","platform":"win32","owned_root_pid":17488,"owned_descendant_pid":33928,"root_identity_verified":true,"root_terminated":true,"descendant_terminated":true,"scope":"Real Windows taskkill through the startup cleanup helper, targeting a freshly spawned synthetic Node process tree only. No application or unrelated process was targeted."}

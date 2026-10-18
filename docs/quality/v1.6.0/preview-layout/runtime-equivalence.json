@@ -1,0 +1,9 @@
+{
+  "checked_at": "2026-10-17T20:52:55.944Z",
+  "main": "355c19ec32e81a05e2b6fc60ac4fd384299b7567ab49284af37b72b5c485b03d",
+  "host": "7259ec4b1c68d6ae2435a064bf0e7087a9a9108c22620b76a638c60356e11799",
+  "core": "62bb7693473c9927f4b40e6d0d3ccba06054d118e58f6a9a94f2a2b599127749",
+  "all_three_match_actual_model_test": true,
+  "renderer_html_sha256": "1d4acae65eb49f38d236e6c1fed1f6f7a268d3394b53c163f8aedebc9f4ca8ff",
+  "scope": "Renderer layout changed after actual-model acceptance; Main, Host and Core are identical. Fresh UI/soak/memory/performance cover the renderer."
+}

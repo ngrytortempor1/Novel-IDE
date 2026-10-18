@@ -1,5 +1,5 @@
 {
-  "recorded_at": "2026-10-17T20:09:33.778Z",
+  "recorded_at": "2026-10-17T20:50:18.383Z",
   "failed_run": {
     "id": 39063177685,
     "url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/39063177685",
@@ -10,11 +10,12 @@
     },
     "log": "logs/github-ci-first-failed.txt"
   },
-  "changes_scope": "E2E harness only. No application/runtime changes; previously verified runtime and distributions remain byte-identical.",
+  "changes_scope": "Initial fixture synchronization changes followed by a renderer-only layout repair. Main, Host and Core remain byte-identical to actual-model acceptance.",
   "observations": [
     {
       "test": "memory-ui long preview",
-      "change": "Repeat scrolling against measured content-visibility layout within the original five-second visibility budget. Visibility and auto content-visibility assertions remain required."
+      "change": "Repeat scrolling against measured content-visibility layout within the original five-second visibility budget. Visibility and auto content-visibility assertions remain required.",
+      "outcome": "Did not resolve CI failure. Scroll retries removed after zero-height layout cause was reproduced."
     },
     {
       "test": "tab-drag initial layout",
@@ -34,6 +35,118 @@
     "failed": 0,
     "log": "logs/ui-ci-synchronization.txt"
   },
-  "repeat_revalidation": "pending",
-  "github_revalidation": "pending"
+  "repeat_revalidation": {
+    "passed": 90,
+    "failed": 0,
+    "repetitions": 5,
+    "tests_per_repetition": 18,
+    "log": "logs/ui-ci-synchronization-repeat.txt"
+  },
+  "github_revalidation": {
+    "id": 39075604439,
+    "url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/39075604439",
+    "source_commit": "18c41fc56c60eb044a53824e3757fbc7f9d03c4f",
+    "status": "completed",
+    "conclusion": "failure",
+    "source_ui_passed": 152,
+    "packaged_ui_passed": 127,
+    "packaged_ui_failed": 13,
+    "packaged_ui_not_run": 12,
+    "report": "startup-ci-failure.json"
+  },
+  "second_failed_run": {
+    "id": 39065535438,
+    "source_commit": "d0855c48d4fa3dcfc0bab4220ecbed15c2abd9c0",
+    "source_ui": {
+      "passed": 151,
+      "failed": 1
+    },
+    "log": "logs/github-ci-second-failed.txt"
+  },
+  "preview_diagnosis": {
+    "run_id": 39067410817,
+    "report": "preview-layout/evidence.json",
+    "cause": "Nonwrapping resume-notice flex row consumed the editor height on small displays."
+  },
+  "final_layout_fix": {
+    "scope": "Existing resume notice and reading preview sizing only",
+    "original_single_scroll_assertion_restored": true,
+    "repeated_tests_passed": 20,
+    "log": "logs/preview-layout-repeat.txt"
+  },
+  "third_failed_run": {
+    "id": 39067906378,
+    "source_ui_passed": 152,
+    "packaged_ui_passed": 144,
+    "packaged_ui_failed": 2,
+    "did_not_run": 6,
+    "log": "logs/github-ci-third-failed.txt"
+  },
+  "fourth_workflow_failure": {
+    "id": 39073153740,
+    "stage": "Package Windows desktop",
+    "cause": "Missing explicit Electron runtime preparation after moving source GUI to its own job",
+    "log": "logs/github-ci-fourth-package-failed.txt"
+  },
+  "fourth_source_failure": {
+    "id": 39073153740,
+    "passed": 151,
+    "failed": 1,
+    "log": "logs/github-ci-fourth-source-failed.txt",
+    "follow_up": "node-creation-readiness.json"
+  },
+  "prior_successful_full_ci": {
+    "id": 39074414827,
+    "source_commit": "7d499fb174858e306598843a7d74094895de8c48",
+    "source_ui_passed": 152,
+    "packaged_ui_passed": 152,
+    "report": "ci-before-scene-readiness.json",
+    "scope": "Same application implementation; before fixture-only scene creation readiness correction."
+  },
+  "startup_diagnosis": "startup-diagnosis.json",
+  "hosted_diagnostic": {
+    "id": 39079477397,
+    "executed": false,
+    "publication_policy": "User explicitly selected local automatic verification as the publication gate; see acceptance-policy.json."
+  },
+  "publication_gate": {
+    "selected": "local-automatic-verification",
+    "policy": "acceptance-policy.json",
+    "latest_ci_accepted_as_success": false
+  },
+  "local_reader_failure": {
+    "report": "local-reader-failure/diagnosis.json",
+    "original_full_source_passed": 150,
+    "original_full_source_failed": 2,
+    "root_cause": "unresolved",
+    "application_changed": false
+  },
+  "local_final_acceptance": {
+    "completed_at": "2026-10-18T00:07:01.356Z",
+    "source_ui": {
+      "passed": 152,
+      "failed": 0,
+      "log": "logs/ui-source-tree-cleanup.txt"
+    },
+    "packaged_ui": {
+      "passed": 152,
+      "failed": 0,
+      "log": "logs/ui-packaged-tree-cleanup.txt"
+    },
+    "startup_units": {
+      "passed": 6,
+      "log": "logs/first-window-tree-cleanup.txt"
+    },
+    "native_process_cleanup": {
+      "passed": 1,
+      "report": "native-startup-cleanup.json"
+    },
+    "startup_diagnostic": {
+      "passed": 40,
+      "diagnostic_only": true,
+      "report": "startup-probe-local.json"
+    },
+    "publication_gate": "User-selected local automatic verification; acceptance-policy.json",
+    "limit": "Latest hosted packaged startup failures remain unresolved, not converted to successful CI."
+  }
 }

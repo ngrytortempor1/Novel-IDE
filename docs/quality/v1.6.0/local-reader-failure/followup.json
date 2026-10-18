@@ -1,0 +1,16 @@
+{
+  "checked_at": "2026-10-17T23:49:30.440Z",
+  "scope": "Targeted unchanged end-to-end diagnostic after the native worker probe; no retries or timeout changes in any test. Does not establish the cause or resolution of the earlier timeouts.",
+  "rows": [
+    {
+      "mode": "source",
+      "exit_code": 0,
+      "log": "docs/quality/v1.6.0/logs/ui-reader-followup-source.txt"
+    },
+    {
+      "mode": "packaged",
+      "exit_code": 0,
+      "log": "docs/quality/v1.6.0/logs/ui-reader-followup-packaged.txt"
+    }
+  ]
+}

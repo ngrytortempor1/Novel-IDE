@@ -38,11 +38,7 @@
     "renderer": true
   },
   "renderer_html_sha256": "1d4acae65eb49f38d236e6c1fed1f6f7a268d3394b53c163f8aedebc9f4ca8ff",
-  "pending": [
-    "fresh full source and packaged UI suites",
-    "fresh 600-cycle renderer soak and native editor memory",
-    "rebuilt distributions and GitHub CI"
-  ],
+  "pending": [],
   "ci_reproduction": {
     "run_id": 39067410817,
     "url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/39067410817",
@@ -54,5 +50,27 @@
       1008,
       655
     ]
+  },
+  "ci_sized_after": {
+    "viewport": [
+      1008,
+      655
+    ],
+    "editor_height": 89,
+    "preview_height": 120,
+    "passed": 4,
+    "geometry": "ci-sized-fixed-geometry.json",
+    "screenshot": "ci-sized-fixed.png"
+  },
+  "signatures": "signatures.json",
+  "runtime_equivalence": "runtime-equivalence.json",
+  "final_revalidation": {
+    "source_ui": "../logs/ui-source-preview-layout.txt",
+    "packaged_ui": "../logs/ui-packaged-preview-layout.txt",
+    "soak": "../soak-large-600-preview/status.json",
+    "editor_memory": "../memory-editor-packaged-preview.json",
+    "performance": "../performance-preview-layout/performance-analysis.json",
+    "runtime_equivalence": "runtime-equivalence.json",
+    "distribution_recovery": "distribution-recovery.json"
   }
 }

@@ -1,0 +1,1 @@
+{"passed": ["full member bytes hashed", "CRC corruption rejected", "traversal rejected", "duplicate names rejected"], "result": "4 passed"}

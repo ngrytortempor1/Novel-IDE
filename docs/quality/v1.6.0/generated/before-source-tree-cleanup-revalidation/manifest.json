@@ -1,0 +1,19 @@
+{
+  "base_commit": "fa017bfe5a090b4646dd613a1c046ce695295473",
+  "archived_at": "2026-10-17T23:49:52.644Z",
+  "original_hash_method": "git cat-file --filters; includes repository working-tree line-ending rules",
+  "records": [
+    {
+      "source": "docs/quality/package-win32-1.6.0.json",
+      "archived": "docs__quality__package-win32-1.6.0.json",
+      "generated_sha256": "a2ec0b8e1cfea7b437c16a6ebee7370046faae15c17608df9c1355fb805a540e",
+      "original_sha256": "f869db30b9828def633fecfb3f3988fc9c92abded0112aa1f7b48888d56d09a6"
+    },
+    {
+      "source": "docs/quality/v1.3.0/browser.png",
+      "archived": "docs__quality__v1.3.0__browser.png",
+      "generated_sha256": "3ebe9d8ddf2a6e62c82bd39409d7ef8536e38481c8d4bdcf227d3ad5cfcd217f",
+      "original_sha256": "f223047c8c64f94b953d8a698147f82badf1b1bf23aaabac9c03b62aec0673d5"
+    }
+  ]
+}

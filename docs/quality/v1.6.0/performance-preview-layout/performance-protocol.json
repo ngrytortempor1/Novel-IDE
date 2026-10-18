@@ -1,0 +1,22 @@
+{
+  "versions": [
+    "1.5.1 packaged",
+    "1.6.0 packaged"
+  ],
+  "order": [
+    "baseline-1",
+    "candidate-1",
+    "candidate-2",
+    "baseline-2",
+    "baseline-3",
+    "candidate-3"
+  ],
+  "input_samples_each_run": 200,
+  "search_samples_each_run": 20,
+  "dataset": "The same 500 synthetic scenes, 1,000,000 Japanese characters and 20 search queries from scripts/benchmark-ui.mjs",
+  "environment": "Same Windows machine, GPU disabled. Both tested application directories are uncompressed. No cache clearing. No other local UI test, soak, memory benchmark or real-model acceptance app runs concurrently. GitHub CI runs remotely.",
+  "analysis": "Keep all six runs. Compare input latency, Core IPC search and input-to-render search separately. Report individual p95 values and pooled distributions with uncertainty; do not call a small observed difference a guaranteed improvement. Guide search algorithm timing is a separate measurement.",
+  "existing_failure_thresholds": "Unchanged: input p95 below 50 ms, Core/search rendering p95 below 2000 ms. These gates alone do not establish superiority over another application.",
+  "reason": "Fresh complete six-run comparison after the resume-notice and preview layout fix. The earlier six-run series remains unchanged in its original location.",
+  "declared_at": "2026-10-17T20:43:45.656Z"
+}

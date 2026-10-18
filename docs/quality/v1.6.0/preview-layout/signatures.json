@@ -1,0 +1,12 @@
+[
+  {
+    "file": "release/v1.6.0/win-unpacked/Novel IDE.exe",
+    "status": "NotSigned",
+    "signature_type": "None"
+  },
+  {
+    "file": "release/v1.6.0/Novel-IDE-1.6.0-windows-x64-Setup.exe",
+    "status": "NotSigned",
+    "signature_type": "None"
+  }
+]

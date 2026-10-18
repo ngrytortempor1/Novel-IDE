@@ -1,0 +1,29 @@
+{
+  "checked_at": "2026-10-17T21:31:28.484Z",
+  "earlier_attempts": {
+    "count": 2,
+    "state": "failed during installer payload extraction with insufficient disk space",
+    "logs": [
+      "../logs/distribution-preview-layout-payloads.txt",
+      "../logs/distribution-preview-layout-disk-failure.txt"
+    ]
+  },
+  "resolution": "Preserve archive assets, tested stage and all test results. Remove only task-owned extracted-cache files whose SHA-256 matches a retained copy. Stream every ZIP member through CRC and SHA-256 validation, reuse the same extraction directory, and re-extract the installer completely before comparing every application file.",
+  "filesystem_note": "A compression attempt on the isolated soak fixture encountered a junction into repository dependencies and was stopped. Only byte-preserving compression metadata changed; performance measurements completed before this operation. Subsequent cleanup used individually hashed duplicate files within the explicitly checked payload-cache roots.",
+  "zip": {
+    "files": 1695,
+    "sha256": "42251611623f725f16ce183efbf5bc6b9ee9308bc66e49d374f306271a0a2d0a",
+    "method": "Every ZIP member streamed through Python zipfile CRC validation and SHA-256; no extracted copy required"
+  },
+  "installer": {
+    "files": 1696,
+    "sha256": "bc21bf05af647bf2c724d0f5ef5d3b71dcffe8959e5ad5eab4a7e9ef04dd1f7e",
+    "complete_payload_match": true
+  },
+  "guard_tests": {
+    "passed": 4,
+    "log": "../logs/zip-stream-guard-tests.txt"
+  },
+  "success_log": "../logs/distribution-preview-layout-streamed.txt",
+  "application_runtime_changed": false
+}

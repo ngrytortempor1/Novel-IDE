@@ -30,8 +30,8 @@
           "sha256": "38c146b698dc73b1c94e155e8eabe0983f4f193027b5f9669c49969be086d80b"
         },
         {
-          "path": "logs/ui-packaged-budget-fix.txt",
-          "sha256": "03a9a83e33cd6cd205689697d5d6552f28cd78dcddf24ff63d350f312d4b5362"
+          "path": "logs/ui-packaged-tree-cleanup.txt",
+          "sha256": "f9110464339618f4a766fb5a3407068ec85db1a681ae249cb8c94c42480896a8"
         },
         {
           "path": "algorithm-comparison.json",
@@ -65,12 +65,12 @@
           "sha256": "e10f77a0557834dda0243ecce24befa87f1b469a10e87511cf9066a7389b9c3f"
         },
         {
-          "path": "logs/ui-packaged-budget-fix.txt",
-          "sha256": "03a9a83e33cd6cd205689697d5d6552f28cd78dcddf24ff63d350f312d4b5362"
+          "path": "logs/ui-packaged-tree-cleanup.txt",
+          "sha256": "f9110464339618f4a766fb5a3407068ec85db1a681ae249cb8c94c42480896a8"
         },
         {
-          "path": "soak-large-600-retry/status.json",
-          "sha256": "f341c185e18fa39a7341a17ecadd468a77943f0dada15595cc370ad2e9244771"
+          "path": "soak-large-600-preview/status.json",
+          "sha256": "00180307afefa9b0c29d94de31a00553c461ed884b9ef5203c277f400a237f32"
         }
       ],
       "qualification": "固定された既存機能の自動回帰条件で確認。全入力・全環境への保証ではない。"
@@ -96,19 +96,19 @@
       ],
       "final_evidence": [
         {
-          "path": "logs/ui-packaged-budget-fix.txt",
-          "sha256": "03a9a83e33cd6cd205689697d5d6552f28cd78dcddf24ff63d350f312d4b5362"
+          "path": "logs/ui-packaged-tree-cleanup.txt",
+          "sha256": "f9110464339618f4a766fb5a3407068ec85db1a681ae249cb8c94c42480896a8"
         },
         {
-          "path": "performance-analysis.json",
-          "sha256": "621991f559aa3d0be0b7042257cad9ed739e24bf3dd60d6991c258d73ff80e98"
+          "path": "performance-preview-layout/performance-analysis.json",
+          "sha256": "1bfdd6f59900f781c6adf56e0c4434760d9530a969bb0f3d9c567f4f52b6e8e7"
         },
         {
-          "path": "performance-protocol.json",
-          "sha256": "ae00042eb0e868c27bdd3ca00a802246144a17fd2f82d7b18c3aa788cc822926"
+          "path": "performance-preview-layout/performance-protocol.json",
+          "sha256": "5526422e054ec9ca2ff46ddc5b636e3d6a45760f16e2cf30f243e18cc8e11bf4"
         }
       ],
-      "qualification": "入力p95は17.8119→17.7788ms、検索表示は348.1→343.9ms。小差の区間は0を含み、確実な高速化とは断定しない。"
+      "qualification": "入力p95は17.7634→17.6511ms、検索表示は346.5→347.3ms。測定のばらつきも記録し、小差を確実な高速化とは断定しない。"
     },
     {
       "id": "I04",
@@ -131,8 +131,8 @@
           "sha256": "e10f77a0557834dda0243ecce24befa87f1b469a10e87511cf9066a7389b9c3f"
         },
         {
-          "path": "logs/ui-packaged-budget-fix.txt",
-          "sha256": "03a9a83e33cd6cd205689697d5d6552f28cd78dcddf24ff63d350f312d4b5362"
+          "path": "logs/ui-packaged-tree-cleanup.txt",
+          "sha256": "f9110464339618f4a766fb5a3407068ec85db1a681ae249cb8c94c42480896a8"
         }
       ],
       "qualification": "固定された既存機能の自動回帰条件で確認。全入力・全環境への保証ではない。"
@@ -198,11 +198,11 @@
           "sha256": "e10f77a0557834dda0243ecce24befa87f1b469a10e87511cf9066a7389b9c3f"
         },
         {
-          "path": "logs/ui-packaged-budget-fix.txt",
-          "sha256": "03a9a83e33cd6cd205689697d5d6552f28cd78dcddf24ff63d350f312d4b5362"
+          "path": "logs/ui-packaged-tree-cleanup.txt",
+          "sha256": "f9110464339618f4a766fb5a3407068ec85db1a681ae249cb8c94c42480896a8"
         }
       ],
-      "qualification": "固定された既存機能の自動回帰条件で確認。全入力・全環境への保証ではない。"
+      "qualification": "途中の全画面試験ではReaderの5秒制限で2件が失敗し、原因は未確定。未変更の直接起動6回・関連試験の両版各2件と、最終の全画面試験を区別して記録する。期限切れが全環境で解消したとは扱わない。"
     },
     {
       "id": "I07",
@@ -229,8 +229,8 @@
           "sha256": "e10f77a0557834dda0243ecce24befa87f1b469a10e87511cf9066a7389b9c3f"
         },
         {
-          "path": "logs/ui-packaged-budget-fix.txt",
-          "sha256": "03a9a83e33cd6cd205689697d5d6552f28cd78dcddf24ff63d350f312d4b5362"
+          "path": "logs/ui-packaged-tree-cleanup.txt",
+          "sha256": "f9110464339618f4a766fb5a3407068ec85db1a681ae249cb8c94c42480896a8"
         }
       ],
       "qualification": "固定された既存機能の自動回帰条件で確認。全入力・全環境への保証ではない。"
@@ -256,8 +256,8 @@
           "sha256": "38c146b698dc73b1c94e155e8eabe0983f4f193027b5f9669c49969be086d80b"
         },
         {
-          "path": "logs/ui-packaged-budget-fix.txt",
-          "sha256": "03a9a83e33cd6cd205689697d5d6552f28cd78dcddf24ff63d350f312d4b5362"
+          "path": "logs/ui-packaged-tree-cleanup.txt",
+          "sha256": "f9110464339618f4a766fb5a3407068ec85db1a681ae249cb8c94c42480896a8"
         }
       ],
       "qualification": "固定された既存機能の自動回帰条件で確認。全入力・全環境への保証ではない。"
@@ -288,8 +288,8 @@
           "sha256": "e10f77a0557834dda0243ecce24befa87f1b469a10e87511cf9066a7389b9c3f"
         },
         {
-          "path": "logs/ui-packaged-budget-fix.txt",
-          "sha256": "03a9a83e33cd6cd205689697d5d6552f28cd78dcddf24ff63d350f312d4b5362"
+          "path": "logs/ui-packaged-tree-cleanup.txt",
+          "sha256": "f9110464339618f4a766fb5a3407068ec85db1a681ae249cb8c94c42480896a8"
         },
         {
           "path": "logs/inspection-repeated.txt",
@@ -354,8 +354,8 @@
           "sha256": "e10f77a0557834dda0243ecce24befa87f1b469a10e87511cf9066a7389b9c3f"
         },
         {
-          "path": "logs/ui-packaged-budget-fix.txt",
-          "sha256": "03a9a83e33cd6cd205689697d5d6552f28cd78dcddf24ff63d350f312d4b5362"
+          "path": "logs/ui-packaged-tree-cleanup.txt",
+          "sha256": "f9110464339618f4a766fb5a3407068ec85db1a681ae249cb8c94c42480896a8"
         }
       ],
       "qualification": "固定された既存機能の自動回帰条件で確認。全入力・全環境への保証ではない。"
@@ -385,8 +385,8 @@
           "sha256": "e10f77a0557834dda0243ecce24befa87f1b469a10e87511cf9066a7389b9c3f"
         },
         {
-          "path": "logs/ui-packaged-budget-fix.txt",
-          "sha256": "03a9a83e33cd6cd205689697d5d6552f28cd78dcddf24ff63d350f312d4b5362"
+          "path": "logs/ui-packaged-tree-cleanup.txt",
+          "sha256": "f9110464339618f4a766fb5a3407068ec85db1a681ae249cb8c94c42480896a8"
         }
       ],
       "qualification": "固定された既存機能の自動回帰条件で確認。全入力・全環境への保証ではない。"
@@ -478,8 +478,8 @@
           "sha256": "38c146b698dc73b1c94e155e8eabe0983f4f193027b5f9669c49969be086d80b"
         },
         {
-          "path": "logs/ui-packaged-budget-fix.txt",
-          "sha256": "03a9a83e33cd6cd205689697d5d6552f28cd78dcddf24ff63d350f312d4b5362"
+          "path": "logs/ui-packaged-tree-cleanup.txt",
+          "sha256": "f9110464339618f4a766fb5a3407068ec85db1a681ae249cb8c94c42480896a8"
         }
       ],
       "qualification": "実Windows音声をWAVへ生成し語位置を照合。利用者指定により人の聴き取りは実施せず、聞こえ方は評価しない。"
@@ -522,8 +522,8 @@
           "sha256": "e10f77a0557834dda0243ecce24befa87f1b469a10e87511cf9066a7389b9c3f"
         },
         {
-          "path": "logs/ui-packaged-budget-fix.txt",
-          "sha256": "03a9a83e33cd6cd205689697d5d6552f28cd78dcddf24ff63d350f312d4b5362"
+          "path": "logs/ui-packaged-tree-cleanup.txt",
+          "sha256": "f9110464339618f4a766fb5a3407068ec85db1a681ae249cb8c94c42480896a8"
         }
       ],
       "qualification": "全PDFページをCodexが画像で点検し独立抽出で文字数も照合。LibreOffice縦書きは導入済みNoto Serif JPを指定した結果。"
@@ -557,16 +557,16 @@
           "sha256": "38c146b698dc73b1c94e155e8eabe0983f4f193027b5f9669c49969be086d80b"
         },
         {
-          "path": "logs/ui-packaged-budget-fix.txt",
-          "sha256": "03a9a83e33cd6cd205689697d5d6552f28cd78dcddf24ff63d350f312d4b5362"
+          "path": "logs/ui-packaged-tree-cleanup.txt",
+          "sha256": "f9110464339618f4a766fb5a3407068ec85db1a681ae249cb8c94c42480896a8"
         },
         {
-          "path": "soak-large-600-retry/status.json",
-          "sha256": "f341c185e18fa39a7341a17ecadd468a77943f0dada15595cc370ad2e9244771"
+          "path": "soak-large-600-preview/status.json",
+          "sha256": "00180307afefa9b0c29d94de31a00553c461ed884b9ef5203c277f400a237f32"
         },
         {
-          "path": "memory-editor-packaged.json",
-          "sha256": "2637b7d7b2b7c72486fdabc70abc92a3e770e8911464a6c8dad81fe4d5269c75"
+          "path": "memory-editor-packaged-preview.json",
+          "sha256": "28e96927b9717564418bbd02f265adfc53766e364d585c507f2c74d06fe8fb89"
         },
         {
           "path": "real-ai-validated-memory.json",
@@ -574,10 +574,10 @@
         },
         {
           "path": "distribution-checks.json",
-          "sha256": "d15151b33d2575e6aa3e6f44fda5f5a8b664a2372ed3559e7dca5c2fdfc6805a"
+          "sha256": "f8753d87ff362f597fbca08a3f760e887e89e7f8b772617376acc14824bdbd44"
         }
       ],
-      "qualification": "600回反復の版範囲と、最終配布版の精密メモリ・実モデル終了後のプロセス確認を分けた。無期限のメモリ安定性やインストーラの導入・削除操作は未評価。"
+      "qualification": "600回反復の版範囲と、最終配布版の精密メモリ・実モデル終了後のプロセス確認を分けた。無期限のメモリ安定性やインストーラの導入・削除操作は未評価。最新CIの配布版起動失敗は原因未確定で、同じアプリ実装の直前CI成功・ローカル検証と区別して記録する。"
     }
   ],
   "stage": "All 16 improvements implemented and local automatic acceptance completed. GitHub CI, publication and asset re-download are recorded separately in publication.json.",

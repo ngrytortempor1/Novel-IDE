@@ -1,9 +1,15 @@
 {
   "version": "1.6.0",
-  "assembled_at": "2026-10-17T19:35:45.188Z",
-  "local_automatic_acceptance": "pending-preview-layout-revalidation",
+  "assembled_at": "2026-10-18T00:07:05.467Z",
+  "local_automatic_acceptance": "passed-with-documented-qualifications",
   "record_scope": "This final source/release attachment includes post-packaging payload hashes. Documentation embedded in ZIP/Setup is the packaging-time snapshot and cannot contain its own final artifact hash.",
-  "publication": "pending; see publication.json once GitHub CI and re-download finish",
+  "publication": "pending; see publication.json after publication and actual re-download",
+  "publication_gate": {
+    "selected": "local-automatic-verification",
+    "user_request": "ローカルの自動検証を公開条件にする",
+    "policy": "acceptance-policy.json",
+    "status": "passed-with-documented-qualifications"
+  },
   "specification": {
     "path": "../../../改善案.md",
     "sha256": "50ba3bebfcca1d186841009c6f41d3df05839f80620e5acf85200f998086abd8",
@@ -11,8 +17,12 @@
   },
   "acceptance_policy": "acceptance-policy.json",
   "checks": {
-    "build": "logs/package-distribution-final.txt",
-    "typecheck": "logs/typecheck-budget-fix.txt",
+    "build": "logs/package-distribution-preview-layout.txt",
+    "typecheck": "logs/typecheck-preview-layout.txt",
+    "final_typecheck": {
+      "application": "logs/typecheck-tree-cleanup.txt",
+      "startup_helper": "logs/typecheck-startup-helper.txt"
+    },
     "rust": {
       "passed": 67,
       "log": "logs/patch-before-rust.txt"
@@ -37,11 +47,11 @@
     },
     "ui_source": {
       "passed": 152,
-      "log": "logs/ui-source-budget-fix.txt"
+      "log": "logs/ui-source-tree-cleanup.txt"
     },
     "ui_packaged": {
       "passed": 152,
-      "log": "logs/ui-packaged-budget-fix.txt"
+      "log": "logs/ui-packaged-tree-cleanup.txt"
     },
     "compression_budget_regressions": {
       "passed": 11,
@@ -84,13 +94,13 @@
     },
     "soak": {
       "cycles": 600,
-      "scope": "Final renderer hash matches. Main/Core preceded the last demo, proposal-original-text and LibreOffice repairs; these are covered by final packaged tests and actual-model/export checks.",
-      "report": "soak-large-600-retry/status.json"
+      "scope": "Final renderer, Main and Core match this fresh post-layout-fix 600-cycle run.",
+      "report": "soak-large-600-preview/status.json"
     },
     "editor_memory": {
-      "report": "memory-editor-packaged.json",
+      "report": "memory-editor-packaged-preview.json",
       "renderer_errors": 0,
-      "scope": "Renderer and Main match final runtime. This editor-only measurement preceded the Host-only final compression repair; the actual-model memory report covers the final Host."
+      "scope": "Fresh post-layout-fix renderer and Main match final runtime; actual-model memory separately covers the same unchanged Host."
     },
     "exports": {
       "report": "exports/evidence.json",
@@ -103,10 +113,10 @@
       "speaker_playback": false
     },
     "performance": {
-      "report": "performance-analysis.json",
-      "protocol": "performance-protocol.json",
+      "report": "performance-preview-layout/performance-analysis.json",
+      "protocol": "performance-preview-layout/performance-protocol.json",
       "algorithm": "algorithm-comparison.json",
-      "scope": "Final editor/Main/Core hashes match; Host-only compression changed afterwards and was not running in the benchmark app."
+      "scope": "Fresh six-run comparison after the preview layout fix; final packaged application hashes match the editor memory run. No actual-model run was active."
     },
     "package": {
       "report": "../package-win32-1.6.0.json",
@@ -114,9 +124,72 @@
       "distribution": "distribution-checks.json",
       "runtime_hashes_match_actual_model_test": true
     },
-    "source_format_cleanup": {
-      "scope": "Removed only an extra CSS EOF blank line; rebuilt and verified every bundled module still matches the tested package byte-for-byte.",
-      "log": "logs/package-unchanged-after-format.txt"
+    "zip_stream_guards": {
+      "passed": 4,
+      "log": "logs/zip-stream-guard-tests.txt"
+    },
+    "node_creation_readiness": {
+      "report": "node-creation-readiness.json",
+      "source": {
+        "passed": 20,
+        "log": "logs/ui-node-deletion-ready-source.txt"
+      },
+      "packaged": {
+        "passed": 20,
+        "log": "logs/ui-node-deletion-ready-packaged.txt"
+      },
+      "scope": "Test fixture waits for modal closure, requested scene and editability before typing once; app runtime and all existing save/deletion assertions unchanged."
+    },
+    "first_window_state_wait": {
+      "passed": 6,
+      "log": "logs/first-window-tree-cleanup.txt",
+      "related_ui_repetitions": {
+        "passed": 40,
+        "log": "logs/ui-care-window-wait.txt"
+      }
+    },
+    "native_startup_cleanup": {
+      "passed": 1,
+      "report": "native-startup-cleanup.json",
+      "scope": "A synthetic owned Windows Node process tree only; root and descendant termination verified."
+    },
+    "startup_diagnostics": {
+      "report": "startup-diagnosis.json",
+      "diagnostic_only": true,
+      "local_comparisons": 40,
+      "scope": "No startup failure reproduced locally. The standard Playwright coordination variant is not established as a fix; diagnostic ASAR is excluded from release."
+    },
+    "latest_ci_failure": {
+      "id": 39075604439,
+      "report": "startup-ci-failure.json",
+      "source_ui_passed": 152,
+      "packaged_ui_passed": 127,
+      "packaged_ui_failed": 13,
+      "packaged_ui_not_run": 12,
+      "accepted_as_success": false
+    },
+    "reader_timeout_followup": {
+      "report": "local-reader-failure/diagnosis.json",
+      "direct_worker_passed": 6,
+      "targeted_source": {
+        "passed": 2,
+        "log": "logs/ui-reader-followup-source.txt"
+      },
+      "targeted_packaged": {
+        "passed": 2,
+        "log": "logs/ui-reader-followup-packaged.txt"
+      },
+      "original_source_suite": {
+        "passed": 150,
+        "failed": 2,
+        "accepted_as_success": false
+      },
+      "cause": "Unresolved; unchanged five-second deadline and no test retry."
+    },
+    "preview_layout": {
+      "report": "preview-layout/evidence.json",
+      "regression": "logs/preview-layout-repeat.txt",
+      "scope": "At small Windows desktop sizes, bound resume-notice layout and retain a nonzero preview viewport; fresh full suites, 600-cycle soak, memory and performance follow."
     }
   },
   "tested_runtime": {
@@ -420,7 +493,8 @@
     "Windows 11 x64 only. Python excludes six Linux supervisor cases, one Linux converter fixture and three symlink-privilege cases. SDK excludes one owner-only/symlink platform case.",
     "Installer payload verified against tested stage; installer install/uninstall lifecycle and code signing were not performed. Distribution is unsigned.",
     "Observed performance differences and model outputs apply to retained fixtures and environment. No universal superiority over competing applications is claimed.",
-    "Earlier failed/interrupted runs remain in logs and reports. A count of individually passing cases in a failed run is not whole-suite acceptance."
-  ],
-  "preview_layout_revalidation": "preview-layout/evidence.json"
+    "Earlier failed/interrupted runs remain in logs and reports. A count of individually passing cases in a failed run is not whole-suite acceptance.",
+    "Latest CI at 18c41fc failed mainly on packaged startup; exact cause is unresolved. Same-application prior CI at 7d499fb passed both full suites. The diagnostic hosted job was unavailable before execution. Local startup comparisons do not prove the CI failure is fixed.",
+    "A local full source run had two Reader timeouts (150 passed, 2 failed). Six direct worker checks and both affected tests in source and packaged modes subsequently passed without changes or deadline increases. The exact cause remains unresolved; local-reader-failure/diagnosis.json preserves failure evidence separately from the final full revalidation."
+  ]
 }

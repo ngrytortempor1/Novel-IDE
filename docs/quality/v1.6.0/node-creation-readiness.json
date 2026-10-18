@@ -19,7 +19,8 @@
     "log": "logs/ui-node-deletion-ready-source.txt"
   },
   "local_packaged": {
-    "status": "pending",
+    "passed": 20,
     "log": "logs/ui-node-deletion-ready-packaged.txt"
-  }
+  },
+  "local_revalidation_finished_at": "2026-10-17T22:36:02.906Z"
 }

@@ -1,0 +1,49 @@
+{
+  "protocol": "performance-protocol.json",
+  "runs": 6,
+  "all_runs_included": true,
+  "bootstrap": "5000 resamples of each pooled distribution, seed 16002026. Exploratory interval: frames are correlated, only three launches per version, background activity and display scheduling limit causal claims.",
+  "metrics": {
+    "input": {
+      "samples_per_version": 600,
+      "baseline_p50_ms": 16.70050000000083,
+      "candidate_p50_ms": 16.668650000000525,
+      "baseline_p95_ms": 17.76339999999982,
+      "candidate_p95_ms": 17.65110000000095,
+      "candidate_minus_baseline_p95_ms": -0.11229999999886786,
+      "exploratory_delta_95_percent_interval_ms": [
+        -0.37479999999959546,
+        0.11880000000201107
+      ]
+    },
+    "core_search": {
+      "samples_per_version": 60,
+      "baseline_p50_ms": 90.00815000000148,
+      "candidate_p50_ms": 91.50755000000026,
+      "baseline_p95_ms": 99.65710000000036,
+      "candidate_p95_ms": 99.93029999999999,
+      "candidate_minus_baseline_p95_ms": 0.2731999999996333,
+      "exploratory_delta_95_percent_interval_ms": [
+        -5.273700000001554,
+        6.645699999997305
+      ]
+    },
+    "search_input_to_render": {
+      "samples_per_version": 60,
+      "baseline_p50_ms": 337.0000000074506,
+      "candidate_p50_ms": 337.04999999701977,
+      "baseline_p95_ms": 346.5,
+      "candidate_p95_ms": 347.29999999701977,
+      "candidate_minus_baseline_p95_ms": 0.7999999970197678,
+      "exploratory_delta_95_percent_interval_ms": [
+        -16.30000001192093,
+        12.400000005960464
+      ]
+    }
+  },
+  "observations": [
+    "入力p95の差の区間は0を含む。CDP往復と次の描画機会を含む値であり、物理的な描画やIME操作の遅延を直接測定したものではない。",
+    "本文検索のCore IPCと入力から結果表示までの値は分けて読む。小さい差や区間が0を含む差を確実な高速化とはしない。",
+    "ガイド検索の索引改善はalgorithm-comparison.jsonに別の同条件計測として記録する。"
+  ]
+}
