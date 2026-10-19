@@ -64,6 +64,16 @@ export function releaseClosedDocumentModels(
 ) {
   return runtime?.releaseClosedDocumentModels(...args) ?? 0;
 }
+export function captureDocumentAnnotations(
+  ...args: Parameters<Runtime["captureDocumentAnnotations"]>
+) {
+  return runtime?.captureDocumentAnnotations(...args);
+}
+export function adoptDocumentAnnotationBaseline(
+  ...args: Parameters<Runtime["adoptDocumentAnnotationBaseline"]>
+) {
+  runtime?.adoptDocumentAnnotationBaseline(...args);
+}
 
 const MarkdownRuntime = lazy(() =>
   loadRuntime().then((module) => ({ default: module.MarkdownEditor })),

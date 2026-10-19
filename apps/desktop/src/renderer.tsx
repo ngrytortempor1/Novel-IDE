@@ -22,6 +22,8 @@ import {
   registerDocumentLinks,
   releaseClosedDocumentModels,
   documentResourceStats,
+  captureDocumentAnnotations,
+  adoptDocumentAnnotationBaseline,
   type EditorEngine,
 } from "./editor-adapter";
 import { PiProgressMeter } from "./pi-progress";
@@ -79,6 +81,7 @@ import {
 } from "./continuous-manuscript";
 import { savedCacheMaintenance } from "./boundary-maintenance";
 import { AnnotationController } from "./annotation-controller";
+import { DocumentLoader } from "./document-loader";
 import { PlanningPanel, type PlanningHandle } from "./planning-panel";
 import { countNonWhitespace, countCodePoints } from "./text-metrics";
 import { describeError } from "./errors";
@@ -507,6 +510,27 @@ function App() {
         api,
         (id) => docsRef.current[id],
         () => Object.values(editorRefs.current),
+        {
+          capture: captureDocumentAnnotations,
+          adopt: adoptDocumentAnnotationBaseline,
+        },
+      ),
+  );
+  const [documentLoader] = useState(
+    () =>
+      new DocumentLoader<Doc>(
+        (id) => docsRef.current[id],
+        async (projectId, id) => ({
+          ...(await api.call("document.read", {
+            project_id: projectId,
+            node_id: id,
+          })),
+          id,
+          pid: projectId,
+          dirty: false,
+          saving: false,
+        }),
+        (id, document) => updateDocs((prev) => ({ ...prev, [id]: document })),
       ),
   );
   useEffect(
@@ -1807,9 +1831,7 @@ function App() {
             attempt = {
               doc: latest,
               operationId: crypto.randomUUID(),
-              annotations: annotationController.capture(
-                enginesFor(id, latest.pid)[0],
-              ),
+              annotations: annotationController.capture(latest),
             };
             saveAttempts.current.set(id, attempt);
           }
@@ -2271,19 +2293,8 @@ function App() {
       return;
     }
     const origin = captureLocation();
-    let d = docsRef.current[id];
-    if (d && d.pid !== project)
-      throw new Error(
-        "別作品の同じ文書IDが開かれています。先に文書を閉じてください。",
-      );
-    if (!d) {
-      const res = await api.call("document.read", {
-        project_id: project,
-        node_id: id,
-      });
-      d = { ...res, id, pid: project, dirty: false, saving: false };
-      updateDocs((prev) => ({ ...prev, [id]: d }));
-    }
+    await documentLoader.load(project, id);
+    if (composing.current || memoryLocked.current) return;
     if (focus) pendingEditorFocus.current = `/${id}.md`;
     if (pane === "main" && recordNavigation) {
       navigation.visit(origin, {
@@ -3533,6 +3544,7 @@ function App() {
       return;
     }
     await recoveryWork.current;
+    documentLoader.reset();
     const result = await api.system("workspace.choose");
     if (result) {
       setReady(false);
@@ -3830,14 +3842,22 @@ function App() {
       locks.current.has(prop.node_id)
     )
       return;
-    if (!docsRef.current[prop.node_id])
+    if (
+      !docsRef.current[prop.node_id] ||
+      !enginesFor(prop.node_id, prop.project_id).length
+    )
       await openNode(prop.node_id, "main", prop.project_id);
     const d = docsRef.current[prop.node_id];
     if (d?.dirty || d?.saving || d?.conflict) {
       report("適用前に未保存・競合の原稿を解決してください");
       return;
     }
-    if (!d || d.revision !== prop.revision || d.content !== prop.before) {
+    if (
+      !d ||
+      d.pid !== prop.project_id ||
+      d.revision !== prop.revision ||
+      d.content !== prop.before
+    ) {
       report(
         "CONFLICT: 表示中の原稿が比較元と一致しません。最新版を読み込んで差分を確認してください",
       );
@@ -3847,11 +3867,7 @@ function App() {
     setApplyingProposal(prop.node_id);
     try {
       const until = Date.now() + 10_000;
-      while (
-        !Object.values(editorRefs.current).some((e) =>
-          e.path.endsWith(`/${prop.node_id}.md`),
-        )
-      ) {
+      while (!enginesFor(prop.node_id, prop.project_id).length) {
         if (Date.now() >= until)
           throw new Error(
             "TIMEOUT: 適用先のエディタを開けません。提案を保持しています",
@@ -3861,6 +3877,7 @@ function App() {
       const latest = docsRef.current[prop.node_id];
       if (
         !latest ||
+        latest.pid !== prop.project_id ||
         latest.dirty ||
         latest.saving ||
         latest.conflict ||
@@ -3876,11 +3893,9 @@ function App() {
         proposal_digest: prop.digest,
         base_revision: prop.revision,
       });
-      const editor = Object.values(editorRefs.current).find((e) =>
-        e.path.includes(prop.node_id),
-      );
+      const editor = enginesFor(prop.node_id, prop.project_id)[0];
       editor?.replaceAllUndoable(prop.after);
-      const tracked = annotationController.capture(editor);
+      const tracked = annotationController.capture(d);
       updateDocs((prev) => ({
         ...prev,
         [prop.node_id]: {
@@ -4070,7 +4085,6 @@ function App() {
             }}
             onReady={(ed) => {
               editorRefs.current[pane] = ed;
-              void annotationController.attach(id, ed).catch(report);
               ed.setReadOnly(
                 !journalContext.current.ready ||
                   (memoryLocked.current && !composing.current),
@@ -4081,6 +4095,7 @@ function App() {
             }}
             onFocus={() => setFocusPane(pane)}
             onViewReady={(ed) => {
+              void annotationController.attach(id, ed).catch(report);
               applyPendingJump(ed, pane);
               if (pane === "main") restorePendingLocation(ed);
             }}

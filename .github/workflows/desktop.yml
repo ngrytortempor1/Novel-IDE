@@ -124,6 +124,8 @@ jobs:
         run: node --test --test-concurrency=1 tests/library-intake.test.mjs tests/research-network.test.mjs tests/research-runtime.test.mjs
       - name: Existing feature quality regressions
         run: node --test --test-concurrency=1 tests/quality-1.6.test.mjs tests/compaction.test.mjs tests/compaction-sdk.test.mjs tests/updater.test.mjs tests/first-window.test.mjs tools/quality16-evidence-io.test.mjs
+      - name: Document and AI start lifecycle regressions
+        run: node --test --test-concurrency=1 tests/document-loader.test.mjs tests/annotation-controller.test.mjs tests/pi-start-cancellation.test.mjs
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: npm test
       - run: npm run test:platform
