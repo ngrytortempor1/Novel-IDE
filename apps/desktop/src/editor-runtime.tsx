@@ -7,6 +7,7 @@ import { countCodePoints } from "./text-metrics";
 import { unclosedFenceOffset } from "./markdown-scans";
 import { editorFonts } from "./workbench-settings";
 import { focusSpan, type EditorLocation } from "./writing-experience";
+import type { AnnotationCapture } from "./annotation-controller";
 (self as any).MonacoEnvironment = { getWorker: () => new editorWorker() };
 loader.config({ monaco });
 export interface EditorEngine {
@@ -34,6 +35,7 @@ export interface EditorEngine {
       exact: string;
       status: string;
     }[],
+    revision: string,
   ): void;
   annotationRanges(): {
     id: string;
@@ -43,7 +45,10 @@ export interface EditorEngine {
     changed: boolean;
     deleted: boolean;
   }[];
-  adoptAnnotationBaseline(items: { id: string; exact: string }[]): void;
+  adoptAnnotationBaseline(
+    items: { id: string; exact: string }[],
+    revision: string,
+  ): void;
 }
 const speechDecorations = new WeakMap<
   monaco.editor.IStandaloneCodeEditor,
@@ -54,11 +59,11 @@ const pointIndexes = new WeakMap<
   { version: number; text: string; offsets: number[]; codepoints: number }
 >();
 const annotationDecorations = new WeakMap<
-  monaco.editor.IStandaloneCodeEditor,
+  monaco.editor.ITextModel,
   {
-    collection: monaco.editor.IEditorDecorationsCollection;
+    decorations: string[];
     items: { id: string; exact: string }[];
-    model: monaco.editor.ITextModel;
+    revision: string;
   }
 >();
 function codePointAt(model: monaco.editor.ITextModel, utf16: number) {
@@ -202,21 +207,19 @@ function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
       const model = ed.getModel();
       if (model) pointIndexes.delete(model);
     },
-    setAnnotations: (items) => {
+    setAnnotations: (items, revision) => {
       const model = ed.getModel();
       if (!model) return;
-      let state = annotationDecorations.get(ed);
-      if (!state || state.model !== model) {
-        state?.collection.clear();
+      let state = annotationDecorations.get(model);
+      if (!state) {
         state = {
-          collection: ed.createDecorationsCollection(),
+          decorations: [],
           items: [],
-          model,
+          revision,
         };
-        annotationDecorations.set(ed, state);
-        ed.onDidDispose(() => {
-          annotationDecorations.get(ed)?.collection.clear();
-          annotationDecorations.delete(ed);
+        annotationDecorations.set(model, state);
+        model.onWillDispose(() => {
+          annotationDecorations.delete(model);
           pointIndexes.delete(model);
         });
       }
@@ -257,44 +260,22 @@ function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
           kept.push({ id: a.id, exact: a.exact });
         } catch {}
       }
-      state.collection.set(decorations);
+      // Editor-owned collections are cleared on setModel(). Model-owned
+      // decorations keep tracking a dirty tab while another tab is visible.
+      state.decorations = model.deltaDecorations(
+        state.decorations,
+        decorations,
+      );
       state.items = kept;
+      state.revision = revision;
     },
     annotationRanges: () => {
-      const state = annotationDecorations.get(ed),
-        model = ed.getModel();
-      if (!state || !model || state.model !== model) return [];
-      return state.items.map((a, i) => {
-        const range = state.collection.getRange(i);
-        if (!range)
-          return {
-            id: a.id,
-            start: 0,
-            end: 0,
-            exact: "",
-            changed: true,
-            deleted: true,
-          };
-        const exact = model.getValueInRange(range);
-        return {
-          id: a.id,
-          start: codePointAt(
-            model,
-            model.getOffsetAt(range.getStartPosition()),
-          ),
-          end: codePointAt(model, model.getOffsetAt(range.getEndPosition())),
-          exact,
-          changed: exact !== a.exact,
-          deleted: range.isEmpty() && a.exact.length > 0,
-        };
-      });
+      const model = ed.getModel();
+      return model ? captureAnnotations(model)?.anchors || [] : [];
     },
-    adoptAnnotationBaseline: (items) => {
-      const state = annotationDecorations.get(ed);
-      if (!state) return;
-      const byId = new Map(items.map((a) => [a.id, a.exact]));
-      for (const a of state.items)
-        if (byId.has(a.id)) a.exact = byId.get(a.id)!;
+    adoptAnnotationBaseline: (items, revision) => {
+      const model = ed.getModel();
+      if (model) adoptAnnotationBaseline(model, items, revision);
     },
     setReadOnly: (value) => ed.updateOptions({ readOnly: value }),
     jump: (line) => {
@@ -382,6 +363,64 @@ function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
         : null;
     },
   };
+}
+function captureAnnotations(
+  model: monaco.editor.ITextModel,
+): AnnotationCapture | undefined {
+  const state = annotationDecorations.get(model);
+  if (!state || model.isDisposed()) return;
+  return {
+    revision: state.revision,
+    anchors: state.items.map((a, i) => {
+      const range = model.getDecorationRange(state.decorations[i]);
+      if (!range)
+        return {
+          id: a.id,
+          start: 0,
+          end: 0,
+          exact: "",
+          changed: true,
+          deleted: true,
+        };
+      const exact = model.getValueInRange(range);
+      return {
+        id: a.id,
+        start: codePointAt(model, model.getOffsetAt(range.getStartPosition())),
+        end: codePointAt(model, model.getOffsetAt(range.getEndPosition())),
+        exact,
+        changed: exact !== a.exact,
+        deleted: range.isEmpty() && a.exact.length > 0,
+      };
+    }),
+  };
+}
+function adoptAnnotationBaseline(
+  model: monaco.editor.ITextModel,
+  items: { id: string; exact: string }[],
+  revision: string,
+) {
+  const state = annotationDecorations.get(model);
+  if (!state) return;
+  const byId = new Map(items.map((a) => [a.id, a.exact]));
+  for (const a of state.items) if (byId.has(a.id)) a.exact = byId.get(a.id)!;
+  state.revision = revision;
+}
+export function captureDocumentAnnotations(projectId: string, id: string) {
+  const model = monaco.editor.getModel(
+    monaco.Uri.parse(`novel://${projectId}/${id}.md`),
+  );
+  return model ? captureAnnotations(model) : undefined;
+}
+export function adoptDocumentAnnotationBaseline(
+  projectId: string,
+  id: string,
+  items: { id: string; exact: string }[],
+  revision: string,
+) {
+  const model = monaco.editor.getModel(
+    monaco.Uri.parse(`novel://${projectId}/${id}.md`),
+  );
+  if (model) adoptAnnotationBaseline(model, items, revision);
 }
 const viewStates = new Map<string, monaco.editor.ICodeEditorViewState>();
 export function documentResourceStats(openUris: Set<string>) {

@@ -364,6 +364,18 @@ pub fn preflight(ws: &Workspace, p: &Value) -> Result<Value> {
     let root = ws.project(&pid)?;
     let m = milestones::manifest(ws, p)?;
     let structure = ws.structure(&pid)?;
+    let target_structure: Value = serde_json::from_slice(&milestones::object_read(
+        &root,
+        store::revision(&m, "structure_hash")?.as_str(),
+    )?)
+    .map_err(|_| error("SCHEMA", "固定版の構成"))?;
+    crate::model::validate_structure(&target_structure)?;
+    let target_nodes: HashMap<_, _> = target_structure["nodes"]
+        .as_array()
+        .ok_or("SCHEMA: nodes")?
+        .iter()
+        .filter_map(|n| Some((n["id"].as_str()?, n)))
+        .collect();
     let current_nodes: HashMap<_, _> = structure["nodes"]
         .as_array()
         .ok_or("SCHEMA: nodes")?
@@ -374,6 +386,10 @@ pub fn preflight(ws: &Workspace, p: &Value) -> Result<Value> {
     for d in m["documents"].as_array().ok_or("SCHEMA: documents")? {
         let nid = store::string(d, "node_id", 36)?;
         store::uuid(nid)?;
+        let target = target_nodes.get(nid).ok_or("SCHEMA: milestone node")?;
+        if target["path"] != d["path"] {
+            return Err(error("SCHEMA", "固定版のパスが一致しません"));
+        }
         let current = match current_nodes.get(nid) {
             Some(n) => Some(document_revision(
                 &root,
@@ -381,9 +397,17 @@ pub fn preflight(ws: &Workspace, p: &Value) -> Result<Value> {
             )?),
             None => None,
         };
+        // Deletion keeps manuscript files. Bind their current bytes to the
+        // reviewed preflight even though their nodes are absent from structure.
+        let path = target["path"].as_str().ok_or("SCHEMA: path")?;
+        let retained = if !current_nodes.contains_key(nid) && safe(&root, path)?.exists() {
+            Some(document_revision(&root, path)?)
+        } else {
+            None
+        };
         documents.push(
             json!({"node_id":nid,"current_revision":current,"target_revision":d["content_hash"],
-            "changed":current.as_deref()!=d["content_hash"].as_str()}),
+            "retained_revision":retained,"changed":current.as_deref()!=d["content_hash"].as_str()}),
         );
     }
     let annotations = crate::annotations::list(ws, &json!({"project_id":pid}))?;
@@ -392,12 +416,6 @@ pub fn preflight(ws: &Workspace, p: &Value) -> Result<Value> {
     } else {
         differences(&root, &m["context"])?
     };
-    let target_structure: Value = serde_json::from_slice(&milestones::object_read(
-        &root,
-        store::revision(&m, "structure_hash")?.as_str(),
-    )?)
-    .map_err(|_| error("SCHEMA", "固定版の構成"))?;
-    crate::model::validate_structure(&target_structure)?;
     let target_ids: HashSet<_> = target_structure["nodes"]
         .as_array()
         .ok_or("SCHEMA: nodes")?

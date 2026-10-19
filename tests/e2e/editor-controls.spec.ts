@@ -259,3 +259,105 @@ test("全作品の検索から別作品の原稿へ移動し、対象だけを�
     throw e;
   } finally { await f.close(); }
 });
+
+test("背景タブの取込差分を承認すると対象を開いて適用し、Undoも維持する", async () => {
+  const f = await fixture();
+  try {
+    const project = await f.call("project.create", { name: "背景タブの差分承認" });
+    const original = "差分対象の保存本文。\n";
+    const first = await f.call("node.create", { project_id: project.id, kind: "scene", title: "差分対象A", content: original });
+    const second = await f.call("node.create", { project_id: project.id, kind: "scene", title: "表示中B", content: "表示中の別原稿。\n" });
+    const read = (id: string) => f.call("document.read", { project_id: project.id, node_id: id });
+    const before = await read(first.id);
+    await f.call("document.propose", { project_id: project.id, node_id: first.id, revision: before.revision, after: "承認した追記。\n" + original });
+    await f.call("settings.set", { active_project: project.id, tabs: [first, second].map((n) => ({ id: n.id, project_id: project.id })), active: second.id, panel: "explorer", aiVisible: false, bottom: false });
+    await f.page.reload();
+    const pane = f.page.locator('.editor-pane[data-pane="main"]');
+    await expect(pane.locator(".breadcrumbs")).toContainText("表示中B");
+    await expect(pane.locator("textarea.inputarea")).toBeAttached();
+    await f.page.getByRole("group", { name: "作業に合わせた配置" }).getByRole("button", { name: "推敲", exact: true }).click();
+    const review = f.page.getByRole("complementary", { name: "統合推敲", exact: true });
+    await review.getByRole("button", { name: "AI・取込差分", exact: true }).click();
+    await review.locator(".revision-candidate-list > button").first().click();
+    await review.getByRole("button", { name: "既存の差分画面で確認", exact: true }).click();
+    await f.page.getByRole("button", { name: "承認して適用", exact: true }).click();
+    await expect.poll(async () => (await read(first.id)).content).toBe("承認した追記。\n" + original);
+    await expect(f.page.getByRole("dialog")).toBeHidden();
+    await expect(pane.locator(".breadcrumbs")).toContainText("差分対象A");
+    expect((await read(second.id)).content).toBe("表示中の別原稿。\n");
+    await pane.locator("textarea.inputarea").focus();
+    await f.page.keyboard.press("Control+z");
+    await f.page.keyboard.press("Control+s");
+    await expect.poll(async () => (await read(first.id)).content).toBe(original);
+    expect(f.errors).toEqual([]);
+  } finally { await f.close(); }
+});
+
+test("注釈はdirty原稿のタブ往復で位置を保ち、複数タブの同時保存でも追従する", async () => {
+  const f = await fixture();
+  try {
+    const project = await f.call("project.create", { name: "文書モデルごとの注釈追従" });
+    const original = "はじめ。\n引用𠮷。\nおわり。";
+    const prefix = "追加𠮷\n";
+    const secondOriginal = "別の注釈対象。", secondPrefix = "追記𠮷\n";
+    const first = await f.call("node.create", { project_id: project.id, kind: "scene", title: "注釈原稿A", content: original });
+    const second = await f.call("node.create", { project_id: project.id, kind: "scene", title: "注釈原稿B", content: secondOriginal });
+    const read = (id: string) => f.call("document.read", { project_id: project.id, node_id: id });
+    let revision = "";
+    for (const [node, start, end, exact] of [[first, 5, 8, "引用𠮷"], [second, 0, 2, "別の"]] as const) {
+      const doc = await read(node.id);
+      const saved = await f.call("annotations.upsert", {
+        project_id: project.id, revision,
+        annotation: { id: crypto.randomUUID(), node_id: node.id, body_revision: doc.revision, range_unit: "codepoint", start, end, exact, note: "タブを移動しても引用位置を保持する" },
+      });
+      revision = saved.revision;
+    }
+    await f.call("settings.set", { active_project: project.id, tabs: [first, second].map((n) => ({ id: n.id, project_id: project.id })), active: first.id, panel: "explorer", aiVisible: false, bottom: false });
+    await f.page.reload();
+    const pane = f.page.locator('.editor-pane[data-pane="main"]');
+    const editor = pane.locator("textarea.inputarea");
+    await expect(editor).toBeAttached();
+    await expect(pane.locator(".annotation-mark").first()).toHaveText("引用𠮷");
+    await f.page.evaluate(() => { (window as any).__nativePerformance = window.performance; });
+    await f.page.clock.install();
+    await f.page.evaluate(() => { Object.defineProperty(window, "performance", { value: (window as any).__nativePerformance, configurable: true }); });
+    await f.page.clock.pauseAt(new Date(await f.page.evaluate(() => Date.now()) + 100));
+    await editor.focus();
+    await f.page.keyboard.press("Control+Home");
+    await f.page.keyboard.insertText(prefix);
+    await expect(f.page.locator(".saved-state")).toContainText("未保存");
+    await f.page.getByRole("tab", { name: "注釈原稿B", exact: true }).click();
+    await f.page.clock.runFor(50);
+    await expect(pane.locator(".annotation-mark").first()).toHaveText("別の");
+    await editor.focus();
+    await f.page.keyboard.press("Control+Home");
+    await f.page.keyboard.insertText(secondPrefix);
+    await f.page.getByRole("tab", { name: "注釈原稿A", exact: true }).click();
+    await f.page.clock.runFor(50);
+    await expect(f.page.locator(".saved-state")).toContainText("未保存");
+    await expect(pane.locator(".annotation-mark").first()).toHaveText("引用𠮷");
+    // Both captures start at the same project revision. A has no visible
+    // engine, and its successful track must not conflict with B's pending save.
+    await f.page.getByRole("tab", { name: "注釈原稿B", exact: true }).click();
+    await f.page.clock.runFor(50);
+    await editor.focus();
+    await f.page.keyboard.press("Control+s");
+    await expect.poll(async () => (await read(first.id)).content).toBe(prefix + original);
+    await expect.poll(async () => (await read(second.id)).content).toBe(secondPrefix + secondOriginal);
+    const body = await read(first.id), secondBody = await read(second.id);
+    await expect.poll(async () => {
+      const rows = await f.call("annotations.list", { project_id: project.id });
+      return [first.id, second.id].map((id) => {
+        const a = rows.data.items.find((item: any) => item.node_id === id);
+        return { start: a.start, end: a.end, exact: a.exact, revision: a.body_revision, status: a.status };
+      });
+    }).toEqual([
+      { start: 5 + Array.from(prefix).length, end: 8 + Array.from(prefix).length, exact: "引用𠮷", revision: body.revision, status: "open" },
+      { start: Array.from(secondPrefix).length, end: 2 + Array.from(secondPrefix).length, exact: "別の", revision: secondBody.revision, status: "open" },
+    ]);
+    await f.page.getByRole("tab", { name: "注釈原稿A", exact: true }).click();
+    await f.page.clock.runFor(50);
+    await expect(pane.locator(".annotation-mark").first()).toHaveText("引用𠮷");
+    expect(f.errors).toEqual([]);
+  } finally { await f.close(); }
+});

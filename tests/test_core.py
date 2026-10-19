@@ -244,10 +244,29 @@ class CoreTests(unittest.TestCase):
   result=self.rpc.call('git.commit',{'project_id':self.pid,'message':'原稿の初版'});self.assertEqual(len(result['commit']),40);self.assertFalse((self.project/'HOOK_EXECUTED').exists());self.assertEqual(self.read(n)['content'],'日本語本文')
  def test_HTML_EPUB_export_and_embedded_image(self):
   import fitz
-  (self.project/'assets/図.png').write_bytes(fitz.Pixmap(fitz.csRGB,fitz.IRect(0,0,4,4),False).tobytes('png'));self.node(content='日本語\n\n![図](../assets/図.png)')
+  (self.project/'assets/図.png').write_bytes(fitz.Pixmap(fitz.csRGB,fitz.IRect(0,0,4,4),False).tobytes('png'))
+  self.node(kind='chapter',content='日本語｜漢字《かんじ》\n\n![図](../assets/図.png)\n\n[参照](https://example.com)\n\n`<img src="example.png">`')
+  self.node(title='第二章',kind='chapter',content='続き')
   html=self.export('html');self.assertEqual(html['state'],'succeeded',html);text=pathlib.Path(html['artifacts'][0]).read_text();self.assertIn('data:image/png;base64',text);self.assertIn('日本語',text)
+  self.assertIn('<ruby>漢字<rt>かんじ</rt></ruby>',text);self.assertIn('href="https://example.com"',text);self.assertIn('&lt;img',text);self.assertIn('<hr',text)
   epub=self.export('epub');self.assertEqual(epub['state'],'succeeded',epub)
   with zipfile.ZipFile(epub['artifacts'][0]) as z:self.assertEqual(z.read('mimetype'),b'application/epub+zip')
+ def test_HTML_EPUB_export_rejects_raw_html_and_native_resource_attributes(self):
+  # Only this harmless fixture is referenced, outside the project. Neither
+  # raw HTML nor native attributes may bypass normal Markdown image checks.
+  with tempfile.TemporaryDirectory() as external:
+   fixture=pathlib.Path(external)/'export-review-fixture.txt';fixture.write_text('DOVEL_SAFE_EXPORT_FIXTURE',encoding='utf8')
+   uri=fixture.resolve().as_uri();tag=f'<img src="{uri}">'
+   sources=[tag,f'<div>\n{tag}\n</div>',f'```{{=html}}\n{tag}\n```',f'`{tag}`{{=html}}',f'<span data-src="{uri}">本文</span>',f'[本文]{{data-background-image="{uri}"}}']
+   n=self.node()
+   for source in sources:
+    self.write(n,source)
+    for fmt in ['html','epub']:
+     with self.subTest(format=fmt,source=source):
+      job=self.export(fmt,[n['id']]);self.assertEqual(job['state'],'failed',job)
+      self.assertIn('RESOURCE:',str(job['diagnostics']));self.assertEqual(job['artifacts'],[])
+      self.assertEqual(self.read(n)['content'],source)
+   self.assertEqual(fixture.read_text(encoding='utf8'),'DOVEL_SAFE_EXPORT_FIXTURE')
  def test_LibreOffice_DOCX_to_PDF_alternative(self):
   if WINE:self.skipTest('LibreOffice native Windows install is optional')
   import fitz

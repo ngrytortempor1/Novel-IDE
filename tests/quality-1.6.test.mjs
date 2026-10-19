@@ -162,6 +162,7 @@ test("I11: 古い注釈応答が新しい一覧を上書きせず、作品切替
     { call: () => (++requests === 1 ? first.promise : second.promise) },
     () => undefined,
     () => [],
+    { capture: () => undefined, adopt: () => {} },
   );
   const older = c.read("project");
   const rejected = assert.rejects(older, /CANCELLED/);
@@ -198,11 +199,15 @@ test("I11: 保存中の追加入力を保ち、注釈の追従と版を100回更
     },
   };
   let ranges = 0,
-    adopted = 0;
+    adopted = 0,
+    modelRevision;
   const engine = {
     projectId: "p",
     path: "/n.md",
-    setAnnotations: () => ranges++,
+    setAnnotations: (_items, revision) => {
+      ranges++;
+      modelRevision = revision;
+    },
     annotationRanges: () => [
       {
         id: "a",
@@ -233,10 +238,20 @@ test("I11: 保存中の追加入力を保ち、注釈の追従と版を100回更
     },
     () => doc,
     () => [engine],
+    {
+      capture: () => ({
+        revision: modelRevision,
+        anchors: engine.annotationRanges(),
+      }),
+      adopt: (_pid, _id, items, revision) => {
+        engine.adoptAnnotationBaseline(items);
+        modelRevision = revision;
+      },
+    },
   );
   await controller.attach("n", engine);
   for (let i = 1; i <= 100; i++) {
-    const capture = controller.capture(engine),
+    const capture = controller.capture(doc),
       before = doc;
     doc = {
       ...doc,
@@ -247,7 +262,7 @@ test("I11: 保存中の追加入力を保ち、注釈の追従と版を100回更
     await controller.saved(before, doc.revision, capture);
     assert.equal(doc.content, `引用・未保存${i}`);
     assert.equal(doc.dirty, true);
-    assert.equal(controller.capture(engine).revision, annotation.revision);
+    assert.equal(controller.capture(doc).revision, annotation.revision);
   }
   assert.equal(adopted, 100);
   assert.equal(ranges, 1);

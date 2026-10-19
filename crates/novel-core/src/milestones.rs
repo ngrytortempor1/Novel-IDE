@@ -1,6 +1,6 @@
 use crate::{model::Workspace, storage::*, writing_store as store};
 use serde_json::{json, Value};
-use std::{fs, io::Read, path::Path};
+use std::{collections::HashMap, fs, io::Read, path::Path};
 const OBJECT_QUOTA: u64 = 512 * 1024 * 1024;
 pub(crate) fn object_usage(root: &Path) -> Result<u64> {
     let dir = safe(root, ".novel/objects")?;
@@ -217,6 +217,17 @@ pub fn read(ws: &Workspace, p: &Value) -> Result<Value> {
     .map_err(|_| error("SCHEMA", "固定版はUTF-8です"))?;
     Ok(json!({"content":content,"revision":d["content_hash"],"manifest":m}))
 }
+
+fn restore_path(root: &Path, relative: &str) -> Result<std::path::PathBuf> {
+    let path = safe(root, relative)?;
+    if path.exists() {
+        // Resolve filesystem spelling too, including case aliases on Windows.
+        fs::canonicalize(path).map_err(|e| e.to_string())
+    } else {
+        Ok(path)
+    }
+}
+
 pub fn restore(ws: &Workspace, p: &Value) -> Result<Value> {
     let pid = text(p, "project_id")?;
     recover(ws, &json!({"project_id":pid}))?;
@@ -282,6 +293,16 @@ pub fn restore(ws: &Workspace, p: &Value) -> Result<Value> {
     )?;
     let new_data: Value =
         serde_json::from_slice(&new_structure).map_err(|_| error("SCHEMA", "固定版の構成"))?;
+    let mut path_owners = HashMap::new();
+    for n in current["nodes"].as_array().ok_or("SCHEMA: nodes")? {
+        let path = restore_path(&root, n["path"].as_str().ok_or("SCHEMA: path")?)?;
+        if path_owners
+            .insert(path, n["id"].as_str().ok_or("SCHEMA: node_id")?)
+            .is_some()
+        {
+            return Err(error("CONFLICT", "同じパスに複数の文書があります"));
+        }
+    }
     // Validate the captured paths against its structure rather than trusting manifest paths.
     let mut changes = Vec::new();
     for d in m["documents"].as_array().ok_or("SCHEMA: documents")? {
@@ -297,6 +318,12 @@ pub fn restore(ws: &Workspace, p: &Value) -> Result<Value> {
         }
         let path = target["path"].as_str().ok_or("SCHEMA: path")?;
         let target_path = safe(&root, path)?;
+        if path_owners
+            .get(&restore_path(&root, path)?)
+            .is_some_and(|owner| *owner != nid)
+        {
+            return Err(error("CONFLICT", "同じパスに別の文書があります"));
+        }
         let old = if target_path.exists() {
             Some(document_revision(&root, path)?)
         } else {
@@ -313,8 +340,27 @@ pub fn restore(ws: &Workspace, p: &Value) -> Result<Value> {
             {
                 return Err(error("CONFLICT", "本文が変更されています"));
             }
-        } else if old.is_some() {
-            return Err(error("CONFLICT", "同じパスに別の文書があります"));
+        } else {
+            // A document-only milestone does not restore the captured structure.
+            // Refuse before journaling rather than leaving a restored orphan.
+            if m["kind"] == "document" {
+                return Err(error(
+                    "CONFLICT",
+                    "削除済みの文書は作品全体の固定版から復元してください",
+                ));
+            }
+            let reviewed = preflight["documents"]
+                .as_array()
+                .ok_or("SCHEMA: preflight documents")?
+                .iter()
+                .find(|d| d["node_id"].as_str() == Some(nid))
+                .ok_or("SCHEMA: preflight document")?;
+            if reviewed["retained_revision"].as_str() != old.as_deref() {
+                return Err(error(
+                    "CONFLICT",
+                    "削除後に保持された本文が変更されています",
+                ));
+            }
         }
         if let Some(ref old_hash) = old {
             let b = fs::read(&target_path).map_err(|e| e.to_string())?;
@@ -731,6 +777,207 @@ mod tests {
         .unwrap()
         .exists());
     }
+
+    #[test]
+    fn project_restore_recovers_deleted_nodes_and_preserves_retained_bytes() {
+        for retain_file in [true, false] {
+            let (_d, ws, pid, ids) = fixture();
+            let m = create(&ws, &capture(&ws, &pid)).unwrap();
+            let root = ws.project(&pid).unwrap();
+            let doc = ws
+                .read(&json!({"project_id":pid,"node_id":ids[0]}))
+                .unwrap();
+            ws.write(&json!({"project_id":pid,"node_id":ids[0],"revision":doc["revision"],"content":"削除前の改稿😀"})).unwrap();
+            ws.delete_node(&json!({"project_id":pid,"node_id":ids[0]}))
+                .unwrap();
+            let path = safe(&root, doc["node"]["path"].as_str().unwrap()).unwrap();
+            assert_eq!(fs::read_to_string(&path).unwrap(), "削除前の改稿😀");
+            if !retain_file {
+                fs::remove_file(&path).unwrap();
+            }
+            let mut p = capture(&ws, &pid);
+            p["milestone_id"] = m["id"].clone();
+            p["operation_id"] = json!(id());
+            let checked = crate::milestone_context::preflight(&ws, &p).unwrap();
+            let missing = checked["documents"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|d| d["node_id"] == ids[0])
+                .unwrap();
+            assert!(missing["current_revision"].is_null());
+            assert_eq!(missing["changed"], true);
+            assert_eq!(
+                missing["retained_revision"],
+                if retain_file {
+                    json!(hash("削除前の改稿😀".as_bytes()))
+                } else {
+                    Value::Null
+                }
+            );
+            p["preflight_revision"] = checked["revision"].clone();
+            restore(&ws, &p).unwrap();
+            assert_eq!(
+                ws.read(&json!({"project_id":pid,"node_id":ids[0]}))
+                    .unwrap()["content"],
+                doc["content"]
+            );
+            let receipt = read_json(&root.join(format!(
+                ".novel/restore-receipts/{}.json",
+                p["operation_id"].as_str().unwrap()
+            )))
+            .unwrap();
+            let change = receipt["changes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|c| c["path"] == doc["node"]["path"])
+                .unwrap();
+            if retain_file {
+                assert_eq!(
+                    object_read(&root, change["before"].as_str().unwrap()).unwrap(),
+                    "削除前の改稿😀".as_bytes()
+                );
+            } else {
+                assert!(change["before"].is_null());
+            }
+            assert_eq!(restore(&ws, &p).unwrap()["replayed"], true);
+        }
+    }
+
+    #[test]
+    fn retained_document_edits_invalidate_preflight_before_any_restore_write() {
+        let (_d, ws, pid, ids) = fixture();
+        let m = create(&ws, &capture(&ws, &pid)).unwrap();
+        let root = ws.project(&pid).unwrap();
+        let doc = ws
+            .read(&json!({"project_id":pid,"node_id":ids[0]}))
+            .unwrap();
+        ws.delete_node(&json!({"project_id":pid,"node_id":ids[0]}))
+            .unwrap();
+        let mut p = capture(&ws, &pid);
+        p["milestone_id"] = m["id"].clone();
+        p["preflight_revision"] =
+            crate::milestone_context::preflight(&ws, &p).unwrap()["revision"].clone();
+        let structure = fs::read(root.join(".novel/structure.json")).unwrap();
+        let path = safe(&root, doc["node"]["path"].as_str().unwrap()).unwrap();
+        atomic(&path, "影響確認後の外部編集".as_bytes()).unwrap();
+        assert!(restore(&ws, &p).unwrap_err().starts_with("PREFLIGHT:"));
+        assert_eq!(fs::read_to_string(&path).unwrap(), "影響確認後の外部編集");
+        assert_eq!(
+            fs::read(root.join(".novel/structure.json")).unwrap(),
+            structure
+        );
+        assert!(!root.join(".novel/restore-pending.json").exists());
+    }
+
+    #[test]
+    fn restore_refuses_a_deleted_path_now_owned_by_another_node() {
+        let (_d, ws, pid, ids) = fixture();
+        let m = create(&ws, &capture(&ws, &pid)).unwrap();
+        let root = ws.project(&pid).unwrap();
+        let doc = ws
+            .read(&json!({"project_id":pid,"node_id":ids[0]}))
+            .unwrap();
+        ws.delete_node(&json!({"project_id":pid,"node_id":ids[0]}))
+            .unwrap();
+        let other = ws
+            .add_node(
+                &json!({"project_id":pid,"kind":"scene","title":"別文書","content":"別文書の本文"}),
+            )
+            .unwrap();
+        let mut structure = ws.structure(&pid).unwrap();
+        structure["nodes"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|n| n["id"] == other["id"])
+            .unwrap()["path"] = doc["node"]["path"].clone();
+        ws.persist_structure(&pid, &structure).unwrap();
+        let path = safe(&root, doc["node"]["path"].as_str().unwrap()).unwrap();
+        atomic(&path, "別文書の本文".as_bytes()).unwrap();
+        let mut p = capture(&ws, &pid);
+        p["milestone_id"] = m["id"].clone();
+        p["preflight_revision"] =
+            crate::milestone_context::preflight(&ws, &p).unwrap()["revision"].clone();
+        let before = fs::read(root.join(".novel/structure.json")).unwrap();
+        assert!(restore(&ws, &p).unwrap_err().starts_with("CONFLICT:"));
+        assert_eq!(fs::read_to_string(&path).unwrap(), "別文書の本文");
+        assert_eq!(
+            fs::read(root.join(".novel/structure.json")).unwrap(),
+            before
+        );
+        assert!(!root.join(".novel/restore-pending.json").exists());
+    }
+
+    #[test]
+    fn deleted_node_restore_journal_resumes_after_files_but_before_structure() {
+        let (_d, ws, pid, ids) = fixture();
+        let m = create(&ws, &capture(&ws, &pid)).unwrap();
+        let root = ws.project(&pid).unwrap();
+        ws.delete_node(&json!({"project_id":pid,"node_id":ids[0]}))
+            .unwrap();
+        let mut p = capture(&ws, &pid);
+        p["milestone_id"] = m["id"].clone();
+        p["preflight_revision"] =
+            crate::milestone_context::preflight(&ws, &p).unwrap()["revision"].clone();
+        let result = restore(&ws, &p).unwrap();
+        let receipt_path = root.join(format!(
+            ".novel/restore-receipts/{}.json",
+            result["operation_id"].as_str().unwrap()
+        ));
+        let journal = read_json(&receipt_path).unwrap();
+        // Recreate a crash after document writes, with the deleted-node structure
+        // still on disk. The journal must protect a later edit before continuing.
+        atomic(
+            &root.join(".novel/structure.json"),
+            &object_read(&root, journal["before_structure"].as_str().unwrap()).unwrap(),
+        )
+        .unwrap();
+        write_json(&root.join(".novel/restore-pending.json"), &journal).unwrap();
+        fs::remove_file(receipt_path).unwrap();
+        let change = &journal["changes"][0];
+        let path = safe(&root, change["path"].as_str().unwrap()).unwrap();
+        atomic(&path, "復元途中の外部編集".as_bytes()).unwrap();
+        let fresh = Workspace::new(&ws.root).unwrap();
+        assert!(recover(&fresh, &json!({"project_id":pid}))
+            .unwrap_err()
+            .starts_with("RECOVERY_CONFLICT:"));
+        assert_eq!(fs::read_to_string(&path).unwrap(), "復元途中の外部編集");
+        assert!(fresh.node(&pid, &ids[0]).is_err());
+        atomic(
+            &path,
+            &object_read(&root, change["after"].as_str().unwrap()).unwrap(),
+        )
+        .unwrap();
+        recover(&fresh, &json!({"project_id":pid})).unwrap();
+        assert_eq!(
+            fresh
+                .read(&json!({"project_id":pid,"node_id":ids[0]}))
+                .unwrap()["content"],
+            "一𠮷\r\n"
+        );
+        assert!(!root.join(".novel/restore-pending.json").exists());
+    }
+
+    #[test]
+    fn document_only_restore_refuses_deleted_nodes_before_journaling() {
+        let (_d, ws, pid, ids) = fixture();
+        let mut params = capture(&ws, &pid);
+        params["node_id"] = json!(ids[0]);
+        let m = create(&ws, &params).unwrap();
+        ws.delete_node(&json!({"project_id":pid,"node_id":ids[0]}))
+            .unwrap();
+        let mut p = capture(&ws, &pid);
+        p["milestone_id"] = m["id"].clone();
+        p["preflight_revision"] =
+            crate::milestone_context::preflight(&ws, &p).unwrap()["revision"].clone();
+        assert!(restore(&ws, &p).unwrap_err().starts_with("CONFLICT:"));
+        let root = ws.project(&pid).unwrap();
+        assert!(!root.join(".novel/restore-pending.json").exists());
+        assert!(ws.node(&pid, &ids[0]).is_err());
+    }
+
     #[test]
     fn gc_reclaims_only_old_unrooted_objects_and_fails_closed_on_unknown_manifest() {
         let (_d, ws, pid, _ids) = fixture();

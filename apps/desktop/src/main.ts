@@ -3058,15 +3058,16 @@ function startPi() {
   });
   return host;
 }
+type PiStartOptions = {
+  reviewPass?: "orthography" | "perspective" | "causality";
+  passesLeft?: number;
+  withoutCheckpoint?: boolean;
+  reviewStep?: number;
+};
 async function startPiRun(
   p: any,
   profile: "author" | "maintenance",
-  options?: {
-    reviewPass?: "orthography" | "perspective" | "causality";
-    passesLeft?: number;
-    withoutCheckpoint?: boolean;
-    reviewStep?: number;
-  },
+  options?: PiStartOptions,
 ) {
   if (piBusy || piHarness.current() || (reviewWork && !options?.reviewPass))
     throw new Error("BUSY: Piは処理中です");
@@ -3075,6 +3076,33 @@ async function startPiRun(
   if (memoryGuard.isLocked()) throw new Error("MEMORY_LIMIT");
   if (profile === "maintenance" && selfCare.getState().running)
     throw new Error("BUSY: 点検の完了を待ってください");
+  // Claim the request before authentication or Core RPC can yield. Cancellation
+  // invalidates this owner even before a PiHarness run has been registered.
+  const preparation = ++piGeneration,
+    owner = core,
+    root = workspace;
+  piBusy = true;
+  const ensurePreparation = () => {
+    if (preparation !== piGeneration || core !== owner || workspace !== root)
+      throw new Error("CANCELLED: AI作業の準備を中止しました");
+    if (memoryGuard.isLocked()) throw new Error("MEMORY_LIMIT");
+  };
+  try {
+    return await startPreparedPiRun(p, profile, ensurePreparation, options);
+  } finally {
+    // An old request can finish after its replacement has already started.
+    if (preparation === piGeneration && !piHarness.current()) {
+      piBusy = false;
+      piToolRegistry.clear();
+    }
+  }
+}
+async function startPreparedPiRun(
+  p: any,
+  profile: "author" | "maintenance",
+  ensurePreparation: () => void,
+  options?: PiStartOptions,
+) {
   const input = z
     .object({
       project_id: uuid.optional(),
@@ -3102,6 +3130,7 @@ async function startPiRun(
   }
   if (input.provider === "chatgpt") {
     await chatgptAuth.restore();
+    ensurePreparation();
     if (!chatgptAuth.status().planUsageEnabled)
       throw new Error(
         "AUTH: ChatGPTにログインしてプラン利用を有効にしてください",
@@ -3112,6 +3141,7 @@ async function startPiRun(
         "AUTH: ChatGPTのモデル一覧を取得できません。接続を確認してください",
       );
     });
+    ensurePreparation();
     if (
       chatgptProfile !== chatgptAuth.status().account?.id ||
       chatgptAuth.status().busy
@@ -3145,16 +3175,15 @@ async function startPiRun(
     !nodeIds.includes(input.focus_node_id)
   )
     throw new Error("PERMISSION: 焦点場面は選択した原稿の範囲内です");
-  if (piBusy || piHarness.current()) throw new Error("BUSY: Piは処理中です");
+  ensurePreparation();
   let writingMemoryRevision =
     profile === "author"
       ? (await rpc("writing.memory.revision", { project_id: input.project_id }))
           .revision
       : undefined;
-  if (piBusy || piHarness.current()) throw new Error("BUSY: Piは処理中です");
+  ensurePreparation();
   const agentTools: any[] = [];
   piToolRegistry.clear();
-  piGeneration++;
   if (profile === "author")
     for (const manifest of listPlugins()) {
       const grant = activePlugins.get(manifest.plugin_id);
@@ -3192,72 +3221,66 @@ async function startPiRun(
   let taskState: any,
     runLimits = { ...piBudgets[profile] };
   if (profile === "author") {
-    const preparation = piGeneration;
-    piBusy = true;
-    try {
-      await rpc("milestone.recover", { project_id: input.project_id });
-      await rpc("session.branch.recover", { project_id: input.project_id });
-      const memory = await rpc("writing.memory.preflight", {
+    await rpc("milestone.recover", { project_id: input.project_id });
+    ensurePreparation();
+    await rpc("session.branch.recover", { project_id: input.project_id });
+    ensurePreparation();
+    const memory = await rpc("writing.memory.preflight", {
+      project_id: input.project_id,
+      node_ids: nodeIds,
+      ...(input.focus_node_id ? { focus_node_id: input.focus_node_id } : {}),
+    });
+    ensurePreparation();
+    writingMemoryRevision = memory.memory_revision;
+    if (input.task_id) {
+      taskState = await rpc("writing_task.get", {
         project_id: input.project_id,
-        node_ids: nodeIds,
-        ...(input.focus_node_id ? { focus_node_id: input.focus_node_id } : {}),
+        task_id: input.task_id,
       });
-      writingMemoryRevision = memory.memory_revision;
-      if (input.task_id) {
-        taskState = await rpc("writing_task.get", {
-          project_id: input.project_id,
-          task_id: input.task_id,
-        });
-        if (!taskState.data) throw new Error("NOT_FOUND: AI作業がありません");
-        taskState = await rpc("writing_task.resume", {
-          project_id: input.project_id,
-          task_id: input.task_id,
-          revision: taskState.revision,
-          node_ids: nodeIds,
-        });
-      } else {
-        taskState = await rpc("writing_task.plan", {
-          project_id: input.project_id,
-          task_id: randomUUID(),
-          parent_session_id: sessionId,
-          scope: nodeIds,
-          goal: input.prompt,
-          steps: [
-            "対象の原稿を取得",
-            "根拠を点検",
-            "結果・提案を整理",
-            "著者が比較",
-          ],
-        });
-      }
-      if (preparation !== piGeneration)
-        throw new Error("CANCELLED: AI作業の準備を中止しました");
+      ensurePreparation();
+      if (!taskState.data) throw new Error("NOT_FOUND: AI作業がありません");
+      taskState = await rpc("writing_task.resume", {
+        project_id: input.project_id,
+        task_id: input.task_id,
+        revision: taskState.revision,
+        node_ids: nodeIds,
+      });
+    } else {
+      taskState = await rpc("writing_task.plan", {
+        project_id: input.project_id,
+        task_id: randomUUID(),
+        parent_session_id: sessionId,
+        scope: nodeIds,
+        goal: input.prompt,
+        steps: [
+          "対象の原稿を取得",
+          "根拠を点検",
+          "結果・提案を整理",
+          "著者が比較",
+        ],
+      });
+    }
+    ensurePreparation();
+    runLimits = {
+      ...runLimits,
+      turns: 10 - taskState.data.budget.turns,
+      tools: 32 - taskState.data.budget.tools,
+      durationMs: 120000 - taskState.data.budget.wall_ms,
+    };
+    if (options?.passesLeft) {
       runLimits = {
         ...runLimits,
-        turns: 10 - taskState.data.budget.turns,
-        tools: 32 - taskState.data.budget.tools,
-        durationMs: 120000 - taskState.data.budget.wall_ms,
+        turns: Math.ceil(runLimits.turns / options.passesLeft),
+        tools: Math.ceil(runLimits.tools / options.passesLeft),
+        durationMs: Math.ceil(runLimits.durationMs / options.passesLeft),
       };
-      if (options?.passesLeft) {
-        runLimits = {
-          ...runLimits,
-          turns: Math.ceil(runLimits.turns / options.passesLeft),
-          tools: Math.ceil(runLimits.tools / options.passesLeft),
-          durationMs: Math.ceil(runLimits.durationMs / options.passesLeft),
-        };
-      }
-    } catch (e) {
-      if (preparation === piGeneration) {
-        piBusy = false;
-        piToolRegistry.clear();
-      }
-      throw e;
     }
   }
   const worldContext =
     profile === "author"
       ? await rpc("world_branch.context", { project_id: input.project_id })
       : undefined;
+  ensurePreparation();
   const contextKey = createHash("sha256")
     .update(
       JSON.stringify({
@@ -3449,14 +3472,20 @@ async function startPiRun(
       piContexts.get(run.id)!.worldRevision = worldContext?.revision;
     const host = startPi();
     if (input.provider === "chatgpt") {
-      chatgptBridge = await new ChatGPTBridge(
+      const bridge = await new ChatGPTBridge(
         chatgptConnector.client,
         input.model,
         () => piHarness.ensure(run),
       ).start();
-      piHarness.ensure(run);
-      input.endpoint = chatgptBridge.endpoint;
-      key = chatgptBridge.key;
+      try {
+        piHarness.ensure(run);
+        chatgptBridge = bridge;
+        input.endpoint = bridge.endpoint;
+        key = bridge.key;
+      } catch (error) {
+        bridge.close();
+        throw error;
+      }
     }
     if (piContexts.get(run.id)?.cancelling)
       throw new Error("CANCELLED: Piの開始準備を中止しました");
