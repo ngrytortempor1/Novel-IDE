@@ -1,6 +1,6 @@
 # 1.6.1 自動検証記録
 
-[PR #7](https://github.com/ngrytortempor1/Dovel-IDE/pull/7)の6件の修正を取り込み、1.6.1のソースとWindows配布物を検証します。
+[PR #7](https://github.com/ngrytortempor1/Dovel-IDE/pull/7)の6件の修正を取り込み、1.6.1のソースとWindows配布物を検証しました。
 
 利用者から「CIは良いので、バージョンアップして正式に取り入れといて」と指示を受領しました。GitHub Actionsの通過を公開条件にせず、ローカルの自動検証と配布物の照合を用います。人による操作・聴き取り評価は行いません。
 
@@ -34,3 +34,7 @@
 ## GitHub Actionsの状態
 
 [PR時点の実行](https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/39193873993)はWindowsの2ジョブが実行ステップ0件のまま失敗し、Linuxは未実行でした。GitHubの注記は請求または利用上限を理由としており、ソースや配布版の試験が実行されて失敗した結果とは区別します。[観測記録](ci-observation.json)に保存しています。利用者指定に従いCIを公開条件から外しました。CIの再実行や請求設定の変更は行っていません。
+
+## 公開と再取得
+
+[v1.6.1](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.6.1)を公開し、6添付ファイルを公開後に新規取得して全SHA-256の一致を確認しました。タグ・最新版指定・リポジトリ非公開・以前の16リリースの維持も照合しました。[公開証跡](publication.json)と[最終検証](verification.json)を参照してください。公開証跡はタグより後の文書コミットに保持します。アプリ実装はタグから変更していません。

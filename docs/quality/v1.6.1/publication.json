@@ -1,0 +1,97 @@
+{
+  "version": "1.6.1",
+  "checked_at": "2026-10-19T11:28:09.152Z",
+  "source_commit": "40901fec430e01284dd3fdcd78bea6e99eb12d3b",
+  "pull_request": {
+    "number": 7,
+    "url": "https://github.com/ngrytortempor1/Dovel-IDE/pull/7",
+    "head_commit": "369c87222b381192cf337a6c8950b8688129b14e",
+    "merge_commit": "8460d0a2465cb46471cc37a683e4db8d540115f8",
+    "merged": true
+  },
+  "publication_gate": {
+    "selected": "local-automatic-verification",
+    "user_request": "CIは良いので、バージョンアップして正式に取り入れといて",
+    "ci_required": false
+  },
+  "release": {
+    "id": 417210689,
+    "url": "https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.6.1",
+    "tag": "v1.6.1",
+    "published_at": "2026-10-19T11:26:23Z",
+    "draft": false,
+    "prerelease": false
+  },
+  "repository_private": true,
+  "previous_releases_preserved": [
+    "v1.6.0",
+    "v1.5.1",
+    "v1.5.0",
+    "v1.4.3",
+    "v1.4.2",
+    "v1.4.1",
+    "v1.4.0",
+    "v1.3.1",
+    "v1.3.0-preview.1",
+    "v1.2.2-preview.1",
+    "v1.2.1-preview.1",
+    "v1.2.0-preview.1",
+    "v1.1.0",
+    "v1.0.0",
+    "v0.4.2",
+    "v0.4.1"
+  ],
+  "assets": [
+    {
+      "name": "Novel-IDE-1.6.1-windows-x64.zip",
+      "sha256": "fe4df12b5afdc3fe135e7b9a9b676cae0a5afeb0a0d08544fc318f1d0d33f4a1",
+      "asset_id": 656078730,
+      "bytes": 376035733,
+      "github_digest": "sha256:fe4df12b5afdc3fe135e7b9a9b676cae0a5afeb0a0d08544fc318f1d0d33f4a1",
+      "downloaded_sha256": "fe4df12b5afdc3fe135e7b9a9b676cae0a5afeb0a0d08544fc318f1d0d33f4a1"
+    },
+    {
+      "name": "Novel-IDE-1.6.1-windows-x64-Setup.exe",
+      "sha256": "dec59ffce86b826ea3d992d0b087374e48a76acf40ee3287907de5fac133539c",
+      "asset_id": 656078731,
+      "bytes": 295489172,
+      "github_digest": "sha256:dec59ffce86b826ea3d992d0b087374e48a76acf40ee3287907de5fac133539c",
+      "downloaded_sha256": "dec59ffce86b826ea3d992d0b087374e48a76acf40ee3287907de5fac133539c"
+    },
+    {
+      "name": "verification-1.6.1.json",
+      "sha256": "7922db511b40da107e8d645e6d90410296d69c9a6c833c9c96d729d56651d3a9",
+      "asset_id": 656078729,
+      "bytes": 11795,
+      "github_digest": "sha256:7922db511b40da107e8d645e6d90410296d69c9a6c833c9c96d729d56651d3a9",
+      "downloaded_sha256": "7922db511b40da107e8d645e6d90410296d69c9a6c833c9c96d729d56651d3a9"
+    },
+    {
+      "name": "distribution-checks.json",
+      "sha256": "49b7f3f14b505227c120750e6cb56804562a885238b80f3f311de031be83756f",
+      "asset_id": 656078733,
+      "bytes": 3125,
+      "github_digest": "sha256:49b7f3f14b505227c120750e6cb56804562a885238b80f3f311de031be83756f",
+      "downloaded_sha256": "49b7f3f14b505227c120750e6cb56804562a885238b80f3f311de031be83756f"
+    },
+    {
+      "name": "payload-member-sha256.json",
+      "sha256": "f466e4bb38f24d0443e2da0b7f97c50eeb0e824795c3fc5c6255eb1076270b54",
+      "asset_id": 656078734,
+      "bytes": 758398,
+      "github_digest": "sha256:f466e4bb38f24d0443e2da0b7f97c50eeb0e824795c3fc5c6255eb1076270b54",
+      "downloaded_sha256": "f466e4bb38f24d0443e2da0b7f97c50eeb0e824795c3fc5c6255eb1076270b54"
+    },
+    {
+      "name": "SHA256SUMS.txt",
+      "sha256": "0bfc6bec76ae3c750dc13b16d3c43b2f946634f53d96a280529e0a845296f754",
+      "asset_id": 656078767,
+      "bytes": 476,
+      "github_digest": "sha256:0bfc6bec76ae3c750dc13b16d3c43b2f946634f53d96a280529e0a845296f754",
+      "downloaded_sha256": "0bfc6bec76ae3c750dc13b16d3c43b2f946634f53d96a280529e0a845296f754"
+    }
+  ],
+  "tag_commit": "40901fec430e01284dd3fdcd78bea6e99eb12d3b",
+  "latest_release_verified": true,
+  "actual_post_publication_redownload_verified": true
+}
