@@ -1,0 +1,12 @@
+{
+  "source_suite": {
+    "passed": 153,
+    "failed": 1,
+    "accepted_as_success": false,
+    "log": "../ui-source-focus-failed.txt"
+  },
+  "failure": "Quick Open selection of an already-open document did not focus its editor. Existing five-second assertion failed.",
+  "source_application_changed_since_build": false,
+  "analysis": "DocumentLoader.load now always yields. Palette dismissal may commit before openNode records a focus request. When the selected document is already active, the existing focus effect has no later dependency change to observe the request. A focus request needs its own render signal.",
+  "scope": "Preserve original failure; do not relax focus or saved-content assertions."
+}

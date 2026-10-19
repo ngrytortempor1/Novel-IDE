@@ -1,0 +1,38 @@
+{
+  "checked_at": "2026-10-19T11:02:20.088Z",
+  "engine": {
+    "name": "axe-core",
+    "version": "4.10.3"
+  },
+  "violations": [],
+  "passes": 27,
+  "incomplete": [
+    {
+      "id": "color-contrast",
+      "nodes": [
+        [
+          "button[aria-label=\"原稿の前の位置へ戻る\"]"
+        ],
+        [
+          "button[aria-label=\"お気に入り シーン\"]"
+        ],
+        [
+          "button[aria-label=\"お気に入り 会話\"]"
+        ],
+        [
+          "button[aria-label=\"削除 会話\"]"
+        ],
+        [
+          "button[title=\"出力ジョブと診断の読み方\"]"
+        ],
+        [
+          ".job-list > .muted"
+        ],
+        [
+          "textarea[aria-label=\"AIへの依頼\"]"
+        ]
+      ]
+    }
+  ],
+  "scope": "Automated Chromium WCAG checks; not a screen-reader acceptance test"
+}

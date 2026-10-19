@@ -1,0 +1,212 @@
+# Page snapshot
+
+```yaml
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - img [ref=e6]
+      - strong [ref=e8]: NOVELIDE
+      - generic [ref=e9]: LOCAL WORKSPACE
+    - group "原稿の移動履歴" [ref=e10]:
+      - button "原稿の前の位置へ戻る" [disabled] [ref=e11]: ←
+      - button "原稿の次の位置へ進む" [disabled] [ref=e12]: →
+      - button "最後の編集位置へ移動" [disabled] [ref=e13]: 編集位置
+    - button "コマンドを検索、文書を開く ⌘ / Ctrl ⇧ P" [ref=e14] [cursor=pointer]:
+      - img [ref=e15]
+      - generic [ref=e18]: コマンドを検索、文書を開く
+      - generic [ref=e19]: ⌘ / Ctrl ⇧ P
+    - generic [ref=e20]:
+      - button "集中モード" [disabled] [ref=e21]:
+        - img [ref=e22]
+      - button "構成ボードを開く" [disabled] [ref=e27]:
+        - img [ref=e28]
+      - button "サイドバー" [ref=e31] [cursor=pointer]:
+        - img [ref=e32]
+      - button "分割" [disabled] [ref=e34]:
+        - img [ref=e35]
+      - button "ログ" [ref=e37] [cursor=pointer]:
+        - img [ref=e38]
+      - button "AI" [ref=e40] [cursor=pointer]:
+        - img [ref=e41]
+      - button "テーマを切替" [ref=e43] [cursor=pointer]:
+        - img [ref=e44]
+      - button "使い方" [ref=e50] [cursor=pointer]:
+        - img [ref=e51]
+  - generic [ref=e54]:
+    - navigation [ref=e55]:
+      - button "作品" [ref=e56] [cursor=pointer]:
+        - img [ref=e57]
+      - button "検索" [ref=e59] [cursor=pointer]:
+        - img [ref=e60]
+      - button "スニペット" [disabled] [ref=e63]:
+        - img [ref=e64]
+      - button "出力" [disabled] [ref=e67]:
+        - img [ref=e68]
+      - button "拡張" [ref=e74] [cursor=pointer]:
+        - img [ref=e75]
+      - button "資料・構成" [disabled] [ref=e76]:
+        - img [ref=e77]
+      - button "設定" [ref=e80] [cursor=pointer]:
+        - img [ref=e81]
+    - complementary [ref=e84]:
+      - generic [ref=e85]:
+        - generic [ref=e86]: エクスプローラー
+        - button "作品と文書の使い方" [ref=e87] [cursor=pointer]:
+          - img [ref=e88]
+          - text: 作品と文書の使い方
+        - button "閉じる" [ref=e91] [cursor=pointer]:
+          - img [ref=e92]
+      - generic [ref=e95]:
+        - combobox "作品を切替" [ref=e96] [cursor=pointer]:
+          - option "作品がありません" [selected]
+        - button "新しい作品" [ref=e97] [cursor=pointer]:
+          - img [ref=e98]
+      - generic [ref=e99]:
+        - text: 作品と資料
+        - generic [ref=e100]:
+          - button "章を追加" [disabled] [ref=e101]:
+            - img [ref=e102]
+          - button "シーンを追加" [disabled] [ref=e104]:
+            - img [ref=e105]
+      - button "今日の執筆机を開く" [disabled] [ref=e106]
+      - generic [ref=e108]:
+        - paragraph [ref=e109]: 物語を、ここから。
+        - text: 作品を作成して章とシーンを追加します。
+      - generic [ref=e110]:
+        - button "人物" [disabled] [ref=e111]:
+          - img [ref=e112]
+          - text: 人物
+        - button "世界観" [disabled] [ref=e117]:
+          - img [ref=e118]
+          - text: 世界観
+        - button "メモ" [disabled] [ref=e121]:
+          - img [ref=e122]
+          - text: メモ
+      - button "workspace" [ref=e125] [cursor=pointer]:
+        - img [ref=e126]
+        - text: workspace
+    - separator "サイドバーの幅" [ref=e128]
+    - main [ref=e129]:
+      - generic [ref=e130]:
+        - group [ref=e132]:
+          - generic "場面・資料・改稿" [ref=e133] [cursor=pointer]
+        - button "執筆管理" [disabled] [ref=e134]
+        - button "Web資料" [disabled] [ref=e135]
+        - button "通し原稿" [disabled] [ref=e136]
+        - button "プレビュー" [disabled] [ref=e137]:
+          - img [ref=e138]
+        - button "保存" [ref=e140] [cursor=pointer]:
+          - img [ref=e141]
+      - generic [ref=e146]:
+        - img [ref=e148]
+        - generic [ref=e150]: A PLACE FOR YOUR NEXT STORY
+        - heading "物語に、 ひとつのワークスペースを。" [level=1] [ref=e151]:
+          - text: 物語に、
+          - text: ひとつのワークスペースを。
+        - paragraph [ref=e152]:
+          - text: 原稿も、登場人物も、思いつきの断片も。
+          - text: あなたの手元に残る、執筆のための場所。
+        - button "新しい作品をはじめる" [ref=e153] [cursor=pointer]:
+          - img [ref=e154]
+          - text: 新しい作品をはじめる
+        - button "ワークスペースを開く" [ref=e155] [cursor=pointer]:
+          - img [ref=e156]
+          - text: ワークスペースを開く
+        - generic [ref=e158]:
+          - generic [ref=e159]:
+            - generic [ref=e160]: Ctrl P
+            - text: 文書を開く
+          - generic [ref=e161]:
+            - generic [ref=e162]: Ctrl ⇧ P
+            - text: コマンド
+          - generic [ref=e163]:
+            - generic [ref=e164]: Ctrl S
+            - text: 保存
+        - generic [ref=e165]:
+          - img [ref=e166]
+          - text: オフラインで執筆・保存・出力できます
+      - generic [ref=e168]:
+        - generic [ref=e169]:
+          - generic [ref=e170]: 出力ジョブ・診断
+          - button "出力ジョブと診断の読み方" [ref=e171] [cursor=pointer]:
+            - img [ref=e172]
+            - text: 出力ジョブと診断の読み方
+          - button "診断パネルを閉じる" [ref=e175] [cursor=pointer]:
+            - img [ref=e176]
+        - paragraph [ref=e180]: 書き出しの進捗と、保存・拡張機能の診断がここに表示されます。
+    - separator "アシスタントの幅" [ref=e181]
+    - complementary [ref=e182]:
+      - generic [ref=e183]:
+        - generic [ref=e184]:
+          - img [ref=e185]
+          - text: 執筆アシスタント
+        - button "アシスタントを閉じる" [ref=e187] [cursor=pointer]:
+          - img [ref=e188]
+      - generic [ref=e191]:
+        - generic [ref=e192]: WRITING ASSISTANT
+        - button "AI接続と会話の使い方" [ref=e193] [cursor=pointer]:
+          - img [ref=e194]
+          - text: AI接続と会話の使い方
+        - button "AI相談と差分承認の使い方" [ref=e197] [cursor=pointer]:
+          - img [ref=e198]
+          - text: AI相談と差分承認の使い方
+        - combobox "AIモード" [ref=e201] [cursor=pointer]:
+          - option "校正" [selected]
+          - option "批評"
+          - option "整合性"
+          - option "構成"
+          - option "生成"
+        - combobox "AI接続" [ref=e202] [cursor=pointer]:
+          - option "デモ · 外部送信なし" [selected]
+          - option "ローカルモデル"
+          - option "OpenAI API"
+          - option "ChatGPTプラン"
+        - group [ref=e203]:
+          - generic "読取対象を選択 0文書" [ref=e204] [cursor=pointer]:
+            - text: 読取対象を選択
+            - generic [ref=e205]: 0文書
+        - generic [ref=e206]:
+          - img [ref=e207]
+          - text: 本文を開いてください
+      - generic [ref=e210]:
+        - group [ref=e211]:
+          - generic "参照情報：許可・候補・取得・除外" [ref=e212]
+        - generic [ref=e213]:
+          - img [ref=e215]
+          - heading "もうひとつの視点を。" [level=3] [ref=e217]
+          - paragraph [ref=e218]:
+            - text: 矛盾の確認、言葉の推敲、構成の相談。
+            - text: 原稿を変える前に、必ず差分で確認します。
+          - button "この場面の表現を校正して" [ref=e219] [cursor=pointer]:
+            - text: この場面の表現を校正して
+            - img [ref=e220]
+          - button "人物の行動に矛盾がないか確認して" [ref=e222] [cursor=pointer]:
+            - text: 人物の行動に矛盾がないか確認して
+            - img [ref=e223]
+          - button "伏線と時系列を整理して" [ref=e225] [cursor=pointer]:
+            - text: 伏線と時系列を整理して
+            - img [ref=e226]
+          - generic [ref=e228]: デモでは相談・差分・承認の流れを試せます。実際の文章の提案にはモデルへの接続が必要です。
+      - generic [ref=e229]:
+        - textbox "AIへの依頼" [ref=e230]:
+          - /placeholder: この場面について相談する…
+        - generic [ref=e231]:
+          - generic [ref=e232]: 読取・検索・提案のみ
+          - button "送信" [disabled] [ref=e233]:
+            - text: 送信
+            - img [ref=e234]
+        - generic [ref=e236]:
+          - button "3つの観点で点検" [disabled] [ref=e237]
+          - button "完了した会話から別案を作る" [disabled] [ref=e238]
+          - button "新しいAI作業" [ref=e239] [cursor=pointer]
+          - button "新しい会話" [ref=e240] [cursor=pointer]
+          - button "履歴" [ref=e241] [cursor=pointer]
+          - button "AIを停止" [ref=e242] [cursor=pointer]
+  - contentinfo [ref=e243]:
+    - generic [ref=e244]:
+      - img [ref=e245]
+      - text: LOCAL
+    - status [ref=e247]: 準備完了
+    - button "すべて保存" [ref=e248] [cursor=pointer]:
+      - img [ref=e249]
+```

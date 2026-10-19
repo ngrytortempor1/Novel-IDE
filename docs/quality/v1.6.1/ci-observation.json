@@ -1,0 +1,85 @@
+{
+  "checked_at": "2026-10-19T11:19:48.548Z",
+  "run": {
+    "conclusion": "failure",
+    "createdAt": "2026-10-19T03:16:04Z",
+    "event": "pull_request",
+    "headSha": "369c87222b381192cf337a6c8950b8688129b14e",
+    "jobs": [
+      {
+        "completedAt": "2026-10-19T03:16:06Z",
+        "conclusion": "failure",
+        "databaseId": 117872294082,
+        "name": "windows-source",
+        "startedAt": "2026-10-19T03:16:04Z",
+        "status": "completed",
+        "steps": [],
+        "url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/39193873993/job/117872294082"
+      },
+      {
+        "completedAt": "2026-10-19T03:16:06Z",
+        "conclusion": "failure",
+        "databaseId": 117872294291,
+        "name": "windows",
+        "startedAt": "2026-10-19T03:16:04Z",
+        "status": "completed",
+        "steps": [],
+        "url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/39193873993/job/117872294291"
+      },
+      {
+        "completedAt": "2026-10-19T03:16:04Z",
+        "conclusion": "skipped",
+        "databaseId": 117872295396,
+        "name": "linux",
+        "startedAt": "2026-10-19T03:16:05Z",
+        "status": "completed",
+        "steps": [],
+        "url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/39193873993/job/117872295396"
+      }
+    ],
+    "status": "completed",
+    "url": "https://github.com/ngrytortempor1/Dovel-IDE/actions/runs/39193873993"
+  },
+  "jobs": [
+    {
+      "name": "windows-source",
+      "annotations": [
+        {
+          "path": ".github",
+          "blob_href": "https://github.com/ngrytortempor1/Dovel-IDE/blob/369c87222b381192cf337a6c8950b8688129b14e/.github",
+          "start_line": 1,
+          "start_column": null,
+          "end_line": 1,
+          "end_column": null,
+          "annotation_level": "failure",
+          "title": "",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+          "raw_details": ""
+        }
+      ]
+    },
+    {
+      "name": "windows",
+      "annotations": [
+        {
+          "path": ".github",
+          "blob_href": "https://github.com/ngrytortempor1/Dovel-IDE/blob/369c87222b381192cf337a6c8950b8688129b14e/.github",
+          "start_line": 1,
+          "start_column": null,
+          "end_line": 1,
+          "end_column": null,
+          "annotation_level": "failure",
+          "title": "",
+          "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+          "raw_details": ""
+        }
+      ]
+    }
+  ],
+  "publication_gate": {
+    "ci_required": false,
+    "user_selected": "local automatic verification",
+    "rerun_requested": false,
+    "billing_changes_performed": false
+  }
+}

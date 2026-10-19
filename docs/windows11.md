@@ -1,6 +1,6 @@
-# Windows 11 x64版の起動 — Ver1.6.0
+# Windows 11 x64版の起動 — Ver1.6.1
 
-この文書は1.6.0のWindows版に対応します。[1.6.0の変更と検証範囲](release-1.6.0.md)、[実装・検証台帳](implementation-1.6.0.md)、[自動検証記録](quality/v1.6.0/README.md)を参照してください。配布物に含まれる記録は梱包時点のもので、最終配布物のハッシュと掲載後の照合はGitHub Releaseの別添記録で確認できます。
+この文書は1.6.1のWindows版に対応します。[1.6.1の変更と検証範囲](release-1.6.1.md)、[自動検証記録](quality/v1.6.1/README.md)を参照してください。1.6.0の[実装・検証台帳](implementation-1.6.0.md)も保持しています。配布物に含まれる記録は梱包時点のもので、最終配布物のハッシュと掲載後の照合はGitHub Releaseの別添記録で確認できます。
 
 ## 起動
 
@@ -56,4 +56,4 @@ npm run test:e2e
 npm run package:win
 ```
 
-検証結果は[1.6.0の台帳](implementation-1.6.0.md)に記録します。依存ライセンスは配布物の`THIRD-PARTY-NOTICES.txt`と`resources/tools/licenses`を参照してください。旧版の案内は[1.5.1以前の履歴](history/windows11-1.5.1.md)に保存しています。
+検証結果は[1.6.1の記録](quality/v1.6.1/README.md)に記録します。依存ライセンスは配布物の`THIRD-PARTY-NOTICES.txt`と`resources/tools/licenses`を参照してください。旧版の案内は[1.5.1以前の履歴](history/windows11-1.5.1.md)に保存しています。

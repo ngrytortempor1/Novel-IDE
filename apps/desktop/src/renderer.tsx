@@ -217,6 +217,7 @@ function App() {
   const nodeIndex = useMemo(() => firstBy(nodes, (node) => node.id), [nodes]);
   const [navigation] = useState(() => new NavigationHistory());
   const [navigationEpoch, setNavigationEpoch] = useState(0);
+  const [editorFocusEpoch, setEditorFocusEpoch] = useState(0);
   const pendingLocation = useRef<DocumentLocation | undefined>(undefined);
   const navigationBusy = useRef(false);
   const [quickReference, setQuickReference] = useState<{
@@ -2295,7 +2296,12 @@ function App() {
     const origin = captureLocation();
     await documentLoader.load(project, id);
     if (composing.current || memoryLocked.current) return;
-    if (focus) pendingEditorFocus.current = `/${id}.md`;
+    if (focus) {
+      pendingEditorFocus.current = `/${id}.md`;
+      // Cached reads also yield. Request focus even when palette dismissal
+      // has already committed and the active document itself did not change.
+      setEditorFocusEpoch((value) => value + 1);
+    }
     if (pane === "main" && recordNavigation) {
       navigation.visit(origin, {
         projectId: project,
@@ -2775,7 +2781,7 @@ function App() {
       focusRequestedEditor(editorRefs.current.main),
     );
     return () => cancelAnimationFrame(frame);
-  }, [active, palette, modal, snippetEditorOpen, ready, memoryState?.locked]);
+  }, [active, palette, modal, snippetEditorOpen, ready, memoryState?.locked, editorFocusEpoch]);
   function toggleFocus() {
     if (!active) return;
     setFocusPane("main");

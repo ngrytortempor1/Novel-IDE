@@ -1,0 +1,12 @@
+{
+  "base_commit": "8460d0a2465cb46471cc37a683e4db8d540115f8",
+  "archived_at": "2026-10-19T10:25:56.216Z",
+  "records": [
+    {
+      "source": "docs/benchmark-windows-core.json",
+      "archived": "docs__benchmark-windows-core.json",
+      "generated_sha256": "d2ae6f650748759a2733b3334a7ca9dcde4d6c504c0bd43ad1b3603eb1bd016b",
+      "original_sha256": "1ecbfff2150638c237c07444faeca0699f7dc8f2174b5a3449261c7f96a71f5f"
+    }
+  ]
+}

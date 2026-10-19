@@ -1,0 +1,80 @@
+{
+  "version": "1.6.1",
+  "checked_at": "2026-10-19T10:22:31.523Z",
+  "evidence_directory": "C:\\Users\\fumih\\Documents\\Codex\\Dovel-IDE\\release\\v1.6.1\\payload-check-qS9GoN",
+  "reused_extraction_directory": false,
+  "checks": {
+    "zip": {
+      "artifact": "Novel-IDE-1.6.1-windows-x64.zip",
+      "artifact_bytes": 373045978,
+      "artifact_sha256": "6c2a82544d626fb0e6be4342653ec552c27490008c187a0fc28d58b1f1ddde86",
+      "payload_files": 1931,
+      "all_payload_sha256_match_stage": true,
+      "absent_stage_helpers": [
+        "resources/elevate.exe"
+      ],
+      "inspection": "Every ZIP member streamed through Python zipfile CRC validation and SHA-256; no extracted copy required"
+    },
+    "installer": {
+      "artifact": "Novel-IDE-1.6.1-windows-x64-Setup.exe",
+      "artifact_bytes": 292651119,
+      "artifact_sha256": "bf0719455fa41c4eea83711b59311539aadf88608e5f2c24a2e3c4ad73d14fa9",
+      "payload_files": 1932,
+      "all_payload_sha256_match_stage": true,
+      "absent_stage_helpers": [],
+      "installer_wrapper": {
+        "application_archive": "$PLUGINSDIR/app-64.7z",
+        "application_archive_sha256": "9793d075151985dfb57fc95eaf770d84bd90520ccfab7201ba52af768089c2f7",
+        "files": [
+          {
+            "path": "$PLUGINSDIR/StdUtils.dll",
+            "sha256": "b72e9013a6204e9f01076dc38dabbf30870d44dfc66962adbf73619d4331601e"
+          },
+          {
+            "path": "$PLUGINSDIR/System.dll",
+            "sha256": "3eb38ae99653a7dbc724132ee240f6e5c4af4bfe7c01d31d23faf373f9f2eaca"
+          },
+          {
+            "path": "$PLUGINSDIR/UAC.dll",
+            "sha256": "2f7f8fc05dc4fd0d5cda501b47e4433357e887bbfed7292c028d99c73b52dc08"
+          },
+          {
+            "path": "$PLUGINSDIR/WinShell.dll",
+            "sha256": "9be85b986ea66a6997dde658abe82b3147ed2a1a3dcb784bb5176f41d22815a6"
+          },
+          {
+            "path": "$PLUGINSDIR/app-64.7z",
+            "sha256": "9793d075151985dfb57fc95eaf770d84bd90520ccfab7201ba52af768089c2f7"
+          },
+          {
+            "path": "$PLUGINSDIR/modern-wizard.bmp",
+            "sha256": "2079f7a3eba60e0d9ee827a7208aa052a71b384873b641de5e299aeb8e733109"
+          },
+          {
+            "path": "$PLUGINSDIR/nsDialogs.dll",
+            "sha256": "1e40211af65923c2f4fd02ce021458a7745d28e2f383835e3015e96575632172"
+          },
+          {
+            "path": "$PLUGINSDIR/nsExec.dll",
+            "sha256": "5d9ceb1ce5f35aea5f9e5a0c0edeeec04dfefe0c77890c80c70e98209b58b962"
+          },
+          {
+            "path": "$PLUGINSDIR/nsis7z.dll",
+            "sha256": "b393f05e8ff919ef071181050e1873c9a776e1a0ae8329aefff7007d0cadf592"
+          },
+          {
+            "path": "$R0/Uninstall Novel IDE.exe",
+            "sha256": "38012910119b9616b0e57b9e4b906a889a2f7cf672537776d7667af347d84119"
+          },
+          {
+            "path": "uninstallerIcon.ico",
+            "sha256": "abeab23e535a7e55814a27fc6531fbee5319d79cfa52393d453fe3dcd0b5233c"
+          }
+        ]
+      }
+    }
+  },
+  "limits": [
+    "Unsigned app; installer install/uninstall lifecycle not exercised"
+  ]
+}

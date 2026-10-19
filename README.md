@@ -4,9 +4,9 @@
 
 ## 現在の版
 
-現在の版は **1.6.0** です。[改善案](改善案.md)の16分野を、既存319操作の品質改善として実装しました。[変更内容](docs/release-1.6.0.md)と[実装・検証台帳](docs/implementation-1.6.0.md)に結果と留保を記録しています。
+現在の版は **1.6.1** です。文書読込、AI開始のキャンセル、出力の参照検査、固定版復元、差分適用と注釈追従の6件を修正しました。[変更内容](docs/release-1.6.1.md)を参照してください。[改善案](改善案.md)の16分野を実装した1.6.0の結果は、[変更内容](docs/release-1.6.0.md)と[実装・検証台帳](docs/implementation-1.6.0.md)に保持しています。
 
-Windows 11 x64向けSetup・ZIPの掲載先は[GitHub Release v1.6.0](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.6.0)です。[1.6.0の自動検証記録](docs/quality/v1.6.0/README.md)を参照してください。最終配布物のSHA-256と掲載後の照合はReleaseに別添する記録で確認できます。以前の版も保持しています。
+Windows 11 x64向けSetup・ZIPの掲載先は[GitHub Release v1.6.1](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.6.1)です。[1.6.1の自動検証記録](docs/quality/v1.6.1/README.md)を参照してください。最終配布物のSHA-256と掲載後の照合はReleaseに別添する記録で確認できます。以前の版も保持しています。
 
 ## 起動と最初の操作
 

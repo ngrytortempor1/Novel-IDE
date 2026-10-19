@@ -1,0 +1,19 @@
+{
+  "checked_at": "2026-10-19T11:15:51.424Z",
+  "initial_packaged_full_suite": {
+    "passed": 153,
+    "failed": 1,
+    "accepted_as_success": false,
+    "log": "../ui-packaged-calibration-failed.txt"
+  },
+  "failure": "STALE: calibration refused to commit because ports.safe() became false or the condition key differed. The generic message does not identify which predicate changed.",
+  "analysis": "Final safety check in hardware-calibration.ts precedes profile commit. The Main/Host/Core hashes are unchanged; the PR and renderer correction do not modify calibration. The exact transient trigger was not isolated.",
+  "product_changes": false,
+  "test_changes": false,
+  "targeted_repetitions": {
+    "passed": 3,
+    "failed": 0,
+    "log": "../calibration-packaged-recheck.txt"
+  },
+  "full_recheck_required": true
+}

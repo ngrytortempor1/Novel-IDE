@@ -9,3 +9,6 @@ docs/third-party-notices.txt -text whitespace=cr-at-eol
 docs/quality/v1.6.0/** -text whitespace=cr-at-eol
 docs/quality/v1.6.0/logs/** -whitespace
 docs/quality/package-win32-1.6.0.json -text
+docs/quality/v1.6.1/** -text whitespace=cr-at-eol
+docs/quality/v1.6.1/*.txt -whitespace
+docs/quality/package-win32-1.6.1.json -text

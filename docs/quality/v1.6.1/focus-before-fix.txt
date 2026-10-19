@@ -1,0 +1,396 @@
+
+Running 10 tests using 1 worker
+
+(node:38412) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:38412) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   1 tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (6.6s)
+(node:38392) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:38392) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   2 tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (6.5s)
+(node:33920) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:33920) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   3 tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (6.8s)
+(node:29912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29912) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   4 tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (6.8s)
+(node:25508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:25508) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   5 tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (6.7s)
+(node:37748) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:37748) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   6 tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (6.8s)
+(node:22224) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:22224) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   7 tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (6.8s)
+(node:37264) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:37264) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   8 tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (6.5s)
+(node:26472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:26472) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x   9 tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (6.5s)
+(node:31584) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:31584) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  x  10 tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） (6.8s)
+
+
+  1) tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ─────
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeFocused[2m([22m[2m)[22m failed
+
+    Locator:  locator('.editor-pane textarea.inputarea').first()
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeFocused" with timeout 5000ms[22m
+    [2m  - waiting for locator('.editor-pane textarea.inputarea').first()[22m
+    [2m    9 × locator resolved to <textarea wrap="on" tabindex="0" data-mprt="7" role="textbox" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off" aria-required="false" aria-multiline="true" aria-autocomplete="both" aria-label="Editor content" aria-roledescription="editor" class="inputarea monaco-mouse-cursor-text"></textarea>[22m
+    [2m      - unexpected value "inactive"[22m
+
+
+      255 |           f.page.locator(".editor-pane .breadcrumbs").first(),
+      256 |         ).toContainText(node.title);
+    > 257 |         await expect(f.editor).toBeFocused();
+          |                                ^
+      258 |         await f.page.keyboard.press("Control+End");
+      259 |         await f.page.keyboard.insertText("選んだ原稿への追記。");
+      260 |         await f.page.keyboard.press("Control+s");
+        at C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\e2e\search-focus.spec.ts:257:32
+
+    attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ─────
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeFocused[2m([22m[2m)[22m failed
+
+    Locator:  locator('.editor-pane textarea.inputarea').first()
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeFocused" with timeout 5000ms[22m
+    [2m  - waiting for locator('.editor-pane textarea.inputarea').first()[22m
+    [2m    9 × locator resolved to <textarea wrap="on" tabindex="0" data-mprt="7" role="textbox" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off" aria-required="false" aria-multiline="true" aria-autocomplete="both" aria-label="Editor content" aria-roledescription="editor" class="inputarea monaco-mouse-cursor-text"></textarea>[22m
+    [2m      - unexpected value "inactive"[22m
+
+
+      255 |           f.page.locator(".editor-pane .breadcrumbs").first(),
+      256 |         ).toContainText(node.title);
+    > 257 |         await expect(f.editor).toBeFocused();
+          |                                ^
+      258 |         await f.page.keyboard.press("Control+End");
+      259 |         await f.page.keyboard.insertText("選んだ原稿への追記。");
+      260 |         await f.page.keyboard.press("Control+s");
+        at C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\e2e\search-focus.spec.ts:257:32
+
+    attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat1\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat1\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ─────
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeFocused[2m([22m[2m)[22m failed
+
+    Locator:  locator('.editor-pane textarea.inputarea').first()
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeFocused" with timeout 5000ms[22m
+    [2m  - waiting for locator('.editor-pane textarea.inputarea').first()[22m
+    [2m    9 × locator resolved to <textarea wrap="on" tabindex="0" data-mprt="7" role="textbox" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off" aria-required="false" aria-multiline="true" aria-autocomplete="both" aria-label="Editor content" aria-roledescription="editor" class="inputarea monaco-mouse-cursor-text"></textarea>[22m
+    [2m      - unexpected value "inactive"[22m
+
+
+      255 |           f.page.locator(".editor-pane .breadcrumbs").first(),
+      256 |         ).toContainText(node.title);
+    > 257 |         await expect(f.editor).toBeFocused();
+          |                                ^
+      258 |         await f.page.keyboard.press("Control+End");
+      259 |         await f.page.keyboard.insertText("選んだ原稿への追記。");
+      260 |         await f.page.keyboard.press("Control+s");
+        at C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\e2e\search-focus.spec.ts:257:32
+
+    attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat2\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat2\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ─────
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeFocused[2m([22m[2m)[22m failed
+
+    Locator:  locator('.editor-pane textarea.inputarea').first()
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeFocused" with timeout 5000ms[22m
+    [2m  - waiting for locator('.editor-pane textarea.inputarea').first()[22m
+    [2m    9 × locator resolved to <textarea wrap="on" tabindex="0" data-mprt="7" role="textbox" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off" aria-required="false" aria-multiline="true" aria-autocomplete="both" aria-label="Editor content" aria-roledescription="editor" class="inputarea monaco-mouse-cursor-text"></textarea>[22m
+    [2m      - unexpected value "inactive"[22m
+
+
+      255 |           f.page.locator(".editor-pane .breadcrumbs").first(),
+      256 |         ).toContainText(node.title);
+    > 257 |         await expect(f.editor).toBeFocused();
+          |                                ^
+      258 |         await f.page.keyboard.press("Control+End");
+      259 |         await f.page.keyboard.insertText("選んだ原稿への追記。");
+      260 |         await f.page.keyboard.press("Control+s");
+        at C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\e2e\search-focus.spec.ts:257:32
+
+    attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat3\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat3\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ─────
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeFocused[2m([22m[2m)[22m failed
+
+    Locator:  locator('.editor-pane textarea.inputarea').first()
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeFocused" with timeout 5000ms[22m
+    [2m  - waiting for locator('.editor-pane textarea.inputarea').first()[22m
+    [2m    9 × locator resolved to <textarea wrap="on" tabindex="0" data-mprt="7" role="textbox" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off" aria-required="false" aria-multiline="true" aria-autocomplete="both" aria-label="Editor content" aria-roledescription="editor" class="inputarea monaco-mouse-cursor-text"></textarea>[22m
+    [2m      - unexpected value "inactive"[22m
+
+
+      255 |           f.page.locator(".editor-pane .breadcrumbs").first(),
+      256 |         ).toContainText(node.title);
+    > 257 |         await expect(f.editor).toBeFocused();
+          |                                ^
+      258 |         await f.page.keyboard.press("Control+End");
+      259 |         await f.page.keyboard.insertText("選んだ原稿への追記。");
+      260 |         await f.page.keyboard.press("Control+s");
+        at C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\e2e\search-focus.spec.ts:257:32
+
+    attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat4\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat4\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ─────
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeFocused[2m([22m[2m)[22m failed
+
+    Locator:  locator('.editor-pane textarea.inputarea').first()
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeFocused" with timeout 5000ms[22m
+    [2m  - waiting for locator('.editor-pane textarea.inputarea').first()[22m
+    [2m    9 × locator resolved to <textarea wrap="on" tabindex="0" data-mprt="7" role="textbox" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off" aria-required="false" aria-multiline="true" aria-autocomplete="both" aria-label="Editor content" aria-roledescription="editor" class="inputarea monaco-mouse-cursor-text"></textarea>[22m
+    [2m      - unexpected value "inactive"[22m
+
+
+      255 |           f.page.locator(".editor-pane .breadcrumbs").first(),
+      256 |         ).toContainText(node.title);
+    > 257 |         await expect(f.editor).toBeFocused();
+          |                                ^
+      258 |         await f.page.keyboard.press("Control+End");
+      259 |         await f.page.keyboard.insertText("選んだ原稿への追記。");
+      260 |         await f.page.keyboard.press("Control+s");
+        at C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\e2e\search-focus.spec.ts:257:32
+
+    attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat5\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat5\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ─────
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeFocused[2m([22m[2m)[22m failed
+
+    Locator:  locator('.editor-pane textarea.inputarea').first()
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeFocused" with timeout 5000ms[22m
+    [2m  - waiting for locator('.editor-pane textarea.inputarea').first()[22m
+    [2m    9 × locator resolved to <textarea wrap="on" tabindex="0" data-mprt="7" role="textbox" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off" aria-required="false" aria-multiline="true" aria-autocomplete="both" aria-label="Editor content" aria-roledescription="editor" class="inputarea monaco-mouse-cursor-text"></textarea>[22m
+    [2m      - unexpected value "inactive"[22m
+
+
+      255 |           f.page.locator(".editor-pane .breadcrumbs").first(),
+      256 |         ).toContainText(node.title);
+    > 257 |         await expect(f.editor).toBeFocused();
+          |                                ^
+      258 |         await f.page.keyboard.press("Control+End");
+      259 |         await f.page.keyboard.insertText("選んだ原稿への追記。");
+      260 |         await f.page.keyboard.press("Control+s");
+        at C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\e2e\search-focus.spec.ts:257:32
+
+    attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat6\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat6\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ─────
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeFocused[2m([22m[2m)[22m failed
+
+    Locator:  locator('.editor-pane textarea.inputarea').first()
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeFocused" with timeout 5000ms[22m
+    [2m  - waiting for locator('.editor-pane textarea.inputarea').first()[22m
+    [2m    9 × locator resolved to <textarea wrap="on" tabindex="0" data-mprt="7" role="textbox" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off" aria-required="false" aria-multiline="true" aria-autocomplete="both" aria-label="Editor content" aria-roledescription="editor" class="inputarea monaco-mouse-cursor-text"></textarea>[22m
+    [2m      - unexpected value "inactive"[22m
+
+
+      255 |           f.page.locator(".editor-pane .breadcrumbs").first(),
+      256 |         ).toContainText(node.title);
+    > 257 |         await expect(f.editor).toBeFocused();
+          |                                ^
+      258 |         await f.page.keyboard.press("Control+End");
+      259 |         await f.page.keyboard.insertText("選んだ原稿への追記。");
+      260 |         await f.page.keyboard.press("Control+s");
+        at C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\e2e\search-focus.spec.ts:257:32
+
+    attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat7\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat7\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  9) tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ─────
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeFocused[2m([22m[2m)[22m failed
+
+    Locator:  locator('.editor-pane textarea.inputarea').first()
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeFocused" with timeout 5000ms[22m
+    [2m  - waiting for locator('.editor-pane textarea.inputarea').first()[22m
+    [2m    9 × locator resolved to <textarea wrap="on" tabindex="0" data-mprt="7" role="textbox" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off" aria-required="false" aria-multiline="true" aria-autocomplete="both" aria-label="Editor content" aria-roledescription="editor" class="inputarea monaco-mouse-cursor-text"></textarea>[22m
+    [2m      - unexpected value "inactive"[22m
+
+
+      255 |           f.page.locator(".editor-pane .breadcrumbs").first(),
+      256 |         ).toContainText(node.title);
+    > 257 |         await expect(f.editor).toBeFocused();
+          |                                ^
+      258 |         await f.page.keyboard.press("Control+End");
+      259 |         await f.page.keyboard.insertText("選んだ原稿への追記。");
+      260 |         await f.page.keyboard.press("Control+s");
+        at C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\e2e\search-focus.spec.ts:257:32
+
+    attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat8\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat8\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  10) tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ────
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoBeFocused[2m([22m[2m)[22m failed
+
+    Locator:  locator('.editor-pane textarea.inputarea').first()
+    Expected: focused
+    Received: inactive
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toBeFocused" with timeout 5000ms[22m
+    [2m  - waiting for locator('.editor-pane textarea.inputarea').first()[22m
+    [2m    9 × locator resolved to <textarea wrap="on" tabindex="0" data-mprt="7" role="textbox" autocorrect="off" autocomplete="off" spellcheck="false" autocapitalize="off" aria-required="false" aria-multiline="true" aria-autocomplete="both" aria-label="Editor content" aria-roledescription="editor" class="inputarea monaco-mouse-cursor-text"></textarea>[22m
+    [2m      - unexpected value "inactive"[22m
+
+
+      255 |           f.page.locator(".editor-pane .breadcrumbs").first(),
+      256 |         ).toContainText(node.title);
+    > 257 |         await expect(f.editor).toBeFocused();
+          |                                ^
+      258 |         await f.page.keyboard.press("Control+End");
+      259 |         await f.page.keyboard.insertText("選んだ原稿への追記。");
+      260 |         await f.page.keyboard.press("Control+s");
+        at C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\e2e\search-focus.spec.ts:257:32
+
+    attachment #1: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat9\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\search-focus-Quick-Openで文書-eccd8-タンへ戻らず対象の原稿を編集できる（初期エディタあり）-repeat9\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  10 failed
+    tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ──────
+    tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ──────
+    tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ──────
+    tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ──────
+    tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ──────
+    tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ──────
+    tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ──────
+    tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ──────
+    tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ──────
+    tests\e2e\search-focus.spec.ts:211:3 › Quick Openで文書名を選ぶと呼出元のボタンへ戻らず対象の原稿を編集できる（初期エディタあり） ──────

@@ -50,9 +50,14 @@ test.afterAll(async () => {
 
 test("チェックシート順の全掲載ガイドを検索し、用途から戻し方までアプリ内で読める", async () => {
   test.setTimeout(120_000);
-  await page
-    .getByRole("button", { name: "新しい作品をはじめる", exact: true })
-    .focus();
+  const invoker = page.getByRole("button", {
+    name: "新しい作品をはじめる",
+    exact: true,
+  });
+  // The saved-state status is visible while startup still disables this button.
+  await expect(invoker).toBeEnabled();
+  await invoker.focus();
+  await expect(invoker).toBeFocused();
   await page.keyboard.press("F1");
   await expect(help()).toBeVisible();
   await expect(search()).toBeFocused();
