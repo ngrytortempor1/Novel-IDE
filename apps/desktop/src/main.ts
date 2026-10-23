@@ -1,7 +1,11 @@
+import { writeProviderKey } from "./provider-key-store";
+import { ExportToolsSettings } from "./export-tools";
 import { libraryImportText } from "./research-import";
 import { LibraryIntake } from "./library-intake";
 import { ResearchRuntime } from "./research-runtime";
 import { ResearchNetwork, webURL } from "./research-network";
+import { reasoningOptions, openAIModelOptions } from "./reasoning-model";
+import { reasoningEffortSchema } from "./reasoning-effort";
 import { researchConfigSchema, connectionSchema } from "./library-contract";
 import { schemas, revisionSchema, uuid } from "./rpc-contract";
 import { PendingRPC } from "./pending-rpc";
@@ -57,6 +61,8 @@ import {
 } from "../../../services/pi-host/checkpoint";
 import {
   manifestSchema as pluginSchema,
+  isUIPlugin,
+  isWasmPlugin,
   bridgeGrantSchema,
   type BridgeGrant,
 } from "../../../packages/plugin-sdk/src/index";
@@ -159,6 +165,7 @@ function forgetLibraryFile(library_id: string, id: string, file?: string) {
   }
 }
 let updater: AppUpdater;
+let exportTools: ExportToolsSettings;
 let researchBrowser: ResearchBrowser | undefined;
 let nativeSpeech: NativeSpeech | undefined;
 const detachedResearch = new Set<BrowserWindow>();
@@ -197,7 +204,8 @@ async function researchCredentials(raw: unknown, ensure: () => void) {
       !["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname) ||
       endpoint.username ||
       endpoint.password ||
-      endpoint.hash
+      endpoint.hash ||
+      endpoint.search
     )
       throw Error(
         "NETWORK: ローカルモデルは認証を含まないループバックURLのみです",
@@ -1440,12 +1448,20 @@ function startCore(root: string) {
     JSON.stringify({ root }),
   );
   void configureHardwareCore().catch(() => {});
+  void configureExportCore().catch(() =>
+    notify("diagnostic", { message: "変換ツール設定をCoreへ反映できませんでした" }),
+  );
   if (researchRuntime)
     void researchRuntime
       .load()
       .catch((e) =>
         notify("research.runtime.error", { message: String(e.message) }),
       );
+}
+async function configureExportCore() {
+  let libreoffice: string | null = null;
+  try { libreoffice = exportTools.configuredPath(); } catch { /* The settings panel offers explicit recovery. */ }
+  await rpc("export.configure", { libreoffice }, "main");
 }
 function rpc(
   method: string,
@@ -3116,6 +3132,7 @@ async function startPreparedPiRun(
         .default("critique"),
       provider: z.enum(["mock", "openai", "local", "chatgpt"]),
       model: z.string().min(1).max(200),
+      reasoning_effort: reasoningEffortSchema.optional(),
       endpoint: z.string().max(2048).optional(),
       consented: z.literal(true),
     })
@@ -3161,7 +3178,8 @@ async function startPreparedPiRun(
       url.protocol !== "http:" ||
       url.username ||
       url.password ||
-      url.hash
+      url.hash ||
+      url.search
     )
       throw new Error(
         "NETWORK: ローカルモデルは認証を含まないループバックURLのみです",
@@ -3185,7 +3203,7 @@ async function startPreparedPiRun(
   const agentTools: any[] = [];
   piToolRegistry.clear();
   if (profile === "author")
-    for (const manifest of listPlugins()) {
+    for (const manifest of listExecutablePlugins()) {
       const grant = activePlugins.get(manifest.plugin_id);
       if (
         !grant ||
@@ -3545,6 +3563,7 @@ async function startReview(p: any) {
       prompt: z.string().min(1).max(4000),
       provider: z.enum(["mock", "openai", "local", "chatgpt"]),
       model: z.string().min(1).max(200),
+      reasoning_effort: reasoningEffortSchema.optional(),
       endpoint: z.string().max(2048).optional(),
       consented: z.literal(true),
       passes: z
@@ -3693,6 +3712,7 @@ protocol.registerSchemesAsPrivileged([
 app.whenReady().then(async () => {
   if (process.env.NOVEL_USER_DATA)
     app.setPath("userData", process.env.NOVEL_USER_DATA);
+  exportTools = new ExportToolsSettings(path.join(app.getPath("userData"), "export-tools.json"));
   updater = new AppUpdater(
     app.getVersion(),
     path.join(app.getPath("userData"), "updates"),
@@ -4229,27 +4249,52 @@ app.whenReady().then(async () => {
       }
       case "library.import":
         return importLibrary(p);
+      case "export.tools.status":
+        z.object({}).strict().parse(p);
+        return exportTools.status();
+      case "export.tools.choose": {
+        z.object({}).strict().parse(p);
+        const selected = await dialog.showOpenDialog(win, {
+          title: "LibreOfficeの実行ファイルを選択",
+          properties: ["openFile"],
+          ...(process.platform === "win32" ? { filters: [{ name: "LibreOffice", extensions: ["com", "exe"] }] } : {}),
+        });
+        if (selected.canceled || !selected.filePaths[0]) return null;
+        return exportTools.update(selected.filePaths[0], (libreoffice) =>
+          rpc("export.configure", { libreoffice }, "main"));
+      }
+      case "export.tools.reset":
+        z.object({}).strict().parse(p);
+        return exportTools.update(null, (libreoffice) =>
+          rpc("export.configure", { libreoffice }, "main"));
       case "research.search_key.status":
-        return { configured: !!researchSearchKey() };
+        z.object({}).strict().parse(p);
+        return {
+          configured: fs.existsSync(path.join(app.getPath("userData"), "research-search.enc")),
+          secure: safeStorage.isEncryptionAvailable() &&
+            !(process.platform === "linux" && safeStorage.getSelectedStorageBackend() === "basic_text"),
+        };
       case "research.search_key.set": {
         const { key } = z
-          .object({ key: z.string().max(4096) })
+          .object({ key: z.string().trim().min(1).max(4096).regex(/^[!-~]+$/) })
           .strict()
           .parse(p);
         const file = path.join(app.getPath("userData"), "research-search.enc");
-        if (!key) {
-          fs.rmSync(file, { force: true });
-          return { configured: false };
-        }
         if (
           !safeStorage.isEncryptionAvailable() ||
           (process.platform === "linux" &&
             safeStorage.getSelectedStorageBackend() === "basic_text")
         )
           throw Error("AUTH: OSの暗号化ストレージを利用できません");
-        fs.writeFileSync(file, safeStorage.encryptString(key));
+        await researchRuntime?.suspendAll();
+        writeProviderKey(file, key, (value) => safeStorage.encryptString(value));
         return { configured: true };
       }
+      case "research.search_key.remove":
+        z.object({}).strict().parse(p);
+        await researchRuntime?.suspendAll();
+        fs.rmSync(path.join(app.getPath("userData"), "research-search.enc"), { force: true });
+        return { configured: false };
       case "hardware.status":
         return {
           metrics_epoch: reclamationMetrics.epoch,
@@ -4960,7 +5005,9 @@ app.whenReady().then(async () => {
         }
         return chatgptAuth.signOut();
       case "auth.set": {
-        z.string().min(1).max(4096).parse(p.key);
+        const { key } = z.object({
+          key: z.string().trim().min(1).max(4096).regex(/^[!-~]+$/),
+        }).strict().parse(p);
         if (
           !safeStorage.isEncryptionAvailable() ||
           (process.platform === "linux" &&
@@ -4969,9 +5016,11 @@ app.whenReady().then(async () => {
           throw new Error("AUTH: 安全なOSストレージを利用できません");
         stopPi("CANCELLED: モデルの接続設定を変更しました");
         await researchRuntime?.suspendAll();
-        fs.writeFileSync(
+        if (core) await rpc("ai.revoke");
+        writeProviderKey(
           path.join(app.getPath("userData"), "provider.enc"),
-          safeStorage.encryptString(p.key),
+          key,
+          (value) => safeStorage.encryptString(value),
         );
         return { configured: true };
       }
@@ -4983,6 +5032,16 @@ app.whenReady().then(async () => {
         });
         if (core) await rpc("ai.revoke");
         return {};
+      case "ai.models":
+        z.object({ provider: z.literal("openai") }).strict().parse(p);
+        return openAIModelOptions();
+      case "ai.reasoning-options": {
+        const input = z.object({
+          provider: z.enum(["mock", "local", "openai", "chatgpt"]),
+          model: z.string().max(200),
+        }).parse(p);
+        return reasoningOptions(input.provider, input.model);
+      }
       case "ai.send":
         if (reviewWork) throw new Error("BUSY: 直列レビューの処理中です");
         return startPiRun(p, "author");
@@ -4993,11 +5052,15 @@ app.whenReady().then(async () => {
         if (core) await rpc("ai.revoke");
         return {};
       case "plugins.list":
-        return listPlugins();
+        return listPlugins().map((manifest) => ({
+          ...manifest,
+          bundled: isBundledPlugin(manifest.plugin_id),
+        }));
       case "plugins.activate": {
-        stopPi("PERMISSION: Pluginの許可を変更しました");
         const info = listPlugins().find((m) => m.plugin_id === p.plugin_id);
         if (!info) throw new Error("NOT_FOUND: plugin");
+        if (isUIPlugin(info)) throw new Error("PERMISSION: UI専用拡張は設定画面から適用してください");
+        stopPi("PERMISSION: Pluginの許可を変更しました");
         const grant = info.api_version.startsWith("1.1.")
           ? bridgeGrantSchema.parse({
               id: randomUUID(),
@@ -5040,7 +5103,7 @@ app.whenReady().then(async () => {
           plugin_id: z.string().parse(p.plugin_id),
         });
       case "plugins.search": {
-        const manifest = listPlugins().find((m) => m.plugin_id === p.plugin_id);
+        const manifest = listExecutablePlugins().find((m) => m.plugin_id === p.plugin_id);
         if (!manifest?.search_providers?.length)
           throw new Error("PERMISSION: Search Provider");
         return runPlugin(p.plugin_id, {
@@ -5049,7 +5112,7 @@ app.whenReady().then(async () => {
         });
       }
       case "plugins.export": {
-        const manifest = listPlugins().find((m) => m.plugin_id === p.plugin_id);
+        const manifest = listExecutablePlugins().find((m) => m.plugin_id === p.plugin_id);
         const provider = manifest?.export_providers?.find(
           (e) => e.id === p.provider_id,
         );
@@ -5069,7 +5132,7 @@ app.whenReady().then(async () => {
           .parse(p);
         if (
           input.command_id &&
-          !listPlugins()
+          !listExecutablePlugins()
             .find((m) => m.plugin_id === input.plugin_id)
             ?.commands?.some((c) => c.id === input.command_id)
         )
@@ -5154,12 +5217,12 @@ app.whenReady().then(async () => {
           throw new Error("PATH: Manifest");
         const m = JSON.parse(fs.readFileSync(manifestFile, "utf8"));
         const validated = pluginSchema.parse(m);
-        const moduleFile = path.join(source, validated.entry);
-        if (
+        const moduleFile = isWasmPlugin(validated) ? path.join(source, validated.entry) : undefined;
+        if (moduleFile && (
           fs.lstatSync(moduleFile).isSymbolicLink() ||
+          !fs.statSync(moduleFile).isFile() ||
           fs.statSync(moduleFile).size > 2000000
-        )
-          throw new Error("PATH: WASM");
+        )) throw new Error("PATH: WASM");
         const dest = path.join(
           app.getPath("userData"),
           "plugins",
@@ -5177,9 +5240,11 @@ app.whenReady().then(async () => {
             path.join(staging, "manifest.json"),
             JSON.stringify(validated, null, 2),
           );
-          fs.copyFileSync(moduleFile, path.join(staging, validated.entry));
-          await rpc("plugin.install", { manifest: validated });
-          await rpc("plugin.deactivate", { plugin_id: validated.plugin_id });
+          if (isWasmPlugin(validated)) {
+            fs.copyFileSync(moduleFile!, path.join(staging, validated.entry));
+            await rpc("plugin.install", { manifest: validated });
+            await rpc("plugin.deactivate", { plugin_id: validated.plugin_id });
+          }
           fs.renameSync(staging, dest);
         } finally {
           fs.rmSync(staging, { recursive: true, force: true });
@@ -5192,7 +5257,9 @@ app.whenReady().then(async () => {
           .regex(/^[a-z0-9.-]+$/)
           .parse(p.plugin_id);
         if (id === "." || id === "..") throw new Error("PATH");
-        await rpc("plugin.uninstall", { plugin_id: id });
+        if (isBundledPlugin(id)) throw new Error("PERMISSION: 同梱拡張は削除できません");
+        const installed = listPlugins().find((manifest) => manifest.plugin_id === id);
+        if (installed && isWasmPlugin(installed)) await rpc("plugin.uninstall", { plugin_id: id });
         activePlugins.delete(id);
         pluginBridge.clear(id);
         fs.rmSync(path.join(app.getPath("userData"), "plugins", id), {
@@ -5271,14 +5338,15 @@ async function runPluginInner(
   invocation?: { command_id?: string; fields?: Record<string, unknown> },
   continueToken?: string,
 ) {
+  const manifest = listPlugins().find((m) => m.plugin_id === plugin_id);
+  if (!manifest) throw new Error("NOT_FOUND: plugin");
+  if (isUIPlugin(manifest)) throw new Error("PERMISSION: UI専用拡張はコードを実行しません");
   const execution = pluginExecution(plugin_id, parentEnsure);
   const { grant, ensure } = execution;
   const p = { plugin_id };
 
   if (!activePlugins.has(p.plugin_id))
     throw new Error("PERMISSION: Pluginを有効化してください");
-  const manifest = listPlugins().find((m) => m.plugin_id === p.plugin_id);
-  if (!manifest) throw new Error("NOT_FOUND: plugin");
   const dirs = pluginDirectories();
   let file = "";
   for (const dir of dirs) {
@@ -5456,6 +5524,12 @@ function listPlugins() {
     }
   }
   return out;
+}
+function listExecutablePlugins() {
+  return listPlugins().filter(isWasmPlugin);
+}
+function isBundledPlugin(id: string) {
+  return fs.existsSync(path.join(pluginDirectories()[0], id, "manifest.json"));
 }
 app.on("window-all-closed", () => app.quit());
 app.on("before-quit", (event) => {

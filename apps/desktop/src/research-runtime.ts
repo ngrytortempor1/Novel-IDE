@@ -72,6 +72,8 @@ export class ResearchRuntime {
   private cancelledJobs = new Set<string>();
   private work = "";
   private writes = Promise.resolve();
+  private configurationChanges = Promise.resolve();
+  private suspension?: Promise<void>;
   private enqueues = Promise.resolve();
   private fetching = new Map<string, Promise<any>>();
   private lastPlan = new Map<string, number>();
@@ -237,20 +239,57 @@ export class ResearchRuntime {
   }
   async configure(lid: string, config: ResearchConfig) {
     const parsed = researchConfigSchema.parse(config);
+    if (this.suspension || this.shutdownTask)
+      throw Error("BUSY: 調査の停止完了を待ってから再開してください");
+    const owner = this.d.workspace();
+    const change = this.configurationChanges.then(async () => {
+      if (this.suspension || this.shutdownTask)
+        throw Error("CANCELLED: 停止要求により調査設定の変更を取り消しました");
+      if (owner !== this.d.workspace())
+        throw Error("STALE: 調査設定の保存先が変わりました");
+      return this.configureOnce(lid, parsed, owner);
+    });
+    this.configurationChanges = change.then(
+      () => {},
+      () => {},
+    );
+    return change;
+  }
+  private async configureOnce(
+    lid: string,
+    parsed: ResearchConfig,
+    owner: string,
+  ) {
     await this.load();
+    const generation = this.generation;
+    const ensureScope = () => {
+      if (
+        generation !== this.generation ||
+        owner !== this.work ||
+        owner !== this.d.workspace()
+      )
+        throw Error("STALE: 調査設定の保存先が変わりました");
+    };
+    const ensure = () => {
+      ensureScope();
+      if (this.suspension)
+        throw Error("CANCELLED: 停止要求により調査設定の変更を取り消しました");
+    };
+    ensure();
     const old = this.configs.get(lid);
     if (old && digest(old.connection) !== digest(parsed.connection))
       await this.pause(lid);
+    ensure();
     await this.d.rpc("library.location", { library_id: lid }, "main");
+    ensure();
     const limits = {
       model_calls_per_hour: parsed.model_calls_per_hour,
       searches_per_hour: parsed.searches_per_hour,
     };
-    const owner = this.work;
     const update = this.writes.then(async () => {
-      if (owner !== this.d.workspace())
-        throw Error("STALE: 共有枠の環境が変わりました");
+      ensure();
       const ledger = await this.d.rpc("research.quota.read", {}, "main");
+      ensure();
       const data = ledger.data || { schema_version: 1, entries: [] };
       data.limits = limits;
       await this.d.rpc(
@@ -265,16 +304,27 @@ export class ResearchRuntime {
       () => {},
     );
     await update;
+    ensure();
     await this.writeState(lid, "runtime", runtimeId, { config: parsed });
-    this.configs.set(lid, parsed);
+    ensureScope();
+    // A native write already in flight may finish after the stop request.
+    // Retain even a first-time configuration so the queued suspension can
+    // durably replace it with disabled state before reporting completion.
+    this.configs.set(
+      lid,
+      this.suspension ? { ...parsed, enabled: false } : parsed,
+    );
+    ensure();
     if (!parsed.enabled) await this.pause(lid);
     else {
       for (const job of this.jobs.values())
         if (job.library_id === lid && job.state === "paused") {
+          ensure();
           job.state = "queued";
           await this.persist(job);
         }
     }
+    ensure();
     return this.status(lid);
   }
   status(lid: string) {
@@ -433,6 +483,8 @@ export class ResearchRuntime {
     return job;
   }
   async start(lid: string, task: string, project_id?: string) {
+    if (this.suspension)
+      throw Error("BUSY: 調査の停止完了を待ってから再開してください");
     if (!this.configs.get(lid)?.enabled)
       throw Error("STATE: 自律調査を有効にしてください");
     const job = await this.enqueue(lid, "coordinator", task, {
@@ -494,6 +546,8 @@ export class ResearchRuntime {
     return this.status(lid);
   }
   async resume(lid: string, id: string) {
+    if (this.suspension)
+      throw Error("BUSY: 調査の停止完了を待ってから再開してください");
     const job = this.jobs.get(id);
     if (!job || job.library_id !== lid) throw Error("NOT_FOUND: 調査ジョブ");
     if (job.state === "done") return job;
@@ -554,7 +608,13 @@ export class ResearchRuntime {
     return update;
   }
   private async tick() {
-    if (this.closed || this.ticking || this.work !== this.d.workspace()) return;
+    if (
+      this.closed ||
+      this.suspension ||
+      this.ticking ||
+      this.work !== this.d.workspace()
+    )
+      return;
     if (!this.d.available()) {
       for (const a of [...this.active.values()])
         await this.finish(a, "queued", "メモリ保護・環境の準備を待っています");
@@ -601,7 +661,8 @@ export class ResearchRuntime {
         )
         .sort((a, b) => a.priority - b.priority || a.created_at - b.created_at);
       for (const job of queue) {
-        if (this.closed || generation !== this.generation) return;
+        if (this.closed || this.suspension || generation !== this.generation)
+          return;
         if (this.active.size >= 3) break;
         if (job.role === "coordinator") {
           const children = [...this.jobs.values()].filter(
@@ -648,7 +709,13 @@ export class ResearchRuntime {
         try {
           await this.launch(job);
         } catch (e) {
-          if (this.closed || generation !== this.generation) return;
+          if (this.closed || this.suspension || generation !== this.generation)
+            return;
+          if (
+            !this.configs.get(job.library_id)?.enabled ||
+            job.state === "paused"
+          )
+            continue;
           if (this.cancelledJobs.has(job.id) || job.state === "cancelled")
             continue;
           job.state = "waiting";
@@ -769,6 +836,7 @@ export class ResearchRuntime {
   private ensure(a: Active) {
     if (
       this.closed ||
+      this.suspension ||
       a.settled ||
       this.cancelledJobs.has(a.job.id) ||
       this.active.get(a.job.id) !== a ||
@@ -798,6 +866,7 @@ export class ResearchRuntime {
     await this.quota(job.library_id, "model", 10, reservation);
     if (
       this.closed ||
+      this.suspension ||
       generation !== this.generation ||
       this.cancelledJobs.has(job.id) ||
       !this.configs.get(job.library_id)?.enabled ||
@@ -1667,15 +1736,40 @@ export class ResearchRuntime {
     this.active.clear();
   }
   async suspendAll() {
+    if (this.suspension) return this.suspension;
+    const owner = this.d.workspace();
     for (const [lid, cfg] of this.configs)
       this.configs.set(lid, {
         ...cfg,
         ...this.workspaceLimits,
         enabled: false,
       });
-    await Promise.all([...this.configs.keys()].map((lid) => this.pause(lid)));
-    for (const [lid, cfg] of this.configs)
-      await this.writeState(lid, "runtime", runtimeId, { config: cfg });
+    const task = this.configurationChanges.then(async () => {
+      if (this.loading) await this.loading;
+      if (owner !== this.d.workspace())
+        throw Error("STALE: 調査の停止対象が変わりました");
+      // Cover configurations which finished loading/writing while this stop
+      // waited for the preceding configuration transaction to settle.
+      for (const [lid, cfg] of this.configs)
+        this.configs.set(lid, {
+          ...cfg,
+          ...this.workspaceLimits,
+          enabled: false,
+        });
+      await Promise.all([...this.configs.keys()].map((lid) => this.pause(lid)));
+      for (const [lid, cfg] of this.configs)
+        await this.writeState(lid, "runtime", runtimeId, { config: cfg });
+    });
+    this.suspension = task;
+    this.configurationChanges = task.then(
+      () => {},
+      () => {},
+    );
+    try {
+      await task;
+    } finally {
+      if (this.suspension === task) this.suspension = undefined;
+    }
   }
   health() {
     const jobs = [...this.jobs.values()];
@@ -1692,6 +1786,7 @@ export class ResearchRuntime {
     const task = (async () => {
       this.closed = true;
       clearInterval(this.timer);
+      await this.configurationChanges;
       await this.enqueues;
       await Promise.all(
         [...this.active.values()].map((a) =>

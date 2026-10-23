@@ -6,6 +6,7 @@ import editorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker";
 import { countCodePoints } from "./text-metrics";
 import { unclosedFenceOffset } from "./markdown-scans";
 import { editorFonts } from "./workbench-settings";
+import type { CustomColors } from "./ui-customization";
 import { focusSpan, type EditorLocation } from "./writing-experience";
 import type { AnnotationCapture } from "./annotation-controller";
 (self as any).MonacoEnvironment = { getWorker: () => new editorWorker() };
@@ -485,6 +486,9 @@ export type MarkdownEditorProps = {
   theme: string;
   fontSize: number;
   editorFont?: string;
+  reduceMotion?: boolean;
+  customFontFamily?: string;
+  customColors?: CustomColors;
   lineHeight?: number;
   textFocus?: string;
   typewriter?: boolean;
@@ -499,6 +503,59 @@ export type MarkdownEditorProps = {
   onDispose?: (engine: EditorEngine) => void;
 };
 export function MarkdownEditor(p: MarkdownEditorProps) {
+  const defineAppearance = () => {
+    const colors = p.customColors || {};
+    const dark = p.theme === "dark";
+    monaco.editor.defineTheme(dark ? "novel-dark" : "novel-light", {
+      base: dark ? "vs-dark" : "vs",
+      inherit: true,
+      rules: dark
+        ? [
+            { token: "", foreground: (colors.text || "#DBDEE8").slice(1) },
+            {
+              token: "markup.heading",
+              foreground: (colors.accent || "#BDA9FF").slice(1),
+            },
+            {
+              token: "string.link",
+              foreground: (colors.green || "#82BBB7").slice(1),
+            },
+          ]
+        : [],
+      colors: {
+        ...(dark
+          ? {
+              "editor.background": "#171b24",
+              "editorLineNumber.foreground": "#596170",
+              "editor.lineHighlightBackground": "#1d2230",
+              "editor.selectionBackground": "#473d68",
+              "editorGutter.background": "#171b24",
+            }
+          : {}),
+        ...(colors.surface
+          ? {
+              "editor.background": colors.surface,
+              "editorGutter.background": colors.surface,
+            }
+          : {}),
+        ...(colors.text ? { "editor.foreground": colors.text } : {}),
+        ...(colors.muted
+          ? { "editorLineNumber.foreground": colors.muted }
+          : {}),
+        ...(colors["accent-bg"]
+          ? { "editor.selectionBackground": colors["accent-bg"] }
+          : {}),
+        ...(colors.hover
+          ? { "editor.lineHighlightBackground": colors.hover }
+          : {}),
+        ...(colors.accent ? { "editorCursor.foreground": colors.accent } : {}),
+      },
+    });
+    // The wrapper may request a newly selected theme before it is registered.
+    // Activate it after defining it, including the first switch to light mode.
+    monaco.editor.setTheme(dark ? "novel-dark" : "novel-light");
+  };
+  useEffect(defineAppearance, [p.customColors, p.theme]);
   const latest = useRef(p);
   latest.current = p;
   const engine = useRef<EditorEngine | null>(null);
@@ -554,7 +611,10 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
       // model switches. Prose uses explicit search and link diagnostics instead.
       occurrencesHighlight: "off",
       fontSize: p.fontSize,
-      fontFamily: editorFonts[p.editorFont || "serif"] || editorFonts.serif,
+      fontFamily:
+        p.customFontFamily ||
+        editorFonts[p.editorFont || "serif"] ||
+        editorFonts.serif,
       lineHeight: Math.round(p.fontSize * (p.lineHeight || 2)),
       lineNumbers: p.lineNumbers ? "on" : "off",
       wordWrap: p.wrap ? "on" : "off",
@@ -569,11 +629,13 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
         ambiguousCharacters: false,
         invisibleCharacters: false,
       },
-      smoothScrolling: true,
+      smoothScrolling: !p.reduceMotion,
     }),
     [
       p.fontSize,
       p.editorFont,
+      p.customFontFamily,
+      p.reduceMotion,
       p.lineHeight,
       p.lineNumbers,
       p.wrap,
@@ -585,7 +647,7 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
     <Editor
       path={p.path}
       language="markdown"
-      theme={p.theme === "dark" ? "novel-dark" : "vs"}
+      theme={p.theme === "dark" ? "novel-dark" : "novel-light"}
       defaultValue={p.value}
       keepCurrentModel
       saveViewState={false}
@@ -599,24 +661,7 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
         const value = v || "";
         if (value !== current.value) current.onChange(value);
       }}
-      beforeMount={(m) =>
-        m.editor.defineTheme("novel-dark", {
-          base: "vs-dark",
-          inherit: true,
-          rules: [
-            { token: "", foreground: "DBDEE8" },
-            { token: "markup.heading", foreground: "BDA9FF" },
-            { token: "string.link", foreground: "82BBB7" },
-          ],
-          colors: {
-            "editor.background": "#171b24",
-            "editorLineNumber.foreground": "#596170",
-            "editor.lineHighlightBackground": "#1d2230",
-            "editor.selectionBackground": "#473d68",
-            "editorGutter.background": "#171b24",
-          },
-        })
-      }
+      beforeMount={defineAppearance}
       onMount={(ed) => {
         editor.current = ed;
         const focusDecoration = ed.createDecorationsCollection();

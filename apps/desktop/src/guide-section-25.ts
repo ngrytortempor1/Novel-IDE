@@ -164,18 +164,18 @@ export const exportGuides: GuideSection = {
       title: "任意のLibreOfficeを設定し、DOCX経由のPDF出力を利用する",
       when: "縦書きPDFなど、DOCXからPDFへ変換する経路を使いたいときに使います。",
       before:
-        "LibreOfficeは任意導入です。Windowsでは標準のProgram Files内の導入先を探します。実行ファイルを選ぶ専用の設定欄は現行画面にありません。",
+        "LibreOfficeは任意導入です。標準の導入先を自動検出するほか、「LibreOfficeの設定」で導入済みの実行ファイルを選べます。",
       steps: [
-        "LibreOfficeを導入し、Windowsの標準の導入先で利用できることを確認します。",
+        "LibreOfficeを導入します。標準以外の場所なら「LibreOfficeを選択」で実行ファイルを選びます。Windowsではsoffice.comまたはsoffice.exeを使います。",
         "出力でPDFを選び、PDF変換方式を「DOCX → LibreOffice」にします。",
-        "生成を実行し、ジョブの診断とPDFを確認します。標準以外の導入先では、アプリ起動前の環境変数NOVEL_LIBREOFFICEで実行ファイルを指定する必要があります。",
+        "生成を実行し、ジョブの診断とPDFを確認します。設定は次の出力から使い、実行中の出力は変更しません。",
       ],
       result:
         "設定したLibreOfficeでDOCXを経由してPDFへ変換できます。未導入ならこの経路は利用できません。",
       changes:
-        "変換ツールの設定と生成物を追加します。元のMarkdownや外部アプリの設定を自動変更しません。",
+        "実行ファイルの設定はこの端末に保存し、作品や共有プリセットへ含めません。「自動検出に戻す」で指定を解除できます。原稿やLibreOffice自体の設定は変更しません。",
       trouble:
-        "実行できなければ導入先と実行ファイルを確認します。専用のパス入力画面はありません。横書きなら同梱Typstの経路も選べます。",
+        "実行できなければ「変換ツールを再確認」で導入先と実行権限を確かめ、選び直します。自動検出は起動環境のNOVEL_LIBREOFFICE、同梱ツール、標準導入先の順です。横書きなら同梱Typstも選べます。",
     },
     {
       title: "複数形式を一括で出力する",

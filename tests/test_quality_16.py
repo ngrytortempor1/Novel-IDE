@@ -119,7 +119,7 @@ class Quality16(unittest.TestCase):
                     for p in self.root.rglob("*") if p.is_file() and "backups" not in p.parts and "export-jobs" not in p.parts}
         backup = self.rpc.call("backup.create")
         with zipfile.ZipFile(backup["path"]) as archive:
-            self.assertEqual({name: hashlib.sha256(archive.read(name)).hexdigest() for name in archive.namelist()}, expected)
+            self.assertEqual({entry.filename: hashlib.sha256(archive.read(entry)).hexdigest() for entry in archive.infolist() if not entry.is_dir()}, expected)
         with tempfile.TemporaryDirectory(prefix="novel-quality-16-restore-") as restored:
             other = RPC(restored)
             try:

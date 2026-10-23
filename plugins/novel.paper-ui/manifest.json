@@ -1,0 +1,79 @@
+{
+  "plugin_id": "novel.paper-ui",
+  "name": "紙の執筆机UI",
+  "description": "設定画面から取り込める、配色・書体・ナビゲーションのUIプロファイル例。原稿へのアクセスやWASM実行は不要です。",
+  "publisher": "Novel IDE sample",
+  "version": "1.0.0",
+  "api_version": "1.0.0",
+  "runtime": "wasm",
+  "entry": "plugin.wasm",
+  "capabilities": [],
+  "ui_profiles": [
+    {
+      "id": "paper",
+      "title": "紙とインク",
+      "ui": {
+        "accent": "amber",
+        "density": "comfortable",
+        "proseWidth": "40",
+        "custom": {
+          "colors": {
+            "dark": {
+              "bg": "#201d19",
+              "surface": "#29251f",
+              "sidebar": "#25211c",
+              "text": "#eee3d0",
+              "muted": "#b8a98e",
+              "accent": "#e2b76c",
+              "accent-bg": "#493c28",
+              "line": "#514638",
+              "hover": "#383025"
+            },
+            "light": {
+              "bg": "#eee6d4",
+              "surface": "#fff9ed",
+              "sidebar": "#f4eddd",
+              "text": "#3c3025",
+              "muted": "#75634e",
+              "accent": "#806027",
+              "accent-bg": "#eee0bf",
+              "line": "#d7c8ae",
+              "hover": "#e8ddc7"
+            }
+          },
+          "fontFamily": "\"Yu Gothic\", sans-serif",
+          "editorFontFamily": "\"Noto Serif CJK JP\", serif",
+          "radius": 2,
+          "navigation": [
+            {
+              "id": "explorer",
+              "label": "原稿"
+            },
+            {
+              "id": "research",
+              "label": "資料庫"
+            },
+            {
+              "id": "search",
+              "label": "探す"
+            },
+            {
+              "id": "snippets",
+              "label": "定型文"
+            },
+            {
+              "id": "export",
+              "label": "書き出す"
+            },
+            {
+              "id": "plugins",
+              "label": "拡張"
+            }
+          ]
+        }
+      },
+      "category": "appearance",
+      "description": "紙の色に近い明暗の配色、明朝系の書体、原稿を中心としたナビゲーションに整えます。"
+    }
+  ]
+}

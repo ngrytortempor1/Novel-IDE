@@ -1,3 +1,46 @@
+// apps/desktop/src/reasoning-model.ts
+import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
+import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
+
+// apps/desktop/src/reasoning-effort.ts
+import { z } from "zod";
+var reasoningEffortSchema = z.enum([
+  "default",
+  "off",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+  "xhigh",
+  "max"
+]);
+
+// apps/desktop/src/reasoning-model.ts
+var catalog = openaiProvider().getModels();
+function connectionReasoning(provider, id) {
+  const known = catalog.find((model) => model.id === id);
+  if (provider === "openai" || provider === "chatgpt") {
+    if (known) return known;
+    if (provider === "openai") return { reasoning: false };
+    const family = /^(gpt-6-astra|gpt-6\.1-sol)(?:$|-)/.exec(id)?.[1];
+    const familyModel = family && catalog.find((model) => model.id === family);
+    if (familyModel) return familyModel;
+    return { reasoning: true };
+  }
+  return { reasoning: provider === "local" };
+}
+function reasoningOptions(provider, id) {
+  const model = connectionReasoning(provider, id);
+  return model.reasoning ? getSupportedThinkingLevels(model) : [];
+}
+function resolveReasoningEffort(provider, id, value) {
+  const requested = reasoningEffortSchema.parse(
+    value === void 0 ? "default" : value
+  );
+  const options = reasoningOptions(provider, id);
+  return requested !== "default" && options.includes(requested) ? requested : "off";
+}
+
 // services/pi-host/research-tools.ts
 import { defineTool } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
@@ -207,82 +250,82 @@ function readPiFrames(stream, receive, fail) {
 }
 
 // services/pi-host/checkpoint.ts
-import { z } from "zod";
-var jsonValue = z.lazy(
-  () => z.union([
-    z.null(),
-    z.boolean(),
-    z.number().finite(),
-    z.string(),
-    z.array(jsonValue),
-    z.record(jsonValue)
+import { z as z2 } from "zod";
+var jsonValue = z2.lazy(
+  () => z2.union([
+    z2.null(),
+    z2.boolean(),
+    z2.number().finite(),
+    z2.string(),
+    z2.array(jsonValue),
+    z2.record(jsonValue)
   ])
 );
-var identifier = z.string().min(1).max(256);
-var content = z.array(
-  z.discriminatedUnion("type", [
-    z.object({ type: z.literal("text"), text: z.string().max(256 * 1024) }),
-    z.object({
-      type: z.literal("thinking"),
-      thinking: z.string().max(64 * 1024),
-      thinkingSignature: z.string().max(4096).optional()
+var identifier = z2.string().min(1).max(256);
+var content = z2.array(
+  z2.discriminatedUnion("type", [
+    z2.object({ type: z2.literal("text"), text: z2.string().max(256 * 1024) }),
+    z2.object({
+      type: z2.literal("thinking"),
+      thinking: z2.string().max(64 * 1024),
+      thinkingSignature: z2.string().max(4096).optional()
     }),
-    z.object({
-      type: z.literal("toolCall"),
+    z2.object({
+      type: z2.literal("toolCall"),
       id: identifier,
       name: identifier,
-      arguments: z.record(jsonValue)
+      arguments: z2.record(jsonValue)
     })
   ])
 ).max(64);
-var usage = z.object({
-  input: z.number().nonnegative(),
-  output: z.number().nonnegative(),
-  cacheRead: z.number().nonnegative(),
-  cacheWrite: z.number().nonnegative(),
-  totalTokens: z.number().nonnegative(),
-  cost: z.object({
-    input: z.number().nonnegative(),
-    output: z.number().nonnegative(),
-    cacheRead: z.number().nonnegative(),
-    cacheWrite: z.number().nonnegative(),
-    total: z.number().nonnegative()
+var usage = z2.object({
+  input: z2.number().nonnegative(),
+  output: z2.number().nonnegative(),
+  cacheRead: z2.number().nonnegative(),
+  cacheWrite: z2.number().nonnegative(),
+  totalTokens: z2.number().nonnegative(),
+  cost: z2.object({
+    input: z2.number().nonnegative(),
+    output: z2.number().nonnegative(),
+    cacheRead: z2.number().nonnegative(),
+    cacheWrite: z2.number().nonnegative(),
+    total: z2.number().nonnegative()
   })
 });
-var message = z.discriminatedUnion("role", [
-  z.object({
-    role: z.literal("user"),
-    content: z.union([
-      z.string(),
-      z.array(z.object({ type: z.literal("text"), text: z.string() })).max(64)
+var message = z2.discriminatedUnion("role", [
+  z2.object({
+    role: z2.literal("user"),
+    content: z2.union([
+      z2.string(),
+      z2.array(z2.object({ type: z2.literal("text"), text: z2.string() })).max(64)
     ]),
-    timestamp: z.number()
+    timestamp: z2.number()
   }),
-  z.object({
-    role: z.literal("assistant"),
+  z2.object({
+    role: z2.literal("assistant"),
     content,
     api: identifier,
     provider: identifier,
     model: identifier,
     usage,
-    stopReason: z.enum(["stop", "length", "toolUse"]),
-    timestamp: z.number()
+    stopReason: z2.enum(["stop", "length", "toolUse"]),
+    timestamp: z2.number()
   }),
-  z.object({
-    role: z.literal("toolResult"),
+  z2.object({
+    role: z2.literal("toolResult"),
     toolCallId: identifier,
     toolName: identifier,
-    content: z.array(z.object({ type: z.literal("text"), text: z.string() })).max(16),
-    isError: z.boolean(),
-    timestamp: z.number()
+    content: z2.array(z2.object({ type: z2.literal("text"), text: z2.string() })).max(16),
+    isError: z2.boolean(),
+    timestamp: z2.number()
   })
 ]);
-var checkpointSchema = z.object({
-  checkpoint_version: z.literal(1),
-  id: z.string().uuid(),
-  profile: z.enum(["author", "maintenance", "research"]),
-  context_key: z.string().regex(/^[a-f0-9]{64}$/),
-  messages: z.array(message).max(256)
+var checkpointSchema = z2.object({
+  checkpoint_version: z2.literal(1),
+  id: z2.string().uuid(),
+  profile: z2.enum(["author", "maintenance", "research"]),
+  context_key: z2.string().regex(/^[a-f0-9]{64}$/),
+  messages: z2.array(message).max(256)
 });
 function validateCheckpoint(data, tools) {
   if (Buffer.byteLength(JSON.stringify(data)) > 1024 * 1024)
@@ -787,6 +830,7 @@ async function prompt(input) {
       refreshOnCreate: false
     });
     const registry = new ModelRegistry(modelRuntime);
+    const thinkingLevel = resolveReasoningEffort(input.provider, input.model, input.reasoning_effort);
     let model;
     if (input.provider === "mock") {
       registry.registerProvider("novel-mock", {
@@ -816,7 +860,7 @@ async function prompt(input) {
           {
             id: input.model,
             name: input.model,
-            reasoning: false,
+            reasoning: thinkingLevel !== "off",
             input: ["text"],
             cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
             contextWindow: 32768,
@@ -838,12 +882,8 @@ async function prompt(input) {
           {
             id: input.model,
             name: input.model,
-            reasoning: true,
-            // Newer models require low even when the UI requests no extended
-            // thinking. Other account models retain the SDK's none baseline.
-            thinkingLevelMap: /^(gpt-6-astra|gpt-6\.1-sol)(?:$|-)/.test(
-              input.model
-            ) ? { off: "low" } : void 0,
+            reasoning: connectionReasoning("chatgpt", input.model).reasoning,
+            thinkingLevelMap: connectionReasoning("chatgpt", input.model).thinkingLevelMap,
             input: ["text"],
             cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
             contextWindow: 32768,
@@ -1186,7 +1226,7 @@ async function prompt(input) {
       ...run.profile === "research" ? { cwd: input.cwd } : {},
       modelRuntime,
       model,
-      thinkingLevel: "off",
+      thinkingLevel,
       noTools: "builtin",
       tools: enabled.map((t) => t.name),
       customTools: enabled,
@@ -1502,12 +1542,12 @@ function mockStream(model, context, input, signal) {
           ]
         };
       } else if (input.research_role === "librarian") {
-        const catalog = unpack(seen("list_materials")[0]);
-        const source = catalog.sources?.[0];
+        const catalog2 = unpack(seen("list_materials")[0]);
+        const source = catalog2.sources?.[0];
         if (source && !seen("read_source").length) {
           name = "read_source";
           args = { source_id: source.id };
-        } else if (source && catalog.notes?.some((n) => n.id === source.id) && !seen("read_note").length) {
+        } else if (source && catalog2.notes?.some((n) => n.id === source.id) && !seen("read_note").length) {
           name = "read_note";
           args = { note_id: source.id };
         } else if (source && !seen("write_note").length) {

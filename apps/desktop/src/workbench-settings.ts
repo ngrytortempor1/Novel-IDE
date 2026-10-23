@@ -1,3 +1,18 @@
+import {
+  featureDefaults,
+  panelEnabled,
+  type FeatureSettings,
+} from "./builtin-extensions";
+export {
+  featureDefaults,
+  featureLabels,
+  commandEnabled,
+  type Feature,
+  type FeatureSettings,
+} from "./builtin-extensions";
+import { customUIDefaults, normalizeCustomUI } from "./ui-customization";
+import { uiProfileSchema } from "../../../packages/plugin-sdk/src/ui";
+
 const object = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
 
@@ -23,6 +38,10 @@ export const uiDefaults = {
   textFocus: "none",
   typewriter: false,
   progressVisible: false,
+  navigationLabels: false,
+  commandHints: false,
+  reduceMotion: false,
+  custom: customUIDefaults,
   toolbarItems: [
     "snippet",
     "bold",
@@ -38,26 +57,9 @@ export const editorFonts: Record<string, string> = {
   sans: '"Yu Gothic", "Meiryo", "Noto Sans CJK JP", sans-serif',
   mono: 'Consolas, "BIZ UDGothic", monospace',
 };
-export const featureLabels = {
-  ai: "AIアシスタント",
-  planning: "構成ボード",
-  research: "資料・構成とWeb資料",
-  writing: "執筆管理・今日の執筆机",
-  continuous: "通し原稿",
-  snippets: "スニペット",
-  export: "DOCX / PDF出力",
-  split: "エディタの分割・資料ペイン",
-  preview: "Markdownプレビュー",
-};
-export type Feature = keyof typeof featureLabels;
-export type FeatureSettings = Record<Feature, boolean>;
-export const featureDefaults = Object.fromEntries(
-  Object.keys(featureLabels).map((key) => [key, true]),
-) as FeatureSettings;
-
 export function normalizeUI(raw: unknown): UIPreferences {
   const value = object(raw) ? raw : {};
-  const result = { ...uiDefaults };
+  const result = { ...uiDefaults, custom: normalizeCustomUI(value.custom) };
   for (const [key, choices] of Object.entries({
     accent: ["violet", "blue", "green", "amber"],
     density: ["comfortable", "compact"],
@@ -79,6 +81,8 @@ export function normalizeUI(raw: unknown): UIPreferences {
     result.typewriter = value.typewriter;
   if (typeof value.progressVisible === "boolean")
     result.progressVisible = value.progressVisible;
+  for (const key of ["navigationLabels", "commandHints", "reduceMotion"] as const)
+    if (typeof value[key] === "boolean") result[key] = value[key];
   if (Array.isArray(value.toolbarItems))
     result.toolbarItems = [
       ...new Set(
@@ -89,6 +93,58 @@ export function normalizeUI(raw: unknown): UIPreferences {
       ),
     ];
   return result;
+}
+
+export function parseUIProfile(text: string): UIPreferences {
+  if (text.length > 131_072)
+    throw Error("UIプロファイルは128Ki文字以内にしてください。");
+  const profile: unknown = JSON.parse(text);
+  if (!object(profile) || profile.version !== 1 || !object(profile.ui))
+    throw Error("version: 1 と ui を含むUIプロファイルを指定してください。");
+  const custom = object(profile.ui.custom) ? profile.ui.custom : {};
+  if (typeof custom.css === "string" && custom.css.length > 32_768)
+    throw Error("カスタムCSSは32Ki文字以内にしてください。");
+  return normalizeUI(profile.ui);
+}
+
+export function serializeUIProfile(ui: UIPreferences): string {
+  return JSON.stringify({ version: 1, ui: normalizeUI(ui) }, null, 2);
+}
+
+/** Explicitly apply a declarative contribution without executing plugin code. */
+export function applyPluginUIProfile(
+  ui: UIPreferences,
+  raw: unknown,
+): UIPreferences {
+  const profile = uiProfileSchema.parse(raw);
+  return normalizeUI({
+    ...ui,
+    ...profile.ui,
+    custom: {
+      ...ui.custom,
+      ...profile.ui.custom,
+      // Applying a declarative palette or font must not reactivate personal CSS
+      // that the user disabled, including CSS stopped by emergency recovery.
+      enabled: ui.custom.enabled,
+      navigation: profile.ui.custom?.navigation
+        ? [
+            ...profile.ui.custom.navigation.map((item) => ({
+              ...ui.custom.navigation.find((previous) => previous.id === item.id),
+              ...item,
+            })),
+            ...ui.custom.navigation.filter((item) =>
+              !profile.ui.custom!.navigation!.some((next) => next.id === item.id)),
+          ]
+        : ui.custom.navigation,
+      colors: {
+        dark: { ...ui.custom.colors.dark, ...profile.ui.custom?.colors?.dark },
+        light: {
+          ...ui.custom.colors.light,
+          ...profile.ui.custom?.colors?.light,
+        },
+      },
+    },
+  });
 }
 
 export const workflowLabels: Record<string, string> = {
@@ -175,33 +231,6 @@ export function normalizeFeatures(raw: unknown): FeatureSettings {
   ) as FeatureSettings;
 }
 
-/** The palette and keyboard use the same feature policy as visible controls. */
-export function commandEnabled(id: string, features: FeatureSettings): boolean {
-  if (id.startsWith("aiAction:")) return features.ai;
-  if (id.startsWith("story:"))
-    return ["scene", "matrix"].includes(id.slice(6))
-      ? features.planning
-      : features.writing;
-  const owners: Record<string, Feature> = {
-    ai: "ai",
-    importDocx: "ai",
-    todayDesk: "writing",
-    "today-desk": "writing",
-    snippet: "snippets",
-    selectionSnippet: "snippets",
-    split: "split",
-    reference: "split",
-    preview: "preview",
-    export: "export",
-    annotation: "writing",
-    consult: "ai",
-    quickReference: "research",
-    dockedPlanning: "planning",
-    revisionWorkspace: "writing",
-  };
-  return !owners[id] || features[owners[id]];
-}
-
 /** Legacy or manually edited settings must not strand the welcome screen. */
 export function normalizeWorkbenchSettings(raw: unknown): Record<string, any> {
   const settings: Record<string, any> = object(raw) ? { ...raw } : {};
@@ -223,11 +252,7 @@ export function normalizeWorkbenchSettings(raw: unknown): Record<string, any> {
     settings.split = false;
     settings.reference = "";
   }
-  if (
-    ["snippets", "export", "research"].includes(settings.panel) &&
-    !features[settings.panel as Feature]
-  )
-    settings.panel = "settings";
+  if (!panelEnabled(settings.panel, features)) settings.panel = "settings";
   for (const key of [
     "sidebar",
     "bottom",

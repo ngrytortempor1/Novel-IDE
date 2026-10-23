@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { extractFile } from "@electron/asar";
 import { verifyTools } from "./verify-tools.mjs";
+import { verifyBundledDirectory } from "./package-integrity.mjs";
 
 const platform = process.argv[2];
 if (!["linux", "win32"].includes(platform))
@@ -75,11 +76,27 @@ for (const file of [
   "resources/licenses/siwc-local/LICENSE",
   "resources/licenses/siwc-local/UPSTREAM.md",
   "docs/pi-harness.md",
+  "docs/product-readiness.md",
+  "docs/reasoning-effort.md",
+  "docs/ui-customization.md",
+  "docs/ui-patterns.md",
+  "docs/builtin-extensions.md",
+  "docs/ui-extension-testing.md",
   "demo-workspace",
   "resources/tools/licenses/GPL-2.0.txt",
   "resources/tools/licenses/GPL-3.0.txt",
 ])
   ensure(`included:${file}`, fs.existsSync(path.join(root, file)));
+for (const directory of ["plugins", "templates"]) {
+  const resources = verifyBundledDirectory(
+    directory,
+    path.join(root, "resources", directory),
+  );
+  for (const [file, hash] of Object.entries(resources)) {
+    hashes[`${directory}/${file}`] = hash;
+    ensure(`source:${directory}/${file}`, true);
+  }
+}
 const readme = fs.readFileSync(path.join(root, "README-ja.md"), "utf8");
 for (const match of readme.matchAll(/\]\((?![a-z]+:|#)([^)]+)\)/gi)) {
   const file = match[1].split("#")[0];

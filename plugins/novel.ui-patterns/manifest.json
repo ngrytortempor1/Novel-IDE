@@ -1,0 +1,127 @@
+{
+  "plugin_id": "novel.ui-patterns",
+  "name": "使いやすさのUI部品",
+  "description": "操作案内・本文の読みやすさ・集中・配置・配色を組み合わせるための宣言的UI部品。設定画面の「UIを組み合わせる」から利用できます。",
+  "publisher": "Novel IDE",
+  "version": "1.0.0",
+  "api_version": "1.0.0",
+  "runtime": "wasm",
+  "entry": "plugin.wasm",
+  "capabilities": [],
+  "ui_profiles": [
+    {
+      "id": "guided",
+      "title": "迷わない操作",
+      "category": "navigation",
+      "description": "ナビに名前を添え、検索・集中・ヘルプをショートカット付きで案内します。画面の横幅を少し使います。",
+      "ui": {
+        "navigationLabels": true,
+        "commandHints": true
+      }
+    },
+    {
+      "id": "reading",
+      "title": "ゆったり読む",
+      "category": "writing",
+      "description": "本文を40字相当の幅と広めの行間にします。長い行を目で追いやすくするための設定です。",
+      "ui": {
+        "proseWidth": "40",
+        "lineHeight": 2.2
+      }
+    },
+    {
+      "id": "focus",
+      "title": "一段落に集中",
+      "category": "writing",
+      "description": "現在の段落を強調し、補助ツールバーと操作ガイドを隠します。操作ガイドを残す場合は「迷わない操作」を後に配置してください。",
+      "ui": {
+        "textFocus": "paragraph",
+        "toolbar": false,
+        "commandHints": false
+      }
+    },
+    {
+      "id": "typewriter",
+      "title": "入力位置を中央に",
+      "category": "writing",
+      "description": "入力行を画面の中央付近に保ちます。スクロールの好みに合わせて選んでください。",
+      "ui": {
+        "typewriter": true
+      }
+    },
+    {
+      "id": "reference-right",
+      "title": "資料を右に置く",
+      "category": "navigation",
+      "description": "既存のサイドバーを右、AIパネルを左に配置します。資料や原稿を開いたまま、配置だけ変更します。",
+      "ui": {
+        "assistantPosition": "left",
+        "custom": {
+          "sidebarPosition": "right"
+        }
+      }
+    },
+    {
+      "id": "compact",
+      "title": "広く使う",
+      "category": "navigation",
+      "description": "余白を詰め、ナビをアイコンだけにします。名前を常時見たい場合は「迷わない操作」を後に配置してください。",
+      "ui": {
+        "density": "compact",
+        "navigationLabels": false
+      }
+    },
+    {
+      "id": "calm",
+      "title": "大きな文字・控えめな動き",
+      "category": "accessibility",
+      "description": "UIの基準文字を14pxにし、画面のアニメーションと本文の滑らかなスクロールを抑えます。本文の文字サイズは変えません。",
+      "ui": {
+        "reduceMotion": true,
+        "custom": {
+          "fontSize": 14
+        }
+      }
+    },
+    {
+      "id": "contrast",
+      "title": "輪郭のはっきりした配色",
+      "category": "appearance",
+      "description": "明暗両方のテーマに、本文・補助文字・境界を見分けやすい配色を用意します。個別の色設定や他の配色部品と組み合わせられます。",
+      "ui": {
+        "custom": {
+          "colors": {
+            "dark": {
+              "bg": "#10151c",
+              "surface": "#18212b",
+              "sidebar": "#131b24",
+              "raised": "#202c39",
+              "line": "#7a8a9c",
+              "text": "#f4f7fb",
+              "muted": "#c2cede",
+              "accent": "#92c9ff",
+              "accent-bg": "#253f59",
+              "hover": "#2a3b4d",
+              "danger": "#ffb4b4",
+              "green": "#9cdeb6"
+            },
+            "light": {
+              "bg": "#edf2f7",
+              "surface": "#ffffff",
+              "sidebar": "#f4f7fa",
+              "raised": "#e7eef5",
+              "line": "#62758a",
+              "text": "#152331",
+              "muted": "#42556a",
+              "accent": "#154e83",
+              "accent-bg": "#d9eafa",
+              "hover": "#dce7f1",
+              "danger": "#9b2020",
+              "green": "#205d39"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

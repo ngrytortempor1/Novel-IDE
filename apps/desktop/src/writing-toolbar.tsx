@@ -1,5 +1,5 @@
 import React from "react";
-import { toolbarLabels, type FeatureSettings } from "./workbench-settings";
+import { toolbarLabels, commandEnabled, type FeatureSettings } from "./workbench-settings";
 
 export function WritingToolbar(p: {
   items: string[];
@@ -10,13 +10,7 @@ export function WritingToolbar(p: {
   return (
     <div className="writing-tools" role="toolbar" aria-label="執筆補助">
       {p.items
-        .filter((id) => {
-          if (["snippet", "selectionSnippet"].includes(id))
-            return p.features.snippets;
-          if (id === "annotation") return p.features.writing;
-          if (id === "consult") return p.features.ai;
-          return !!toolbarLabels[id];
-        })
+        .filter((id) => !!toolbarLabels[id] && commandEnabled(id, p.features))
         .map((id) => (
           <button key={id} disabled={p.disabled} onClick={() => p.action(id)}>
             {toolbarLabels[id]}

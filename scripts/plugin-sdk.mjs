@@ -2,18 +2,20 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { manifestSchema, bridgeOutputSchema } from "../dist/plugin-sdk.mjs";
+import { fileURLToPath } from "node:url";
+import { manifestSchema, bridgeOutputSchema, isUIPlugin } from "../dist/plugin-sdk.mjs";
 const dir = path.resolve(process.argv[2] || "plugins/novel.timeline");
 try {
   const m = manifestSchema.parse(
     JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8")),
   );
-  if (process.argv.includes("--test")) {
+  const declarative = isUIPlugin(m);
+  if (process.argv.includes("--test") && !declarative) {
     const bridge = m.api_version.startsWith("1.1.");
     const result = spawnSync(
       process.execPath,
       [
-        "dist/plugin-host.cjs",
+        fileURLToPath(new URL("../dist/plugin-host.cjs", import.meta.url)),
         path.join(dir, m.entry),
         ...(bridge ? ["--input"] : []),
       ],
@@ -66,8 +68,15 @@ try {
       valid: true,
       plugin_id: m.plugin_id,
       api_version: m.api_version,
+      runtime: m.runtime,
+      ...(declarative ? { ui_profile_count: m.ui_profiles.length } : {}),
       ...(process.argv.includes("--test")
-        ? { sandbox_only: true, native_requests_executed: false }
+        ? {
+            ...(declarative
+              ? { declaration_only: true }
+              : { sandbox_only: true }),
+            native_requests_executed: false,
+          }
         : {}),
     }),
   );

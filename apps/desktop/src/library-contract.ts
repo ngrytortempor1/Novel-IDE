@@ -1,3 +1,4 @@
+import { reasoningEffortSchema } from "./reasoning-effort";
 import { z } from "zod";
 
 const uuid = z.string().uuid(),
@@ -139,6 +140,7 @@ export const connectionSchema = z
   .object({
     provider: z.enum(["mock", "chatgpt", "openai", "local"]),
     model: z.string().min(1).max(200),
+    reasoning_effort: reasoningEffortSchema.optional(),
     endpoint: z.string().max(2048).optional(),
   })
   .strict();

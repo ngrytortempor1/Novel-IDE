@@ -1,9 +1,27 @@
 import { librarySchemas } from "./library-contract";
 import { z } from "zod";
+import { uiProfileSchema } from "../../../packages/plugin-sdk/src/ui";
 import {
   speechCoursePreviewSchema,
   speechCourseSaveSchema,
 } from "./speech-course-contract";
+
+// Desk snapshots store the author's normalized UI, including their own CSS.
+// External profile contributions still use the smaller schema without CSS.
+const contributedCustomUI = uiProfileSchema.shape.ui.shape.custom.unwrap();
+const customUISettingsSchema = contributedCustomUI.required().extend({
+  enabled: z.boolean(),
+  css: z.string().max(32768),
+  colors: contributedCustomUI.shape.colors.unwrap().required(),
+  navigation: z
+    .array(
+      contributedCustomUI.shape.navigation.unwrap().element.required().extend({
+        label: z.string().min(1).max(40).refine((value) => !!value.trim()),
+      }),
+    )
+    .max(6)
+    .refine((items) => new Set(items.map((item) => item.id)).size === items.length),
+});
 
 export const revisionSchema = z.string().regex(/^[a-f0-9]{64}$/);
 export const uuid = z.string().uuid();
@@ -708,6 +726,10 @@ export const schemas: Record<string, z.ZodTypeAny> = {
                       textFocus: z.enum(["none", "paragraph", "sentence"]),
                       typewriter: z.boolean(),
                       progressVisible: z.boolean().optional(),
+                      navigationLabels: z.boolean().optional(),
+                      commandHints: z.boolean().optional(),
+                      reduceMotion: z.boolean().optional(),
+                      custom: customUISettingsSchema.optional(),
                       toolbarItems: z
                         .array(
                           z.enum([

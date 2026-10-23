@@ -7,6 +7,15 @@ use std::{
 };
 
 const LIMIT: usize = 2 * 1024 * 1024;
+pub(crate) const LIBRARY_DIRECTORIES: &[&str] = &[
+    "inbox",
+    "sources",
+    "notes",
+    ".state/notes",
+    ".state/history",
+    ".state/job",
+    ".state/checkpoint",
+];
 pub fn root(ws: &Workspace, lid: &str) -> Result<PathBuf> {
     store::uuid(lid)?;
     safe(&ws.root, &format!("libraries/{lid}"))
@@ -115,15 +124,7 @@ pub fn create(ws: &Workspace, p: &Value) -> Result<Value> {
     let lid = id();
     let root = root(ws, &lid)?;
     let data = json!({"schema_version":1,"id":lid,"name":name,"theme":p["theme"].as_str().unwrap_or(""),"created_at":timestamp()});
-    for dir in [
-        "inbox",
-        "sources",
-        "notes",
-        ".state/notes",
-        ".state/history",
-        ".state/job",
-        ".state/checkpoint",
-    ] {
+    for dir in LIBRARY_DIRECTORIES {
         fs::create_dir_all(safe(&root, dir)?).map_err(|e| e.to_string())?;
     }
     write_json(&safe(&root, "library.json")?, &data)?;

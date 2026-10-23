@@ -1,13 +1,27 @@
 # Windows 11実機の確認手順
 
+検査対象は [package.json](../../package.json) のソース版と、それと同じソースから作成した配布物です。起動方法は [Windows版の案内](../windows11.md)、現在の変更と開発手順は [README](../../README.md) を参照してください。公開済み版と未公開のソース変更は区別します。
+
+今回のWindows固有機能は [Desktop CI](../../.github/workflows/desktop.yml) の自動検査で確認します。Linuxの合格をWindowsの合格に読み替えません。以下の手動確認表と実機計測は、追加の実機調査が必要になった場合の手順として保持しています。自動検査が合格した項目の追加手動操作を、新しい必須条件にはしません。
+
+## Windowsの自動検査
+
+CIはNode.js 24・Rust MSVC・Pythonを用意し、ビルド・型検査・Clippyを実行します。MSVC環境で `cl /nologo /W4 /DUNICODE tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe` を実行してから、`npm test` でRust/Python検査、`npm run test:node` で全Node単体検査を順次実行します。このfixtureはPythonのLibreOffice設定検査とNodeの子プロセス検査で共用します。専用の `test:windows` 等は個別の再検査用で、共通検査との重複実行は不要です。
+
+Push／手動実行ではSetupとZIPも作成し、`verify-distribution.py` でそれぞれの全ファイルを検証済みフォルダーとSHA-256照合します。続いて、新しいWindows runner上でネイティブのインストーラー補助プログラムを使い、日本語・空白の導入先、README表示、ショートカット、導入済みアプリのUI・保存・キー操作、再導入・削除、原稿と設定の保持を検査します。導入済みアプリの確認には `windows-customization.spec.ts` を再利用します。結果は `novel-ide-windows-distribution-checks` に保存します。PRは実行用フォルダーだけを作成し、全GUI検査を維持します。CIのWindows Serverでの合格と、Windows 11実機や支援技術の受け入れは区別します。
+
+ソース版とWindows配布版の画面検査、配布内容の検査もCIに含まれます。合格を記録する際は同じcommitの各ジョブの結果を確認し、失敗時はCIが保存する証拠とログを調べます。テストを用意しただけの場合やCIが開始できない場合は、未実行として理由を記録します。
+
+## 追加の実機調査
+
 専用のWindowsテストアカウントと、捨ててもよい作品を使用する。本番原稿で強制終了・競合・削除試験をしない。検査結果にはWindows edition/build、Microsoft IME設定、CPU/RAM/SSD、DPI、Wordとスクリーンリーダーの版、アプリ版/ハッシュを記録する。
 
 ## 開始前
 
-1. [0.4.2 Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v0.4.2) のEXEと `SHA256SUMS.txt` を取得し、PowerShellの `Get-FileHash .\Novel-IDE-0.4.2-windows-x64-Setup.exe -Algorithm SHA256` が同ファイルのEXE行と一致することを確認する。配布元・ビルドソース・再取得照合は [配信記録](https://github.com/ngrytortempor1/Dovel-IDE/blob/main/docs/quality/github-delivery-0.4.2.json) で確認する。
+1. [GitHub Releases](https://github.com/ngrytortempor1/Dovel-IDE/releases) で検査対象の版を選び、EXEと同じReleaseの `SHA256SUMS.txt` を取得する。PowerShellの `Get-FileHash -LiteralPath '.\実際に取得したSetup.exe' -Algorithm SHA256` がそのEXEの行と一致することを確認する。配布元・ビルドソース・再取得照合は同じReleaseの添付記録で確認する。未公開の変更を調べる場合は、その変更から作成した配布物とハッシュを使う。
 2. テストアカウントでEXEの日本語画面を開き、アプリ専用の「日本語 空白」を含むフォルダーへ導入する。作品はインストール先とは別の場所に保存する。
 3. 完了画面とスタートメニューからREADMEを開く。PDF出力用のVC++ x64ランタイムが不足していれば同梱のMicrosoft公式インストーラーで導入する。
-4. ソース版の検査は [開発手順](ci-and-development.md) を参照。`npm run test:e2e` は自動試験で、手動Microsoft IMEやスクリーンリーダー確認の代わりにはしない。
+4. ソース版の検査は上記の自動検査と [READMEの開発手順](../../README.md) を参照。`npm run test:e2e` の結果と、実Microsoft IMEやスクリーンリーダーを操作した結果は区別して記録する。
 
 ## 編集試験の隔離
 
@@ -52,16 +66,17 @@ Remove-Item Env:NOVEL_USER_DATA,Env:NOVEL_WORKSPACE
 
 ## 実Microsoft IMEと実4GiBの同時検査
 
-2026-10-13の0.4.4実検査は、実IME中の停止・整理延期・更新拒否まで確認しましたが、確定イベントの `isTrusted=false` の判定で停止し、全体は未合格です。発生元と実キーの空 `code` を調べる必要があります。[調査地点と再開手順](../../Gomibako/docs/handoff/restart-2026-10-13.md)、[失敗記録](../quality/native-0.4.4/memory-native-ime.json)。`--probe-ime` は負荷なしでイベントとuntrusted発生元stackを観測できます。引き継ぎ時の最初のプローブは実キー操作前に終了したため、実IMEの証拠にはなりません。
+履歴として、2026-10-13の0.4.4初回検査は、確定イベントの `isTrusted=false` 判定で停止しました。[失敗記録](../quality/native-0.4.4/memory-native-ime.json)を保持しています。その後、Chromiumのイベント発生元を調べて検査器を訂正し、同じ版の検査は成功しました。[発生元の調査](../quality/native-0.4.4/ime-provenance-review.json)、[成功記録](../quality/native-0.4.4/memory-native-ime-verified.json)を参照してください。これは旧版の証拠で、現行版の実行結果ではありません。`--probe-ime` は負荷なしでイベントと発生元stackを観測できます。
 
 `scripts/memory-native-ime.mjs` は専用の短いCRLF原稿と新しい設定で起動する対話型コントローラです。Windows/RAM24GiB以上・開始時空き12GiB以上が必要です。新しい報告ファイルを指定し、既存の長時間検査や別のCDPキー操作が終了したことを実プロセス/セッションで確認してから起動します。
 
 ```powershell
 $env:NOVEL_TEST_EXECUTABLE = Join-Path (Get-Location) 'release\win-unpacked\Novel IDE.exe'
-node scripts/memory-native-ime.mjs --run --output=docs/quality/native-0.4.4/memory-native-ime-next.json
+$novelReport = "docs/quality/windows-acceptance/memory-native-ime-$([guid]::NewGuid()).json"
+node scripts/memory-native-ime.mjs --run "--output=$novelReport"
 ```
 
-標準出力と報告JSONに、専用プロファイル、Main PID、control.jsonの絶対パス、待機中の段階を表示します。UIの入力は `computer-use` の実キーで行い、イベントの注入や監視値の差し替えはしません。コントローラは実イベントを観測し、`isTrusted` のあるcompositionと、実RSS・固定閾値を検査します。以下の各操作後、control.jsonへ新しいUUIDの `id` と対応する `command` を原子的に保存します。ファイルだけで稼働を判断せず、実セッション/プロセスを照合してください。
+標準出力と報告JSONに、専用プロファイル、Main PID、control.jsonの絶対パス、待機中の段階を表示します。UIの入力は `computer-use` の実キーで行い、イベントの注入や監視値の差し替えはしません。コントローラは実キー・変換更新の信頼属性、確定本文、JSによるcomposition送信がないこと、実RSSと固定閾値を検査します。以下の各操作後、control.jsonへ新しいUUIDの `id` と対応する `command` を原子的に保存します。ファイルだけで稼働を判断せず、実セッション/プロセスを照合してください。
 
 | command | 実キーで済ませる操作とコントローラの検査 |
 |---|---|
@@ -73,11 +88,11 @@ node scripts/memory-native-ime.mjs --run --output=docs/quality/native-0.4.4/memo
 | redo | 実キーCtrl+Y→Ctrl+S。基準本文＋「テスト」へ完全に戻ることを検査 |
 | finish | 正常終了と同じ専用設定での再起動を行い、Unicode/CRLF/本文ハッシュを照合 |
 
-コントローラ自体の構文検査は成功していますが、準備だけで実IMEの受け入れを合格にしません。各段階のOS候補・フォーカス・確定本文は最新のネイティブ画面でも確認し、証拠として保存します。検査用作品・ログは終了後も保持します。正式AIの認証や実モデル送信は行いません。
+実施する場合は、準備や旧版の記録だけで現行版の実IME検査を合格にしません。各段階のOS候補・フォーカス・確定本文は対象版のネイティブ画面でも確認し、証拠として保存します。検査用作品・ログは終了後も保持します。このIME検査ではAIの認証や実モデル送信は行いません。
 
-## 認証の保留
+## 認証の検証範囲
 
-DPAPIでの実資格保存、期限切れ、signout、失効、実モデルは現在保留。W01〜W12は認証なしで進められる。保留解除後の確認は [認証と配布](../../Gomibako/docs/handoff/auth-and-distribution.md)。
+W01〜W12は認証なしで進められます。認証は [ChatGPT接続](../chatgpt-integration.md) と現行ソースの自動検査を参照してください。旧0.4.xの [認証保留記録](../../Gomibako/docs/handoff/auth-and-distribution.md) は当時の履歴です。模擬認証・保存・失効の自動検査と、実資格・外部サービスによる接続結果を区別し、未実行の実接続を合格とは記録しません。
 
 ## 提出するもの
 

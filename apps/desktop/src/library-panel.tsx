@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { GuideButton } from "./guide-button";
+import { SearchKeyPanel } from "./search-key-panel";
 import type { ResearchConnection, ResearchConfig } from "./library-contract";
 
 const api = window.novel;
@@ -79,9 +80,7 @@ export function LibraryPanel(p: Props) {
     [selected, setSelected] = useState<string[]>([]);
   const [status, setStatus] = useState<any>(),
     [task, setTask] = useState(""),
-    [config, setConfig] = useState<ResearchConfig>(),
-    [key, setKey] = useState(""),
-    [keyConfigured, setKeyConfigured] = useState(false);
+    [config, setConfig] = useState<ResearchConfig>();
   const [jobHistory, setJobHistory] = useState<any>(),
     [jobHistoryOffset, setJobHistoryOffset] = useState(0);
   const [error, setError] = useState(""),
@@ -229,14 +228,10 @@ export function LibraryPanel(p: Props) {
     if (!lid) return;
     let current = true;
     const read = async () => {
-      const [s, k] = await Promise.all([
-        api.system("research_job.status", { library_id: lid }),
-        api.system("research.search_key.status"),
-      ]);
+      const s = await api.system("research_job.status", { library_id: lid });
       if (current) {
         setStatus(s);
         setConfig((c) => c || s.config);
-        setKeyConfigured(k.configured);
       }
     };
     setConfig(undefined);
@@ -1347,42 +1342,8 @@ export function LibraryPanel(p: Props) {
                   </>
                 )}
                 <details>
-                  <summary>
-                    Web検索の接続{" "}
-                    {keyConfigured ? "（設定済み）" : "（未設定）"}
-                  </summary>
-                  <p>
-                    Brave Search
-                    APIキーを設定します。未設定でも手元資料と指定URLの取得は利用できます。
-                  </p>
-                  <label>
-                    検索APIキー
-                    <input
-                      type="password"
-                      value={key}
-                      autoComplete="off"
-                      maxLength={4096}
-                      onChange={(e) => setKey(e.target.value)}
-                    />
-                  </label>
-                  <button
-                    onClick={() =>
-                      void work(async () => {
-                        const s = await api.system("research.search_key.set", {
-                          key,
-                        });
-                        setKeyConfigured(s.configured);
-                        setKey("");
-                        setNotice(
-                          s.configured
-                            ? "検索接続を保存しました。"
-                            : "検索接続を解除しました。",
-                        );
-                      })
-                    }
-                  >
-                    検索接続を保存
-                  </button>
+                  <summary>Web検索の接続</summary>
+                  <SearchKeyPanel disabled={busy} />
                 </details>
                 <p role="status">
                   {status?.config.enabled

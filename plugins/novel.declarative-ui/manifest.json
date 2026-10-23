@@ -1,0 +1,34 @@
+{
+  "plugin_id": "novel.declarative-ui",
+  "name": "宣言だけの執筆UI",
+  "description": "manifest.jsonだけで作れるUI拡張の例。わかりやすいナビゲーションと、動きを抑えた読みやすい本文表示を組み合わせられます。",
+  "publisher": "Novel IDE sample",
+  "version": "1.0.0",
+  "api_version": "1.0.0",
+  "runtime": "ui",
+  "capabilities": [],
+  "dependencies": [],
+  "ui_profiles": [
+    {
+      "id": "clear-navigation",
+      "title": "名前が見えるナビ",
+      "description": "ナビゲーションの名前と操作ガイドを表示します。",
+      "category": "navigation",
+      "ui": {
+        "navigationLabels": true,
+        "commandHints": true
+      }
+    },
+    {
+      "id": "calm-reading",
+      "title": "静かに読み進める",
+      "description": "本文幅と行間を整え、画面の動きを抑えます。",
+      "category": "accessibility",
+      "ui": {
+        "proseWidth": "40",
+        "lineHeight": 1.9,
+        "reduceMotion": true
+      }
+    }
+  ]
+}

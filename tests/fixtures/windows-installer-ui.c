@@ -14,7 +14,9 @@ static void output(HWND h) {
   GetClassNameW(h,cls,128); text[0]=0;
   SendMessageTimeoutW(h,WM_GETTEXT,65536,(LPARAM)text,SMTO_ABORTIFHUNG,1000,NULL);
   WideCharToMultiByte(CP_UTF8,0,text,-1,utf8,sizeof utf8,NULL,NULL);
-  printf("%d\t%d\t%ld\t",GetDlgCtrlID(h),IsWindowEnabled(h),(long)SendMessageW(h,BM_GETCHECK,0,0));
+  DWORD_PTR checked=0;
+  SendMessageTimeoutW(h,BM_GETCHECK,0,0,SMTO_ABORTIFHUNG,1000,&checked);
+  printf("%d\t%d\t%ld\t",GetDlgCtrlID(h),IsWindowEnabled(h),(long)checked);
   char c[512]; WideCharToMultiByte(CP_UTF8,0,cls,-1,c,sizeof c,NULL,NULL);
   printf("%s\t%s\n",c,utf8);
 }
@@ -27,7 +29,8 @@ static BOOL CALLBACK windows(HWND h, LPARAM ignored) {
   if (!IsWindowVisible(h)) return TRUE;
   GetClassNameW(h,cls,128); GetWindowTextW(h,text,512);
   if (!wcscmp(cls,L"#32770") && wcsstr(text,L"Novel IDE")) dialog=h;
-  if (!wcscmp(cls,L"Notepad")) notepad=h;
+  /* Do not read or close another document open in the test account. */
+  if (!wcscmp(cls,L"Notepad") && wcsstr(text,L"README-ja")) notepad=h;
   return TRUE;
 }
 static BOOL CALLBACK readtext(HWND h, LPARAM ignored) {

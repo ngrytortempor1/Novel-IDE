@@ -57,6 +57,54 @@ class TodayDeskTests(unittest.TestCase):
             self.call("desk.save", **self.params(bad))
         self.assertEqual(self.call("desk.saved")["selection"]["profile"]["workbench"], profile["workbench"])
 
+    def test_custom_ui_roundtrip_and_invalid_settings_preserve_saved_desk(self):
+        # Use the same normalized shape the renderer includes in every saved desk.
+        layout = dict(panel="settings", referenceVisible=True, sidebar=True, bottom=False,
+                      aiVisible=False, split=False, preview=False, writingOpen=False,
+                      focusMode=False, deskFocus=False, sidebarWidth=275, assistantWidth=310,
+                      ui=dict(accent="violet", density="comfortable", editorFont="serif",
+                              lineHeight=2, assistantPosition="right", toolbar=True,
+                              proseWidth="40", textFocus="none", typewriter=False,
+                              navigationLabels=True, commandHints=True, reduceMotion=True,
+                              toolbarItems=["ruby"], custom=dict(
+                                  enabled=True, colors=dict(dark={"surface": "#123456"}, light={"bg": "#fff"}),
+                                  fontFamily='"Yu Gothic", sans-serif', editorFontFamily="serif",
+                                  fontSize=14, radius=8, sidebarPosition="right",
+                                  navigation=[dict(id="explorer", label="私の原稿𠮷", visible=True)],
+                                  css='[data-ui-region="titlebar"] { height: 60px; }')))
+        profile = self.profile(workbench=dict(workflow="draft", layout=layout))
+        saved = self.call("desk.save", **self.params(profile))
+        self.rpc.close()
+        self.rpc = RPC(self.tmp.name)
+        self.assertEqual(self.call("desk.saved")["selection"]["profile"], profile)
+        invalid = [
+            dict(enabled="yes"), dict(fontSize=21), dict(radius=-1),
+            dict(sidebarPosition="top"), dict(fontFamily="serif; color:red"),
+            dict(colors=dict(dark={"surface": "url(file:///private)"}, light={})),
+            dict(colors=dict(dark={"unknown": "#123456"}, light={})),
+            dict(navigation=[dict(id="settings", label="隠す", visible=False)]),
+            dict(navigation=[dict(id="explorer", label="原稿", visible=True)] * 2),
+            dict(navigation=[dict(id="explorer", label="𠮷" * 21, visible=True)]),
+            dict(css="𠮷" * 16385), dict(unknown="unvalidated setting"),
+        ]
+        for changes in invalid:
+            with self.subTest(changes=list(changes)):
+                bad = json.loads(json.dumps(profile))
+                bad["workbench"]["layout"]["ui"]["custom"].update(changes)
+                with self.assertRaisesRegex(RuntimeError, "SCHEMA"):
+                    self.call("desk.save", **self.params(bad))
+                current = self.call("desk.saved")
+                self.assertEqual(current["selection"]["profile"], profile)
+                self.assertEqual(current["revision"], saved["revision"])
+
+        for key in ["navigationLabels", "commandHints", "reduceMotion"]:
+            with self.subTest(key=key):
+                bad = json.loads(json.dumps(profile))
+                bad["workbench"]["layout"]["ui"][key] = "yes"
+                with self.assertRaisesRegex(RuntimeError, "SCHEMA"):
+                    self.call("desk.save", **self.params(bad))
+                self.assertEqual(self.call("desk.saved")["revision"], saved["revision"])
+
     def test_deadline_changes_candidate_priority_without_resuming_waiting_work(self):
         running = self.call("writing_task.get", task_id=self.task["data"]["id"])
         self.call("writing_task.update", task_id=running["data"]["id"], revision=running["revision"], change=dict(

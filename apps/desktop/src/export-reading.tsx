@@ -55,7 +55,7 @@ export function ExportReading(p: {
   value: ExportReadingRequest;
   dirtyIds: string[];
   close(): void;
-  pdf(): void;
+  pdf?(): void;
 }) {
   const { request, preset } = p.value;
   const { index, error } = useIndex(request);
@@ -161,7 +161,7 @@ export function ExportReading(p: {
         >
           次の範囲
         </button>
-        <button onClick={p.pdf}>同じ対象・設定でPDFを生成して確認</button>
+        {p.pdf && <button onClick={p.pdf}>同じ対象・設定でPDFを生成して確認</button>}
       </nav>
       <div
         className="reading-preview-content"

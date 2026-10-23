@@ -30,6 +30,7 @@ pub struct Jobs {
     records: Arc<Mutex<HashMap<String, PathBuf>>>,
     targets: Arc<Mutex<std::collections::HashSet<PathBuf>>>,
     concurrency: Arc<AtomicUsize>,
+    libreoffice: Arc<Mutex<Option<PathBuf>>>,
 }
 impl Jobs {
     pub fn new(tools: PathBuf) -> Self {
@@ -40,6 +41,7 @@ impl Jobs {
             records: Default::default(),
             targets: Default::default(),
             concurrency: Arc::new(AtomicUsize::new(4)),
+            libreoffice: Default::default(),
         }
     }
     pub fn configure(&self, p: &Value) -> Result<Value> {
@@ -52,6 +54,24 @@ impl Jobs {
             .ok_or_else(|| error("SCHEMA", "出力の実行枠"))?;
         self.concurrency.store(limit as usize, Ordering::Relaxed);
         Ok(json!({"export_jobs":limit,"active_exports":self.cancels.lock().unwrap().len()}))
+    }
+    pub fn configure_tools(&self, p: &Value) -> Result<Value> {
+        if p.as_object()
+            .is_none_or(|o| o.len() != 1 || !o.contains_key("libreoffice"))
+        {
+            return Err(error("SCHEMA", "変換ツール設定の形式が不正です"));
+        }
+        let selected = if p["libreoffice"].is_null() {
+            None
+        } else {
+            let value = text(p, "libreoffice")?;
+            if value.len() > 32768 || value.contains('\0') || !Path::new(&value).is_absolute() {
+                return Err(error("PATH", "変換ツールには絶対パスが必要です"));
+            }
+            Some(PathBuf::from(value))
+        };
+        *self.libreoffice.lock().unwrap() = selected;
+        Ok(json!({"configured":true}))
     }
     pub fn release_memory(&self) -> Value {
         let cancels = self.cancels.lock().unwrap();
@@ -240,6 +260,8 @@ impl Jobs {
         }
         let preset = p["preset"].clone();
         validate_preset(&preset)?;
+        // Device paths never enter shared presets or persisted job records.
+        let libreoffice = self.libreoffice.lock().unwrap().clone();
         if fmt == "pdf"
             && preset["writing_mode"] == "vertical"
             && preset["pdf_engine"] != "libreoffice"
@@ -348,6 +370,7 @@ impl Jobs {
                 &fmt,
                 &preset,
                 &title,
+                libreoffice.as_deref(),
                 &cancel,
                 &|percent| jobs.set(&jobid, "running", percent, None, None),
             );
@@ -864,6 +887,7 @@ fn convert(
     fmt: &str,
     p: &Value,
     title: &str,
+    libreoffice: Option<&Path>,
     cancel: &AtomicBool,
     progress: &dyn Fn(u32),
 ) -> Result<Vec<String>> {
@@ -872,13 +896,24 @@ fn convert(
     if fmt == "pdf" && p["pdf_engine"] == "libreoffice" {
         let docx = work.join("lo-input.docx");
         warnings.extend(convert(
-            root, work, &docx, tools, docs, "docx", p, title, cancel, progress,
+            root,
+            work,
+            &docx,
+            tools,
+            docs,
+            "docx",
+            p,
+            title,
+            libreoffice,
+            cancel,
+            progress,
         )?);
         let outputdir = work.join("libreoffice-output");
         fs::create_dir_all(&outputdir).map_err(|e| e.to_string())?;
         let bundled = tool_path(tools, "soffice");
-        let engine = std::env::var_os("NOVEL_LIBREOFFICE")
-            .map(PathBuf::from)
+        let engine = libreoffice
+            .map(Path::to_path_buf)
+            .or_else(|| std::env::var_os("NOVEL_LIBREOFFICE").map(PathBuf::from))
             .unwrap_or_else(|| {
                 if bundled.is_file() {
                     bundled

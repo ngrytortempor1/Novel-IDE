@@ -188,7 +188,11 @@ fn workbench_profile(value: &Value) -> Result<()> {
             "textFocus",
             "typewriter",
             "progressVisible",
+            "navigationLabels",
+            "commandHints",
+            "reduceMotion",
             "toolbarItems",
+            "custom",
         ],
     )?;
     for (key, allowed) in [
@@ -214,8 +218,15 @@ fn workbench_profile(value: &Value) -> Result<()> {
         "annotation",
         "consult",
     ];
-    if ui.get("progressVisible").is_some_and(|v| !v.is_boolean()) {
-        return Err(error("SCHEMA", "作業机の進捗表示"));
+    for key in [
+        "progressVisible",
+        "navigationLabels",
+        "commandHints",
+        "reduceMotion",
+    ] {
+        if ui.get(key).is_some_and(|v| !v.is_boolean()) {
+            return Err(error("SCHEMA", "作業机の表示設定"));
+        }
     }
     if !ui["toolbar"].is_boolean()
         || !ui["typewriter"].is_boolean()
@@ -230,6 +241,106 @@ fn workbench_profile(value: &Value) -> Result<()> {
         })
     {
         return Err(error("SCHEMA", "作業机の本文表示"));
+    }
+    if let Some(custom) = ui.get("custom") {
+        custom_ui_profile(custom)?;
+    }
+    Ok(())
+}
+
+// Keep the stored desk profile compatible with normalized renderer UI settings.
+// CSS is author-owned data; it is never executed by Core or granted to WASM.
+fn custom_ui_profile(value: &Value) -> Result<()> {
+    store::fields(
+        value,
+        &[
+            "enabled",
+            "colors",
+            "fontFamily",
+            "fontSize",
+            "editorFontFamily",
+            "radius",
+            "sidebarPosition",
+            "navigation",
+            "css",
+        ],
+    )?;
+    if !value["enabled"].is_boolean()
+        || !value["fontSize"]
+            .as_u64()
+            .is_some_and(|n| (10..=20).contains(&n))
+        || !value["radius"].as_u64().is_some_and(|n| n <= 24)
+        || !matches!(value["sidebarPosition"].as_str(), Some("left" | "right"))
+        || !value["css"]
+            .as_str()
+            .is_some_and(|s| s.encode_utf16().count() <= 32768)
+    {
+        return Err(error("SCHEMA", "作業机のカスタムUI設定"));
+    }
+    for key in ["fontFamily", "editorFontFamily"] {
+        if !value[key].as_str().is_some_and(|s| {
+            s.encode_utf16().count() <= 256
+                && !s.contains(['{', '}', ';', '<', '>', '\\', '\r', '\n'])
+        }) {
+            return Err(error("SCHEMA", "作業机のカスタム書体"));
+        }
+    }
+    store::fields(&value["colors"], &["dark", "light"])?;
+    for theme in ["dark", "light"] {
+        let colors = &value["colors"][theme];
+        store::fields(
+            colors,
+            &[
+                "bg",
+                "surface",
+                "sidebar",
+                "raised",
+                "line",
+                "text",
+                "muted",
+                "accent",
+                "accent-bg",
+                "hover",
+                "danger",
+                "green",
+            ],
+        )?;
+        if !colors.as_object().is_some_and(|map| {
+            map.values().all(|color| {
+                color.as_str().is_some_and(|s| {
+                    matches!(s.len(), 4 | 7)
+                        && s.starts_with('#')
+                        && s.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit)
+                })
+            })
+        }) {
+            return Err(error("SCHEMA", "作業机のカスタム配色"));
+        }
+    }
+    let navigation = value["navigation"]
+        .as_array()
+        .ok_or("SCHEMA: 作業机のナビゲーション")?;
+    if navigation.len() > 6 {
+        return Err(error("SCHEMA", "作業机のナビゲーション件数"));
+    }
+    let mut seen = HashSet::new();
+    for item in navigation {
+        store::fields(item, &["id", "label", "visible"])?;
+        let id = item["id"]
+            .as_str()
+            .ok_or("SCHEMA: 作業机のナビゲーションID")?;
+        if ![
+            "explorer", "search", "snippets", "export", "plugins", "research",
+        ]
+        .contains(&id)
+            || !seen.insert(id)
+            || !item["visible"].is_boolean()
+            || !item["label"]
+                .as_str()
+                .is_some_and(|s| !s.trim().is_empty() && s.encode_utf16().count() <= 40)
+        {
+            return Err(error("SCHEMA", "作業机のナビゲーション項目"));
+        }
     }
     Ok(())
 }

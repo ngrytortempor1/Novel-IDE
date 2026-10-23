@@ -15,7 +15,7 @@ pub fn backup(root: &Path) -> Result<Value> {
             .open(&temp)
             .map_err(|e| e.to_string())?;
         let mut writer = zip::ZipWriter::new(output);
-        let mut files = 0;
+        let mut entries = 0;
         let mut total = 0u64;
         let opt =
             zip::write::FileOptions::default().compression_method(zip::CompressionMethod::Deflated);
@@ -23,8 +23,17 @@ pub fn backup(root: &Path) -> Result<Value> {
             .follow_links(false)
             .into_iter()
             .filter_entry(|e| {
-                !["backups", "export-jobs", ".world-forks"]
-                    .contains(&e.file_name().to_string_lossy().as_ref())
+                let Ok(relative) = e.path().strip_prefix(root) else {
+                    return false;
+                };
+                let parts = relative.iter().collect::<Vec<_>>();
+                // Only generated storage is excluded. User folders with the
+                // same names (and a workspace itself named "backups") are data.
+                !(parts.len() == 1 && matches!(parts[0].to_str(), Some("backups" | ".world-forks"))
+                    || parts.len() == 4
+                        && parts[0] == "projects"
+                        && parts[2] == ".novel"
+                        && parts[3] == "export-jobs")
             })
         {
             let entry = entry.map_err(|e| e.to_string())?;
@@ -34,17 +43,22 @@ pub fn backup(root: &Path) -> Result<Value> {
                     "バックアップにシンボリックリンクを含められません",
                 ));
             }
-            if entry.file_type().is_file() {
-                files += 1;
-                if files > 100_000 {
-                    return Err(error("LIMIT", "バックアップのファイル数上限です"));
-                }
-                let rel = entry
-                    .path()
-                    .strip_prefix(root)
-                    .map_err(|e| e.to_string())?
-                    .to_string_lossy()
-                    .replace('\\', "/");
+            let rel = entry
+                .path()
+                .strip_prefix(root)
+                .map_err(|e| e.to_string())?
+                .to_string_lossy()
+                .replace('\\', "/");
+            if rel.is_empty() {
+                continue;
+            }
+            entries += 1;
+            if entries > 100_000 {
+                return Err(error("LIMIT", "バックアップの項目数上限です"));
+            }
+            if entry.file_type().is_dir() {
+                writer.add_directory(rel, opt).map_err(|e| e.to_string())?;
+            } else if entry.file_type().is_file() {
                 writer.start_file(rel, opt).map_err(|e| e.to_string())?;
                 let input = fs::File::open(entry.path()).map_err(|e| e.to_string())?;
                 let copied = std::io::copy(
@@ -88,9 +102,6 @@ pub fn restore(root: &Path, data: &[u8]) -> Result<Value> {
         let mut names = std::collections::HashSet::new();
         for i in 0..z.len() {
             let mut f = z.by_index(i).map_err(|e| e.to_string())?;
-            if f.is_dir() {
-                continue;
-            }
             total += f.size();
             if total > 2_000_000_000 {
                 return Err(error("LIMIT", "展開上限を超えています"));
@@ -105,11 +116,24 @@ pub fn restore(root: &Path, data: &[u8]) -> Result<Value> {
                     "同名／大文字小文字だけ異なるZIP項目は復元できません",
                 ));
             }
+            if f.is_dir() {
+                fs::create_dir_all(dest).map_err(|e| e.to_string())?;
+                continue;
+            }
             let mut b = vec![];
             f.read_to_end(&mut b).map_err(|e| e.to_string())?;
             atomic(&dest, &b)?;
         }
         let projects = safe(&stage, "projects")?;
+        // Older backups recorded files only, so a workspace containing just
+        // settings/libraries (or no data yet) has no projects entry at all.
+        if !projects.exists()
+            && (z.is_empty()
+                || safe(&stage, "settings.json")?.is_file()
+                || safe(&stage, "libraries")?.is_dir())
+        {
+            fs::create_dir_all(&projects).map_err(|e| e.to_string())?;
+        }
         if !projects.is_dir() {
             return Err(error("SCHEMA", "ワークスペース形式ではありません"));
         }
@@ -140,6 +164,11 @@ pub fn restore(root: &Path, data: &[u8]) -> Result<Value> {
                 let doc = safe(&e.path(), n["path"].as_str().unwrap())?;
                 fs::read_to_string(doc).map_err(|e| e.to_string())?;
             }
+            // Also repair the known empty storage directories omitted by
+            // legacy archives before making the restored project visible.
+            for directory in crate::model::PROJECT_DIRECTORIES {
+                fs::create_dir_all(safe(&e.path(), directory)?).map_err(|e| e.to_string())?;
+            }
             restored.push((e.path(), dest, pid));
         }
         let project_count = restored.len();
@@ -158,22 +187,34 @@ pub fn restore(root: &Path, data: &[u8]) -> Result<Value> {
                     return Err(error("VERSION", "資料庫のバックアップ形式"));
                 }
                 crate::library::recover(&entry.path())?;
+                for directory in crate::library::LIBRARY_DIRECTORIES {
+                    fs::create_dir_all(safe(&entry.path(), directory)?)
+                        .map_err(|e| e.to_string())?;
+                }
                 restored.push((entry.path(), dest, lid));
             }
         }
+        let mut moves = restored
+            .iter()
+            .map(|(src, dest, _)| (src.clone(), dest.clone()))
+            .collect::<Vec<_>>();
+        let settings = safe(&stage, "settings.json")?;
+        let settings_dest = safe(root, "settings.json")?;
+        if settings.is_file() && !settings_dest.exists() {
+            // Prepare settings before committing anything. Existing workspace
+            // settings remain authoritative, including when archived settings
+            // cannot be parsed.
+            crate::settings::get(&stage)?;
+            moves.push((settings, settings_dest));
+        }
         fs::create_dir_all(safe(root, "libraries")?).map_err(|e| e.to_string())?;
-        for (moved, (src, dest, _)) in restored.iter().enumerate() {
+        for (moved, (src, dest)) in moves.iter().enumerate() {
             if let Err(err) = fs::rename(src, dest) {
-                for (original, committed, _) in restored.iter().take(moved).rev() {
+                for (original, committed) in moves.iter().take(moved).rev() {
                     let _ = fs::rename(committed, original);
                 }
                 return Err(err.to_string());
             }
-        }
-        let settings = safe(&stage, "settings.json")?;
-        if settings.is_file() && !safe(root, "settings.json")?.exists() {
-            let values = read_json(&settings)?;
-            write_json(&safe(root, "settings.json")?, &values)?;
         }
         Ok(
             json!({"restored":restored.iter().take(project_count).map(|(_,_,pid)|pid).collect::<Vec<_>>()}),

@@ -1,6 +1,8 @@
 # Plugin SDK 開発ガイド
 
-`packages/plugin-sdk/src/index.ts` の `definePlugin` と `PluginManifest` 型を使ってManifestを定義します。実アプリとCLIは同じZod schemaで検証します。APIは1.0.x、Plugin versionはSemVer、依存は `{plugin_id,version}` の配列です。Capabilities、配布元、WASM entryを必須とします。署名は宣言できるが検証済みとは表示しません。
+アプリ付属の任意機能は[同梱拡張](builtin-extensions.md)で管理します。外部拡張は、処理を実行するWASM拡張と、manifestだけで見た目を変更するUI専用拡張を作れます。
+
+`packages/plugin-sdk/src/index.ts` の `definePlugin` と `PluginManifest` 型を使ってManifestを定義します。実アプリとCLIは同じZod schemaで検証します。APIは1.0.x／1.1.x、Plugin versionはSemVer、依存は `{plugin_id,version}` の配列です。WASM拡張は `runtime: "wasm"`・Capabilities・配布元・WASM entryを指定します。旧Manifestのruntime省略はWASMとして扱います。署名は宣言できるが検証済みとは表示しません。
 
 ```sh
 npm run build
@@ -9,7 +11,15 @@ node scripts/compile-plugin.mjs plugins/novel.outline/plugin.wat
 node scripts/plugin-sdk.mjs plugins/novel.outline --test
 ```
 
-アプリ内「拡張 → フォルダから導入」でmanifestとWASMだけをコピーします。有効化時に現在文書を承認します。API非互換、不正schema、依存不成立は拒否。有効化の許可は再起動後に自動復元しません。
+アプリ内「拡張 → フォルダから導入」で、WASM拡張はmanifestとWASMだけをコピーします。有効化時に現在文書を承認します。API非互換、不正schema、依存不成立は拒否。有効化の許可は再起動後に自動復元しません。
+
+## manifestだけで作るUI拡張
+
+`runtime: "ui"` では `manifest.json` だけを導入します。`ui_profiles` は1〜20個でIDは一意、`capabilities` と `dependencies` は空配列または省略とします。`entry`、`operation`、`commands`、`views`、`snippets`、`settings`、`agent_tools`、`events`、各provider、`bridge` 等の実行拡張項目は空の値でも許可しません。選んだプロファイルを設定画面から適用し、原稿を共有せずに見た目を変更できます。
+
+`plugins/novel.declarative-ui/manifest.json` を編集して始められます。`node scripts/plugin-sdk.mjs plugins/novel.declarative-ui --test` は宣言検証だけを行い、WASMホストを起動しません。実行処理とUI宣言を併せ持つ拡張はWASM形式を使ってください。
+
+`manifestSchema` の検証結果は `PluginManifest = WasmPluginManifest | UIPluginManifest` です。ホスト側は `isWasmPlugin(manifest)`／`isUIPlugin(manifest)` で分岐してから実行項目を読みます。`definePlugin` はWASM入力から従来どおりWASM型を返すオーバーロードを保持し、UI入力からはUI型を返します。
 
 ## WASM ABI
 
@@ -32,8 +42,11 @@ node scripts/plugin-sdk.mjs plugins/novel.outline --test
 | agent_tools | Piツールを登録。read/search/proposeのみ。AIとPlugin双方の許可が必要 |
 | events | document.saved / project.changed / plugin.crashedのメタデータ通知 |
 | settings | boolean/string/numberのschema付き設定。Workspace設定に永続化 |
+| ui_profiles | 設定画面で選んで適用する、配色・書体・配置・ナビゲーションの宣言的UI設定。実行・原稿共有の許可は不要 |
 
-`operation` は `document.read`, `search`, `ai.propose`, `export.submit`。read/searchなら、Coreが取得した承認済みデータだけをWASMへ渡します。WASM自身はホストへ要求できません。Pluginは作品内の任意ファイルをcustom templateとして読むことはできません。custom reference.docx／TypstはUIの出力パネルで著者が指定します。writeは差分提案になり、著者の承認とCoreの版検査を要します。提案本文はABI結果ではなく、公開operationのargsで宣言します。新しいネイティブ実行形式・任意OSコマンド・任意JS UIはこのAPIに含めません。
+UI拡張の作成と適用、設定画面からの調整は[UIカスタマイズ](ui-customization.md)を参照してください。`plugins/novel.declarative-ui` がWASM不要の同梱例、`plugins/novel.paper-ui` は既存WASM形式の互換例です。上表でUI専用形式が宣言できる拡張ポイントは `ui_profiles` だけです。
+
+API 1.0の `operation` は `document.read`, `search`, `ai.propose`, `export.submit`。read/searchなら、Coreが取得した承認済みデータだけをWASMへ渡します。WASM自身はホストへ要求できません。Pluginは作品内の任意ファイルをcustom templateとして読むことはできません。custom reference.docx／TypstはUIの出力パネルで著者が指定します。writeは差分提案になり、著者の承認とCoreの版検査を要します。提案本文はABI結果ではなく、公開operationのargsで宣言します。新しいネイティブ実行形式・任意OSコマンド・任意JS UIはこのAPIに含めません。API 1.1の型付き要求は後述のBridgeを使います。
 
 0.3.0の `ai.propose` は読んだ原稿のSHA-256 `base_revision` が必須です。`after` またはUnicodeコードポイント範囲の `patches` を宣言します。古い版を現在版の提案として登録しません。Pi経由では、そのrunの読取済み範囲とモードの制約も適用します。従来これらを渡さなかった開発用呼出側は更新してください。[Core API](api.md)。
 
@@ -45,9 +58,9 @@ AIツールは `plugin_<plugin_idのSHA256先頭8桁>_<tool_name>` 名で登録�
 
 破壊的変更はAPI majorを更新して移行ガイドを追加します。CLI harnessの後に、`tests/test_plugin.py` と実ElectronのE2Eで正常JSON、無限ループ、過大／無制限メモリ、table、host import、例外後保存を確認してください。
 
-## Bridge API 1.1 の追加実装（未検証・未リリース）
+## Bridge API 1.1
 
-作業コピーで `1.1.x` の型付き接続を追加中。既存 `1.0.x` は上記の契約を保持する。アプリ版はまだ1.3.1であり、この節は2.0のリリース・受入成功を意味しない。R01–R04は未検証の接続段階、R05–R09と今回対象の各B案の連携は継続対象。
+`1.1.x` は承認範囲に限定した読取り、専用状態の保存、著者確認付きの型付き提案を提供します。既存 `1.0.x` は上記の契約を保持します。この節は現行実装の契約と検証方法を説明します。実行済みの検証結果とOS別の受入状況は[製品の確認状況](product-readiness.md)を参照してください。
 
 1.1のmanifestは `bridge.read` / `bridge.view` / `bridge.state` 等の `bridge.*` 権限だけを宣言する。`bridge.domains` は `structure/document/metadata/collections/references/research/series/annotations/progress/tasks/memory/history` から必要な種類を選ぶ。旧 `workspace.read` 等との混在と旧 `document.read` 等の呼出しは拒否し、開示位置付きの許可から旧経路へ迂回させない。未実装の能力は `scope.available` へ出さない。
 
@@ -60,10 +73,10 @@ AIツールは `plugin_<plugin_idのSHA256先頭8桁>_<tool_name>` 名で登録�
 - `operation_ids` は本体が用意する32個のUUID。WASMへ乱数・時計・OSを公開しない。要求IDと保存操作IDに異なるUUIDを選び、応答後も必要な再送IDは続行位置や専用状態へ保持する。
 - `scope` は承認番号、承認内容の照合値、現在有効な文書ID、欠けた文書ID、開示条件、構成版、使える能力を返す。ファイルパス・資格情報・任意RPCハンドルを含めない。開示位置の文書や視点人物が消えたら範囲を拡大せず停止する。
 - `invocation` は宣言済みcommand IDと型を照合した入力欄。`receipts` は直前の要求群の `{id,ok,data|error}`。前の全ページを自動蓄積しないので、拡張は小さな集計・続行位置へ変換する。
-- 出力は `{bridge_version:"1.1",requests:[],views:[],message?,continuation?}`。要求を返すと本体が型と許可を照合し、次のWASM起動へ応答を渡す。要求のない出力を最終表示にする。最終表示に `continuation` を付けた場合は著者の「続きの処理を実行」を待つ。自動イベント工程R05の代用ではない。
+- 出力は `{bridge_version:"1.1",requests:[],views:[],message?,continuation?}`。要求を返すと本体が型と許可を照合し、次のWASM起動へ応答を渡す。要求のない出力を最終表示にする。最終表示に `continuation` を付けた場合は著者の「続きの処理を実行」を待ち、自動再実行しない。
 - 1起動の80KB出力・64MiBメモリ・2秒親監視を維持し、1実行は最大8ラウンド・32要求、同時WASMは2件。応答は最大720KBで、承認ID・設定の入力サイズも差し引く。応答を収められない操作は実行前に `LIMIT` にする。要求の再送cacheは最大64件・約2MB、表示sessionは最大32件。容量不足時に既存の保存を上書きしたり、古い操作IDを新しい操作として再実行したりしない。
 
-現在の要求は以下だけ。入力に任意メソッドを入れる代理RPCは提供しない。
+現在の要求は `bridge.read`、`bridge.state.get`、`bridge.state.set`、`bridge.proposal.baseline`、`bridge.propose`。入力に任意メソッドを入れる代理RPCは提供しない。読取り・状態保存の例を以下に示す。提案の要求は後述する。
 
 ```json
 {"id":"UUID","method":"bridge.read","args":{"domain":"structure","limit":25}}
@@ -87,11 +100,11 @@ AIツールは `plugin_<plugin_idのSHA256先頭8桁>_<tool_name>` 名で登録�
 
 通常の本文変更で状態は消さない。承認範囲を狭めると別の保存領域になり、以前の広い承認で保存したデータを読ませない。並べ替えで開示位置より前の文書集合が変わる場合も別領域とし、各要求・続行・表示操作を実際に共有できるID集合の照合値へ固定する。古い広い範囲の応答を狭い範囲の保存へ混ぜない。本文・注釈・工程等の正本として使わず、集計・続行位置・表示設定だけを保存する。CASと永続操作IDで、同じ保存の再送は同じ結果、同じIDの別内容はCONFLICTとなる。再起動後も照合する。
 
-参照一覧と知識・要約の出典照合は、各走査の原稿サイズ合計を128MiBまでとし、上限時は範囲を小分けにするよう返す。知識・要約は実際に照合した本文hashも返し、照合後にもう一度版を確認する。同じ出典を項目ごとに全文読取りし直さず、1回の要求内でhashを再利用する。大きい作品の分割工程と性能の受入はまだ必要。
+参照一覧と知識・要約の出典照合は、各走査の原稿サイズ合計を128MiBまでとし、上限時は範囲を小分けにするよう返す。知識・要約は実際に照合した本文hashも返し、照合後にもう一度版を確認する。同じ出典を項目ごとに全文読取りし直さず、1回の要求内でhashを再利用する。大きい作品では承認範囲を分割し、性能は対象データで確認する。
 
-`scripts/plugin-sdk.mjs --test` は1.1の人工の空scope入力と出力schemaを扱うsandbox検査に拡張した。実際の作品を読み書きせず、native要求は実行しない。R01/R03/R04の受入検証とは分ける。`tests/plugin-bridge.test.mjs` と `tests/test_bridge_extension_projection.py` は最終段階に実行する定義であり、まだ実行していない。
+`node scripts/plugin-sdk.mjs <拡張フォルダー> --test` は1.1の人工の空scope入力と出力schemaを扱うsandbox検査を行う。実際の作品を読み書きせず、native要求は実行しない。`tests/plugin-bridge.test.mjs` はホスト側の許可・要求・応答の処理、`tests/test_bridge_extension_projection.py` はCoreの共有範囲と投影を検査する。前者はビルド後の `npm run test:node`、後者は `npm test` に含む。実作品のデータや実Electronの操作を使った受入検証は別途行う。
 
-### 著者確認付きの型付き提案 R02（接続中・未検証）
+### 著者確認付きの型付き提案
 
 Manifestの `bridge.proposals` と有効化時の `proposal_kinds` に、annotation/task/link/metadata/memory/snippetの必要な種類を個別に宣言・承認する。`bridge.propose` 権限だけで全種類を登録できるようにはしない。提案は作品の `.novel/extension-proposals` に本体が保存し、確定側へはまだ書かない。
 
@@ -105,4 +118,6 @@ Manifestの `bridge.proposals` と有効化時の `proposal_kinds` に、annotat
 
 途中で別の保存が見つかった場合は現在の保存内容と証拠を保持して停止する。確認画面の `extension.proposal.interrupt` は表示した現在版と明示確認を要求し、中断扱いにするだけで巻き戻さない。中断した提案は自動再適用しない。未知版・破損・容量上限では記録を破棄しない。提案保存は一件6MB、作品内合計32MiB・1000件の上限を持つ。
 
-`tests/test_bridge_extension_proposals.py` は6種類の登録、未承認の拒否、見送り、入力/登録先変更、再送、再起動の前後境界、中断時の保持、準備内容の混入拒否、承認範囲を狭めた後の拒否を検査する定義。**まだ実行していない。B001–B065を実装し終えてからCLIで実行する。** 各B案への具体的な接続を含め、このSDK項目全体を完了扱いにはしていない。
+`tests/test_bridge_extension_proposals.py` は6種類の登録、未承認の拒否、見送り、入力/登録先変更、再送、再起動の前後境界、中断時の保持、準備内容の混入拒否、承認範囲を狭めた後の拒否を検査する。ビルド後の `npm test` に含む。テストで使う固定データによる検証と、実作品での操作・性能の受入は区別する。
+
+複数プロファイルの組み合わせ・任意の説明／分類・新しい表示設定は [使いやすさを組み合わせるUI](ui-patterns.md) を参照してください。

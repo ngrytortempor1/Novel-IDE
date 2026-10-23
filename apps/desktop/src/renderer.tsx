@@ -1,3 +1,34 @@
+import { OpenAIKeyPanel } from "./openai-key-panel";
+import { SettingsAutosave } from "./settings-autosave";
+import { ReasoningEffortControl } from "./reasoning-effort-control";
+import { OpenAIModelSelect } from "./openai-model-select";
+import { ExportToolsPanel } from "./export-tools-panel";
+import { defaultAIConnection, normalizeAIConnection, type AIProvider } from "./ai-connection-settings";
+import { createUICustomizationDraft } from "./ui-customization-draft";
+import { normalizeReasoningEffort, type ReasoningEffort } from "./reasoning-effort";
+import { SnippetDialog } from "./snippet-dialog";
+import {
+  ResearchPanel,
+  ResearchBrowserPanel,
+  WritingPanel,
+  TodayDeskPanel,
+  ContinuousManuscript,
+  QuickReference,
+  ReadingPreview,
+  CompactProgress,
+  SceneOutlinePanel,
+  ExportReading,
+  GeneratedExportInfo,
+  RevisionWorkspace,
+  SnippetPanel,
+  JapanesePanel,
+  ChatGPTPanel,
+  StoryTools,
+  SavedViews,
+  AIContext,
+} from "./builtin-extension-components";
+import { BuiltinExtensionsPanel } from "./builtin-extensions-panel";
+import { panelEnabled, commandOwner } from "./builtin-extensions";
 import {
   MarkdownProse,
   useNavigablePreview,
@@ -28,8 +59,6 @@ import {
 } from "./editor-adapter";
 import { PiProgressMeter } from "./pi-progress";
 import { UpdatePanel } from "./update-panel";
-import { JapanesePanel } from "./japanese-panel";
-import { ChatGPTPanel } from "./chatgpt-panel";
 import type { PiProgress } from "./pi-harness";
 import { DocumentOutline } from "./document-outline";
 import { documentHeadings } from "./document-headings";
@@ -65,20 +94,14 @@ import {
   Moon,
 } from "lucide-react";
 import "./style.css";
-import { ResearchPanel } from "./research-panel";
-import { WritingPanel } from "./writing-panel";
 import { ReviewDisagreementPanel } from "./review-disagreement-panel";
 import { ReviewListeningPanel } from "./review-listening-panel";
 import { NodeDeletionPanel } from "./node-deletion-panel";
 import { PluginGrantPanel } from "./plugin-grant-panel";
 import { PluginBridgeView } from "./plugin-bridge-view";
 import { ExtensionProposalsPanel } from "./extension-proposals-panel";
-import { TodayDeskPanel, type DeskProfile } from "./today-desk-panel";
-import { ResearchBrowserPanel } from "./research-browser-panel";
-import {
-  ContinuousManuscript,
-  type ReadingAnchor,
-} from "./continuous-manuscript";
+import type { DeskProfile } from "./today-desk-panel";
+import type { ReadingAnchor } from "./continuous-manuscript";
 import { savedCacheMaintenance } from "./boundary-maintenance";
 import { AnnotationController } from "./annotation-controller";
 import { DocumentLoader } from "./document-loader";
@@ -114,33 +137,22 @@ import {
   type FeatureSettings,
 } from "./workbench-settings";
 import { CustomizationPanel } from "./customization-panel";
+import {
+  customUIDefaults,
+  customUIStyles,
+  workbenchOrders,
+} from "./ui-customization";
 import { WritingToolbar } from "./writing-toolbar";
 import { NavigationHistory, type DocumentLocation } from "./writing-experience";
-import { QuickReference } from "./quick-reference";
-import { ReadingPreview } from "./reading-preview";
-import { CompactProgress } from "./compact-progress";
-import { SceneOutlinePanel } from "./scene-outline-panel";
 import {
-  StoryTools,
-  SavedViews,
-  AIContext,
   storyToolLabels,
   aiActions,
   projectTemplates,
   projectTemplateLabels,
   type StoryTool,
-} from "./story-tools";
-import {
-  ExportReading,
-  GeneratedExportInfo,
-  type ExportReadingRequest,
-} from "./export-reading";
-import { RevisionWorkspace } from "./revision-workspace";
-import {
-  SnippetPanel,
-  SnippetDialog,
-  type SnippetDraft,
-} from "./snippet-panel";
+} from "./story-tool-contributions";
+import type { ExportReadingRequest } from "./export-reading";
+import type { SnippetDraft } from "./snippet-panel";
 import {
   validateSnippets,
   snippetBody,
@@ -201,6 +213,7 @@ const keyDefaults = {
 };
 function App() {
   const [ui, setUI] = useState<UIPreferences>({ ...uiDefaults });
+  const customUI = ui.custom.enabled ? ui.custom : customUIDefaults;
   const [workflow, setWorkflow] = useState("manual");
   const [workflowProfiles, setWorkflowProfiles] = useState<
     Record<string, WorkbenchLayout>
@@ -253,6 +266,10 @@ function App() {
     [lineNumbers, setLineNumbers] = useState(true),
     [markdownTools, setMarkdownTools] = useState(true),
     [keybindings, setKeybindings] = useState(keyDefaults);
+  const customStyles = useMemo(
+    () => customUIStyles(ui.custom, theme),
+    [ui.custom, theme],
+  );
   const [focusMode, setFocusMode] = useState(false),
     [deskFocus, setDeskFocus] = useState(false),
     [sidebarWidth, setSidebarWidth] = useState(275),
@@ -429,8 +446,9 @@ function App() {
   const enabledIds = useMemo(() => new Set(enabled), [enabled]);
   const [aiPrompt, setAiPrompt] = useState(""),
     [aiMode, setAiMode] = useState("proofread"),
-    [provider, setProvider] = useState("mock"),
-    [model, setModel] = useState("gpt-4.1-mini"),
+    [provider, setProvider] = useState<AIProvider>("mock"),
+    [model, setModel] = useState("mock"),
+    [reasoningEffort, setReasoningEffort] = useState<ReasoningEffort>("default"),
     [endpoint, setEndpoint] = useState("http://127.0.0.1:11434/v1"),
     [aiBusy, setAiBusy] = useState(false),
     [chat, setChat] = useState<any[]>([]),
@@ -441,6 +459,14 @@ function App() {
     [sessionsMore, setSessionsMore] = useState(false),
     [chatVisible, setChatVisible] = useState(80),
     [careAnalysis, setCareAnalysis] = useState<CareAIState | null>(null);
+  const aiModels = useRef(defaultAIConnection().models);
+  aiModels.current[provider] = model;
+  const [uiCustomizationDraft, setUICustomizationDraft] = useState(createUICustomizationDraft);
+  function changeProvider(next: AIProvider) {
+    aiModels.current[provider] = model;
+    setProvider(next);
+    setModel(aiModels.current[next]);
+  }
   const [applyingProposal, setApplyingProposal] = useState<string | null>(null);
   const [aiProgress, setAiProgress] = useState<PiProgress>();
   const [aiTaskId, setAiTaskId] = useState<string>(),
@@ -732,6 +758,8 @@ function App() {
     };
   }, []);
   const settings = () => ({
+    aiConnection: normalizeAIConnection({ provider, models: { ...aiModels.current, [provider]: model }, endpoint }),
+    reasoningEffort,
     workflow,
     workflowProfiles: { ...workflowProfiles, [workflow]: captureLayout() },
     ui,
@@ -760,6 +788,23 @@ function App() {
     reference,
     plugin_settings: pluginSettings,
   });
+  const settingsSnapshot = useRef(settings);
+  settingsSnapshot.current = settings;
+  const settingsAutosaveRef = useRef<SettingsAutosave<ReturnType<typeof settings>> | null>(null);
+  if (!settingsAutosaveRef.current)
+    settingsAutosaveRef.current = new SettingsAutosave(
+      () => settingsSnapshot.current(),
+      (value) => api.call("settings.set", value),
+      report,
+    );
+  const settingsAutosave = settingsAutosaveRef.current;
+  const workspaceChanging = useRef(false);
+  async function closeWorkbench() {
+    // Failed startup must never replace unreadable settings with defaults.
+    if (journalContext.current.ready && !journalContext.current.coreDown && !workspaceChanging.current)
+      await settingsAutosave.flush();
+    await api.system("close");
+  }
   function captureLayout(): WorkbenchLayout {
     return {
       reviewOpen,
@@ -1367,9 +1412,16 @@ function App() {
       setReferenceVisible(savedLayout.referenceVisible);
     }
     setUI(normalizeUI(s.ui));
+    const connection = normalizeAIConnection(s.aiConnection);
+    aiModels.current = connection.models;
+    setProvider(connection.provider);
+    setModel(connection.models[connection.provider]);
+    setEndpoint(connection.endpoint);
+    setReasoningEffort(normalizeReasoningEffort(s.reasoningEffort));
     setFeatures(normalizeFeatures(s.features));
     await loadRecoveries().catch(report);
     setProjects(ps);
+    if (workspace !== info.root) setUICustomizationDraft(createUICustomizationDraft());
     setWorkspace(info.root);
     setPlugins(pls);
     setPluginSettings(s.plugin_settings || {});
@@ -1767,16 +1819,22 @@ function App() {
   useEffect(() => {
     document.documentElement.dataset.accent = ui.accent;
     document.documentElement.dataset.density = ui.density;
-  }, [ui.accent, ui.density]);
+    document.documentElement.dataset.reduceMotion = String(ui.reduceMotion);
+  }, [ui.accent, ui.density, ui.reduceMotion]);
+  useEffect(() => {
+    if (ready) settingsAutosave.resume();
+    else settingsAutosave.suspend();
+    return () => settingsAutosave.suspend();
+  }, [ready, workspace]);
   useEffect(() => {
     if (!ready) return;
-    const timer = setTimeout(
-      () => safe(() => api.call("settings.set", settings())),
-      350,
-    );
-    return () => clearTimeout(timer);
+    settingsAutosave.schedule();
   }, [
     ready,
+    provider,
+    model,
+    endpoint,
+    reasoningEffort,
     workflow,
     workflowProfiles,
     reviewOpen,
@@ -2172,7 +2230,7 @@ function App() {
               (d) => d.dirty || d.saving,
             );
             if (!saved) setModal({ type: "exit", docs: unsaved });
-            else await api.system("close");
+            else await closeWorkbench();
           });
         if (
           msg.event === "review.state" &&
@@ -2808,7 +2866,12 @@ function App() {
         (key === "research" && (browserMounted || quickReference)) ||
         (key === "writing" && (writingOpen || reviewOpen)) ||
         (key === "continuous" && continuousOpen) ||
-        (key === "snippets" && snippetEditorOpen))
+        (key === "snippets" &&
+          (snippetEditorOpen ||
+            snippetDraft?.changed ||
+            snippetJSON !== snippetSnapshot.current.json ||
+            snippetBusy)) ||
+        (storyTool && commandOwner(`story:${storyTool}`) === key))
     ) {
       setMessage(
         `${featureLabels[key]}は使用中です。処理を終了し、入力を保存して画面を閉じてからオフにしてください。`,
@@ -2828,6 +2891,7 @@ function App() {
     }
   }
   function resetUI() {
+    setUICustomizationDraft(createUICustomizationDraft());
     setUI({ ...uiDefaults });
     setTheme("dark");
     setFontSize(16);
@@ -3380,6 +3444,28 @@ function App() {
     );
   useEffect(() => {
     function handler(e: KeyboardEvent) {
+      if (
+        e.ctrlKey &&
+        e.altKey &&
+        e.shiftKey &&
+        e.key === "Backspace" &&
+        !e.isComposing
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        setUI((value) => ({
+          ...value,
+          custom: { ...value.custom, enabled: false },
+        }));
+        setFocusMode(false);
+        setDeskFocus(false);
+        setPanel("settings");
+        setSidebar(true);
+        setMessage(
+          "自由なUI設定を停止しました。設定内容と未保存の原稿は保持しています。",
+        );
+        return;
+      }
       if (projectChangeInFlight.current) {
         e.preventDefault();
         return;
@@ -3545,15 +3631,31 @@ function App() {
     );
   }, [tabs, workspace]);
   async function changeWorkspace() {
-    if (!(await saveAll())) {
-      report("未保存の文書を解決してから切り替えてください");
-      return;
-    }
-    await recoveryWork.current;
-    documentLoader.reset();
-    const result = await api.system("workspace.choose");
-    if (result) {
+    if (workspaceChanging.current) return;
+    workspaceChanging.current = true;
+    const previousWorkspace = workspace;
+    const initialized = journalContext.current.ready;
+    let choosing = false;
+    settingsAutosave.suspend();
+    try {
+      if (!(await saveAll())) {
+        if (initialized) settingsAutosave.resume();
+        report("未保存の文書を解決してから切り替えてください");
+        return;
+      }
+      await recoveryWork.current;
+      // Drain older writes and persist the latest selection before Main can
+      // redirect RPCs to a different workspace. Keep the timer stopped during
+      // the dialog and until initialize has committed the new settings.
+      if (initialized) await settingsAutosave.flush();
+      choosing = true;
+      const result = await api.system("workspace.choose");
+      if (!result) {
+        if (initialized) settingsAutosave.resume();
+        return;
+      }
       setReady(false);
+      documentLoader.reset();
       recoveryOwned.current.clear();
       recoveryPending.current.clear();
       recoveryFailures.current.clear();
@@ -3572,6 +3674,22 @@ function App() {
       setJobs([]);
       setEnabled([]);
       await startWorkbench();
+    } catch (error) {
+      const info = choosing
+        ? await api.system("workspace.info").catch(() => null)
+        : { root: previousWorkspace };
+      if (info?.root === previousWorkspace) {
+        if (initialized) settingsAutosave.resume();
+      }
+      else {
+        // A lost reply can follow a successful Main-side switch. Do not write
+        // the old snapshot until startup has loaded the current workspace.
+        setReady(false);
+        setStartupError(describeError(error));
+      }
+      throw error;
+    } finally {
+      workspaceChanging.current = false;
     }
   }
   async function importDocx() {
@@ -3688,6 +3806,7 @@ function App() {
     batchFormats?: string[],
     reading?: ExportReadingRequest,
   ) {
+    if (!featureRef.current.export) throw Error("出力は設定でオフになっています");
     if (!(await saveAll())) {
       report("未保存の原稿を解決してから出力してください");
       return;
@@ -3832,6 +3951,7 @@ function App() {
         prompt: aiPrompt,
         provider,
         model,
+        reasoning_effort: reasoningEffort,
         endpoint,
         consented: true,
       });
@@ -4044,6 +4164,9 @@ function App() {
             theme={theme}
             fontSize={fontSize}
             editorFont={ui.editorFont}
+            reduceMotion={ui.reduceMotion}
+            customFontFamily={customUI.editorFontFamily}
+            customColors={customUI.colors[theme === "light" ? "light" : "dark"]}
             lineHeight={ui.lineHeight}
             textFocus={ui.textFocus}
             typewriter={ui.typewriter}
@@ -4255,11 +4378,15 @@ function App() {
     <div
       className={`app${focusMode ? " is-focused" : ""}${focusMode && deskFocus ? " is-desk-focused" : ""}`}
       data-assistant-position={ui.assistantPosition}
+      data-sidebar-position={customUI.sidebarPosition}
+      data-ui-region="app"
       data-prose-width={ui.proseWidth}
+      data-navigation-labels={ui.navigationLabels}
       style={
         {
           "--sidebar-width": `${sidebarWidth}px`,
           "--assistant-width": `${assistantWidth}px`,
+          ...workbenchOrders(customUI.sidebarPosition, ui.assistantPosition),
         } as React.CSSProperties
       }
       inert={
@@ -4268,6 +4395,7 @@ function App() {
         (!!memoryState?.locked && !composing.current)
       }
     >
+      <style data-ui-customization>{customStyles}</style>
       {memoryProtection}
       {helpRequest &&
         createPortal(
@@ -4334,7 +4462,7 @@ function App() {
           close={closeQuickReference}
         />
       )}
-      <header className="titlebar">
+      <header className="titlebar" data-ui-region="titlebar">
         <div className="brand">
           <BookOpen size={19} />
           <strong>
@@ -4458,53 +4586,71 @@ function App() {
           </button>
         </div>
       </header>
-      <div className="workbench">
-        <nav className="activity">
-          {[
-            { id: "explorer", icon: BookOpen, label: "作品" },
-            { id: "search", icon: Search, label: "検索" },
-            { id: "snippets", icon: Blocks, label: "スニペット" },
-            { id: "export", icon: FileOutput, label: "出力" },
-            { id: "plugins", icon: Plus, label: "拡張" },
-            { id: "research", icon: Globe, label: "資料・構成" },
-          ]
-            .filter(({ id }) => !(id in features) || features[id as Feature])
-            .map(({ id, icon: Icon, label }) => (
-              <button
-                key={id}
-                title={label}
-                aria-label={label}
-                disabled={
-                  !ready ||
-                  (!pid && ["snippets", "export", "research"].includes(id))
-                }
-                className={panel === id && sidebar ? "active" : ""}
-                onClick={() => {
-                  if (panel === id) setSidebar((v) => !v);
-                  else {
-                    setPanel(id as Panel);
-                    setSidebar(true);
+      <div className="workbench" data-ui-region="workbench">
+        <nav
+          className="activity"
+          data-ui-region="navigation"
+          aria-label="ワークスペースのナビゲーション"
+        >
+          {customUI.navigation
+            .filter(
+              ({ id, visible }) =>
+                visible && panelEnabled(id, features),
+            )
+            .map(({ id, label }) => {
+              const Icon = (
+                {
+                  explorer: BookOpen,
+                  search: Search,
+                  snippets: Blocks,
+                  export: FileOutput,
+                  plugins: Plus,
+                  research: Globe,
+                } as Record<string, typeof BookOpen>
+              )[id];
+              return (
+                <button
+                  key={id}
+                  data-ui-panel={id}
+                  title={label}
+                  aria-label={label}
+                  aria-current={panel === id && sidebar ? "page" : undefined}
+                  disabled={
+                    !ready ||
+                    (!pid && ["snippets", "export", "research"].includes(id))
                   }
-                }}
-              >
-                <Icon size={21} />
-              </button>
-            ))}
+                  className={panel === id && sidebar ? "active" : ""}
+                  onClick={() => {
+                    if (panel === id) setSidebar((v) => !v);
+                    else {
+                      setPanel(id as Panel);
+                      setSidebar(true);
+                    }
+                  }}
+                >
+                  <Icon size={21} aria-hidden="true" />
+                  {ui.navigationLabels && <span className="activity-label">{label}</span>}
+                </button>
+              );
+            })}
           <span className="spacer" />
           <button
             title="設定"
+            data-ui-panel="settings"
             aria-label="設定"
+            aria-current={panel === "settings" && sidebar ? "page" : undefined}
             disabled={!ready}
             onClick={() => {
               setPanel("settings");
               setSidebar(true);
             }}
           >
-            <Settings size={21} />
+            <Settings size={21} aria-hidden="true" />
+            {ui.navigationLabels && <span className="activity-label">設定</span>}
           </button>
         </nav>
         {sidebar && (
-          <aside className="sidebar" inert={!ready}>
+          <aside className="sidebar" data-ui-region="sidebar" inert={!ready}>
             <div className="panel-heading">
               <span>
                 {
@@ -4829,6 +4975,7 @@ function App() {
                     </select>
                   </label>
                 )}
+                {format === "pdf" && preset.pdf_engine === "libreoffice" && <ExportToolsPanel />}
                 <div className="two-fields">
                   <label>
                     用紙
@@ -5048,6 +5195,8 @@ function App() {
             )}
             {panel === "plugins" && (
               <div className="panel-content">
+                <BuiltinExtensionsPanel features={features} changeFeature={changeFeature} />
+                <h3>外部拡張</h3>
                 <button
                   onClick={() =>
                     safe(async () => {
@@ -5060,7 +5209,8 @@ function App() {
                   フォルダから導入
                 </button>
                 <p className="muted">
-                  WASMで隔離して実行。ファイル・ネットワーク・シェルへの直接アクセスは禁止します。
+                  外観や機能を追加できます。外観だけの拡張は原稿へのアクセスを要求しません。
+                  機能拡張はWASMで隔離し、ファイル・ネットワーク・シェルへの直接アクセスを禁止します。
                 </p>
                 {pid && (
                   <ExtensionProposalsPanel
@@ -5126,13 +5276,16 @@ function App() {
                       要求権限: {pl.capabilities.join(", ") || "なし"} /
                       署名未検証
                     </small>
-                    {!pl.api_version.startsWith("1.1.") && (
+                    {pl.runtime !== "ui" && !pl.api_version.startsWith("1.1.") && (
                       <small>
                         読取・出力・提案の承認範囲:{" "}
                         {current?.node.title || "文書を開いてください"}
                       </small>
                     )}
-                    {!enabledIds.has(pl.plugin_id) &&
+                    {pl.runtime === "ui" ? (
+                      <><p>外観設定のみの拡張です。コードの実行や原稿の読取は行いません。</p>
+                        <button onClick={() => setPanel("settings")}>UI設定を開く</button></>
+                    ) : !enabledIds.has(pl.plugin_id) &&
                     pl.api_version.startsWith("1.1.") ? (
                       <PluginGrantPanel
                         key={`${pid}:${pl.plugin_id}`}
@@ -5208,7 +5361,7 @@ function App() {
                         実行
                       </button>
                     )}
-                    <button
+                    {!pl.bundled && <button
                       onClick={() =>
                         safe(async () => {
                           await api.system("plugins.uninstall", {
@@ -5222,7 +5375,7 @@ function App() {
                       }
                     >
                       アンインストール
-                    </button>
+                    </button>}
                     {enabledIds.has(pl.plugin_id) && (
                       <>
                         {Object.entries(pl.settings?.properties || {}).map(
@@ -5458,7 +5611,17 @@ function App() {
             {panel === "settings" && (
               <div className="panel-content">
                 <CustomizationPanel
+                  draft={uiCustomizationDraft}
+                  changeDraft={setUICustomizationDraft}
                   ui={ui}
+                  theme={theme}
+                  profiles={plugins.flatMap((plugin) =>
+                    (plugin.ui_profiles || []).map((profile: any) => ({
+                      pluginId: plugin.plugin_id,
+                      pluginName: plugin.name || plugin.plugin_id,
+                      profile,
+                    })),
+                  )}
                   changeUI={setUI}
                   features={features}
                   changeFeature={changeFeature}
@@ -5474,6 +5637,13 @@ function App() {
                   changeAIVisible={setAiVisible}
                   reset={resetUI}
                 />
+                <section aria-label="AIの推論設定">
+                  <h3>AIの推論設定</h3>
+                  <p className="muted">現在の接続先: {provider} / {model || "未選択"}。接続先とモデルは執筆アシスタントで変更できます。</p>
+                  <ReasoningEffortControl provider={provider} model={model} value={reasoningEffort}
+                    disabled={!!(aiBusy || careAnalysis?.busy)} change={setReasoningEffort} />
+                </section>
+                <ExportToolsPanel />
                 <details>
                   <summary>Git連携（任意・ローカルのみ）</summary>
                   <GuideButton guide="28-13" label="Git履歴の使い方" />
@@ -5683,11 +5853,41 @@ function App() {
           <PanelResizer
             label="サイドバーの幅"
             width={sidebarWidth}
-            direction={1}
+            direction={customUI.sidebarPosition === "right" ? -1 : 1}
             change={setSidebarWidth}
           />
         )}
-        <main className="center">
+        <main className="center" data-ui-region="editor">
+          {ui.commandHints && ready && (
+            <div
+              className="command-hints"
+              role="group"
+              aria-label="操作ガイド"
+              data-ui-region="command-hints"
+            >
+              <button
+                title={`操作を探す（${keybindings.palette}）`}
+                onClick={() => {
+                  setPalette("command");
+                  setPaletteQuery("");
+                }}
+              >
+                操作を探す <kbd>{keybindings.palette}</kbd>
+              </button>
+              {commands
+                .filter((command) => ["search", "focus", "help"].includes(command.id))
+                .map((command) => (
+                  <button
+                    key={command.id}
+                    title={`${command.name}（${command.key}）`}
+                    disabled={command.id === "focus" && !active}
+                    onClick={command.run}
+                  >
+                    {command.name} <kbd>{command.key}</kbd>
+                  </button>
+                ))}
+            </div>
+          )}
           {ready && active && (
             <div
               className="workflow-switcher"
@@ -6014,7 +6214,7 @@ function App() {
                   .filter((d) => d.dirty)
                   .map((d) => d.id)}
                 close={() => setExportReading(undefined)}
-                pdf={() => safe(() => exportDoc(["pdf"], exportReading))}
+                pdf={features.export ? () => safe(() => exportDoc(["pdf"], exportReading)) : undefined}
               />
             )}
             {storyTool &&
@@ -6304,12 +6504,14 @@ function App() {
                 }}
               />
             )}
-            {(writingOpen || writingMounted) && features.writing && pid && (
+            {(writingOpen || writingMounted) && pid && (
               <WritingPanel
-                hidden={!writingOpen || reviewOpen || !!storyTool}
+                hidden={
+                  !features.writing || !writingOpen || reviewOpen || !!storyTool
+                }
                 key={`writing:${workspace}:${pid}`}
                 projectId={pid}
-                aiConnection={{ provider: provider as any, model, endpoint }}
+                aiConnection={{ provider: provider as any, model, endpoint, reasoning_effort: reasoningEffort }}
                 openProject={async (id) => {
                   setProjects(await api.call("workspace.list"));
                   await switchProject(id);
@@ -6589,7 +6791,7 @@ function App() {
           />
         )}
         {aiVisible && features.ai && (
-          <aside className="ai-sidebar">
+          <aside className="ai-sidebar" data-ui-region="assistant">
             <div className="panel-heading">
               <span>
                 <Sparkles size={14} />
@@ -6622,13 +6824,14 @@ function App() {
                 aria-label="AI接続"
                 disabled={aiBusy || careAnalysis?.busy}
                 value={provider}
-                onChange={(e) => setProvider(e.target.value)}
+                onChange={(e) => changeProvider(e.target.value as AIProvider)}
               >
                 <option value="mock">デモ · 外部送信なし</option>
                 <option value="local">ローカルモデル</option>
                 <option value="openai">OpenAI API</option>
                 <option value="chatgpt">ChatGPTプラン</option>
               </select>
+              {provider === "openai" && <OpenAIKeyPanel disabled={!!(aiBusy || careAnalysis?.busy)} />}
               {provider === "chatgpt" && (
                 <ChatGPTPanel
                   model={model}
@@ -6636,7 +6839,9 @@ function App() {
                   disabled={!!(aiBusy || careAnalysis?.busy)}
                 />
               )}
-              {provider !== "mock" && provider !== "chatgpt" && (
+              {provider === "openai" && <OpenAIModelSelect model={model}
+                disabled={!!(aiBusy || careAnalysis?.busy)} change={setModel} />}
+              {provider === "local" && (
                 <input
                   aria-label="モデル名"
                   disabled={aiBusy || careAnalysis?.busy}
@@ -6644,6 +6849,8 @@ function App() {
                   onChange={(e) => setModel(e.target.value)}
                 />
               )}{" "}
+              <ReasoningEffortControl provider={provider} model={model} value={reasoningEffort}
+                disabled={!!(aiBusy || careAnalysis?.busy)} change={setReasoningEffort} />
               {provider === "local" && (
                 <input
                   aria-label="ローカル接続先"
@@ -7135,7 +7342,7 @@ function App() {
           </aside>
         )}
       </div>
-      <footer className="statusbar">
+      <footer className="statusbar" data-ui-region="statusbar">
         {pid && features.writing && ui.progressVisible && (
           <CompactProgress
             key={`${workspace}:${pid}`}
@@ -7818,6 +8025,7 @@ function App() {
                       await api.system("self-care.ai-analyze", {
                         provider,
                         model,
+                        reasoning_effort: reasoningEffort,
                         endpoint,
                         consented: true,
                       });
@@ -8139,7 +8347,7 @@ function App() {
                 <button onClick={() => setModal(null)}>編集に戻る</button>
                 <button
                   className="danger"
-                  onClick={() => safe(() => api.system("close"))}
+                  onClick={() => safe(closeWorkbench)}
                 >
                   未保存分を破棄して終了
                 </button>
@@ -8216,7 +8424,7 @@ function App() {
                             data.provider,
                           )
                         )
-                          setProvider(data.provider);
+                          changeProvider(data.provider);
                       })
                     }
                   >

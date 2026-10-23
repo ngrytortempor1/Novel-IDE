@@ -364,6 +364,7 @@ test("実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・�
     expect(fs.readFileSync(encryptedFile, "utf8")).not.toMatch(
       /oauth-test-secret|refresh-test-secret|account1@/,
     );
+    await page.getByLabel("Reasoning Effort", { exact: true }).selectOption("high");
     await page.getByLabel("AIモード").selectOption("proofread");
     await page.getByLabel("AIへの依頼").fill("この人工作品だけを校正");
     await page.getByRole("button", { name: "送信", exact: true }).click();
@@ -381,6 +382,9 @@ test("実Electronの公式OAuth・暗号保存・Piツール・承認・Undo・�
     await expect(
       page.getByRole("button", { name: "差分をレビュー" }),
     ).toBeVisible();
+    const reasoningRequests = await app.evaluate(() => (globalThis as any).__chatgptFixture.calls);
+    expect(reasoningRequests.length).toBeGreaterThan(0);
+    for (const body of reasoningRequests) expect(body.reasoning?.effort).toBe("high");
     const original = (
       await call("document.read", { project_id: project.id, node_id: node.id })
     ).content;

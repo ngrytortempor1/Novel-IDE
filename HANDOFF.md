@@ -1,4 +1,18 @@
-# 現在の正式版 — Ver1.5.0
+# 現在の作業を引き継ぐ方へ
+
+現行ソースの版は [package.json](package.json)、操作と開発手順は [README](README.md) を参照してください。2026-10-23時点のソース版は1.6.1で、UIの動的カスタマイズ・組み込み拡張機能・Reasoning Effort等の追加作業が含まれます。作業ツリーの変更が同じ版番号の公開済み配布物に含まれるとは限りません。
+
+今回の追加点検で扱う項目と、その変更を含む検証結果は[現在の製品確認台帳](docs/product-readiness.md)に記録します。Windows CIには最終ZIP／Setupの内容照合と、導入済みアプリの起動・再導入・削除・データ保持の検査を追加しています。試験が準備済みであることと、Windows上で成功したことを区別してください。
+
+Linuxで実行できる検査はローカルで実行し、Windows固有の検査は [Desktop CI](.github/workflows/desktop.yml) で実行するのが今回の方針です。Node単体検査の共通入口は `npm run test:node`、Rust/Pythonは `npm test`、画面検査は `npm run test:e2e` です。WindowsのNode検査には先にネイティブfixtureのコンパイルが必要です。[Windows受け入れ手順](docs/handoff/windows11-acceptance.md) を参照してください。
+
+検証結果には対象commit・変更状態・実行環境・配布物のハッシュを添えます。Windows用テストの作成とWindows上の合格は区別し、未実行は未実行として記録してください。[1.6.1の検証記録](docs/quality/v1.6.1/README.md) は公開済み版の履歴であり、今回の変更の合格証明には使いません。
+
+以下は各作業時点の履歴です。本文中の「現在」「最新」「保留」「次の作業」は記載当時を指します。過去の公開指示や停止条件を今回の指示として扱わず、現在の会話と上記の案内を優先してください。
+
+---
+
+# 履歴: 正式版 Ver1.5.0
 
 2026-10-16。[Release v1.5.0](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.5.0)を正式版・Latestとして掲載し、PR #6をmainへ統合した。資料庫・独立Pi・世界観ブランチを追加し、Sign in with ChatGPTの実モデルで親子実行・整理・点検・継続・IF相談を架空資料から照合。Windows配布版131件、内容116項目、ZIP1,299/Setup1,300ファイル、添付五件の再取得とSHA-256・GitHub digestの一致を確認した。梱包時のcommit/tagは `1d123b863220e9d6f55a0e3ca5ee5518db8500fd` / `v1.5.0`。完成フォルダーは `release/v1.5.0/win-unpacked`。[操作](docs/release-1.5.0.md)、[配信記録](docs/quality/v1.5.0/github-delivery.json)。非公開設定と旧版を保持。同梱文書は梱包時点のスナップショットで、最終結果はRelease添付と配信記録を参照。GitHub追加CIは配信時点で進行中。以下は候補・旧版の履歴。
 
@@ -6,15 +20,15 @@
 
 資料庫・独立したPi子セッション・世界観ブランチを実装・検証中。利用者の現在の目標は「実装して、実装し終えたら1.5としてGithubに上げてください」。途中で求められた読み取り調査を行い、公式例・SDK・コミュニティ拡張を比較した。現在の実装・検証結果・残項目は [docs/research-worlds-1.5.md](docs/research-worlds-1.5.md)、操作は [docs/release-1.5.0.md](docs/release-1.5.0.md)。Sign in with ChatGPTの実Piで親子実行・整理・点検・親の継続とIF相談を確認済み。正式公開・完成を宣言していない。既存正式版と非公開設定を保持する。
 
-# 現在の正式版 — Ver1.4.3
+# 履歴: 正式版 Ver1.4.3
 
 2026-10-16。利用者の依頼により正式版・Latestとして公開した。tagと実装commitは `4527b70bc7252c5ccecc2b5cf394771123fb6e0d`。配布版の画面127件・内容照合105項目、ZIP1,280ファイル・Setup1,281ファイル、GitHub添付5件の再取得とハッシュ照合が成功。[配信記録](docs/quality/v1.4.3/github-delivery.json)。GitHubの追加CIは配信時点で実行中。提案01.mdの10項目について各「最初の導入範囲」を追加した。原稿タブの「場面・資料・改稿」から開く。[変更と操作](docs/release-1.4.3.md)、[実装範囲とソース検証](docs/proposal01-implementation.md)。Windows x64配布物は `release/v1.4.3/`、[Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.3)。配布物の版・実装commit・検証結果はRelease添付のverification.json、ファイル照合はSHA256SUMS.txtを参照する。リポジトリの非公開設定と旧版を維持する。同梱文書は梱包時点のスナップショット。以下は以前の版の履歴。
 
-# 現在の正式版 — Ver1.4.2
+# 履歴: 正式版 Ver1.4.2
 
 2026-10-16。利用者の依頼で、提案.mdに基づく12項目の初期導入をmainへ反映し、GitHubの正式版・Latestとして掲載した。tagと配布物の実装commitは `8f44d7bcadd568217569978da25affba71ebf2ce`。Windows配布版の画面114件・内容照合103項目、ZIP1,251ファイル・Setup1,252ファイルの一致、添付5件の再取得・SHA-256・GitHub digestを確認済み。[Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.2)、[変更と操作](docs/release-1.4.2.md)、[検証](docs/quality/v1.4.2/verification.json)、[配信記録](docs/quality/v1.4.2/github-delivery.json)。非公開設定を維持。完成フォルダーは `release/v1.4.2/win-unpacked`。旧版は保持。GitHub追加CIは配信時点で実行中であり、ローカル検証と区別する。以下は以前の版の履歴。
 
-# 現在の正式版 — Ver1.4.1
+# 履歴: 正式版 Ver1.4.1
 
 2026-10-16。利用者の依頼で、UIカスタマイズとメインソースの整理・最適化を含む1.4.1をmainへ反映し、GitHubの正式版・Latestとして掲載した。tagと配布物の実装commitは `891d33c6ebfda5992f66b0cbae10bb6b1847c044`。型検査・厳格なRust検査、Rust63件、Python183件成功・11件対象外、JavaScript173件、Windows配布版GUI101件、内容照合101項目が成功。ZIP1,240ファイル・Setup1,241ファイルの一致と、添付5件の再取得・SHA-256・GitHub digestを確認した。[Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.4.1)、[配信記録](docs/quality/v1.4.1/github-delivery.json)。非公開設定を維持。GitHub追加CIの状態は配信記録のスナップショットを参照。完成フォルダーは `release/v1.4.1-github/win-unpacked`。以前のローカル1.4.1と正式版1.4.0は保持。以下は実装・準備段階の履歴。
 
@@ -22,21 +36,21 @@
 
 2026-10-16。利用者の依頼で、UIカスタマイズとメインソースの整理・最適化を含む最新ソースを1.4.1として掲載する。掲載用の配布物は `release/v1.4.1-github` へ再作成する。以前のローカル版 `release/v1.4.1` と正式版1.4.0は保持。以下は実装・検証時点の履歴。
 
-# 現在のソース — メインコードの整理と最適化
+# 履歴: メインコードの整理と最適化
 
 2026-10-15。IPC入力検証・待機要求・作品ツリー・検索パレット・本文プレビューを責務別に分離し、兄弟位置の重複走査・待機容量の再集計・原稿名検索・復元時の所属判定を改善した。版は1.4.1を維持。型検査・ビルド・JavaScript173件・全画面101件が成功。164メソッドの入力制約と5,396入力を変更前と比較して一致。[調査と変更](docs/main-source-review-2026-10-15.md)、[検証記録](docs/quality/main-source-refactor-2026-10-15.json)。ソースのみの変更で、下記Windows配布物とGitHubは今回更新していない。既存の文書整理・UIカスタマイズの実装を保持。
 
-# 現在の作業 — Ver1.4.1
+# 履歴: Ver1.4.1の作業
 
 2026-10-15。UIカスタマイズと主要9機能のオン・オフを実装。設定の正規化・永続化・コマンド／ショートカット制御と使用中の画面の保護を追加。配布物の作成先は `release/v1.4.1`。[変更と操作](docs/release-1.4.1.md)、[検証記録](docs/quality/v1.4.1/verification.json)。GitHubへの公開や既存Releaseの更新は行っていない。既存の未コミット文書整理と配布スクリプト変更を保持。以下は以前の正式版・作業の履歴。
 
-# 現在の正式版 — Ver1.4.0
+# 履歴: 正式版 Ver1.4.0
 
 2026-10-15。[1.4.0の変更](docs/release-1.4.0.md)をmainへ統合し、GitHub正式版・Latestへ公開済み。Windows 11の配布版GUI97件、内容照合94項目、Rust63件、Python183件成功・11件対象外、JavaScript158件が成功。添付5件の再取得・全SHA-256とGitHub digestを照合した。[配信記録](docs/quality/v1.4.0/github-delivery.json)。GitHubの追加CIは配信時点で実行中。以前の65件の実行順・テスト保留・2.0予定は履歴。150案・65件の全完成は宣言しない。
 
 ---
 
-# 現在の引き継ぎ — 重点2機能
+# 履歴: 重点2機能の引き継ぎ
 
 2026-10-15。現在は[設定変更の影響・知識と開示順の実装と検証](docs/selected-story-inspection.md)。利用者による最新の実装・テスト指示が、以前の65件の実行順とテスト保留に優先する。[チェックリスト](Bridge/selected/implementation.md)と[現在の台帳](Bridge/implementation/progress.json)を参照。以前の未コミット変更を保持して統合・検証した。版は1.3.1。以下は以前の停止・配布履歴。
 
@@ -70,7 +84,7 @@ Windows 11の配布版全画面91項目・内容84項目が成功。GitHubの追
 
 2026-10-14: 完成した個人利用1.0.0を利用者依頼で[非公開GitHub Release](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.0.0)へ保存。ZIP全769ファイルと添付5ファイルのダウンロード後ハッシュを照合。[配信記録](docs/quality/github-delivery-1.0.0.json)。今回の非公開保存依頼が旧Release保留方針を更新する。公開配布と正式AI認証は保留。以下の完成時記録は履歴として保持。
 
-## 最新の状態（2026-10-13）
+## 当時の状態（2026-10-13）
 
 **個人利用1.0.0は完成・検証済みです。最新状態は [docs/handoff/latest.md](docs/handoff/latest.md)。** Windows本体は `release/win-unpacked/Novel IDE.exe`、ビルド元a08f366。内容照合53件・全GUI75件・Rust19件・Core Python73件（適用外11件）・Node66件が成功。起動p95 1.396秒・入力11.88ms・検索結果表示330.8msで元の基準内。[最終監査](docs/quality/personal-1.0-audit.json)。
 

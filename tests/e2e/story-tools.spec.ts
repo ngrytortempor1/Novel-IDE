@@ -626,7 +626,7 @@ test("変換イベント中は補助画面へ切り替えず、確定後に開�
   }
 });
 
-test("マトリクス表示中に構成機能をオフにしても本文が表示される", async () => {
+test("マトリクス使用中の無効化を拒否し、閉じた後は構成拡張をオフにできる", async () => {
   const f = await fixture();
   try {
     await f.launch("構成マトリクス");
@@ -634,7 +634,13 @@ test("マトリクス表示中に構成機能をオフにしても本文が表�
     await f.page.getByRole("button", { name: "設定", exact: true }).click();
     await f.page
       .getByRole("checkbox", { name: "構成ボード", exact: true })
-      .uncheck();
+      .click();
+    await expect(
+      f.page.getByRole("checkbox", { name: "構成ボード", exact: true }),
+    ).toBeChecked();
+    await expect(f.page.locator(".notification")).toContainText("使用中です");
+    await f.page.getByRole("button", { name: "執筆補助を閉じる", exact: true }).click();
+    await f.page.getByRole("checkbox", { name: "構成ボード", exact: true }).uncheck();
     await expect(
       f.page.getByRole("complementary", {
         name: "構成マトリクス",

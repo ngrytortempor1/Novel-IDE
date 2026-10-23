@@ -4,7 +4,7 @@
 
 ## 現在の版
 
-現在の版は **1.6.1** です。文書読込、AI開始のキャンセル、出力の参照検査、固定版復元、差分適用と注釈追従の6件を修正しました。[変更内容](docs/release-1.6.1.md)を参照してください。[改善案](改善案.md)の16分野を実装した1.6.0の結果は、[変更内容](docs/release-1.6.0.md)と[実装・検証台帳](docs/implementation-1.6.0.md)に保持しています。
+ソースの版番号は **1.6.1** です。この作業ツリーには、公開済み1.6.1以降のUIカスタマイズ・拡張機能・AI設定などの未公開変更を含みます。今回の対応範囲と確認結果は[製品の確認状況](docs/product-readiness.md)を参照してください。公開済み1.6.1の文書読込、AI開始のキャンセル、出力の参照検査、固定版復元、差分適用と注釈追従の6件の修正は[変更内容](docs/release-1.6.1.md)に記録しています。[改善案](改善案.md)の16分野を実装した1.6.0の結果は、[変更内容](docs/release-1.6.0.md)と[実装・検証台帳](docs/implementation-1.6.0.md)に保持しています。
 
 Windows 11 x64向けSetup・ZIPの掲載先は[GitHub Release v1.6.1](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.6.1)です。[1.6.1の自動検証記録](docs/quality/v1.6.1/README.md)を参照してください。最終配布物のSHA-256と掲載後の照合はReleaseに別添する記録で確認できます。以前の版も保持しています。
 
@@ -56,12 +56,16 @@ AIは許可した文書を読み、本文の変更は差分を提示します。
 - 世界観の重要な前提は32件まで。資料庫の現在版と作品の採用版は別です。採用操作まで固定版を維持します。
 - 文章の由来は既知の記録を表示します。本文変更後の位置未確認は、採用そのものがなかったことを意味しません。
 - 読み上げにはWindowsに導入済みの音声を使います。声の種類と発音は端末によって異なります。
-- OpenAI APIキーの専用入力欄はありません。現行の接続情報の準備と制約はF1のAI接続ガイドを参照してください。
-- LibreOfficeの実行ファイルを選ぶ専用欄はありません。任意経路は標準導入先の検出または起動環境の指定を使います。通常のTypst経路は同梱ツールで動作します。
+- OpenAI APIキーはAI接続を「OpenAI API」にして入力・更新・削除できます。OSの暗号化ストレージを利用できる環境が必要です。F1のAI接続ガイドに手順があります。
+- LibreOfficeの任意経路は設定画面、または出力画面で「DOCX → LibreOffice」を選んだ際の設定欄から実行ファイルを選択できます。指定しない場合は標準導入先などを自動検出します。通常のTypst経路は同梱ツールで動作します。
 - Windows配布物は未署名です。更新は検証した配布物を保存し、原稿を保存して終了した後に行います。
 - 任意のローカルGit操作を使う場合は、Gitを別途導入し、コマンドとして実行できる状態にします。
 
 ## 開発と検証
+
+画面の見た目・配置は設定画面または拡張機能のUIプロファイルで変更できます。作成方法と復旧操作は[UIカスタマイズ](docs/ui-customization.md)を参照してください。
+
+AI・構成・資料・執筆管理など9系統の追加機能は、[同梱拡張](docs/builtin-extensions.md)として「拡張」または設定画面から切り替えられます。独立した画面は表示時に読み込みます。
 
 Node.js 24、Rust stable、Windows向けビルド環境を使います。依存関係の準備にはネットワークが必要です。変更後の検証結果は版ごとの台帳に記録します。
 
@@ -69,8 +73,10 @@ Node.js 24、Rust stable、Windows向けビルド環境を使います。依存�
 npm ci
 npm run build
 npm run check
+# WindowsではVisual StudioのDeveloper PowerShellでfixtureを作成
+cl /nologo /W4 /DUNICODE tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe
 npm test
-node --test --test-concurrency=1 tests/*.test.mjs
+npm run test:node
 npm run test:e2e
 npm run package:win
 ```
@@ -80,3 +86,7 @@ npm run package:win
 ## 過去の記録
 
 現行案内を読みやすくするため、以前のREADMEを[1.5.1時点の履歴](docs/history/README-1.5.1.md)へ保存しました。各版の当時の保留・検証状況は履歴です。[引き継ぎ](HANDOFF.md)と版別リリースノートも保持しています。
+
+UI部品の組み合わせと設計分析は [使いやすさを組み合わせるUI](docs/ui-patterns.md) を参照してください。
+
+AIの推論の強さは [Reasoning Effortの設定](docs/reasoning-effort.md) を参照してください。

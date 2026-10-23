@@ -3,7 +3,7 @@ import {
   bridgeOutputSchema,
   type BridgeGrant,
   type BridgeView,
-  type PluginManifest,
+  type WasmPluginManifest,
   type BridgeReceipt,
 } from "../../../packages/plugin-sdk/src/index";
 
@@ -12,7 +12,7 @@ type Invocation = { command_id?: string; fields?: Record<string, unknown> };
 type Session = {
   token: string;
   owner: BridgeGrant;
-  manifest: PluginManifest;
+  manifest: WasmPluginManifest;
   scopeFingerprint: string;
   views: BridgeView[];
   cursor?: string;
@@ -20,7 +20,7 @@ type Session = {
   requests: Map<string, { signature: string; receipt: Receipt }>;
 };
 type Runner = {
-  manifest: PluginManifest;
+  manifest: WasmPluginManifest;
   grant: BridgeGrant;
   settings: Record<string, unknown>;
   ensure: () => void;
@@ -44,7 +44,7 @@ function unique(ids: string[], title: string) {
 function validateViews(
   views: BridgeView[],
   scope: Set<string>,
-  manifest: PluginManifest,
+  manifest: WasmPluginManifest,
 ) {
   if (views.length && !manifest.capabilities.includes("bridge.view"))
     throw new Error("PERMISSION: 表示する権限がありません");

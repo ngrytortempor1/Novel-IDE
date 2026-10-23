@@ -5,6 +5,17 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
+pub(crate) const PROJECT_DIRECTORIES: &[&str] = &[
+    "manuscript",
+    "characters",
+    "worldbuilding",
+    "references",
+    "assets",
+    "snippets",
+    "export-presets",
+    ".novel/history",
+    ".novel/sessions",
+];
 pub struct Workspace {
     pub root: PathBuf,
 }
@@ -51,17 +62,7 @@ impl Workspace {
         let pid = id();
         let root = safe(&self.root, &format!("projects/{pid}"))?;
         fs::create_dir_all(&root).map_err(|e| e.to_string())?;
-        for p in [
-            "manuscript",
-            "characters",
-            "worldbuilding",
-            "references",
-            "assets",
-            "snippets",
-            "export-presets",
-            ".novel/history",
-            ".novel/sessions",
-        ] {
+        for p in PROJECT_DIRECTORIES {
             fs::create_dir_all(safe(&root, p)?).map_err(|e| e.to_string())?;
         }
         let mut m = toml::map::Map::new();
@@ -207,6 +208,13 @@ impl Workspace {
         if title.trim().is_empty() {
             return Err(error("SCHEMA", "タイトルが必要です"));
         }
+        let content = match p.get("content") {
+            Some(_) => text(p, "content")?,
+            None => String::new(),
+        };
+        if content.len() > 20_000_000 {
+            return Err(error("LIMIT", "文書が大きすぎます"));
+        }
         let parent = p["parent"].as_str().unwrap_or("");
         if !parent.is_empty() {
             let n = self.node(&pid, parent)?;
@@ -225,10 +233,7 @@ impl Workspace {
         let path = format!("{folder}/{nid}.md");
         let node = json!({"id":nid,"parent":parent,"kind":kind,"title":title,"path":path,"status":"draft","memo":"","order":self.structure(&pid)?["nodes"].as_array().unwrap().iter().filter(|n|n["parent"]==parent).filter_map(|n|n["order"].as_f64()).fold(0.0,f64::max)+1000.0});
         let r = self.project(&pid)?;
-        atomic(
-            &safe(&r, &path)?,
-            p["content"].as_str().unwrap_or("").as_bytes(),
-        )?;
+        atomic(&safe(&r, &path)?, content.as_bytes())?;
         let mut s = self.structure(&pid)?;
         s["nodes"].as_array_mut().unwrap().push(node.clone());
         self.persist_structure(&pid, &s)?;

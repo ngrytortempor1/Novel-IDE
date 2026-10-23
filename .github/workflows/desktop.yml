@@ -38,7 +38,7 @@ jobs:
       - run: npm run check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: npm test
-      - run: node --test tests/*.test.mjs
+      - run: npm run test:node
       - run: xvfb-run -a npm run test:e2e
       - run: npm run package:linux
       - run: node scripts/verify-package.mjs linux
@@ -119,28 +119,18 @@ jobs:
       - run: python -m pip install PyMuPDF
       - run: npm run build
       - run: npm run check
-      - run: node --test tests/hardware-profile.test.mjs tests/resource-registry.test.mjs tests/feature-guides.test.mjs
-      - name: Research libraries and isolated Pi sessions
-        run: node --test --test-concurrency=1 tests/library-intake.test.mjs tests/research-network.test.mjs tests/research-runtime.test.mjs
-      - name: Existing feature quality regressions
-        run: node --test --test-concurrency=1 tests/quality-1.6.test.mjs tests/compaction.test.mjs tests/compaction-sdk.test.mjs tests/updater.test.mjs tests/first-window.test.mjs tools/quality16-evidence-io.test.mjs
-      - name: Document and AI start lifecycle regressions
-        run: node --test --test-concurrency=1 tests/document-loader.test.mjs tests/annotation-controller.test.mjs tests/pi-start-cancellation.test.mjs
       - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: npm test
-      - run: npm run test:platform
-      - run: npm run test:runtime
-      - run: npm run test:self-care
-      - run: npm run test:memory
-      - run: node --test tests/converter-tools.test.mjs
-      - run: npm run test:archives
       - uses: ilammy/msvc-dev-cmd@v1
       - run: cl /nologo /W4 /DUNICODE tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe
-      - name: Windows process lifetime checks
+      # Python export settings and Node process lifetime checks both use this
+      # native fixture. Build it before either suite runs.
+      - run: npm test
+      # New Node tests are included automatically by test:node.
+      - name: All Node regressions including Windows process lifetime checks
         env:
           NOVEL_TEST_TRACE: "1"
         run: |
-          node --test --test-reporter=tap tests/windows-processes.test.mjs
+          npm run test:node
           $testExitCode = $LASTEXITCODE
           if ($testExitCode -ne 0) {
             Get-WinEvent -FilterHashtable @{LogName='Application'; Id=1000; StartTime=(Get-Date).AddMinutes(-5)} -ErrorAction SilentlyContinue |
@@ -158,9 +148,24 @@ jobs:
           }
           exit $LASTEXITCODE
       - run: node scripts/verify-package.mjs win32
+      - name: Verify final ZIP and installer payloads
+        if: github.event_name != 'pull_request'
+        run: |
+          python scripts/verify-distribution.py windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/verify-distribution.py installer
+          exit $LASTEXITCODE
       - run: npm run test:e2e
         env:
           NOVEL_TEST_EXECUTABLE: '${{ github.workspace }}\release\win-unpacked\Novel IDE.exe'
+      - name: Compile native installer UI probe
+        if: github.event_name != 'pull_request'
+        run: cl /nologo /W4 /DUNICODE tests/fixtures/windows-installer-ui.c /Fe:target/windows-installer-ui.exe user32.lib shell32.lib
+      - name: Install, reinstall and uninstall with user data preserved
+        if: github.event_name != 'pull_request'
+        env:
+          NOVEL_INSTALLER_REPORT: '${{ github.workspace }}\docs\quality\windows-installer-current.json'
+        run: python scripts/verify-installer.py
       - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
@@ -173,6 +178,17 @@ jobs:
         with:
           name: novel-ide-windows-package-checks
           path: docs/quality/package-win32-*.json
+      - name: Preserve Windows distribution and installer results
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: novel-ide-windows-distribution-checks
+          path: |
+            docs/quality/package-win32-*.json
+            docs/quality/distribution-windows-*.json
+            docs/quality/distribution-installer-*.json
+            docs/quality/windows-installer-current.json
+          if-no-files-found: ignore
       - name: Preserve Windows GUI failure evidence
         if: failure()
         uses: actions/upload-artifact@v4

@@ -1,5 +1,11 @@
 import React from "react";
 import { GuideButton } from "./guide-button";
+import { UIComposerPanel } from "./ui-composer-panel";
+import type { UICustomizationDraft } from "./ui-customization-draft";
+import {
+  DynamicCustomizationPanel,
+  type UIProfileOption,
+} from "./dynamic-customization-panel";
 import {
   featureLabels,
   toolbarLabels,
@@ -10,7 +16,11 @@ import {
 
 export function CustomizationPanel(p: {
   ui: UIPreferences;
+  theme: string;
+  profiles: UIProfileOption[];
   changeUI(value: UIPreferences): void;
+  draft: UICustomizationDraft;
+  changeDraft: React.Dispatch<React.SetStateAction<UICustomizationDraft>>;
   features: FeatureSettings;
   changeFeature(key: Feature, enabled: boolean): void;
   sidebarWidth: number;
@@ -52,6 +62,35 @@ export function CustomizationPanel(p: {
       <p className="muted">
         変更はすぐに反映され、このワークスペースに自動保存されます。
       </p>
+      <UIComposerPanel
+        ui={p.ui}
+        profiles={p.profiles}
+        changeUI={p.changeUI}
+        draft={p.draft.composition}
+        changeDraft={(update) =>
+          p.changeDraft((draft) => ({
+            ...draft,
+            composition:
+              typeof update === "function" ? update(draft.composition) : update,
+          }))
+        }
+      />
+      {(
+        [
+          ["navigationLabels", "ナビゲーションに名前を表示"],
+          ["commandHints", "操作ガイドを表示"],
+          ["reduceMotion", "画面のアニメーションを減らす"],
+        ] as const
+      ).map(([key, label]) => (
+        <label className="checkbox" key={key}>
+          <input
+            type="checkbox"
+            checked={p.ui[key]}
+            onChange={(e) => p.changeUI({ ...p.ui, [key]: e.target.checked })}
+          />
+          {label}
+        </label>
+      ))}
       {select("accent", "アクセントカラー", [
         ["violet", "すみれ"],
         ["blue", "青"],
@@ -181,6 +220,32 @@ export function CustomizationPanel(p: {
         今日の進捗をステータスバーに表示
       </label>
       <button onClick={p.reset}>UI設定を初期値に戻す</button>
+      <DynamicCustomizationPanel
+        ui={p.ui}
+        theme={p.theme}
+        profiles={p.profiles}
+        changeUI={p.changeUI}
+        draft={p.draft.advanced}
+        changeDraft={(update) =>
+          p.changeDraft((draft) => ({
+            ...draft,
+            advanced:
+              typeof update === "function" ? update(draft.advanced) : update,
+          }))
+        }
+        selectedProfiles={p.draft.composition.selected}
+        restoreSelectedProfiles={(selected) =>
+          p.changeDraft((draft) => ({
+            ...draft,
+            composition: {
+              ...draft.composition,
+              selected,
+              undo: undefined,
+              open: selected.length > 0,
+            },
+          }))
+        }
+      />
       <details>
         <summary>執筆補助ツールバーの項目と順序</summary>
         {Object.entries(toolbarLabels).map(([id, label]) => {
@@ -229,9 +294,9 @@ export function CustomizationPanel(p: {
           );
         })}
       </details>
-      <h3>機能のオン・オフ</h3>
+      <h3>同梱拡張のオン・オフ</h3>
       <p className="muted">
-        オフにした機能はボタン・コマンド・ショートカットから起動しません。保存済みの原稿や設定は保持します。使用中の画面は保存して閉じてからオフにしてください。拡張機能は「拡張」で個別に切り替えられます。
+        オフにした機能はボタン・コマンド・ショートカットから起動しません。保存済みの原稿や設定は保持します。使用中の画面は保存して閉じてからオフにしてください。「拡張」の同梱拡張一覧からも同じ設定を変更できます。
       </p>
       {(Object.entries(featureLabels) as [Feature, string][]).map(
         ([key, label]) => (

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { uiProfileSchema } from "./ui";
+export * from "./ui";
 import {
   bridgeCapabilitySchema,
   bridgeDomainSchema,
@@ -23,40 +25,41 @@ export const operationSchema = z
     args: z.record(z.unknown()).default({}),
   })
   .strict();
-export const manifestSchema = z
+const manifestIdentity = {
+  plugin_id: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9][a-z0-9.-]*$/),
+  name: z.string().max(500).optional(),
+  description: z.string().max(10000).optional(),
+  publisher: z.string().min(1).max(500),
+  signature: z.string().max(10000).nullable().optional(),
+  version: z
+    .string()
+    .regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/),
+  api_version: z.string().regex(/^1\.[01]\.\d+$/),
+};
+const dependencySchema = z
+  .object({ plugin_id: z.string(), version: z.string() })
+  .strict();
+const capabilitySchema = z.union([
+  z.enum(["workspace.read", "workspace.write", "export", "ai.tool", "network"]),
+  bridgeCapabilitySchema,
+]);
+const uiProfilesSchema = z
+  .array(uiProfileSchema)
+  .max(20)
+  .refine(
+    (profiles) => new Set(profiles.map((p) => p.id)).size === profiles.length,
+    "UI profile IDs must be unique",
+  );
+export const wasmManifestSchema = z
   .object({
-    plugin_id: z
-      .string()
-      .max(100)
-      .regex(/^[a-z0-9][a-z0-9.-]*$/),
-    name: z.string().max(500).optional(),
-    description: z.string().max(10000).optional(),
-    publisher: z.string().min(1).max(500),
-    signature: z.string().max(10000).nullable().optional(),
-    version: z
-      .string()
-      .regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/),
-    api_version: z.string().regex(/^1\.[01]\.\d+$/),
-    runtime: z.literal("wasm"),
+    ...manifestIdentity,
+    runtime: z.literal("wasm").default("wasm"),
     entry: z.string().regex(/^[a-zA-Z0-9_-]+\.wasm$/),
-    dependencies: z
-      .array(z.object({ plugin_id: z.string(), version: z.string() }).strict())
-      .max(100)
-      .default([]),
-    capabilities: z
-      .array(
-        z.union([
-          z.enum([
-            "workspace.read",
-            "workspace.write",
-            "export",
-            "ai.tool",
-            "network",
-          ]),
-          bridgeCapabilitySchema,
-        ]),
-      )
-      .max(20),
+    dependencies: z.array(dependencySchema).max(100).default([]),
+    capabilities: z.array(capabilitySchema).max(20),
     bridge: z
       .object({
         domains: z.array(bridgeDomainSchema).max(12).default([]),
@@ -65,6 +68,7 @@ export const manifestSchema = z
       .strict()
       .optional(),
     operation: operationSchema.optional(),
+    ui_profiles: uiProfilesSchema.optional(),
     commands: z
       .array(
         z
@@ -198,8 +202,47 @@ export const manifestSchema = z
         });
     }
   });
+// A UI declaration cannot become executable through optional contribution
+// fields. Unknown fields (including entry/commands/Bridge) are rejected even
+// when their value is undefined in a programmatically constructed manifest.
+export const uiManifestSchema = z
+  .object({
+    ...manifestIdentity,
+    runtime: z.literal("ui"),
+    dependencies: z.array(dependencySchema).max(0).default([]),
+    capabilities: z.array(capabilitySchema).max(0).default([]),
+    ui_profiles: uiProfilesSchema.refine(
+      (profiles) => profiles.length > 0,
+      "A UI extension must declare at least one UI profile",
+    ),
+  })
+  .strict();
+export const manifestSchema = z.union([uiManifestSchema, wasmManifestSchema]);
+export type WasmPluginManifest = z.infer<typeof wasmManifestSchema>;
+export type UIPluginManifest = z.infer<typeof uiManifestSchema>;
 export type PluginManifest = z.infer<typeof manifestSchema>;
-export function definePlugin(manifest: PluginManifest): PluginManifest {
+export function isUIPlugin(
+  manifest: PluginManifest,
+): manifest is UIPluginManifest {
+  return manifest.runtime === "ui";
+}
+export function isWasmPlugin(
+  manifest: PluginManifest,
+): manifest is WasmPluginManifest {
+  return manifest.runtime === "wasm";
+}
+export function definePlugin(
+  manifest: z.input<typeof wasmManifestSchema>,
+): WasmPluginManifest;
+export function definePlugin(
+  manifest: z.input<typeof uiManifestSchema>,
+): UIPluginManifest;
+export function definePlugin(
+  manifest: z.input<typeof manifestSchema>,
+): PluginManifest;
+export function definePlugin(
+  manifest: z.input<typeof manifestSchema>,
+): PluginManifest {
   return manifestSchema.parse(manifest);
 }
 export type PluginEvent = {

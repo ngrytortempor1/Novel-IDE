@@ -8,8 +8,37 @@
 #include <wchar.h>
 #include <string.h>
 
+/* Fast deterministic LibreOffice substitute for device override/snapshot tests.
+   The existing process-tree fixtures never pass --outdir. */
+static int export_fixture(int argc, wchar_t **argv) {
+    for (int index = 1; index + 1 < argc; index++) {
+        if (wcscmp(argv[index], L"--outdir")) continue;
+        wchar_t file[32768], exe[32768];
+        int length = swprintf(file, 32768, L"%ls\\lo-input.pdf", argv[index + 1]);
+        if (length < 0 || length >= 32768) return 21;
+        DWORD size = GetModuleFileNameW(NULL, exe, 32768);
+        if (!size || size >= 32768) return 22;
+        const wchar_t *name = wcsrchr(exe, L'\\');
+        name = name ? name + 1 : exe;
+        const char *body = !wcscmp(name, L"first.exe") ? "%PDF-1.7 fixture first" :
+                           !wcscmp(name, L"second.exe") ? "%PDF-1.7 fixture second" :
+                           "%PDF-1.7 fixture fallback";
+        HANDLE output = CreateFileW(file, GENERIC_WRITE, FILE_SHARE_READ,
+                                    NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (output == INVALID_HANDLE_VALUE) return 23;
+        DWORD written = 0;
+        DWORD bytes = (DWORD)strlen(body);
+        BOOL success = WriteFile(output, body, bytes, &written, NULL);
+        CloseHandle(output);
+        return success && written == bytes ? 0 : 24;
+    }
+    return -1;
+}
+
 /* Deliberately uncooperative engine plus descendant, for Job Object tests. */
 int wmain(int argc, wchar_t **argv) {
+    int exported = export_fixture(argc, argv);
+    if (exported >= 0) return exported;
     wchar_t marker[32768];
     if (!GetEnvironmentVariableW(L"NOVEL_TEST_HEARTBEAT", marker, 32768)) return 2;
     wchar_t flood[2];

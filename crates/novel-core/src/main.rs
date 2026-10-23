@@ -106,6 +106,12 @@ impl Core {
         Ok(proposal)
     }
     fn dispatch(&mut self, method: &str, p: &Value, actor: &str) -> Result<Value> {
+        if method == "export.configure" {
+            if actor != "main" {
+                return Err(error("PERMISSION", "Main専用の変換ツール設定です"));
+            }
+            return self.jobs.configure_tools(p);
+        }
         if method == "runtime.configure" {
             if actor != "main" {
                 return Err(error("PERMISSION", "Main専用の実行枠設定"));
@@ -964,6 +970,12 @@ impl Core {
     }
 }
 fn validate_plugin(m: &Value) -> Result<()> {
+    if m["runtime"] == "ui" {
+        return Err(error(
+            "PERMISSION",
+            "UI専用拡張はCoreへ登録・実行できません",
+        ));
+    }
     for key in ["plugin_id", "version", "api_version", "publisher", "entry"] {
         text(m, key)?;
     }

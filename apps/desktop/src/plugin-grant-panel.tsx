@@ -2,7 +2,7 @@ import { GuideButton } from "./guide-button";
 import React, { useEffect, useMemo, useState } from "react";
 import type {
   BridgeGrant,
-  PluginManifest,
+  WasmPluginManifest,
 } from "../../../packages/plugin-sdk/src/index";
 import { describeError } from "./errors";
 
@@ -45,7 +45,7 @@ const refKeys = [
   "target_node_id",
 ];
 export function PluginGrantPanel(p: {
-  manifest: PluginManifest;
+  manifest: WasmPluginManifest;
   projectId?: string;
   nodes: Node[];
   currentId?: string;

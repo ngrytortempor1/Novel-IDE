@@ -1,6 +1,6 @@
-# Windows 11 x64版の起動 — Ver1.6.1
+# Windows 11 x64版の起動
 
-この文書は1.6.1のWindows版に対応します。[1.6.1の変更と検証範囲](release-1.6.1.md)、[自動検証記録](quality/v1.6.1/README.md)を参照してください。1.6.0の[実装・検証台帳](implementation-1.6.0.md)も保持しています。配布物に含まれる記録は梱包時点のもので、最終配布物のハッシュと掲載後の照合はGitHub Releaseの別添記録で確認できます。
+この文書は現行ソースから作るWindows版の案内です。未公開の変更と今回の検証結果は[製品確認台帳](product-readiness.md)で確認してください。公開済み1.6.1の[変更と検証範囲](release-1.6.1.md)、[自動検証記録](quality/v1.6.1/README.md)、1.6.0の[実装・検証台帳](implementation-1.6.0.md)は履歴として保持しています。配布物に含まれる記録は梱包時点のもので、最終配布物のハッシュと掲載後の照合はGitHub Releaseの別添記録で確認できます。
 
 ## 起動
 
@@ -23,13 +23,13 @@ PDF用ツールの起動時にランタイム不足が表示された場合は�
 
 ## AI・音声・任意の出力経路
 
-AI接続で使う接続・モデル・読取対象を確認してから送信します。デモは固定応答です。実AIは接続先の認証が必要です。[ChatGPT接続](chatgpt-integration.md)の手順に従ってSign in with ChatGPTを使用できます。本文への反映は差分の承認後です。APIキーの専用入力欄はありません。
+AI接続で使う接続・モデル・読取対象を確認してから送信します。デモは固定応答です。実AIは接続先の認証が必要です。[ChatGPT接続](chatgpt-integration.md)の手順に従ってSign in with ChatGPTを使用できます。OpenAI APIを選ぶと、APIキーの入力・保存・置換・削除ができます。キーはWindowsの暗号化機能で保存します。[Reasoning Effort](reasoning-effort.md)はAIサイドバーまたは設定画面で変更できます。本文への反映は差分の承認後です。
 
 自動調査のWeb検索にはBrave検索キーが必要です。手元資料と指定URLの取得は検索キーなしで利用できます。調査はアプリ起動中に実行し、共有利用枠・停止・再開の状態を確認できます。
 
 読み上げはWindowsに導入済みの音声を使います。日本語音声がない場合はWindowsの音声設定を確認してください。音声の選択、速度、辞書、聴読コース、修正キューの使い方はF1で確認できます。
 
-通常のPDFは同梱Typst経路です。LibreOfficeを使う任意経路には専用の実行ファイル選択欄はなく、標準導入先の検出または起動環境の指定を使います。
+通常のPDFは同梱Typst経路です。LibreOfficeを使う場合は、設定画面の「LibreOfficeの設定（任意）」から「LibreOfficeを選択」で実行ファイルを指定します。出力のPDF変換方式で「DOCX → LibreOffice（任意導入）」を選んだ場合にも同じ設定を開けます。「自動検出に戻す」で指定を解除すると、起動環境の指定・同梱先・標準導入先の順に検出します。指定したパスは端末のアプリ設定に保存し、作品や共有する出力プリセットには含めません。
 
 DOCXとLibreOffice経路では、選んだ書体を変換先のWindowsにも導入して使います。未導入の書体は代替され、字形・ルビ・改ページが変わる場合があります。1.6.0の縦書き実出力の検証書体はNoto Serif JPです。
 
@@ -50,10 +50,12 @@ npm ci
 npm run build
 npm start
 npm run check
+# Visual StudioのDeveloper PowerShellで実行
+cl /nologo /W4 /DUNICODE tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe
 npm test
-node --test --test-concurrency=1 tests/*.test.mjs
+npm run test:node
 npm run test:e2e
 npm run package:win
 ```
 
-検証結果は[1.6.1の記録](quality/v1.6.1/README.md)に記録します。依存ライセンスは配布物の`THIRD-PARTY-NOTICES.txt`と`resources/tools/licenses`を参照してください。旧版の案内は[1.5.1以前の履歴](history/windows11-1.5.1.md)に保存しています。
+公開済み1.6.1の検証結果は[1.6.1の記録](quality/v1.6.1/README.md)にあります。未公開の変更は同じ結果を引き継がず、[Windows受け入れ手順](handoff/windows11-acceptance.md)で検証します。依存ライセンスは配布物の`THIRD-PARTY-NOTICES.txt`と`resources/tools/licenses`を参照してください。旧版の案内は[1.5.1以前の履歴](history/windows11-1.5.1.md)に保存しています。

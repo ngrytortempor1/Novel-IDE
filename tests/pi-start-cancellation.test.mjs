@@ -5,6 +5,7 @@ import vm from "node:vm";
 import { createHash, randomUUID } from "node:crypto";
 import ts from "typescript";
 import { z } from "zod";
+import { reasoningEffortSchema } from "../dist/reasoning-effort.mjs";
 
 // Execute Main's actual start/cancel functions without launching Electron or
 // contacting a provider. Only their process, RPC and UI boundaries are mocked.
@@ -81,6 +82,7 @@ function runtime(t, hooks = {}) {
   };
   const state = {
     z,
+    reasoningEffortSchema,
     uuid: z.string().uuid(),
     console,
     createHash,
@@ -117,6 +119,7 @@ function runtime(t, hooks = {}) {
     selfCare: { getState: () => ({ running: false }) },
     providerSecret: () => "test-key",
     listPlugins: () => [],
+    listExecutablePlugins: () => [],
     readCareCheckpoint: () => undefined,
     rendererHealth: async () => ({}),
     EvidenceRegistry: class {
@@ -213,10 +216,11 @@ test("通常の開始は著者と保守の各処理を一度だけ送信する",
   for (const profile of ["author", "maintenance"])
     await t.test(profile, async (t) => {
       const r = runtime(t);
-      const started = await r.start({}, profile);
+      const started = await r.start({ reasoning_effort: "high" }, profile);
       assert.equal(started.started, true);
       assert.equal(r.prompts.length, 1);
       assert.equal(r.prompts[0].run_id, started.run_id);
+      assert.equal(r.prompts[0].reasoning_effort, "high");
       assert.equal(r.state.piHarness.current().id, started.run_id);
       assert.equal(r.state.piBusy, true);
       assert.equal(
@@ -297,7 +301,7 @@ test("古い開始要求の後始末が再開始中の状態やツール許可�
       },
     ],
   };
-  r.state.listPlugins = () => [manifest];
+  r.state.listExecutablePlugins = () => [manifest];
   r.state.activePlugins.set(manifest.plugin_id, {
     project_id: r.input.project_id,
     node_ids: r.input.node_ids,

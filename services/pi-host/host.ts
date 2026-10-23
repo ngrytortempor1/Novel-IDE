@@ -1,3 +1,4 @@
+import { connectionReasoning, resolveReasoningEffort } from "../../apps/desktop/src/reasoning-model";
 import { researchTools } from "./research-tools";
 import { randomUUID } from "node:crypto";
 import {
@@ -249,6 +250,7 @@ async function prompt(input: any) {
       refreshOnCreate: false,
     });
     const registry = new ModelRegistry(modelRuntime);
+    const thinkingLevel = resolveReasoningEffort(input.provider, input.model, input.reasoning_effort);
     let model: Model<any>;
     if (input.provider === "mock") {
       registry.registerProvider("novel-mock", {
@@ -279,7 +281,7 @@ async function prompt(input: any) {
           {
             id: input.model,
             name: input.model,
-            reasoning: false,
+            reasoning: thinkingLevel !== "off",
             input: ["text"],
             cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
             contextWindow: 32768,
@@ -301,14 +303,8 @@ async function prompt(input: any) {
           {
             id: input.model,
             name: input.model,
-            reasoning: true,
-            // Newer models require low even when the UI requests no extended
-            // thinking. Other account models retain the SDK's none baseline.
-            thinkingLevelMap: /^(gpt-6-astra|gpt-6\.1-sol)(?:$|-)/.test(
-              input.model,
-            )
-              ? { off: "low" }
-              : undefined,
+            reasoning: connectionReasoning("chatgpt", input.model).reasoning,
+            thinkingLevelMap: connectionReasoning("chatgpt", input.model).thinkingLevelMap,
             input: ["text"],
             cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
             contextWindow: 32768,
@@ -700,7 +696,7 @@ async function prompt(input: any) {
       ...(run.profile === "research" ? { cwd: input.cwd } : {}),
       modelRuntime,
       model,
-      thinkingLevel: "off",
+      thinkingLevel,
       noTools: "builtin",
       tools: enabled.map((t) => t.name),
       customTools: enabled,

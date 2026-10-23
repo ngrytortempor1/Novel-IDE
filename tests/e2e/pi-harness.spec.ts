@@ -895,3 +895,59 @@ test("会話の題名とモードで読み込んだ履歴を絞り、次の50件
     "履歴本文" + Number(target.title.replace("履歴検索", "")),
   );
 });
+
+test("Reasoning Effortを設定・保存し、次のAIリクエストに反映する", async () => {
+  await scene("推論設定の検証原稿。");
+  const requests: any[] = [];
+  const server = await endpoint((body, response) => {
+    requests.push(body);
+    reply(response, { content: `会話${requests.length}回目` });
+  });
+  try {
+    const effort = () => page.locator(".ai-sidebar").getByLabel("Reasoning Effort", { exact: true });
+    await page.getByLabel("AI接続").selectOption("local");
+    await page.getByLabel("モデル名", { exact: true }).fill("test-model");
+    await page.getByLabel("ローカル接続先").fill(server.url);
+    await expect(effort()).toBeEnabled();
+    await effort().selectOption("high");
+    await send("推論を高にして点検", 1);
+    expect(requests[0].reasoning_effort).toBe("high");
+    await expect.poll(async () => (await call("settings.get")).reasoningEffort).toBe("high");
+    await page.locator('[data-ui-panel="settings"]').click();
+    const settings = page.getByRole("region", { name: "AIの推論設定", exact: true });
+    await expect(settings.getByLabel("Reasoning Effort", { exact: true })).toHaveValue("high");
+    await settings.getByLabel("Reasoning Effort", { exact: true }).selectOption("low");
+    await expect(effort()).toHaveValue("low");
+    await send("推論を低にして点検", 2);
+    expect(requests[1].reasoning_effort).toBe("low");
+    expect(JSON.stringify(requests[1].messages)).toContain("推論を高にして点検");
+    await effort().selectOption("default");
+    await send("標準で点検", 3);
+    expect(requests[2].reasoning_effort).toBeUndefined();
+    await effort().selectOption("high");
+    await expect.poll(async () => (await call("settings.get")).reasoningEffort).toBe("high");
+    await app.close();
+    await launch();
+    await expect(effort()).toHaveValue("high");
+    await expect(page.getByLabel("AI接続")).toHaveValue("local");
+    await expect(page.getByLabel("モデル名", { exact: true })).toHaveValue("test-model");
+    await expect(page.getByLabel("ローカル接続先")).toHaveValue(server.url);
+    expect(requests).toHaveLength(3); // Restoring preferences must not send a request.
+    await send("再起動後も同じ接続で点検", 4);
+    expect(requests[3].model).toBe("test-model");
+    expect(requests[3].reasoning_effort).toBe("high");
+    await page.getByLabel("AI接続").selectOption("mock");
+    await expect(effort()).toBeDisabled();
+    await page.getByLabel("AI接続").selectOption("openai");
+    await page.getByLabel("モデル名", { exact: true }).selectOption("gpt-6.1-sol");
+    await expect(effort()).toBeEnabled();
+    await effort().selectOption("max");
+    await page.getByLabel("AI接続").selectOption("local");
+    await expect(page.getByLabel("モデル名", { exact: true })).toHaveValue("test-model");
+    await page.getByLabel("AI接続").selectOption("openai");
+    await expect(page.getByLabel("モデル名", { exact: true })).toHaveValue("gpt-6.1-sol");
+    await page.getByLabel("モデル名", { exact: true }).selectOption("gpt-4.1-mini");
+    await expect(effort()).toBeDisabled();
+    await expect(effort()).toHaveValue("max");
+  } finally { await server.close(); }
+});

@@ -28,6 +28,7 @@ export function ChatGPTPanel({
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [models, setModels] = useState<Model[]>([]);
   const [busy, setBusy] = useState(false);
+  const [operation, setOperation] = useState("");
   const [error, setError] = useState("");
   const mounted = useRef(true);
   const requests = useRef(0),
@@ -37,37 +38,45 @@ export function ChatGPTPanel({
   const system = window.novel.system;
   async function refresh() {
     const request = ++requests.current;
-    const next = await system("auth.chatgpt.status");
-    const nextProfiles = await system("auth.chatgpt.profiles");
-    if (!mounted.current || request !== requests.current) return;
-    if (next.planUsageEnabled) {
-      const available: Model[] = await system("auth.chatgpt.models");
-      const verified = await system("auth.chatgpt.status");
+    try {
+      const next = await system("auth.chatgpt.status");
+      const nextProfiles = await system("auth.chatgpt.profiles");
       if (!mounted.current || request !== requests.current) return;
-      if (
-        verified.account?.id !== next.account?.id ||
-        !verified.planUsageEnabled
-      )
-        throw Error(
-          "STALE: ChatGPTのアカウントが変わりました。モデル一覧を再読込してください",
-        );
-      setStatus(next);
-      setProfiles(nextProfiles);
-      setModels(available);
-      if (!available.some((item) => item.slug === selectedModel.current))
-        onModel(available[0]?.slug ?? "");
-    } else {
-      setStatus(next);
-      setProfiles(nextProfiles);
-      setModels([]);
-      if (mounted.current) onModel("");
+      if (next.planUsageEnabled) {
+        const available: Model[] = await system("auth.chatgpt.models");
+        const verified = await system("auth.chatgpt.status");
+        if (!mounted.current || request !== requests.current) return;
+        if (
+          verified.account?.id !== next.account?.id ||
+          !verified.planUsageEnabled
+        )
+          throw Error(
+            "STALE: ChatGPTのアカウントが変わりました。モデル一覧を再読込してください",
+          );
+        setStatus(next);
+        setProfiles(nextProfiles);
+        setModels(available);
+        if (!available.some((item) => item.slug === selectedModel.current))
+          onModel(available[0]?.slug ?? "");
+      } else {
+        setStatus(next);
+        setProfiles(nextProfiles);
+        setModels([]);
+        onModel("");
+      }
+    } catch (cause) {
+      // A late failure from an older lookup must not replace a newer result.
+      if (!mounted.current || request !== requests.current) return;
+      throw cause;
     }
   }
   useEffect(() => {
     mounted.current = true;
     void refresh().catch(() => {
       if (mounted.current && !running.current)
-        setError("ChatGPTの接続を確認できません。再ログインしてください。");
+        setError(
+          "ChatGPTの接続を確認できません。「接続状態を再確認」でやり直してください。",
+        );
     });
     return () => {
       mounted.current = false;
@@ -80,6 +89,7 @@ export function ChatGPTPanel({
     requests.current++;
     setError("");
     setBusy(true);
+    setOperation(action);
     try {
       await system(action, params);
     } catch (cause) {
@@ -96,14 +106,16 @@ export function ChatGPTPanel({
       } catch {
         if (mounted.current) {
           setModels([]);
-          if (mounted.current) onModel("");
           setError(
             "モデル一覧を取得できません。接続とプラン利用を確認し、再読込してください。",
           );
         }
       }
       running.current = false;
-      if (mounted.current) setBusy(false);
+      if (mounted.current) {
+        setBusy(false);
+        setOperation("");
+      }
     }
   }
   return (
@@ -112,7 +124,9 @@ export function ChatGPTPanel({
       <strong>ChatGPT</strong>
       <p role="status">
         {busy
-          ? "ブラウザーでのログイン・接続確認を待っています…"
+          ? operation === "auth.chatgpt.signin"
+            ? "ブラウザーでのログイン・接続確認を待っています…"
+            : "接続状態とモデル一覧を確認しています…"
           : status?.connected
             ? `${status.account?.email ?? "接続済みアカウント"} · ${status.planUsageEnabled ? "ChatGPTプラン利用が有効" : "プラン利用の許可が必要"}`
             : "ChatGPTプランでAIを利用できます。"}
@@ -149,8 +163,17 @@ export function ChatGPTPanel({
           {status?.connected ? "ChatGPTへ再接続" : "Sign in with ChatGPT"}
         </button>
       )}
-      {busy && (
-        <button onClick={() => void system("auth.chatgpt.cancel")}>
+      {busy && operation === "auth.chatgpt.signin" && (
+        <button
+          onClick={() =>
+            void system("auth.chatgpt.cancel").catch(() => {
+              if (mounted.current)
+                setError(
+                  "ログインを中止できませんでした。接続を確認して、もう一度中止してください。",
+                );
+            })
+          }
+        >
           ログインを中止
         </button>
       )}
@@ -181,7 +204,11 @@ export function ChatGPTPanel({
             onChange={(event) => onModel(event.target.value)}
           >
             {!models.length && (
-              <option value="">モデルを確認してください</option>
+              <option value={model}>
+                {model
+                  ? `${model}（保存値・モデル一覧未確認）`
+                  : "モデルを確認してください"}
+              </option>
             )}
             {models.map((item) => (
               <option value={item.slug} key={item.slug}>
@@ -197,6 +224,12 @@ export function ChatGPTPanel({
           </button>
         </>
       )}
+      <button
+        disabled={disabled || busy}
+        onClick={() => void run("auth.chatgpt.status")}
+      >
+        接続状態を再確認
+      </button>
       <button
         onClick={() =>
           void system("auth.chatgpt.usage").catch(() =>
