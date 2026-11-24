@@ -121,12 +121,15 @@ const PHASE_1_COMMANDS = new Set([
   "theme",
   "help",
   "newProject",
+  "forkStudio",
 ]);
 
 const PHASE_2_COMMANDS = new Set([
   "dockedPlanning",
   "revisionWorkspace",
   "quickReference",
+  "forkLineage",
+  "aiHarnessApi",
   "export",
   "reference",
   "story:scene",

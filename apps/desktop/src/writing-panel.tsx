@@ -26,6 +26,7 @@ type Props = {
   hidden?: boolean;
   aiConnection?: ResearchConnection;
   openProject?: (id:string)=>Promise<void>;
+  openForkStudio?: (tab?: "create" | "lineage") => void;
   projectId: string;
   initialTaskId?: string;
   initialTaskKey?: number;

@@ -45,6 +45,13 @@ import { ResearchBrowser, researchURL } from "./research-browser";
 import { NativeSpeech } from "./speech";
 import { EvidenceRegistry } from "./evidence";
 import {
+  BUILTIN_PI_HARNESS_ID,
+  HarnessRegistry,
+  normalizeHarnessFrame,
+  type CustomHarnessConfig,
+} from "./harness-registry";
+import { LocalApiServer } from "./local-api-server";
+import {
   PiHarness,
   piBudgets,
   readPiFrames,
@@ -367,6 +374,11 @@ let token = "";
 let chatgptAuth = new ChatGPTAuth();
 let chatgptConnector: OfficialChatGPTConnector;
 let chatgptBridge: ChatGPTBridge | undefined;
+let harnessRegistry: HarnessRegistry | undefined;
+let localApiServer: LocalApiServer | undefined;
+let activeHarnessHostId = BUILTIN_PI_HARNESS_ID;
+let activeHttpHarnessAbort: AbortController | undefined;
+const apiRunListeners = new Map<string, (event: Record<string, unknown>) => void>();
 let piBusy = false;
 let piGeneration = 0;
 export const piHarness = new PiHarness();
@@ -1734,6 +1746,7 @@ const piContexts = new Map<
     cancelling?: boolean;
     hostStarted?: boolean;
     worldRevision?: string;
+    textSent?: boolean;
   }
 >();
 type RunOutcome = {
@@ -1824,6 +1837,7 @@ function flushPiText(run: PiRun) {
   if (!context.delta) return;
   const text = context.delta;
   context.delta = "";
+  context.textSent = true;
   if (run.profile === "maintenance") {
     careAI.text += text;
     updateCareAI();
@@ -1831,13 +1845,15 @@ function flushPiText(run: PiRun) {
   if (!run.terminal) reportPiProgress(run);
 }
 function piNotice(run: PiRun, message: any) {
-  notify("ai", {
+  const payload = {
     ...message,
     run_id: run.id,
     generation: run.generation,
     session_id: run.sessionId,
     profile: run.profile,
-  });
+  };
+  notify("ai", payload);
+  apiRunListeners.get(run.id)?.(payload);
 }
 function reportPiProgress(run: PiRun, progress: PiProgress = piProgress(run)) {
   const context = piContexts.get(run.id);
@@ -1873,6 +1889,8 @@ function updateCareAI() {
 }
 function stopPi(reason = "CANCELLED: Pi処理を停止しました", graceful = false) {
   if (reviewWork) reviewWork.cancelled = true;
+  activeHttpHarnessAbort?.abort();
+  activeHttpHarnessAbort = undefined;
   chatgptBridge?.close();
   chatgptBridge = undefined;
   const active = piHarness.current();
@@ -2992,6 +3010,16 @@ async function piMessage(host: ChildProcess, message: any) {
   if (message.type === "done" || message.type === "error") {
     const cancelled = piContexts.get(run.id)?.cancelling;
     if (cancelled) message = { ...message, type: "done", cancelled: true };
+    const ctx = piContexts.get(run.id);
+    if (
+      message.type === "done" &&
+      typeof message.text === "string" &&
+      message.text &&
+      ctx &&
+      !ctx.textSent
+    ) {
+      ctx.delta = (ctx.delta || "") + message.text;
+    }
     flushPiText(run);
     if (run.profile === "author")
       await finishTask(
@@ -3043,10 +3071,19 @@ async function piMessage(host: ChildProcess, message: any) {
   if (run.profile === "author") piNotice(run, message);
   if (terminalOutcome) publishOutcome(terminalOutcome);
 }
-function startPi() {
+function startPi(custom?: CustomHarnessConfig | null) {
   if (memoryGuard?.isLocked()) throw new Error("MEMORY_LIMIT");
+  const targetId = custom?.id || BUILTIN_PI_HARNESS_ID;
+  if (pi && activeHarnessHostId !== targetId) {
+    const old = pi;
+    pi = null;
+    old.kill();
+  }
   if (pi) return pi;
-  const allowedEnvironment: NodeJS.ProcessEnv = { ELECTRON_RUN_AS_NODE: "1" };
+  activeHarnessHostId = targetId;
+  const allowedEnvironment: NodeJS.ProcessEnv = custom
+    ? {}
+    : { ELECTRON_RUN_AS_NODE: "1" };
   // Host gets runtime necessities, never Core's token or inherited credentials.
   for (const name of [
     "PATH",
@@ -3072,15 +3109,30 @@ function startPi() {
     "no_proxy",
   ])
     if (process.env[name]) allowedEnvironment[name] = process.env[name];
-  const host = spawn(
-    process.execPath,
-    [path.join(app.getAppPath(), "dist/pi-host.mjs")],
-    {
-      windowsHide: true,
-      env: allowedEnvironment,
-      stdio: ["pipe", "pipe", "pipe"],
-    },
-  );
+  if (custom) {
+    if (custom.env) Object.assign(allowedEnvironment, custom.env);
+    const apiStatus = localApiServer?.status();
+    if (apiStatus?.running) {
+      allowedEnvironment.DOVEL_API_URL = apiStatus.baseUrl;
+      allowedEnvironment.DOVEL_API_TOKEN = apiStatus.token;
+    }
+  }
+  const host = custom
+    ? spawn(custom.command || "", custom.args || [], {
+        cwd: custom.cwd || undefined,
+        windowsHide: true,
+        env: allowedEnvironment,
+        stdio: ["pipe", "pipe", "pipe"],
+      })
+    : spawn(
+        process.execPath,
+        [path.join(app.getAppPath(), "dist/pi-host.mjs")],
+        {
+          windowsHide: true,
+          env: allowedEnvironment,
+          stdio: ["pipe", "pipe", "pipe"],
+        },
+      );
   pi = host;
   let queue = Promise.resolve();
   const queueStats = { frames: 0, bytes: 0 };
@@ -3100,7 +3152,12 @@ function startPi() {
       queueStats.frames++;
       queueStats.bytes += bytes;
       queue = queue
-        .then(() => piMessage(host, message))
+        .then(() =>
+          piMessage(
+            host,
+            custom ? normalizeHarnessFrame(message, piHarness.current()) : message,
+          ),
+        )
         .catch((error) => {
           if (pi === host) stopPi(String(error).slice(0, 2000));
         })
@@ -3121,10 +3178,173 @@ function startPi() {
     if (pi === host) stopPi("HOST_STOPPED: Piを起動できませんでした");
   });
   host.on("exit", () => {
-    if (pi === host)
-      stopPi("HOST_STOPPED: Piが停止しました。保存済み会話から再開できます");
+    void queue.finally(() => {
+      if (pi !== host) return;
+      if (piHarness.current())
+        stopPi("HOST_STOPPED: Piが停止しました。保存済み会話から再開できます");
+      else pi = null;
+    });
   });
   return host;
+}
+
+async function runHttpHarness(
+  harness: CustomHarnessConfig,
+  run: PiRun,
+  payload: Record<string, unknown>,
+) {
+  const controller = new AbortController();
+  activeHttpHarnessAbort = controller;
+  const finishCleanly = async (
+    kind: "done" | "error" | "cancelled",
+    errorMessage?: string,
+  ) => {
+    if (activeHttpHarnessAbort === controller) {
+      activeHttpHarnessAbort = undefined;
+    }
+    if (piHarness.current() !== run) return;
+    flushPiText(run);
+    await finishTask(run, kind === "done").catch(() => {});
+    const outcome = runOutcome(
+      run,
+      kind === "error"
+        ? { type: "error", message: errorMessage }
+        : { type: "done", cancelled: kind === "cancelled" },
+    );
+    piContexts.get(run.id)?.evidence?.dispose();
+    await rpc("ai.revoke").catch(() => {});
+    reportPiProgress(run, piProgress(run, kind));
+    piHarness.finish(run);
+    piBusy = false;
+    piContexts.delete(run.id);
+    clearTimeout(piWatchdog);
+    piWatchdog = undefined;
+    if (kind === "error") {
+      piNotice(run, { type: "error", message: errorMessage || "HTTPハーネスエラー" });
+    } else {
+      piNotice(run, { type: "done", cancelled: kind === "cancelled" });
+    }
+    publishOutcome(outcome);
+  };
+
+  try {
+    run.phase = `自前HTTPハーネス (${harness.name}) へ送信`;
+    reportPiProgress(run);
+    const timeout = setTimeout(() => controller.abort(), harness.timeoutMs || 120_000);
+    let response: Response;
+    try {
+      response = await fetch(harness.url!, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...harness.headers,
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+    piHarness.ensure(run);
+    if (!response.ok) {
+      const bodyText = await response.text().catch(() => "");
+      throw new Error(
+        `NETWORK: HTTP ${response.status} ${bodyText.slice(0, 300)}`.trim(),
+      );
+    }
+
+    const handleFrame = async (frame: any) => {
+      if (!frame || typeof frame !== "object" || piHarness.current() !== run) return;
+      if (typeof frame.phase === "string" && frame.phase) {
+        run.phase = frame.phase.slice(0, 80);
+        reportPiProgress(run);
+      }
+      if ((frame.type === "delta" || frame.type === "text") && typeof frame.text === "string") {
+        const ctx = piContexts.get(run.id);
+        if (ctx) {
+          ctx.delta = (ctx.delta || "") + frame.text;
+          flushPiText(run);
+        }
+      } else if (frame.type === "proposal" || frame.patches) {
+        const proposalInput = frame.proposal || frame;
+        if (run.projectId && proposalInput?.node_id && Array.isArray(proposalInput?.patches)) {
+          const saved = await rpc("ai.propose", {
+            ...proposalInput,
+            project_id: run.projectId,
+            session_id: run.sessionId,
+            mode: run.mode,
+          });
+          piNotice(run, { type: "proposal", proposal: saved });
+        }
+      } else if (frame.type === "error") {
+        throw new Error(String(frame.message || "HTTPハーネスがエラーを返しました"));
+      }
+    };
+
+    const contentType = response.headers.get("content-type") || "";
+    if (
+      (contentType.includes("ndjson") || contentType.includes("event-stream")) &&
+      response.body
+    ) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        piHarness.ensure(run);
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() || "";
+        for (const rawLine of lines) {
+          const line = rawLine.replace(/^data:\s*/i, "").trim();
+          if (!line || line === "[DONE]") continue;
+          try {
+            await handleFrame(JSON.parse(line));
+          } catch (err) {
+            if (err instanceof SyntaxError) continue;
+            throw err;
+          }
+        }
+      }
+      const tail = buffer.replace(/^data:\s*/i, "").trim();
+      if (tail && tail !== "[DONE]") {
+        try {
+          await handleFrame(JSON.parse(tail));
+        } catch {}
+      }
+    } else {
+      const data: any = await response.json();
+      piHarness.ensure(run);
+      const reply =
+        typeof data?.text === "string"
+          ? data.text
+          : typeof data?.reply === "string"
+            ? data.reply
+            : typeof data?.content === "string"
+              ? data.content
+              : "";
+      if (reply) {
+        await handleFrame({ type: "text", text: reply });
+      }
+      if (Array.isArray(data?.proposals)) {
+        for (const prop of data.proposals) {
+          await handleFrame({ type: "proposal", proposal: prop });
+        }
+      }
+    }
+
+    await finishCleanly("done");
+  } catch (err) {
+    if (controller.signal.aborted || piHarness.current() !== run) {
+      await finishCleanly("cancelled");
+      return;
+    }
+    await finishCleanly(
+      "error",
+      err instanceof Error ? err.message : String(err),
+    );
+  }
 }
 type PiStartOptions = {
   reviewPass?: "orthography" | "perspective" | "causality";
@@ -3186,6 +3406,7 @@ async function startPreparedPiRun(
       model: z.string().min(1).max(200),
       reasoning_effort: reasoningEffortSchema.optional(),
       endpoint: z.string().max(2048).optional(),
+      harness_id: z.string().max(80).optional(),
       consented: z.literal(true),
     })
     .parse(p);
@@ -3540,7 +3761,53 @@ async function startPreparedPiRun(
       });
     if (profile === "author")
       piContexts.get(run.id)!.worldRevision = worldContext?.revision;
-    const host = startPi();
+    const activeHarness =
+      profile === "author" && !options?.reviewPass
+        ? input.harness_id
+          ? harnessRegistry?.getById(input.harness_id)
+          : harnessRegistry?.getActive()
+        : null;
+    if (activeHarness?.kind === "http") {
+      if (piContexts.get(run.id)?.cancelling)
+        throw new Error("CANCELLED: Piの開始準備を中止しました");
+      piContexts.get(run.id)!.hostStarted = true;
+      const docs = await Promise.all(
+        nodeIds.slice(0, 32).map(async (nid) => {
+          const d = await rpc("document.read", {
+            project_id: input.project_id,
+            node_id: nid,
+          });
+          return {
+            id: nid,
+            title: d.title,
+            revision: d.revision,
+            content: String(d.content || "").slice(0, 64 * 1024),
+          };
+        }),
+      );
+      const apiStatus = localApiServer?.status();
+      void runHttpHarness(activeHarness, run, {
+        type: "prompt",
+        ...input,
+        profile,
+        world_context: worldContext,
+        node_ids: nodeIds,
+        documents: docs,
+        session_id: sessionId,
+        run_id: run.id,
+        generation: run.generation,
+        context_key: contextKey,
+        run_limits: run.limits,
+        task_id: piContexts.get(run.id)?.task?.data.id,
+        artifact_handles: artifactHandles,
+        checkpoint,
+        ...(apiStatus?.running
+          ? { bridge_api: { base_url: apiStatus.baseUrl, token: apiStatus.token } }
+          : {}),
+      });
+      return { started: true, run_id: run.id, session_id: sessionId, profile };
+    }
+    const host = startPi(activeHarness);
     if (input.provider === "chatgpt") {
       const bridge = await new ChatGPTBridge(
         chatgptConnector.client,
@@ -3560,6 +3827,7 @@ async function startPreparedPiRun(
     if (piContexts.get(run.id)?.cancelling)
       throw new Error("CANCELLED: Piの開始準備を中止しました");
     piContexts.get(run.id)!.hostStarted = true;
+    const apiStatus = activeHarness ? localApiServer?.status() : undefined;
     host.stdin!.write(
       JSON.stringify({
         type: "prompt",
@@ -3588,6 +3856,9 @@ async function startPreparedPiRun(
           : {}),
         key,
         checkpoint,
+        ...(apiStatus?.running
+          ? { bridge_api: { base_url: apiStatus.baseUrl, token: apiStatus.token } }
+          : {}),
         ...(profile === "maintenance"
           ? {
               project_id: undefined,
@@ -3617,6 +3888,7 @@ async function startReview(p: any) {
       model: z.string().min(1).max(200),
       reasoning_effort: reasoningEffortSchema.optional(),
       endpoint: z.string().max(2048).optional(),
+      harness_id: z.string().max(80).optional(),
       consented: z.literal(true),
       passes: z
         .array(z.enum(["orthography", "perspective", "causality"]))
@@ -3765,6 +4037,93 @@ app.whenReady().then(async () => {
   if (process.env.NOVEL_USER_DATA)
     app.setPath("userData", process.env.NOVEL_USER_DATA);
   exportTools = new ExportToolsSettings(path.join(app.getPath("userData"), "export-tools.json"));
+  harnessRegistry = new HarnessRegistry(path.join(app.getPath("userData"), "harness-config.json"));
+  localApiServer = new LocalApiServer(path.join(app.getPath("userData"), "local-api.json"), {
+    version: app.getVersion(),
+    rpc: (method, params) => rpc(method, params || {}, "user"),
+    getHarnesses: () => harnessRegistry?.getState(),
+    getAiStatus: () => ({
+      busy: piBusy || !!piHarness.current(),
+      active_run_id: piHarness.current()?.id || null,
+      active_harness_id: harnessRegistry?.getActive()?.id || BUILTIN_PI_HARNESS_ID,
+    }),
+    stopAi: async () => {
+      stopPi("CANCELLED: ローカルAPIから停止しました");
+      if (core) await rpc("ai.revoke").catch(() => {});
+      return { stopped: true };
+    },
+    runAi: async (req, onEvent) => {
+      if (!req || typeof req.project_id !== "string" || typeof req.prompt !== "string") {
+        throw new Error("SCHEMA: project_id と prompt は必須です");
+      }
+      let nodeIds = Array.isArray(req.node_ids) ? req.node_ids : [];
+      if (!nodeIds.length) {
+        const structure = await rpc("project.structure", { project_id: req.project_id });
+        nodeIds = (structure?.nodes || [])
+          .filter((n: any) => !["part", "chapter"].includes(n.kind))
+          .map((n: any) => n.id)
+          .slice(0, 32);
+      }
+      if (!nodeIds.length) {
+        throw new Error("SCHEMA: 対象となる文書が見つかりません");
+      }
+      let resolveRun!: (v: any) => void;
+      let rejectRun!: (e: Error) => void;
+      const donePromise = new Promise<any>((res, rej) => {
+        resolveRun = res;
+        rejectRun = rej;
+      });
+      let accText = "";
+      let activeRunId = "";
+      const tempListener = (ev: Record<string, unknown>) => {
+        onEvent?.(ev);
+        if (ev.type === "text" && typeof ev.text === "string") accText += ev.text;
+        if (ev.type === "done" || ev.type === "error") {
+          if (activeRunId) apiRunListeners.delete(activeRunId);
+          resolveRun({
+            run_id: activeRunId,
+            session_id: String(ev.session_id || req.session_id || ""),
+            text: accText,
+            ...(ev.type === "error" ? { error: String(ev.message || "") } : {}),
+            ...(ev.cancelled ? { cancelled: true } : {}),
+          });
+        }
+      };
+      try {
+        const started = await startPiRun(
+          {
+            project_id: req.project_id,
+            node_ids: nodeIds,
+            focus_node_id: req.focus_node_id || nodeIds[0],
+            session_id: req.session_id,
+            prompt: req.prompt,
+            mode: req.mode || "critique",
+            provider: req.provider || "mock",
+            model: req.model || "custom",
+            endpoint: req.endpoint,
+            harness_id: req.harness_id,
+            consented: true,
+          },
+          "author",
+        );
+        activeRunId = started.run_id;
+        apiRunListeners.set(activeRunId, tempListener);
+        if (!piHarness.current() || piHarness.current()?.id !== activeRunId) {
+          apiRunListeners.delete(activeRunId);
+          resolveRun({
+            run_id: activeRunId,
+            session_id: started.session_id,
+            text: accText,
+          });
+        }
+      } catch (err) {
+        if (activeRunId) apiRunListeners.delete(activeRunId);
+        rejectRun(err instanceof Error ? err : new Error(String(err)));
+      }
+      return donePromise;
+    },
+  });
+  await localApiServer.init();
   updater = new AppUpdater(
     app.getVersion(),
     path.join(app.getPath("userData"), "updates"),
@@ -5106,6 +5465,107 @@ app.whenReady().then(async () => {
         stopPi("CANCELLED: Piを停止しました");
         if (core) await rpc("ai.revoke");
         return {};
+      case "harness.get":
+        return harnessRegistry?.getState();
+      case "harness.save": {
+        const saved = harnessRegistry?.save(p);
+        return { saved, state: harnessRegistry?.getState() };
+      }
+      case "harness.delete": {
+        const id = z.string().min(1).max(80).parse(p.id);
+        if (activeHarnessHostId === id && !piBusy && !piHarness.current() && pi) {
+          pi.kill();
+          pi = null;
+          activeHarnessHostId = BUILTIN_PI_HARNESS_ID;
+        }
+        return harnessRegistry?.delete(id);
+      }
+      case "harness.select": {
+        const id = z.string().min(1).max(80).parse(p.id);
+        if (!piBusy && !piHarness.current() && pi) {
+          pi.kill();
+          pi = null;
+          activeHarnessHostId = BUILTIN_PI_HARNESS_ID;
+        }
+        return harnessRegistry?.select(id);
+      }
+      case "harness.test": {
+        const target = p?.id
+          ? harnessRegistry?.getById(String(p.id))
+          : p;
+        if (!target || typeof target !== "object") {
+          throw new Error("SCHEMA: テスト対象のハーネスを指定してください");
+        }
+        if ((target as any).kind === "http") {
+          const url = String((target as any).url || "");
+          const startedAt = Date.now();
+          const ac = new AbortController();
+          const timer = setTimeout(() => ac.abort(), 5000);
+          try {
+            const res = await fetch(url, {
+              method: "OPTIONS",
+              headers: (target as any).headers || {},
+              signal: ac.signal,
+            }).catch(() => fetch(url, { method: "GET", signal: ac.signal }));
+            return {
+              ok: res.status < 500,
+              status: res.status,
+              ms: Date.now() - startedAt,
+              message: `HTTP ${res.status} (${Date.now() - startedAt} ms)`,
+            };
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+        const cmd = String((target as any).command || "");
+        if (!cmd) throw new Error("SCHEMA: 実行コマンドを指定してください");
+        const startedAt = Date.now();
+        return await new Promise((resolve) => {
+          const probe = spawn(cmd, ["--help"], {
+            cwd: (target as any).cwd || undefined,
+            windowsHide: true,
+            stdio: "ignore",
+          });
+          const timer = setTimeout(() => {
+            probe.kill();
+            resolve({
+              ok: true,
+              ms: Date.now() - startedAt,
+              message: `プロセス起動を確認 (${Date.now() - startedAt} ms)`,
+            });
+          }, 800);
+          probe.once("error", (err) => {
+            clearTimeout(timer);
+            resolve({
+              ok: false,
+              ms: Date.now() - startedAt,
+              message: `起動失敗: ${err.message}`,
+            });
+          });
+          probe.once("exit", (code) => {
+            clearTimeout(timer);
+            resolve({
+              ok: true,
+              ms: Date.now() - startedAt,
+              message: `コマンド応答を確認 (exit ${code ?? 0}, ${Date.now() - startedAt} ms)`,
+            });
+          });
+        });
+      }
+      case "api.server.status":
+        return localApiServer?.status();
+      case "api.server.configure": {
+        const input = z
+          .object({
+            enabled: z.boolean().optional(),
+            port: z.number().int().min(1024).max(65535).optional(),
+          })
+          .strict()
+          .parse(p || {});
+        return await localApiServer?.configure(input);
+      }
+      case "api.server.rotateToken":
+        return localApiServer?.rotateToken();
       case "plugins.list":
         return listPlugins().map((manifest) => ({
           ...manifest,
@@ -5795,6 +6255,7 @@ app.on("before-quit", (event) => {
   careRequests.clear();
   researchBrowser?.dispose();
   closeAllDetachedWindows();
+  void localApiServer?.stop();
   stopCore();
   pi?.kill();
   for (const host of pluginHosts) host.kill();

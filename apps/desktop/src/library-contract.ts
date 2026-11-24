@@ -126,6 +126,17 @@ export const librarySchemas: Record<string, z.ZodTypeAny> = {
   "world_branch.setting": z
     .object({ project_id: uuid, revision: z.union([rev, z.literal("")]) })
     .strict(),
+  "world_branch.plan": z
+    .object({
+      project_id: uuid,
+      node_ids: z.array(uuid).max(512),
+      auto_include_dependencies: z.boolean().optional(),
+    })
+    .strict(),
+  "world_branch.lineage": z.object({ project_id: uuid }).strict(),
+  "world_branch.diff": z
+    .object({ project_id: uuid, node_id: uuid.optional() })
+    .strict(),
   "world_branch.fork": z
     .object({
       project_id: uuid,
@@ -133,6 +144,10 @@ export const librarySchemas: Record<string, z.ZodTypeAny> = {
       revision: z.union([rev, z.literal("")]),
       name: z.string().min(1).max(500),
       node_ids: z.array(uuid).max(512),
+      mode: z.enum(["original", "if", "au"]).optional(),
+      boundary: z.string().max(4096).optional(),
+      preset: z.string().max(64).optional(),
+      auto_include_dependencies: z.boolean().optional(),
     })
     .strict(),
 };

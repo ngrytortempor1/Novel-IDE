@@ -99,6 +99,7 @@ import {
   ExternalLink,
   Rows2,
   PictureInPicture2,
+  GitBranch,
 } from "lucide-react";
 import "./style.css";
 import {
@@ -136,6 +137,8 @@ import { FloatingWindowsLayer, ScratchpadView } from "./floating-windows";
 import { DetachedWindowApp } from "./detached-window";
 import { AppearancePopover } from "./appearance-popover";
 import { FloatingSelectionBar } from "./selection-bar";
+import { ForkStudioModal } from "./fork-studio";
+import { AIHarnessModal, type HarnessRegistryState } from "./ai-harness-panel";
 import {
   BUILT_IN_LAYOUT_PRESETS,
   UI_THEME_STYLES,
@@ -273,6 +276,9 @@ const commandDescriptions: Record<string, string> = {
   backup: "作品・資料・履歴をZIPに保存します。",
   restore: "ZIPバックアップからワークスペースを復元します。",
   openWorkspace: "別の執筆フォルダーを開きます。",
+  forkStudio: "プリセットと自動依存解決で、現在の作品から別案やIFを分岐します。",
+  forkLineage: "分岐ツリーの確認と、元作品との原稿差分を比較します。",
+  aiHarnessApi: "自作AIハーネス（STDIO / HTTP）の登録・切替とローカルHTTP APIを設定します。",
 };
 function App() {
   const [ui, setUI] = useState<UIPreferences>({ ...uiDefaults });
@@ -500,6 +506,19 @@ function App() {
   const [palette, setPalette] = useState(""),
     [paletteQuery, setPaletteQuery] = useState(""),
     [modal, setModal] = useState<any>(null),
+    [forkStudio, setForkStudio] = useState<{
+      open: boolean;
+      tab: "create" | "lineage";
+    }>({ open: false, tab: "create" }),
+    [harnessState, setHarnessState] = useState<HarnessRegistryState>({
+      schema_version: 1,
+      activeId: "builtin:pi",
+      harnesses: [],
+    }),
+    [harnessModal, setHarnessModal] = useState<{
+      open: boolean;
+      tab: "harnesses" | "api";
+    }>({ open: false, tab: "harnesses" }),
     [form, setForm] = useState<any>({}),
     [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [snippets, setSnippets] = useState<Snippets>({}),
@@ -1483,6 +1502,12 @@ function App() {
     setCareState(await api.system("self-care.status"));
     setCareAnalysis(await api.system("self-care.ai-status"));
     applyMemoryState(await api.system("memory.status"));
+    void api
+      .system("harness.get")
+      .then((hs) => {
+        if (hs) setHarnessState(hs);
+      })
+      .catch(() => {});
     const [ps, rawSettings, info, pls] = await Promise.all([
       api.call("workspace.list"),
       api.call("settings.get"),
@@ -3589,6 +3614,28 @@ function App() {
       run: () => void safe(() => openDetached("reference")),
     },
     {
+      id: "forkStudio",
+      name: "作品・物語を分岐（フォークスタジオ）",
+      key: "",
+      run: () => {
+        if (pid) setForkStudio({ open: true, tab: "create" });
+      },
+    },
+    {
+      id: "forkLineage",
+      name: "分岐ツリー・元作品と比較",
+      key: "",
+      run: () => {
+        if (pid) setForkStudio({ open: true, tab: "lineage" });
+      },
+    },
+    {
+      id: "aiHarnessApi",
+      name: "AIハーネス・外部API設定を開く",
+      key: "",
+      run: () => setHarnessModal({ open: true, tab: "harnesses" }),
+    },
+    {
       id: "snippet",
       name: "スニペットを検索して挿入",
       key: keybindings.snippet,
@@ -3938,7 +3985,7 @@ function App() {
         showHelp();
         return;
       }
-      if ((modal || snippetEditorOpen) && !same(keybindings.save)) return;
+      if ((modal || snippetEditorOpen || forkStudio.open || harnessModal.open) && !same(keybindings.save)) return;
       if (same(keybindings.palette)) {
         e.preventDefault();
         setPalette("command");
@@ -5301,6 +5348,17 @@ function App() {
               </details>
             </div>
           </details>
+          {pid && (
+            <button
+              type="button"
+              className="fork-studio-btn"
+              title="この作品からIF・別案・スピンオフを分岐または比較"
+              disabled={!ready}
+              onClick={() => setForkStudio({ open: true, tab: "create" })}
+            >
+              <GitBranch size={15} /> 分岐
+            </button>
+          )}
           <AppearancePopover
             theme={theme}
             ui={ui}
@@ -7622,6 +7680,9 @@ function App() {
                   setProjects(await api.call("workspace.list"));
                   await switchProject(id);
                 }}
+                openForkStudio={(tab = "create") =>
+                  setForkStudio({ open: true, tab })
+                }
                 initialTaskId={memoryTaskTarget?.id}
                 initialTaskKey={memoryTaskTarget?.key}
                 initialTab={deskView?.tab}
@@ -8099,6 +8160,40 @@ function App() {
                       onChange={(e) => setEndpoint(e.target.value)}
                     />
                   )}
+                  <div className="harness-inline-select">
+                    <span>AIハーネス</span>
+                    <div className="harness-inline-row">
+                      <select
+                        aria-label="使用するAIハーネス"
+                        disabled={aiBusy || careAnalysis?.busy}
+                        value={harnessState.activeId}
+                        onChange={(e) => {
+                          const nextId = e.target.value;
+                          void safe(async () => {
+                            const updated = await api.system("harness.select", {
+                              id: nextId,
+                            });
+                            if (updated) setHarnessState(updated);
+                          });
+                        }}
+                      >
+                        <option value="builtin:pi">内蔵 Pi ハーネス（標準）</option>
+                        {harnessState.harnesses.map((h) => (
+                          <option key={h.id} value={h.id}>
+                            {h.name} ({h.kind === "stdio" ? "STDIO" : "HTTP"})
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHarnessModal({ open: true, tab: "harnesses" })
+                        }
+                      >
+                        管理・API
+                      </button>
+                    </div>
+                  </div>
                   <details>
                     <summary>
                       読取対象を選択{" "}
@@ -9729,6 +9824,32 @@ function App() {
           </div>
         </div>
       )}
+      {pid && (
+        <ForkStudioModal
+          open={forkStudio.open}
+          initialTab={forkStudio.tab}
+          projectId={pid}
+          projectName={projectIndex.get(pid)?.name || ""}
+          nodes={nodes}
+          activeNodeId={current?.id}
+          save={saveAll}
+          onOpenProject={async (id) => {
+            setProjects(await api.call("workspace.list"));
+            await switchProject(id);
+          }}
+          onOpenNode={(id) => {
+            void safe(() => openNode(id, "main", pid, undefined, true));
+          }}
+          onClose={() => setForkStudio((prev) => ({ ...prev, open: false }))}
+        />
+      )}
+      <AIHarnessModal
+        open={harnessModal.open}
+        initialTab={harnessModal.tab}
+        projectId={pid}
+        onChanged={setHarnessState}
+        onClose={() => setHarnessModal((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 }

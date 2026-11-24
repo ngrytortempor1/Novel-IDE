@@ -52,6 +52,7 @@ type Props = {
   save: () => Promise<boolean>;
   open: (id: string) => void;
   openProject?: (id: string) => Promise<void>;
+  openForkStudio?: (tab?: "create" | "lineage") => void;
 };
 export function LibraryPanel(p: Props) {
   const [libraries, setLibraries] = useState<any[]>([]),
@@ -1204,6 +1205,22 @@ export function LibraryPanel(p: Props) {
                 >
                   採用設定を作品の設定文書へ追加
                 </button>
+                {p.openForkStudio && (
+                  <div className="fork-library-cta">
+                    <button
+                      type="button"
+                      onClick={() => p.openForkStudio?.("create")}
+                    >
+                      分岐スタジオを開く（プリセット・自動補完）
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => p.openForkStudio?.("lineage")}
+                    >
+                      分岐ツリー・元作品と比較
+                    </button>
+                  </div>
+                )}
                 <details>
                   <summary>この短編から別案を分岐する</summary>
                   <label>
