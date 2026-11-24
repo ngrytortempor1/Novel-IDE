@@ -2,6 +2,7 @@ node_modules/
 target/
 dist/
 release/
+.rust/
 playwright-report/
 test-results/
 *.log

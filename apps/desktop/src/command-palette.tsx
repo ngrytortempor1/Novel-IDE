@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Command } from "lucide-react";
+import { UI_PHASE_META, type UIPhase } from "./ui-phases";
 
 export type PaletteItem = {
   id: string;
   name: string;
   key: string;
+  description?: string;
+  phase?: UIPhase;
   run(): void;
 };
 
@@ -20,10 +23,16 @@ export function CommandPalette(p: {
   const [index, setIndex] = useState(0);
   const results = useRef<HTMLDivElement>(null);
   const selected = Math.min(index, p.items.length - 1);
+  const emptyLabel =
+    p.mode === "command"
+      ? "コマンド"
+      : p.mode === "heading"
+        ? "見出し"
+        : "定型文";
   useEffect(() => setIndex(0), [p.mode, p.query]);
   useEffect(() => {
     results.current
-      ?.querySelector<HTMLElement>("button[data-active=true]")
+      ?.querySelector<HTMLElement>('button[data-active="true"]')
       ?.scrollIntoView({ block: "nearest" });
   }, [index, p.mode, p.query]);
   return (
@@ -40,7 +49,15 @@ export function CommandPalette(p: {
           <Command size={18} />
           <input
             autoFocus
+            role="combobox"
             aria-label="コマンドパレット"
+            aria-autocomplete="list"
+            aria-expanded={true}
+            aria-haspopup="listbox"
+            aria-controls="palette-results-list"
+            aria-activedescendant={
+              p.items[selected] ? `palette-option-${selected}` : undefined
+            }
             value={p.query}
             placeholder={
               p.mode === "command"
@@ -77,20 +94,38 @@ export function CommandPalette(p: {
           <kbd>ESC</kbd>
         </div>
         <div className="palette-results" ref={results}>
-          {p.items.map((item, i) => (
-            <button
-              key={item.id}
-              data-active={i === selected}
-              aria-pressed={i === selected}
-              onClick={() => {
-                p.close();
-                item.run();
-              }}
-            >
-              <span>{item.name}</span>
-              <kbd>{item.key}</kbd>
-            </button>
-          ))}
+          <div id="palette-results-list" role="listbox" aria-label="検索候補">
+            {p.items.map((item, i) => (
+              <button
+                key={item.id}
+                id={`palette-option-${i}`}
+                role="option"
+                aria-selected={i === selected}
+                data-active={i === selected}
+                onPointerEnter={() => setIndex(i)}
+                onClick={() => {
+                  p.close();
+                  item.run();
+                }}
+              >
+                <span className="palette-item-label">
+                  <span className="palette-item-heading">
+                    <span>{item.name}</span>
+                    {item.phase && (
+                      <span
+                        className="palette-phase-badge"
+                        data-phase={item.phase}
+                      >
+                        {UI_PHASE_META[item.phase].shortBadge}
+                      </span>
+                    )}
+                  </span>
+                  {item.description && <small>{item.description}</small>}
+                </span>
+                <kbd>{item.key}</kbd>
+              </button>
+            ))}
+          </div>
           {!p.items.length && p.mode === "file" && (
             <button
               onClick={() => {
@@ -101,6 +136,24 @@ export function CommandPalette(p: {
               本文から「{p.query}」を検索
             </button>
           )}
+          {!p.items.length && p.mode !== "file" && (
+            <div className="palette-empty" role="status">
+              <strong>
+                {p.query
+                  ? `「${p.query}」に一致する${emptyLabel}はありません`
+                  : `${emptyLabel}はありません`}
+              </strong>
+              <small>別の言葉で検索するか、Escで閉じます。</small>
+            </div>
+          )}
+        </div>
+        <div className="palette-footer" aria-hidden="true">
+          <span>{p.items.length}件</span>
+          <span className="palette-footer-keys">
+            <kbd>↑</kbd>
+            <kbd>↓</kbd> 移動
+            <kbd>Enter</kbd> 実行
+          </span>
         </div>
       </div>
     </div>

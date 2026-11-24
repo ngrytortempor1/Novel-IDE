@@ -43,12 +43,12 @@ export const uiDefaults = {
   reduceMotion: false,
   custom: customUIDefaults,
   toolbarItems: [
-    "snippet",
-    "bold",
-    "italic",
     "dialogue",
+    "ruby",
     "link",
-    "selectionSnippet",
+    "annotation",
+    "bold",
+    "snippet",
   ],
 };
 export type UIPreferences = typeof uiDefaults;

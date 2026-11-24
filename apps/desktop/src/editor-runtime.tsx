@@ -22,6 +22,7 @@ export interface EditorEngine {
   jump(line: number): void;
   jumpToCodePoint(point: number): void;
   insertSnippet(body: string): void;
+  insertText?(text: string): void;
   surroundSelection(before: string, after: string): void;
   replaceAllUndoable(text: string): void;
   selection(): { text: string; start: number; end: number } | null;
@@ -297,6 +298,24 @@ function adapter(ed: monaco.editor.IStandaloneCodeEditor): EditorEngine {
       ed.getContribution<any>("snippetController2")?.insert(body);
       ed.pushUndoStop();
     },
+    insertText: (text) => {
+      const model = ed.getModel(),
+        selection = ed.getSelection();
+      if (
+        !model ||
+        !selection ||
+        ed.getOption(monaco.editor.EditorOption.readOnly)
+      )
+        return;
+      ed.pushUndoStop();
+      ed.executeEdits("writing-insert", [{ range: selection, text }]);
+      const endOffset =
+        model.getOffsetAt(selection.getStartPosition()) + text.length;
+      const endPos = model.getPositionAt(endOffset);
+      ed.setPosition(endPos);
+      ed.pushUndoStop();
+      ed.focus();
+    },
     surroundSelection: (before, after) => {
       const model = ed.getModel(),
         selection = ed.getSelection();
@@ -494,11 +513,16 @@ export type MarkdownEditorProps = {
   typewriter?: boolean;
   lineNumbers: boolean;
   wrap: boolean;
+  proseGuide?: boolean;
   readOnly?: boolean;
   onChange: (value: string) => void;
   onReady: (engine: EditorEngine) => void;
   onViewReady?: (engine: EditorEngine) => void;
   onReference?: (targetId: string) => void;
+  onSelectionChange?: (
+    selection: { text: string; start: number; end: number } | null,
+  ) => void;
+  onQuickLookup?: (query: string) => void;
   onFocus: () => void;
   onDispose?: (engine: EditorEngine) => void;
 };
@@ -618,6 +642,7 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
       lineHeight: Math.round(p.fontSize * (p.lineHeight || 2)),
       lineNumbers: p.lineNumbers ? "on" : "off",
       wordWrap: p.wrap ? "on" : "off",
+      rulers: p.proseGuide ? [40] : [],
       minimap: { enabled: false },
       padding: { top: 28, bottom: 40 },
       scrollBeyondLastLine: !!p.typewriter,
@@ -639,6 +664,7 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
       p.lineHeight,
       p.lineNumbers,
       p.wrap,
+      p.proseGuide,
       p.readOnly,
       p.typewriter,
     ],
@@ -743,6 +769,41 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
                 position.column - 1 <= match.index + match[0].length
               )
                 latest.current.onReference?.(match[1]);
+          }),
+          ed.onMouseDown((event) => {
+            if (composing || !event.target.position || !event.event.altKey)
+              return;
+            const model = ed.getModel(),
+              position = event.target.position;
+            if (!model) return;
+            const line = model.getLineContent(position.lineNumber);
+            const col = Math.max(0, position.column - 1);
+            const sep = /[\s「」『』（）()【】〈〉《》、。・！？…―,.;:!?[\]]/;
+            let start = col;
+            while (start > 0 && !sep.test(line[start - 1])) start--;
+            let end = col;
+            while (end < line.length && !sep.test(line[end])) end++;
+            const query = line.slice(start, end).trim().slice(0, 24);
+            if (query) latest.current.onQuickLookup?.(query);
+          }),
+          ed.onDidChangeCursorSelection(() => {
+            if (composing || destroyed) return;
+            const model = ed.getModel();
+            const sel = ed.getSelection();
+            if (!model || !sel || sel.isEmpty()) {
+              latest.current.onSelectionChange?.(null);
+              return;
+            }
+            const text = model.getValueInRange(sel);
+            if (!text.trim() || text.length > 2000) {
+              latest.current.onSelectionChange?.(null);
+              return;
+            }
+            latest.current.onSelectionChange?.({
+              text,
+              start: codePointAt(model, model.getOffsetAt(sel.getStartPosition())),
+              end: codePointAt(model, model.getOffsetAt(sel.getEndPosition())),
+            });
           }),
           ed.onDidCompositionStart(() => {
             composing = true;

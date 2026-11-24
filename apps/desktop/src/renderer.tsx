@@ -92,8 +92,22 @@ import {
   CircleHelp,
   Sun,
   Moon,
+  MoreHorizontal,
+  ChevronDown,
+  SlidersHorizontal,
+  Wrench,
+  ExternalLink,
+  Rows2,
+  PictureInPicture2,
 } from "lucide-react";
 import "./style.css";
+import {
+  KEYBINDING_LABELS,
+  PANEL_PHASE,
+  STORY_TOOL_PHASE,
+  isNavigationCustomized,
+  sortCommandsByPhase,
+} from "./ui-phases";
 import { ReviewDisagreementPanel } from "./review-disagreement-panel";
 import { ReviewListeningPanel } from "./review-listening-panel";
 import { NodeDeletionPanel } from "./node-deletion-panel";
@@ -117,7 +131,25 @@ import type { MemoryDraft } from "./memory-resume-protocol";
 import { MemoryResumePanel } from "./memory-resume-panel";
 import { rendererReclamationMetrics } from "./reclamation-metrics";
 import type { CareAIState } from "./pi-harness";
-import { PanelResizer, clampPanelWidth } from "./panel-resizer";
+import { PanelResizer, AxisResizer, clampPanelWidth } from "./panel-resizer";
+import { FloatingWindowsLayer, ScratchpadView } from "./floating-windows";
+import { DetachedWindowApp } from "./detached-window";
+import { AppearancePopover } from "./appearance-popover";
+import { FloatingSelectionBar } from "./selection-bar";
+import {
+  BUILT_IN_LAYOUT_PRESETS,
+  UI_THEME_STYLES,
+  clampUIScale,
+  createFloatingWindow,
+  effectiveThemeColors,
+  normalizeWorkspaceUI,
+  workspaceUIDefaults,
+  type BuiltInLayoutPreset,
+  type FloatingWindowKind,
+  type ScratchpadNote,
+  type SecondaryPaneKind,
+  type WorkspaceUISettings,
+} from "./ui-themes";
 import { useDialogFocus } from "./dialog-focus";
 import { GuideButton } from "./guide-button";
 import { GUIDE_EVENT, type GuideRequest } from "./guide-types";
@@ -170,6 +202,9 @@ declare global {
       resourceCacheBytes(): number;
       call: (method: string, p?: object) => Promise<any>;
       system: (action: string, p?: object) => Promise<any>;
+      detachedAction?: (action: string, p?: object) => Promise<any>;
+      setZoomFactor?: (factor: number) => void;
+      getZoomFactor?: () => number;
       onEvent: (cb: (m: any) => void) => () => void;
     };
   }
@@ -210,6 +245,34 @@ const keyDefaults = {
   snippet: "Ctrl+Alt+s",
   focus: "Ctrl+Alt+Enter",
   help: "F1",
+};
+// Short, action-oriented help for the command palette. Keep these plain:
+// say what opens or changes, not how the feature is implemented.
+const commandDescriptions: Record<string, string> = {
+  search: "作品内・全作品から本文を検索します。",
+  focus: "エディタ以外を隠して執筆に集中します。",
+  help: "操作説明とショートカットを開きます。",
+  snippet: "登録済みの定型文を検索して挿入します。",
+  selectionSnippet: "選択した文章を定型文として登録します。",
+  revisionWorkspace: "固定版と現在版を並べ、改稿の比較票を作ります。",
+  dockedPlanning: "構成ボードを本文の横に固定して編集します。",
+  quickReference: "人物・世界観・用語を編集中に参照します。",
+  navigateBack: "原稿の移動履歴を1つ前へ戻ります。",
+  navigateForward: "原稿の移動履歴を1つ先へ進みます。",
+  lastEdit: "最後に編集した位置へ戻ります。",
+  "today-desk": "今日書く場面と作業の続きをまとめて開きます。",
+  drafts: "未保存の復旧用原稿を確認します。",
+  "self-care": "メモリ・Core・保存状態の点検画面を開きます。",
+  "self-care-run": "定期的な自己点検を今すぐ実行します。",
+  recover: "構造ファイルが欠けたとき、原稿から作品構造を作り直します。",
+  importDocx: "DOCXの変更を差分で確認し、承認後に反映します。",
+  newChapter: "現在の作品に章を追加します。",
+  newScene: "現在の章にシーンを追加します。",
+  export: "DOCX・PDF・HTML・EPUB・Markdownを書き出します。",
+  ai: "Piとの会話と提案のパネルを開きます。",
+  backup: "作品・資料・履歴をZIPに保存します。",
+  restore: "ZIPバックアップからワークスペースを復元します。",
+  openWorkspace: "別の執筆フォルダーを開きます。",
 };
 function App() {
   const [ui, setUI] = useState<UIPreferences>({ ...uiDefaults });
@@ -257,13 +320,13 @@ function App() {
     [focusPane, setFocusPane] = useState("main");
   const [panel, setPanel] = useState<Panel>("explorer"),
     [sidebar, setSidebar] = useState(true),
-    [bottom, setBottom] = useState(true),
-    [aiVisible, setAiVisible] = useState(true),
+    [bottom, setBottom] = useState(false),
+    [aiVisible, setAiVisible] = useState(false),
     [preview, setPreview] = useState(false),
     [theme, setTheme] = useState("dark"),
     [fontSize, setFontSize] = useState(16),
     [wrap, setWrap] = useState(true),
-    [lineNumbers, setLineNumbers] = useState(true),
+    [lineNumbers, setLineNumbers] = useState(false),
     [markdownTools, setMarkdownTools] = useState(true),
     [keybindings, setKeybindings] = useState(keyDefaults);
   const customStyles = useMemo(
@@ -274,6 +337,31 @@ function App() {
     [deskFocus, setDeskFocus] = useState(false),
     [sidebarWidth, setSidebarWidth] = useState(275),
     [assistantWidth, setAssistantWidth] = useState(310);
+  const [workspaceUI, setWorkspaceUI] = useState<WorkspaceUISettings>(() => {
+    try {
+      const saved = localStorage.getItem("novel-ide:workspace-ui");
+      return saved
+        ? normalizeWorkspaceUI(JSON.parse(saved))
+        : { ...workspaceUIDefaults };
+    } catch {
+      return { ...workspaceUIDefaults };
+    }
+  });
+  const updateWorkspaceUI = (patch: Partial<WorkspaceUISettings>) =>
+    setWorkspaceUI((prev) => normalizeWorkspaceUI({ ...prev, ...patch }));
+  const [detachedCount, setDetachedCount] = useState(0);
+  const [editorSelection, setEditorSelection] = useState<{
+    text: string;
+    start: number;
+    end: number;
+  } | null>(null);
+  const [selectionDismissed, setSelectionDismissed] = useState(false);
+  const editorsContainerRef = useRef<HTMLDivElement | null>(null);
+  const workbenchCenterRef = useRef<HTMLElement | null>(null);
+  const effectiveColors = useMemo(
+    () => effectiveThemeColors(workspaceUI.uiStyle, theme, customUI),
+    [workspaceUI.uiStyle, theme, customUI],
+  );
   const [ready, setReady] = useState(false),
     [compositionEpoch, setCompositionEpoch] = useState(0),
     [coreDown, setCoreDown] = useState(false),
@@ -459,6 +547,10 @@ function App() {
     [sessionsMore, setSessionsMore] = useState(false),
     [chatVisible, setChatVisible] = useState(80),
     [careAnalysis, setCareAnalysis] = useState<CareAIState | null>(null);
+  const [aiConfigOpen, setAiConfigOpen] = useState(false);
+  useEffect(() => {
+    if (provider !== "mock" && !model) setAiConfigOpen(true);
+  }, [provider, model]);
   const aiModels = useRef(defaultAIConnection().models);
   aiModels.current[provider] = model;
   const [uiCustomizationDraft, setUICustomizationDraft] = useState(createUICustomizationDraft);
@@ -777,6 +869,7 @@ function App() {
     deskFocus,
     sidebarWidth,
     assistantWidth,
+    workspaceUI,
     keybindings,
     split,
     active_project: pid,
@@ -1177,6 +1270,7 @@ function App() {
     targetId?: string,
     pane = focusPane,
     keyboard = true,
+    initialQuery = "",
   ) {
     if (
       !featureRef.current.research ||
@@ -1184,7 +1278,7 @@ function App() {
       memoryLocked.current
     )
       return;
-    const editor = editorRefs.current[pane],
+    const editor = editorRefs.current[pane] || editorRefs.current.main,
       location = editor?.location();
     if (!editor || !location) return;
     const underCursor = editor.referenceAtCursor();
@@ -1192,13 +1286,14 @@ function App() {
     if (
       quickReference?.projectId === editor.projectId &&
       quickReference.targetId === target &&
+      !initialQuery &&
       !keyboard
     )
       return;
     setQuickReference({
       projectId: editor.projectId,
       targetId: target,
-      query: target ? "" : underCursor?.query || "",
+      query: target ? "" : initialQuery || underCursor?.query || "",
       keyboard,
       pane,
       origin: {
@@ -1412,6 +1507,8 @@ function App() {
       setReferenceVisible(savedLayout.referenceVisible);
     }
     setUI(normalizeUI(s.ui));
+    if (rawSettings?.workspaceUI !== undefined)
+      setWorkspaceUI(normalizeWorkspaceUI(rawSettings.workspaceUI));
     const connection = normalizeAIConnection(s.aiConnection);
     aiModels.current = connection.models;
     setProvider(connection.provider);
@@ -1856,6 +1953,7 @@ function App() {
     deskFocus,
     sidebarWidth,
     assistantWidth,
+    workspaceUI,
     keybindings,
     split,
     pid,
@@ -2893,18 +2991,261 @@ function App() {
   function resetUI() {
     setUICustomizationDraft(createUICustomizationDraft());
     setUI({ ...uiDefaults });
+    setWorkspaceUI({ ...workspaceUIDefaults });
     setTheme("dark");
     setFontSize(16);
     setWrap(true);
-    setLineNumbers(true);
+    setLineNumbers(false);
     setSidebarWidth(275);
     setAssistantWidth(310);
     setSidebar(true);
-    setBottom(true);
-    setAiVisible(features.ai);
+    setBottom(false);
+    setAiVisible(false);
     setFocusMode(false);
     setDeskFocus(false);
     setMessage("UI設定を初期値に戻しました");
+  }
+  useEffect(() => {
+    document.documentElement.dataset.uiStyle = workspaceUI.uiStyle;
+    document.documentElement.dataset.proseGuide = String(workspaceUI.proseGuide);
+    try {
+      localStorage.setItem("novel-ide:workspace-ui", JSON.stringify(workspaceUI));
+    } catch {}
+    api.setZoomFactor?.(workspaceUI.uiScale / 100);
+  }, [workspaceUI]);
+  async function loadReferenceDoc(nodeId: string) {
+    if (!pid || !nodeId) return;
+    if (docsRef.current[nodeId]) return;
+    const d = await api.call("document.read", {
+      project_id: pid,
+      node_id: nodeId,
+    });
+    updateDocs((prev) => ({
+      ...prev,
+      [nodeId]: {
+        ...d,
+        id: nodeId,
+        pid,
+        dirty: false,
+        saving: false,
+      },
+    }));
+  }
+  function insertTextAtMain(text: string) {
+    if (!text) return;
+    const ed = editorRefs.current[focusPane] || editorRefs.current.main;
+    if (!ed) {
+      report("挿入先の本文エディタを開いてください");
+      return;
+    }
+    if (ed.insertText) ed.insertText(text);
+    else ed.insertSnippet(escapeSnippetText(text));
+    setMessage("本文へ挿入しました");
+  }
+  function openFloating(kind: FloatingWindowKind, nodeId?: string) {
+    setWorkspaceUI((prev) => {
+      const existing = prev.floatingWindows.find(
+        (w) => w.kind === kind && (!nodeId || w.nodeId === nodeId),
+      );
+      if (existing) {
+        const maxZ = prev.floatingWindows.reduce((a, w) => Math.max(a, w.z), 10);
+        return normalizeWorkspaceUI({
+          ...prev,
+          floatingWindows: prev.floatingWindows.map((w) =>
+            w.id === existing.id ? { ...w, minimized: false, z: maxZ + 1 } : w,
+          ),
+        });
+      }
+      return normalizeWorkspaceUI({
+        ...prev,
+        floatingWindows: [
+          ...prev.floatingWindows,
+          createFloatingWindow(kind, prev.floatingWindows, nodeId),
+        ],
+      });
+    });
+    if (kind === "reference" && nodeId) void safe(() => loadReferenceDoc(nodeId));
+  }
+  const buildDetachedSnapshot = () => {
+    const activeDoc = docsRef.current[active];
+    const docsById: Record<string, { title: string; content: string }> = {};
+    for (const [id, d] of Object.entries(docsRef.current)) {
+      if (d.pid === pid) docsById[id] = { title: d.node.title, content: d.content };
+    }
+    return {
+      theme,
+      uiStyle: workspaceUI.uiStyle,
+      density: ui.density,
+      reduceMotion: ui.reduceMotion,
+      customStyles,
+      uiScale: workspaceUI.uiScale,
+      fontSize,
+      projectId: pid,
+      projectName: projectIndex.get(pid)?.name || "",
+      activeId: activeDoc?.id || "",
+      activeTitle: activeDoc?.node.title || "",
+      activePath: activeDoc?.node.path || "",
+      activeContent: activeDoc?.content || "",
+      nodes,
+      docsById,
+      scratchpad: workspaceUI.scratchpad,
+    };
+  };
+  async function openDetached(kind: FloatingWindowKind, nodeId?: string) {
+    const titles: Record<FloatingWindowKind, string> = {
+      reference: "別ウィンドウ資料",
+      preview: "縦横プレビュー",
+      scratchpad: "一時メモ",
+      outline: "章・シーン一覧",
+    };
+    if (kind === "reference" && nodeId) await loadReferenceDoc(nodeId);
+    await api.system("window.syncDetached", buildDetachedSnapshot());
+    const result = await api.system("window.openDetached", {
+      kind,
+      title: titles[kind],
+      ...(nodeId ? { node_id: nodeId } : {}),
+      direction: workspaceUI.uiStyle === "bunko" ? "vertical" : "horizontal",
+    });
+    if (typeof result?.count === "number") setDetachedCount(result.count);
+  }
+  const detachedHandlerRef = useRef({
+    openNode: (id: string, line?: number) =>
+      void safe(() => openNode(id, "main", pid, line, true)),
+    loadReference: (id: string) => void safe(() => loadReferenceDoc(id)),
+    updateScratchpad: (notes: ScratchpadNote[]) =>
+      updateWorkspaceUI({ scratchpad: notes }),
+    insertText: insertTextAtMain,
+    currentId: () => current?.id,
+  });
+  detachedHandlerRef.current = {
+    openNode: (id: string, line?: number) =>
+      void safe(() => openNode(id, "main", pid, line, true)),
+    loadReference: (id: string) => void safe(() => loadReferenceDoc(id)),
+    updateScratchpad: (notes: ScratchpadNote[]) =>
+      updateWorkspaceUI({ scratchpad: notes }),
+    insertText: insertTextAtMain,
+    currentId: () => current?.id,
+  };
+  useEffect(
+    () =>
+      api.onEvent(({ event, data }: any) => {
+        if (event === "detached:count" && typeof data?.count === "number") {
+          setDetachedCount(data.count);
+        } else if (event === "detached:action" && data) {
+          if (data.type === "jumpLine" && detachedHandlerRef.current.currentId()) {
+            detachedHandlerRef.current.openNode(
+              detachedHandlerRef.current.currentId()!,
+              data.line,
+            );
+          } else if (data.type === "openNode" && data.node_id) {
+            detachedHandlerRef.current.openNode(data.node_id);
+          } else if (data.type === "requestReference" && data.node_id) {
+            detachedHandlerRef.current.loadReference(data.node_id);
+          } else if (
+            data.type === "updateScratchpad" &&
+            Array.isArray(data.notes)
+          ) {
+            detachedHandlerRef.current.updateScratchpad(data.notes);
+          } else if (data.type === "insertText" && typeof data.text === "string") {
+            detachedHandlerRef.current.insertText(data.text);
+          }
+        }
+      }),
+    [],
+  );
+  useEffect(() => {
+    if (!detachedCount) return;
+    const timer = setTimeout(() => {
+      void api.system("window.syncDetached", buildDetachedSnapshot()).catch(() => {});
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [
+    detachedCount,
+    theme,
+    workspaceUI,
+    customStyles,
+    ui.density,
+    ui.reduceMotion,
+    fontSize,
+    pid,
+    active,
+    nodes,
+    docs,
+  ]);
+  function applyBuiltInPreset(preset: BuiltInLayoutPreset) {
+    setSidebar(preset.sidebar);
+    setAiVisible(preset.aiVisible && features.ai);
+    setBottom(preset.bottom);
+    setSplit(preset.split && features.split);
+    setFocusMode(preset.focusMode);
+    setPreview(preset.preview && features.preview);
+    const patch: Partial<WorkspaceUISettings> = {
+      ...(preset.splitDirection ? { splitDirection: preset.splitDirection } : {}),
+      ...(preset.splitRatio ? { splitRatio: preset.splitRatio } : {}),
+      ...(preset.secondaryPaneKind
+        ? { secondaryPaneKind: preset.secondaryPaneKind }
+        : {}),
+    };
+    updateWorkspaceUI(patch);
+    if (preset.floatingKind) openFloating(preset.floatingKind);
+    setMessage(`レイアウト「${preset.label}」を適用しました`);
+  }
+  function saveCustomLayout(name: string) {
+    const entry = {
+      id: `layout-${Date.now().toString(36)}`,
+      name: name.slice(0, 40),
+      uiStyle: workspaceUI.uiStyle,
+      theme: (theme === "light" ? "light" : "dark") as "light" | "dark",
+      sidebar,
+      sidebarWidth,
+      aiVisible,
+      assistantWidth,
+      bottom,
+      bottomHeight: workspaceUI.bottomHeight,
+      split,
+      splitDirection: workspaceUI.splitDirection,
+      splitRatio: workspaceUI.splitRatio,
+      secondaryPaneKind: workspaceUI.secondaryPaneKind,
+      focusMode,
+      uiScale: workspaceUI.uiScale,
+      uiFontSize: ui.custom.fontSize,
+    };
+    updateWorkspaceUI({
+      savedLayouts: [entry, ...workspaceUI.savedLayouts].slice(0, 20),
+    });
+    setMessage(`レイアウト「${entry.name}」を保存しました`);
+  }
+  function applySavedLayout(id: string) {
+    const found = workspaceUI.savedLayouts.find((l) => l.id === id);
+    if (!found) return;
+    setTheme(found.theme);
+    setSidebar(found.sidebar);
+    setSidebarWidth(found.sidebarWidth);
+    setAiVisible(found.aiVisible && features.ai);
+    setAssistantWidth(found.assistantWidth);
+    setBottom(found.bottom);
+    setSplit(found.split && features.split);
+    setFocusMode(found.focusMode);
+    setUI((prev) =>
+      normalizeUI({
+        ...prev,
+        custom: { ...prev.custom, fontSize: found.uiFontSize },
+      }),
+    );
+    updateWorkspaceUI({
+      uiStyle: found.uiStyle,
+      bottomHeight: found.bottomHeight,
+      splitDirection: found.splitDirection,
+      splitRatio: found.splitRatio,
+      secondaryPaneKind: found.secondaryPaneKind,
+      uiScale: found.uiScale,
+    });
+    setMessage(`レイアウト「${found.name}」を適用しました`);
+  }
+  function deleteSavedLayout(id: string) {
+    updateWorkspaceUI({
+      savedLayouts: workspaceUI.savedLayouts.filter((l) => l.id !== id),
+    });
   }
   function openWorkspaceSearch(query?: string) {
     if (query !== undefined) setQuery(query);
@@ -3198,6 +3539,54 @@ function App() {
       name: "明るい／暗いテーマを切り替える",
       key: "",
       run: () => setTheme((value) => (value === "dark" ? "light" : "dark")),
+    },
+    ...(Object.keys(UI_THEME_STYLES) as Array<keyof typeof UI_THEME_STYLES>).map(
+      (id) => ({
+        id: `themeStyle:${id}`,
+        name: `テーマ変更: ${UI_THEME_STYLES[id].label}（${UI_THEME_STYLES[id].eng}）`,
+        key: "",
+        run: () => {
+          const meta = UI_THEME_STYLES[id];
+          updateWorkspaceUI({ uiStyle: id });
+          setTheme(meta.recommendedTheme);
+          setUI((prev) =>
+            normalizeUI({
+              ...prev,
+              custom: { ...prev.custom, radius: meta.radius },
+            }),
+          );
+        },
+      }),
+    ),
+    {
+      id: "zoomReset",
+      name: "UI拡大率を 100% に戻す",
+      key: "Ctrl+0",
+      run: () => updateWorkspaceUI({ uiScale: 100 }),
+    },
+    {
+      id: "floatingScratchpad",
+      name: "一時メモ（画面内子ウィンドウ）を開く",
+      key: "",
+      run: () => openFloating("scratchpad"),
+    },
+    {
+      id: "floatingReference",
+      name: "参照資料（画面内子ウィンドウ）を開く",
+      key: "",
+      run: () => openFloating("reference"),
+    },
+    {
+      id: "detachedPreview",
+      name: "縦横プレビューを別ウィンドウで開く",
+      key: "",
+      run: () => void safe(() => openDetached("preview")),
+    },
+    {
+      id: "detachedReference",
+      name: "資料ビューを別ウィンドウで開く",
+      key: "",
+      run: () => void safe(() => openDetached("reference")),
     },
     {
       id: "snippet",
@@ -3501,9 +3890,34 @@ function App() {
           setPalette("");
           return;
         }
+        const openPopovers = document.querySelectorAll<HTMLDetailsElement>(
+          "details.phase-menu[open], details.workflow-popover[open], details.story-tools-menu[open], details.status-details[open], details.appearance-popover[open]",
+        );
+        if (openPopovers.length) {
+          e.preventDefault();
+          for (const popover of openPopovers) popover.open = false;
+          return;
+        }
         if (focusMode) {
           e.preventDefault();
           toggleFocus();
+          return;
+        }
+      }
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        if (e.key === "=" || e.key === "+") {
+          e.preventDefault();
+          updateWorkspaceUI({ uiScale: clampUIScale(workspaceUI.uiScale + 10) });
+          return;
+        }
+        if (e.key === "-") {
+          e.preventDefault();
+          updateWorkspaceUI({ uiScale: clampUIScale(workspaceUI.uiScale - 10) });
+          return;
+        }
+        if (e.key === "0") {
+          e.preventDefault();
+          updateWorkspaceUI({ uiScale: 100 });
           return;
         }
       }
@@ -3543,7 +3957,20 @@ function App() {
     }
     document.addEventListener("keydown", handler, true);
     return () => document.removeEventListener("keydown", handler, true);
-  }, [keybindings, commands]);
+  }, [keybindings, commands, workspaceUI.uiScale]);
+  useEffect(() => {
+    function closePopovers(event: PointerEvent) {
+      const target = event.target as globalThis.Node | null;
+      const openPopovers = document.querySelectorAll<HTMLDetailsElement>(
+        "details.phase-menu[open], details.workflow-popover[open], details.story-tools-menu[open], details.status-details[open], details.appearance-popover[open]",
+      );
+      for (const popover of openPopovers) {
+        if (!target || !popover.contains(target)) popover.open = false;
+      }
+    }
+    document.addEventListener("pointerdown", closePopovers);
+    return () => document.removeEventListener("pointerdown", closePopovers);
+  }, []);
   useEffect(() => {
     const start = () => {
         composing.current = true;
@@ -4166,12 +4593,13 @@ function App() {
             editorFont={ui.editorFont}
             reduceMotion={ui.reduceMotion}
             customFontFamily={customUI.editorFontFamily}
-            customColors={customUI.colors[theme === "light" ? "light" : "dark"]}
+            customColors={effectiveColors}
             lineHeight={ui.lineHeight}
             textFocus={ui.textFocus}
             typewriter={ui.typewriter}
             lineNumbers={lineNumbers}
             wrap={wrap}
+            proseGuide={workspaceUI.proseGuide}
             readOnly={
               !ready ||
               (!!memoryState?.locked && !composing.current) ||
@@ -4229,6 +4657,15 @@ function App() {
               if (pane === "main") restorePendingLocation(ed);
             }}
             onReference={(target) => showQuickReference(target, pane, false)}
+            onSelectionChange={(sel) => {
+              if (pane === "main") {
+                setEditorSelection(sel);
+                if (sel) setSelectionDismissed(false);
+              }
+            }}
+            onQuickLookup={(lookup) =>
+              showQuickReference(undefined, pane, false, lookup)
+            }
             onDispose={(ed) => {
               if (editorRefs.current[pane] === ed)
                 delete editorRefs.current[pane];
@@ -4252,7 +4689,13 @@ function App() {
     setExpanded((prev) => ({ ...prev, [id]: !(prev[id] ?? true) })),
   );
   const manuscriptPreview = useNavigablePreview({
-    enabled: preview && !planningOpen,
+    enabled:
+      (preview ||
+        (split && features.split && workspaceUI.secondaryPaneKind === "preview") ||
+        workspaceUI.floatingWindows.some(
+          (w) => !w.minimized && w.kind === "preview",
+        )) &&
+      !planningOpen,
     key: current ? `${workspace}:${current.pid}:${current.id}` : "",
     content: current?.content || "",
     projectId: current?.pid || "",
@@ -4288,9 +4731,15 @@ function App() {
           },
         }))
       : palette === "command"
-        ? commands.filter((c) =>
-            c.name.toLowerCase().includes(normalizedPaletteQuery),
-          )
+        ? sortCommandsByPhase(
+            commands.filter((c) =>
+              c.name.toLowerCase().includes(normalizedPaletteQuery),
+            ),
+            paletteQuery,
+          ).map((c) => ({
+            ...c,
+            description: commandDescriptions[c.id],
+          }))
         : palette === "snippet"
           ? findSnippets(availableSnippets, paletteQuery)
               .slice(0, 50)
@@ -4374,6 +4823,44 @@ function App() {
         document.body,
       )
     : null;
+  const hasDirtyDocs = Object.values(docs).some((d) => d.dirty);
+  const navIcons: Record<string, typeof BookOpen> = {
+    explorer: BookOpen,
+    search: Search,
+    snippets: Blocks,
+    export: FileOutput,
+    plugins: Plus,
+    research: Globe,
+  };
+  const renderNavButton = (id: string, label: string) => {
+    const Icon = navIcons[id] || BookOpen;
+    return (
+      <button
+        key={id}
+        data-ui-panel={id}
+        data-phase={PANEL_PHASE[id as Panel]}
+        title={label}
+        aria-label={label}
+        aria-current={panel === id && sidebar ? "page" : undefined}
+        disabled={
+          !ready ||
+          (!pid && ["snippets", "export", "research"].includes(id))
+        }
+        className={panel === id && sidebar ? "active" : ""}
+        onClick={() => {
+          if (panel === id) setSidebar((v) => !v);
+          else {
+            setPanel(id as Panel);
+            setSidebar(true);
+          }
+        }}
+      >
+        <Icon size={21} aria-hidden="true" />
+        {ui.navigationLabels && <span className="activity-label">{label}</span>}
+      </button>
+    );
+  };
+  const customizedNavigation = isNavigationCustomized(customUI.navigation);
   return (
     <div
       className={`app${focusMode ? " is-focused" : ""}${focusMode && deskFocus ? " is-desk-focused" : ""}`}
@@ -4386,6 +4873,7 @@ function App() {
         {
           "--sidebar-width": `${sidebarWidth}px`,
           "--assistant-width": `${assistantWidth}px`,
+          "--bottom-height": `${workspaceUI.bottomHeight}px`,
           ...workbenchOrders(customUI.sidebarPosition, ui.assistantPosition),
         } as React.CSSProperties
       }
@@ -4463,41 +4951,51 @@ function App() {
         />
       )}
       <header className="titlebar" data-ui-region="titlebar">
-        <div className="brand">
-          <BookOpen size={19} />
-          <strong>
-            NOVEL<span>IDE</span>
-          </strong>
-          <span className="version">LOCAL WORKSPACE</span>
-        </div>
-        <div
-          className="document-navigation"
-          role="group"
-          aria-label="原稿の移動履歴"
-        >
+        <div className="title-left">
+          <div className="brand">
+            <BookOpen size={17} />
+            <strong>
+              NOVEL<span>IDE</span>
+            </strong>
+          </div>
           <button
-            aria-label="原稿の前の位置へ戻る"
-            title="前の位置（Alt+←）"
-            disabled={!navigation.canBack || !ready}
-            onClick={() => safe(() => navigateDocument(-1))}
+            className="title-sidebar-toggle"
+            title={`サイドバー（${keybindings.sidebar}）`}
+            aria-label="サイドバー"
+            aria-pressed={sidebar}
+            onClick={() => toggleSurface(setSidebar)}
           >
-            ←
+            <PanelLeft size={16} />
           </button>
-          <button
-            aria-label="原稿の次の位置へ進む"
-            title="次の位置（Alt+→）"
-            disabled={!navigation.canForward || !ready}
-            onClick={() => safe(() => navigateDocument(1))}
+          <div
+            className="document-navigation"
+            role="group"
+            aria-label="原稿の移動履歴"
           >
-            →
-          </button>
-          <button
-            aria-label="最後の編集位置へ移動"
-            disabled={!navigation.lastEdit || !ready}
-            onClick={() => safe(() => navigateDocument("edit"))}
-          >
-            編集位置
-          </button>
+            <button
+              aria-label="原稿の前の位置へ戻る"
+              title="前の位置（Alt+←）"
+              disabled={!navigation.canBack || !ready}
+              onClick={() => safe(() => navigateDocument(-1))}
+            >
+              ←
+            </button>
+            <button
+              aria-label="原稿の次の位置へ進む"
+              title="次の位置（Alt+→）"
+              disabled={!navigation.canForward || !ready}
+              onClick={() => safe(() => navigateDocument(1))}
+            >
+              →
+            </button>
+            <button
+              aria-label="最後の編集位置へ移動"
+              disabled={!navigation.lastEdit || !ready}
+              onClick={() => safe(() => navigateDocument("edit"))}
+            >
+              編集位置
+            </button>
+          </div>
         </div>
         <button
           className="command-trigger"
@@ -4508,66 +5006,316 @@ function App() {
           }}
         >
           <Search size={14} />
-          <span>コマンドを検索、文書を開く</span>
-          <kbd>⌘ / Ctrl ⇧ P</kbd>
+          <span>文書を開く・機能を探す</span>
+          <kbd>Ctrl ⇧ P</kbd>
         </button>
         <div className="title-actions">
-          <button
-            title={
-              focusMode
-                ? "集中モードを終了（Esc）"
-                : "集中モード（Ctrl+Alt+Enter）"
-            }
-            aria-label={focusMode ? "集中モードを終了" : "集中モード"}
-            aria-pressed={focusMode}
-            disabled={!active}
-            onClick={toggleFocus}
+          <div
+            className="title-phase1-actions"
+            role="group"
+            aria-label="執筆の基本操作"
           >
-            {focusMode ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
-          </button>
-          <button
-            title="構成ボード"
-            hidden={!features.planning}
-            aria-label="構成ボードを開く"
-            disabled={!pid}
-            onClick={() => {
-              setFocusMode(false);
-              setPlanningOpen(true);
+            <button
+              title="プレビュー"
+              hidden={!features.preview}
+              aria-label="プレビュー"
+              aria-pressed={preview}
+              disabled={!active}
+              onClick={() => setPreview((v) => !v)}
+            >
+              <BookOpen size={15} />
+              <span>プレビュー</span>
+            </button>
+            <button
+              title={`分割（${keybindings.split}）`}
+              hidden={!features.split}
+              disabled={!active}
+              aria-label="分割"
+              aria-pressed={split}
+              onClick={() => toggleSurface(setSplit)}
+            >
+              <Columns2 size={15} />
+              <span>分割</span>
+            </button>
+            <button
+              title={
+                focusMode
+                  ? "集中モードを終了（Esc）"
+                  : `集中モード（${keybindings.focus}）`
+              }
+              aria-label={focusMode ? "集中モードを終了" : "集中モード"}
+              aria-pressed={focusMode}
+              disabled={!active}
+              onClick={toggleFocus}
+            >
+              {focusMode ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+              <span>{focusMode ? "集中解除" : "集中"}</span>
+            </button>
+            <button
+              className={hasDirtyDocs ? "has-dirty" : ""}
+              title={`保存（${keybindings.save}）`}
+              aria-label="保存"
+              onClick={() => safe(saveAll)}
+            >
+              <Save size={15} />
+              <span>保存</span>
+            </button>
+          </div>
+          <details
+            className="phase-menu"
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest("button"))
+                e.currentTarget.open = false;
             }}
           >
-            <Blocks size={17} />
-          </button>
-          <button
-            title="サイドバー"
-            aria-label="サイドバー"
-            onClick={() => toggleSurface(setSidebar)}
-          >
-            <PanelLeft size={17} />
-          </button>
-          <button
-            title="分割"
-            hidden={!features.split}
-            disabled={!active}
-            aria-label="分割"
-            onClick={() => toggleSurface(setSplit)}
-          >
-            <Columns2 size={17} />
-          </button>
-          <button
-            title="ログ"
-            aria-label="ログ"
-            onClick={() => toggleSurface(setBottom)}
-          >
-            <PanelBottom size={17} />
-          </button>
-          <button
-            title="AI"
-            hidden={!features.ai}
-            aria-label="AI"
-            onClick={() => toggleSurface(setAiVisible)}
-          >
-            <Sparkles size={17} />
-          </button>
+            <summary
+              aria-label="ツールメニュー"
+              title="構成・推敲・書き出し・背景ツール"
+            >
+              <span>ツール</span>
+              {(aiVisible || writingOpen || bottom) && (
+                <span className="phase-active-dot" aria-hidden="true" />
+              )}
+              <ChevronDown size={13} />
+            </summary>
+            <div className="phase-menu-popover">
+              <div className="phase-menu-section" data-phase="2">
+                <div className="phase-menu-heading">
+                  <span>構成・推敲・書き出し</span>
+                  <span className="phase-pill" data-phase="2">
+                    Phase 2
+                  </span>
+                </div>
+                <button
+                  hidden={!features.planning}
+                  disabled={!pid}
+                  onClick={() => {
+                    setFocusMode(false);
+                    setPlanningOpen(true);
+                  }}
+                >
+                  構成ボードを開く
+                </button>
+                <button
+                  hidden={!features.planning}
+                  disabled={!pid || !ready}
+                  onClick={() => {
+                    setPlanningOpen(false);
+                    setPlanningDocked(true);
+                    setSidebar(false);
+                    setAiVisible(false);
+                  }}
+                >
+                  構成と本文を並べる
+                </button>
+                <button
+                  hidden={!commandEnabled("story:scene", features)}
+                  disabled={!pid || !ready}
+                  onClick={() => openStoryTool("scene")}
+                >
+                  場面インスペクター
+                </button>
+                <button
+                  hidden={!features.writing}
+                  disabled={!pid || !ready}
+                  onClick={() => {
+                    setReviewOpen(true);
+                    setWritingOpen(false);
+                    setContinuousOpen(false);
+                    setBrowserOpen(false);
+                  }}
+                >
+                  統合推敲・比較票
+                </button>
+                <button
+                  hidden={!features.continuous}
+                  disabled={!pid || !ready}
+                  aria-pressed={continuousOpen}
+                  onClick={() => {
+                    setContinuousOpen((v) => !v);
+                    setContinuousIds(undefined);
+                    setWritingOpen(false);
+                    setBrowserOpen(false);
+                  }}
+                >
+                  通し原稿
+                </button>
+                <button
+                  hidden={!features.writing}
+                  disabled={!pid || !ready}
+                  aria-pressed={writingOpen}
+                  onClick={() => {
+                    setReviewOpen(false);
+                    setWritingOpen((v) => !v);
+                    setContinuousOpen(false);
+                    setBrowserOpen(false);
+                  }}
+                >
+                  注釈・目標・固定版（執筆管理）
+                </button>
+                <button
+                  hidden={!features.research}
+                  disabled={!pid || !ready}
+                  onClick={() => showQuickReference()}
+                >
+                  設定資料をクイック参照
+                </button>
+                <button
+                  hidden={!features.export}
+                  disabled={!pid || !ready}
+                  onClick={() => {
+                    setFocusMode(false);
+                    setPanel("export");
+                    setSidebar(true);
+                  }}
+                >
+                  原稿を書き出す
+                </button>
+              </div>
+              <details className="phase-submenu" data-phase="3">
+                <summary>
+                  <span>高度な支援・AI・調査</span>
+                  <span className="phase-pill" data-phase="3">
+                    Phase 3
+                  </span>
+                </summary>
+                <div className="phase-submenu-body">
+                  <button
+                    hidden={!features.ai}
+                    aria-pressed={aiVisible}
+                    onClick={() => toggleSurface(setAiVisible)}
+                  >
+                    AI執筆アシスタント
+                  </button>
+                  <button
+                    hidden={!features.writing}
+                    disabled={!pid || !ready || coreDown || !!memoryState?.locked}
+                    onClick={openTodayDesk}
+                  >
+                    今日の執筆机を開く
+                  </button>
+                  <button
+                    hidden={!features.research}
+                    disabled={!pid || !ready}
+                    aria-pressed={browserOpen}
+                    onClick={() => {
+                      setBrowserOpen(true);
+                      setWritingOpen(false);
+                      setContinuousOpen(false);
+                    }}
+                  >
+                    Web資料ブラウザ
+                  </button>
+                  <button
+                    hidden={!features.snippets}
+                    disabled={!pid || !ready}
+                    onClick={() => {
+                      setPanel("snippets");
+                      setSidebar(true);
+                    }}
+                  >
+                    定型文（スニペット）
+                  </button>
+                  {(
+                    [
+                      "transform",
+                      "variants",
+                      "templates",
+                      "views",
+                      "matrix",
+                      "origins",
+                    ] as StoryTool[]
+                  )
+                    .filter((id) => commandEnabled(`story:${id}`, features))
+                    .map((id) => (
+                      <button
+                        key={id}
+                        disabled={!pid || !ready}
+                        onClick={() => openStoryTool(id)}
+                      >
+                        {storyToolLabels[id]}
+                      </button>
+                    ))}
+                  {features.ai &&
+                    aiActions.map((name) => (
+                      <button
+                        key={name}
+                        disabled={!current || aiBusy}
+                        onClick={() => prepareAIAction(name)}
+                      >
+                        選択範囲を{name}
+                      </button>
+                    ))}
+                </div>
+              </details>
+              <details className="phase-submenu" data-phase="4">
+                <summary>
+                  <span>バックグラウンド・システム</span>
+                  <span className="phase-pill" data-phase="4">
+                    背景
+                  </span>
+                </summary>
+                <div className="phase-submenu-body">
+                  <button
+                    aria-pressed={bottom}
+                    onClick={() => toggleSurface(setBottom)}
+                  >
+                    出力ジョブ・診断ログ
+                  </button>
+                  <button
+                    disabled={!ready}
+                    onClick={() => {
+                      setPanel("plugins");
+                      setSidebar(true);
+                    }}
+                  >
+                    拡張機能
+                  </button>
+                  <button
+                    disabled={!ready}
+                    onClick={() => {
+                      setPanel("settings");
+                      setSidebar(true);
+                    }}
+                  >
+                    ワークスペース設定
+                  </button>
+                  <button
+                    disabled={!ready}
+                    onClick={() =>
+                      safe(async () => {
+                        await loadRecoveries();
+                        setModal({ type: "recovery-list" });
+                      })
+                    }
+                  >
+                    復旧用原稿を確認
+                  </button>
+                  <button
+                    disabled={!ready}
+                    onClick={() => safe(() => api.system("backup.save"))}
+                  >
+                    全体バックアップ
+                  </button>
+                </div>
+              </details>
+            </div>
+          </details>
+          <AppearancePopover
+            theme={theme}
+            ui={ui}
+            workspaceUI={workspaceUI}
+            detachedCount={detachedCount}
+            changeTheme={setTheme}
+            changeUI={setUI}
+            changeWorkspaceUI={updateWorkspaceUI}
+            onApplyPreset={applyBuiltInPreset}
+            onSaveCustomLayout={saveCustomLayout}
+            onApplySavedLayout={applySavedLayout}
+            onDeleteSavedLayout={deleteSavedLayout}
+            onOpenFloating={(kind) => openFloating(kind)}
+            onOpenDetached={(kind) => void safe(() => openDetached(kind))}
+          />
           <button
             title="テーマを切替"
             aria-label="テーマを切替"
@@ -4575,14 +5323,14 @@ function App() {
               setTheme((value) => (value === "dark" ? "light" : "dark"))
             }
           >
-            {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+            {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
           </button>
           <button
             title={`使い方（${keybindings.help}）`}
             aria-label="使い方"
             onClick={() => showHelp()}
           >
-            <CircleHelp size={17} />
+            <CircleHelp size={16} />
           </button>
         </div>
       </header>
@@ -4592,51 +5340,108 @@ function App() {
           data-ui-region="navigation"
           aria-label="ワークスペースのナビゲーション"
         >
-          {customUI.navigation
-            .filter(
-              ({ id, visible }) =>
-                visible && panelEnabled(id, features),
-            )
-            .map(({ id, label }) => {
-              const Icon = (
-                {
-                  explorer: BookOpen,
-                  search: Search,
-                  snippets: Blocks,
-                  export: FileOutput,
-                  plugins: Plus,
-                  research: Globe,
-                } as Record<string, typeof BookOpen>
-              )[id];
-              return (
-                <button
-                  key={id}
-                  data-ui-panel={id}
-                  title={label}
-                  aria-label={label}
-                  aria-current={panel === id && sidebar ? "page" : undefined}
-                  disabled={
-                    !ready ||
-                    (!pid && ["snippets", "export", "research"].includes(id))
+          {customizedNavigation ? (
+            <>
+              {customUI.navigation
+                .filter(
+                  ({ id, visible }) => visible && panelEnabled(id, features),
+                )
+                .map(({ id, label }) => renderNavButton(id, label))}
+              <span className="spacer" />
+            </>
+          ) : (
+            <>
+              <div className="activity-group" data-phase="1">
+                {renderNavButton("explorer", "作品")}
+                {renderNavButton("search", "検索")}
+              </div>
+              <span className="activity-phase-divider" aria-hidden="true" />
+              <div className="activity-group" data-phase="2">
+                {["research", "export"]
+                  .filter((id) => panelEnabled(id, features))
+                  .map((id) =>
+                    renderNavButton(
+                      id,
+                      id === "research" ? "資料・構成" : "出力",
+                    ),
+                  )}
+              </div>
+              <span className="spacer" />
+              <details className="activity-overflow">
+                <summary
+                  title="その他（Phase 3・背景）"
+                  aria-label="その他のパネル"
+                  data-active={
+                    (sidebar && ["snippets", "plugins"].includes(panel)) ||
+                    aiVisible ||
+                    writingOpen ||
+                    bottom
                   }
-                  className={panel === id && sidebar ? "active" : ""}
-                  onClick={() => {
-                    if (panel === id) setSidebar((v) => !v);
-                    else {
-                      setPanel(id as Panel);
-                      setSidebar(true);
-                    }
-                  }}
                 >
-                  <Icon size={21} aria-hidden="true" />
-                  {ui.navigationLabels && <span className="activity-label">{label}</span>}
-                </button>
-              );
-            })}
-          <span className="spacer" />
+                  <MoreHorizontal size={18} aria-hidden="true" />
+                  {ui.navigationLabels && (
+                    <span className="activity-label">その他</span>
+                  )}
+                </summary>
+                <div className="activity-overflow-items">
+                  {panelEnabled("snippets", features) &&
+                    renderNavButton("snippets", "スニペット")}
+                  {renderNavButton("plugins", "拡張")}
+                  <button
+                    type="button"
+                    data-phase="3"
+                    hidden={!features.ai}
+                    title="AIアシスタント"
+                    aria-label="AI"
+                    aria-pressed={aiVisible}
+                    onClick={() => toggleSurface(setAiVisible)}
+                  >
+                    <Sparkles size={18} aria-hidden="true" />
+                    {ui.navigationLabels && (
+                      <span className="activity-label">AI</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    data-phase="2"
+                    hidden={!features.writing}
+                    disabled={!pid || !ready}
+                    title="執筆管理"
+                    aria-label="執筆管理"
+                    aria-pressed={writingOpen}
+                    onClick={() => {
+                      setReviewOpen(false);
+                      setWritingOpen((v) => !v);
+                      setContinuousOpen(false);
+                      setBrowserOpen(false);
+                    }}
+                  >
+                    <SlidersHorizontal size={18} aria-hidden="true" />
+                    {ui.navigationLabels && (
+                      <span className="activity-label">執筆管理</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    data-phase="4"
+                    title="出力ジョブ・診断ログ"
+                    aria-label="ログ"
+                    aria-pressed={bottom}
+                    onClick={() => toggleSurface(setBottom)}
+                  >
+                    <PanelBottom size={18} aria-hidden="true" />
+                    {ui.navigationLabels && (
+                      <span className="activity-label">ログ</span>
+                    )}
+                  </button>
+                </div>
+              </details>
+            </>
+          )}
           <button
             title="設定"
             data-ui-panel="settings"
+            data-phase="4"
             aria-label="設定"
             aria-current={panel === "settings" && sidebar ? "page" : undefined}
             disabled={!ready}
@@ -4707,36 +5512,28 @@ function App() {
                     <Plus size={17} />
                   </button>
                 </div>
-                <div className="section-label">
-                  作品と資料
-                  <div>
-                    <button
-                      title="章を追加"
-                      aria-label="章を追加"
-                      disabled={!pid}
-                      onClick={() => newNode("chapter")}
-                    >
-                      <BookOpen size={13} />
-                    </button>
-                    <button
-                      title="シーンを追加"
-                      aria-label="シーンを追加"
-                      disabled={!pid}
-                      onClick={() => newNode()}
-                    >
-                      <Plus size={15} />
-                    </button>
-                  </div>
+                <div className="explorer-create-bar">
+                  <button
+                    className="explorer-create-btn"
+                    title="シーンを追加"
+                    aria-label="シーンを追加"
+                    disabled={!pid}
+                    onClick={() => newNode()}
+                  >
+                    <Plus size={14} />
+                    <span>シーン</span>
+                  </button>
+                  <button
+                    className="explorer-create-btn"
+                    title="章を追加"
+                    aria-label="章を追加"
+                    disabled={!pid}
+                    onClick={() => newNode("chapter")}
+                  >
+                    <BookOpen size={13} />
+                    <span>章</span>
+                  </button>
                 </div>
-                <button
-                  className="today-desk-launch"
-                  hidden={!features.writing}
-                  disabled={!pid || !ready || coreDown || !!memoryState?.locked}
-                  onClick={openTodayDesk}
-                >
-                  今日の執筆机を開く
-                </button>
-                {features.writing && pid && savedViews(true)}
                 <div className="tree">
                   <ExplorerTree
                     nodes={nodes}
@@ -4769,14 +5566,28 @@ function App() {
                     メモ
                   </button>
                 </div>
-                <button
-                  className="workspace-path"
-                  title={workspace}
-                  onClick={() => safe(changeWorkspace)}
-                >
-                  <FolderOpen size={13} />
-                  {workspace.split(/[\\/]/).filter(Boolean).at(-1)}
-                </button>
+                <details className="explorer-more" data-phase="2">
+                  <summary>執筆補助・ワークスペース</summary>
+                  <div className="explorer-more-body">
+                    <button
+                      className="today-desk-launch"
+                      hidden={!features.writing}
+                      disabled={!pid || !ready || coreDown || !!memoryState?.locked}
+                      onClick={openTodayDesk}
+                    >
+                      今日の執筆机を開く
+                    </button>
+                    {features.writing && pid && savedViews(true)}
+                    <button
+                      className="workspace-path"
+                      title={workspace}
+                      onClick={() => safe(changeWorkspace)}
+                    >
+                      <FolderOpen size={13} />
+                      {workspace.split(/[\\/]/).filter(Boolean).at(-1)}
+                    </button>
+                  </div>
+                </details>
               </>
             )}
             {panel === "search" && (
@@ -4873,16 +5684,6 @@ function App() {
             )}
             {panel === "export" && features.export && (
               <div className="panel-content export-form">
-                {current && (
-                  <JapanesePanel
-                    content={current.content}
-                    jump={(line) =>
-                      void safe(() =>
-                        openNode(current.id, focusPane, current.pid, line),
-                      )
-                    }
-                  />
-                )}
                 <p className="muted">
                   Markdownを正本として、提出用の原稿を生成します。
                 </p>
@@ -4917,15 +5718,6 @@ function App() {
                   </select>
                 </label>
                 <label>
-                  プリセット名
-                  <input
-                    value={preset.name}
-                    onChange={(e) =>
-                      setPreset({ ...preset, name: e.target.value })
-                    }
-                  />
-                </label>
-                <label>
                   組方向
                   <select
                     aria-label="組方向"
@@ -4944,199 +5736,35 @@ function App() {
                     LibreOffice」を選択してください。TypstのPDFは横書きに対応しています。
                   </p>
                 )}
-                <label>
-                  行の高さ（倍率）
-                  <input
-                    aria-label="行の高さ"
-                    type="number"
-                    min="1.2"
-                    max="2.5"
-                    step="0.1"
-                    value={preset.line_height || 1.8}
-                    onChange={(e) =>
-                      setPreset({ ...preset, line_height: +e.target.value })
-                    }
-                  />
-                </label>
-                {format === "pdf" && (
-                  <label>
-                    PDF変換方式
-                    <select
-                      aria-label="PDF変換方式"
-                      value={preset.pdf_engine || "typst"}
-                      onChange={(e) =>
-                        setPreset({ ...preset, pdf_engine: e.target.value })
-                      }
-                    >
-                      <option value="typst">Typst（同梱）</option>
-                      <option value="libreoffice">
-                        DOCX → LibreOffice（任意導入）
-                      </option>
-                    </select>
-                  </label>
-                )}
-                {format === "pdf" && preset.pdf_engine === "libreoffice" && <ExportToolsPanel />}
-                <div className="two-fields">
-                  <label>
-                    用紙
-                    <select
-                      value={preset.paper}
-                      onChange={(e) =>
-                        setPreset({ ...preset, paper: e.target.value })
-                      }
-                    >
-                      <option value="a4">A4</option>
-                      <option value="a5">A5</option>
-                      <option value="b5">B5</option>
-                      <option value="us-letter">Letter</option>
-                    </select>
-                  </label>
-                  <label>
-                    余白 mm
-                    <input
-                      type="number"
-                      min="5"
-                      max="70"
-                      value={preset.margin_mm}
-                      onChange={(e) =>
-                        setPreset({ ...preset, margin_mm: +e.target.value })
-                      }
-                    />
-                  </label>
-                </div>
-                <div className="two-fields">
-                  <label>
-                    文字 pt
-                    <input
-                      type="number"
-                      min="6"
-                      max="36"
-                      value={preset.font_size}
-                      onChange={(e) =>
-                        setPreset({ ...preset, font_size: +e.target.value })
-                      }
-                    />
-                  </label>
-                  <label>
-                    フォント
-                    <input
-                      value={preset.font}
-                      onChange={(e) =>
-                        setPreset({ ...preset, font: e.target.value })
-                      }
-                    />
-                  </label>
-                </div>
-                {[
-                  ["chapter_break", "章で改ページ"],
-                  ["cover", "表紙"],
-                  ["page_numbers", "ページ番号"],
-                ].map(([key, label]) => (
-                  <label className="checkbox" key={key}>
-                    <input
-                      type="checkbox"
-                      checked={preset[key]}
-                      onChange={(e) =>
-                        setPreset({ ...preset, [key]: e.target.checked })
-                      }
-                    />
-                    {label}
-                  </label>
-                ))}
-                <label>
-                  成果物名（空欄なら一意の名前）
-                  <input
-                    value={preset.output_name || ""}
-                    onChange={(e) =>
-                      setPreset({ ...preset, output_name: e.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  reference.docx（作品内相対パス）
-                  <input
-                    placeholder="assets/reference.docx"
-                    value={preset.reference_doc}
-                    onChange={(e) =>
-                      setPreset({ ...preset, reference_doc: e.target.value })
-                    }
-                  />
-                </label>
-                <label>
-                  PDFテンプレート（作品内相対パス）
-                  <input
-                    placeholder="assets/template.typ"
-                    value={preset.pdf_template}
-                    onChange={(e) =>
-                      setPreset({ ...preset, pdf_template: e.target.value })
-                    }
-                  />
-                </label>
-                <button
-                  disabled={!pid}
-                  onClick={() =>
-                    safe(async () => {
-                      await api.call("presets.set", {
-                        project_id: pid,
-                        data: {
-                          ...preset,
-                          node_ids: selected,
-                          format,
-                          selection_order: selectionOrder,
-                        },
-                      });
-                      setPresets(
-                        await api.call("presets.get", { project_id: pid }),
-                      );
-                      setMessage("プリセットを保存しました");
-                    })
-                  }
-                >
-                  <Save size={14} />
-                  プリセット保存
-                </button>
-                <label>
-                  対象 <small>未選択なら作品全体</small>
-                </label>
-                <div className="export-scope">
-                  {nodes
-                    .filter((n) =>
-                      ["part", "chapter", "scene"].includes(n.kind),
-                    )
-                    .sort((a, b) => a.order - b.order)
-                    .map((n) => (
-                      <label className="checkbox" key={n.id}>
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.has(n.id)}
-                          onChange={(e) =>
-                            setSelected((prev) =>
-                              e.target.checked
-                                ? [...prev, n.id]
-                                : prev.filter((id) => id !== n.id),
-                            )
-                          }
-                        />
-                        {n.title}
-                      </label>
-                    ))}
-                </div>
-                <label className="checkbox">
-                  <input
-                    type="checkbox"
-                    checked={exportRange}
-                    onChange={(e) => setExportRange(e.target.checked)}
-                  />
-                  現在の選択範囲のみ
-                </label>
-                <label className="checkbox">
-                  <input
-                    type="checkbox"
-                    checked={selectionOrder}
-                    onChange={(e) => setSelectionOrder(e.target.checked)}
-                  />
-                  選択した順序で結合
-                </label>
+                <details className="export-subsection" data-phase="2">
+                  <summary>
+                    出力対象を選択{" "}
+                    <small>{selected.length ? `${selected.length}件` : "作品全体"}</small>
+                  </summary>
+                  <div className="export-scope">
+                    {nodes
+                      .filter((n) =>
+                        ["part", "chapter", "scene"].includes(n.kind),
+                      )
+                      .sort((a, b) => a.order - b.order)
+                      .map((n) => (
+                        <label className="checkbox" key={n.id}>
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.has(n.id)}
+                            onChange={(e) =>
+                              setSelected((prev) =>
+                                e.target.checked
+                                  ? [...prev, n.id]
+                                  : prev.filter((id) => id !== n.id),
+                              )
+                            }
+                          />
+                          {n.title}
+                        </label>
+                      ))}
+                  </div>
+                </details>
                 <button
                   className="primary"
                   disabled={!pid || coreDown}
@@ -5157,40 +5785,237 @@ function App() {
                 >
                   PDFを生成して確認
                 </button>
-                <button
-                  disabled={!pid || coreDown}
-                  onClick={() =>
-                    safe(() => exportDoc(["pdf", "docx", "epub", "html"]))
-                  }
-                >
-                  PDF・DOCX・EPUB・HTMLを一括出力
-                </button>
-                <button
-                  onClick={() =>
-                    safe(() => api.system("preset.share", { preset }))
-                  }
-                >
-                  プリセットを共有用JSONに保存
-                </button>
-                <button
-                  onClick={() =>
-                    safe(async () => {
-                      const imported = await api.system("preset.import");
-                      if (imported) {
+                {current && (
+                  <details className="export-subsection" data-phase="2">
+                    <summary>日本語表記の簡易点検</summary>
+                    <JapanesePanel
+                      content={current.content}
+                      jump={(line) =>
+                        void safe(() =>
+                          openNode(current.id, focusPane, current.pid, line),
+                        )
+                      }
+                    />
+                  </details>
+                )}
+                <details className="export-subsection" data-phase="3">
+                  <summary>細かい組版設定・一括出力</summary>
+                  <label>
+                    プリセット名
+                    <input
+                      value={preset.name}
+                      onChange={(e) =>
+                        setPreset({ ...preset, name: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    行の高さ（倍率）
+                    <input
+                      aria-label="行の高さ"
+                      type="number"
+                      min="1.2"
+                      max="2.5"
+                      step="0.1"
+                      value={preset.line_height || 1.8}
+                      onChange={(e) =>
+                        setPreset({ ...preset, line_height: +e.target.value })
+                      }
+                    />
+                  </label>
+                  <div className="two-fields">
+                    <label>
+                      用紙
+                      <select
+                        value={preset.paper}
+                        onChange={(e) =>
+                          setPreset({ ...preset, paper: e.target.value })
+                        }
+                      >
+                        <option value="a4">A4</option>
+                        <option value="a5">A5</option>
+                        <option value="b5">B5</option>
+                        <option value="us-letter">Letter</option>
+                      </select>
+                    </label>
+                    <label>
+                      余白 mm
+                      <input
+                        type="number"
+                        min="5"
+                        max="70"
+                        value={preset.margin_mm}
+                        onChange={(e) =>
+                          setPreset({ ...preset, margin_mm: +e.target.value })
+                        }
+                      />
+                    </label>
+                  </div>
+                  <div className="two-fields">
+                    <label>
+                      文字 pt
+                      <input
+                        type="number"
+                        min="6"
+                        max="36"
+                        value={preset.font_size}
+                        onChange={(e) =>
+                          setPreset({ ...preset, font_size: +e.target.value })
+                        }
+                      />
+                    </label>
+                    <label>
+                      フォント
+                      <input
+                        value={preset.font}
+                        onChange={(e) =>
+                          setPreset({ ...preset, font: e.target.value })
+                        }
+                      />
+                    </label>
+                  </div>
+                  {[
+                    ["chapter_break", "章で改ページ"],
+                    ["cover", "表紙"],
+                    ["page_numbers", "ページ番号"],
+                  ].map(([key, label]) => (
+                    <label className="checkbox" key={key}>
+                      <input
+                        type="checkbox"
+                        checked={preset[key]}
+                        onChange={(e) =>
+                          setPreset({ ...preset, [key]: e.target.checked })
+                        }
+                      />
+                      {label}
+                    </label>
+                  ))}
+                  <label>
+                    成果物名（空欄なら一意の名前）
+                    <input
+                      value={preset.output_name || ""}
+                      onChange={(e) =>
+                        setPreset({ ...preset, output_name: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label className="checkbox">
+                    <input
+                      type="checkbox"
+                      checked={exportRange}
+                      onChange={(e) => setExportRange(e.target.checked)}
+                    />
+                    現在の選択範囲のみ
+                  </label>
+                  <label className="checkbox">
+                    <input
+                      type="checkbox"
+                      checked={selectionOrder}
+                      onChange={(e) => setSelectionOrder(e.target.checked)}
+                    />
+                    選択した順序で結合
+                  </label>
+                  <button
+                    disabled={!pid}
+                    onClick={() =>
+                      safe(async () => {
                         await api.call("presets.set", {
                           project_id: pid,
-                          data: imported,
+                          data: {
+                            ...preset,
+                            node_ids: selected,
+                            format,
+                            selection_order: selectionOrder,
+                          },
                         });
                         setPresets(
                           await api.call("presets.get", { project_id: pid }),
                         );
-                        setPreset({ ...defaultPreset, ...imported });
+                        setMessage("プリセットを保存しました");
+                      })
+                    }
+                  >
+                    <Save size={14} />
+                    プリセット保存
+                  </button>
+                  <button
+                    disabled={!pid || coreDown}
+                    onClick={() =>
+                      safe(() => exportDoc(["pdf", "docx", "epub", "html"]))
+                    }
+                  >
+                    PDF・DOCX・EPUB・HTMLを一括出力
+                  </button>
+                </details>
+                <details className="export-subsection" data-phase="4">
+                  <summary>テンプレート・外部変換・プリセット共有</summary>
+                  {format === "pdf" && (
+                    <label>
+                      PDF変換方式
+                      <select
+                        aria-label="PDF変換方式"
+                        value={preset.pdf_engine || "typst"}
+                        onChange={(e) =>
+                          setPreset({ ...preset, pdf_engine: e.target.value })
+                        }
+                      >
+                        <option value="typst">Typst（同梱）</option>
+                        <option value="libreoffice">
+                          DOCX → LibreOffice（任意導入）
+                        </option>
+                      </select>
+                    </label>
+                  )}
+                  {format === "pdf" && preset.pdf_engine === "libreoffice" && (
+                    <ExportToolsPanel />
+                  )}
+                  <label>
+                    reference.docx（作品内相対パス）
+                    <input
+                      placeholder="assets/reference.docx"
+                      value={preset.reference_doc}
+                      onChange={(e) =>
+                        setPreset({ ...preset, reference_doc: e.target.value })
                       }
-                    })
-                  }
-                >
-                  プリセットJSONを取り込む
-                </button>
+                    />
+                  </label>
+                  <label>
+                    PDFテンプレート（作品内相対パス）
+                    <input
+                      placeholder="assets/template.typ"
+                      value={preset.pdf_template}
+                      onChange={(e) =>
+                        setPreset({ ...preset, pdf_template: e.target.value })
+                      }
+                    />
+                  </label>
+                  <button
+                    onClick={() =>
+                      safe(() => api.system("preset.share", { preset }))
+                    }
+                  >
+                    プリセットを共有用JSONに保存
+                  </button>
+                  <button
+                    onClick={() =>
+                      safe(async () => {
+                        const imported = await api.system("preset.import");
+                        if (imported) {
+                          await api.call("presets.set", {
+                            project_id: pid,
+                            data: imported,
+                          });
+                          setPresets(
+                            await api.call("presets.get", { project_id: pid }),
+                          );
+                          setPreset({ ...defaultPreset, ...imported });
+                        }
+                      })
+                    }
+                  >
+                    プリセットJSONを取り込む
+                  </button>
+                </details>
               </div>
             )}
             {panel === "plugins" && (
@@ -5636,213 +6461,254 @@ function App() {
                   changeBottom={setBottom}
                   changeAIVisible={setAiVisible}
                   reset={resetUI}
-                />
-                <section aria-label="AIの推論設定">
-                  <h3>AIの推論設定</h3>
-                  <p className="muted">現在の接続先: {provider} / {model || "未選択"}。接続先とモデルは執筆アシスタントで変更できます。</p>
-                  <ReasoningEffortControl provider={provider} model={model} value={reasoningEffort}
-                    disabled={!!(aiBusy || careAnalysis?.busy)} change={setReasoningEffort} />
-                </section>
-                <ExportToolsPanel />
-                <details>
-                  <summary>Git連携（任意・ローカルのみ）</summary>
-                  <GuideButton guide="28-13" label="Git履歴の使い方" />
-                  <p className="muted">
-                    Gitがある環境で、本文・構成・設定をコミットします。添付・会話・出力・ローカル履歴は全体バックアップをご利用ください。
-                  </p>
-                  <button
-                    onClick={() =>
-                      safe(async () => {
-                        await saveAll();
-                        await api.call("git.init", { project_id: pid });
-                        setMessage("Gitを初期化しました");
-                      })
-                    }
-                  >
-                    作品でGitを初期化
-                  </button>
-                  <button
-                    onClick={() =>
-                      safe(async () => {
-                        const status = await api.call("git.status", {
-                          project_id: pid,
-                        });
-                        setLogs((l) => [JSON.stringify(status), ...l]);
-                        setBottom(true);
-                      })
-                    }
-                  >
-                    Git変更を確認
-                  </button>
-                  <input
-                    aria-label="Gitコミットメッセージ"
-                    placeholder="コミットメッセージ"
-                    value={form.git_message || ""}
-                    onChange={(e) =>
-                      setForm({ ...form, git_message: e.target.value })
-                    }
-                  />
-                  <button
-                    onClick={() =>
-                      safe(async () => {
-                        if (!(await saveAll()))
-                          throw new Error("先に保存競合を解決してください");
-                        const result = await api.call("git.commit", {
-                          project_id: pid,
-                          message: form.git_message || "執筆の保存",
-                        });
-                        setMessage(`コミット済み ${result.commit.slice(0, 8)}`);
-                      })
-                    }
-                  >
-                    保存してコミット
-                  </button>
-                </details>
-                <label>
-                  テーマ
-                  <select
-                    value={theme}
-                    onChange={(e) => setTheme(e.target.value)}
-                  >
-                    <option value="dark">夜 · Dark</option>
-                    <option value="light">昼 · Light</option>
-                  </select>
-                </label>
-                <label>
-                  本文の文字サイズ
-                  <input
-                    type="range"
-                    min="10"
-                    max="40"
-                    value={fontSize}
-                    onChange={(e) => setFontSize(+e.target.value)}
-                  />
-                  <span>{fontSize} px</span>
-                </label>
-                <label className="checkbox">
-                  <input
-                    type="checkbox"
-                    checked={wrap}
-                    onChange={(e) => setWrap(e.target.checked)}
-                  />
-                  折り返し
-                </label>
-                <label className="checkbox">
-                  <input
-                    type="checkbox"
-                    checked={lineNumbers}
-                    onChange={(e) => setLineNumbers(e.target.checked)}
-                  />
-                  行番号
-                </label>
-                <label className="checkbox">
-                  <input
-                    type="checkbox"
-                    checked={markdownTools}
-                    onChange={(e) => setMarkdownTools(e.target.checked)}
-                  />
-                  内部リンク補完・簡易診断
-                </label>
-                <label>ショートカット</label>
-                {Object.entries(keybindings).map(([name, key]) => (
-                  <label key={name}>
-                    {name}
-                    <input
-                      value={key}
-                      onChange={(e) =>
-                        setKeybindings((prev) => ({
-                          ...prev,
-                          [name]: e.target.value,
-                        }))
-                      }
-                    />
-                  </label>
-                ))}
-                <p className="muted">
-                  自動保存:
-                  入力停止後2秒。成功した保存のみ「保存済み」。履歴は文書ごとに直近100版を保持。
-                </p>
-                <button onClick={() => safe(() => api.system("backup.save"))}>
-                  <Download size={14} />
-                  全体バックアップ
-                </button>
-                <GuideButton guide="26-14" label="バックアップと復元の使い方" />
-                <button
-                  onClick={() =>
-                    safe(async () => {
-                      await api.system("backup.restore");
-                      setProjects(await api.call("workspace.list"));
-                    })
+                  workspaceUI={workspaceUI}
+                  changeWorkspaceUI={updateWorkspaceUI}
+                  changeTheme={setTheme}
+                  editorBasics={
+                    <>
+                      <label>
+                        テーマ
+                        <select
+                          value={theme}
+                          onChange={(e) => setTheme(e.target.value)}
+                        >
+                          <option value="dark">夜 · Dark</option>
+                          <option value="light">昼 · Light</option>
+                        </select>
+                      </label>
+                      <label>
+                        本文の文字サイズ
+                        <input
+                          type="range"
+                          min="10"
+                          max="40"
+                          value={fontSize}
+                          onChange={(e) => setFontSize(+e.target.value)}
+                        />
+                        <span>{fontSize} px</span>
+                      </label>
+                      <label className="checkbox">
+                        <input
+                          type="checkbox"
+                          checked={wrap}
+                          onChange={(e) => setWrap(e.target.checked)}
+                        />
+                        折り返し
+                      </label>
+                    </>
                   }
-                >
-                  バックアップから復元
-                </button>
-                <button onClick={() => safe(changeWorkspace)}>
-                  <FolderOpen size={14} />
-                  ワークスペースを開く
-                </button>
-                <button hidden={!features.ai} onClick={() => safe(importDocx)}>
-                  DOCXの編集差分を取り込む
-                </button>
-                <button onClick={() => safe(importText)}>
-                  Markdown / TXT取込
-                </button>
-                <button onClick={() => safe(importAsset)}>
-                  <Paperclip size={14} />
-                  資料取込
-                </button>
-                <GuideButton section="24" label="原稿と資料の取込方法" />
-                <p className="muted">
-                  編集・保存・出力にアカウントは不要です。AIの実モデルを使う場合は、接続先の設定が必要です。
-                </p>
-                <UpdatePanel safe={safe} />
-                <HardwarePanel />
-                <SelfCarePanel
-                  memory={memoryState}
-                  state={careState}
-                  analysis={careAnalysis}
-                  otherBusy={aiBusy || !features.ai}
-                  destination={
-                    provider === "mock"
-                      ? "デモ（外部送信なし）"
-                      : provider === "local"
-                        ? `${endpoint} · ${model}`
-                        : `${provider === "chatgpt" ? "ChatGPTプラン" : "OpenAI API"} · ${model}`
+                  phase2Extra={
+                    <>
+                      <label className="checkbox">
+                        <input
+                          type="checkbox"
+                          checked={lineNumbers}
+                          onChange={(e) => setLineNumbers(e.target.checked)}
+                        />
+                        行番号
+                      </label>
+                      <label className="checkbox">
+                        <input
+                          type="checkbox"
+                          checked={markdownTools}
+                          onChange={(e) => setMarkdownTools(e.target.checked)}
+                        />
+                        内部リンク補完・簡易診断
+                      </label>
+                      <p className="muted">
+                        自動保存:
+                        入力停止後2秒。成功した保存のみ「保存済み」。履歴は文書ごとに直近100版を保持。
+                      </p>
+                      <div className="settings-action-group">
+                        <button onClick={() => safe(changeWorkspace)}>
+                          <FolderOpen size={14} />
+                          ワークスペースを開く
+                        </button>
+                        <button onClick={() => safe(importText)}>
+                          Markdown / TXT取込
+                        </button>
+                        <button onClick={() => safe(importAsset)}>
+                          <Paperclip size={14} />
+                          資料取込
+                        </button>
+                        <button
+                          hidden={!features.ai}
+                          onClick={() => safe(importDocx)}
+                        >
+                          DOCXの編集差分を取り込む
+                        </button>
+                        <GuideButton section="24" label="原稿と資料の取込方法" />
+                        <button onClick={() => safe(() => api.system("backup.save"))}>
+                          <Download size={14} />
+                          全体バックアップ
+                        </button>
+                        <button
+                          onClick={() =>
+                            safe(async () => {
+                              await api.system("backup.restore");
+                              setProjects(await api.call("workspace.list"));
+                            })
+                          }
+                        >
+                          バックアップから復元
+                        </button>
+                        <GuideButton
+                          guide="26-14"
+                          label="バックアップと復元の使い方"
+                        />
+                      </div>
+                    </>
                   }
-                  analyze={() => {
-                    if (features.ai) setModal({ type: "care-consent" });
-                  }}
-                  approve={(id) =>
-                    void safe(async () =>
-                      setCareState(
-                        await api.system("self-care.ai-apply", {
-                          proposal_id: id,
-                        }),
-                      ),
-                    )
+                  phase3Extra={
+                    <>
+                      <section aria-label="AIの推論設定">
+                        <h3>AIの推論設定</h3>
+                        <p className="muted">
+                          現在の接続先: {provider} / {model || "未選択"}。接続先とモデルは執筆アシスタントで変更できます。
+                        </p>
+                        <ReasoningEffortControl
+                          provider={provider}
+                          model={model}
+                          value={reasoningEffort}
+                          disabled={!!(aiBusy || careAnalysis?.busy)}
+                          change={setReasoningEffort}
+                        />
+                      </section>
+                      <ExportToolsPanel />
+                      <details className="settings-shortcuts">
+                        <summary>キーボードショートカット</summary>
+                        {Object.entries(keybindings).map(([name, key]) => (
+                          <label key={name}>
+                            {KEYBINDING_LABELS[name] || name}
+                            <input
+                              aria-label={KEYBINDING_LABELS[name] || name}
+                              value={key}
+                              onChange={(e) =>
+                                setKeybindings((prev) => ({
+                                  ...prev,
+                                  [name]: e.target.value,
+                                }))
+                              }
+                            />
+                          </label>
+                        ))}
+                      </details>
+                      <p className="muted">
+                        編集・保存・出力にアカウントは不要です。AIの実モデルを使う場合は、接続先の設定が必要です。
+                      </p>
+                    </>
                   }
-                  reject={(id) =>
-                    void safe(async () =>
-                      setCareAnalysis(
-                        await api.system("self-care.ai-reject", {
-                          proposal_id: id,
-                        }),
-                      ),
-                    )
-                  }
-                  cancel={() => void safe(() => api.system("ai.cancel"))}
-                  configure={(config) => {
-                    setCareState((prev) => (prev ? { ...prev, config } : prev));
-                    void safe(async () =>
-                      setCareState(
-                        await api.system("self-care.configure", config),
-                      ),
-                    );
-                  }}
-                  run={() =>
-                    void safe(async () =>
-                      setCareState(await api.system("self-care.run")),
-                    )
+                  phase4Extra={
+                    <>
+                      <button onClick={() => setPanel("plugins")}>
+                        <Wrench size={14} />
+                        外部拡張パネルを開く
+                      </button>
+                      <details>
+                        <summary>Git連携（任意・ローカルのみ）</summary>
+                        <GuideButton guide="28-13" label="Git履歴の使い方" />
+                        <p className="muted">
+                          Gitがある環境で、本文・構成・設定をコミットします。添付・会話・出力・ローカル履歴は全体バックアップをご利用ください。
+                        </p>
+                        <button
+                          onClick={() =>
+                            safe(async () => {
+                              await saveAll();
+                              await api.call("git.init", { project_id: pid });
+                              setMessage("Gitを初期化しました");
+                            })
+                          }
+                        >
+                          作品でGitを初期化
+                        </button>
+                        <button
+                          onClick={() =>
+                            safe(async () => {
+                              const status = await api.call("git.status", {
+                                project_id: pid,
+                              });
+                              setLogs((l) => [JSON.stringify(status), ...l]);
+                              setBottom(true);
+                            })
+                          }
+                        >
+                          Git変更を確認
+                        </button>
+                        <input
+                          aria-label="Gitコミットメッセージ"
+                          placeholder="コミットメッセージ"
+                          value={form.git_message || ""}
+                          onChange={(e) =>
+                            setForm({ ...form, git_message: e.target.value })
+                          }
+                        />
+                        <button
+                          onClick={() =>
+                            safe(async () => {
+                              if (!(await saveAll()))
+                                throw new Error("先に保存競合を解決してください");
+                              const result = await api.call("git.commit", {
+                                project_id: pid,
+                                message: form.git_message || "執筆の保存",
+                              });
+                              setMessage(`コミット済み ${result.commit.slice(0, 8)}`);
+                            })
+                          }
+                        >
+                          保存してコミット
+                        </button>
+                      </details>
+                      <UpdatePanel safe={safe} />
+                      <HardwarePanel />
+                      <SelfCarePanel
+                        memory={memoryState}
+                        state={careState}
+                        analysis={careAnalysis}
+                        otherBusy={aiBusy || !features.ai}
+                        destination={
+                          provider === "mock"
+                            ? "デモ（外部送信なし）"
+                            : provider === "local"
+                              ? `${endpoint} · ${model}`
+                              : `${provider === "chatgpt" ? "ChatGPTプラン" : "OpenAI API"} · ${model}`
+                        }
+                        analyze={() => {
+                          if (features.ai) setModal({ type: "care-consent" });
+                        }}
+                        approve={(id) =>
+                          void safe(async () =>
+                            setCareState(
+                              await api.system("self-care.ai-apply", {
+                                proposal_id: id,
+                              }),
+                            ),
+                          )
+                        }
+                        reject={(id) =>
+                          void safe(async () =>
+                            setCareAnalysis(
+                              await api.system("self-care.ai-reject", {
+                                proposal_id: id,
+                              }),
+                            ),
+                          )
+                        }
+                        cancel={() => void safe(() => api.system("ai.cancel"))}
+                        configure={(config) => {
+                          setCareState((prev) => (prev ? { ...prev, config } : prev));
+                          void safe(async () =>
+                            setCareState(
+                              await api.system("self-care.configure", config),
+                            ),
+                          );
+                        }}
+                        run={() =>
+                          void safe(async () =>
+                            setCareState(await api.system("self-care.run")),
+                          )
+                        }
+                      />
+                    </>
                   }
                 />
               </div>
@@ -5853,11 +6719,12 @@ function App() {
           <PanelResizer
             label="サイドバーの幅"
             width={sidebarWidth}
+            defaultWidth={275}
             direction={customUI.sidebarPosition === "right" ? -1 : 1}
             change={setSidebarWidth}
           />
         )}
-        <main className="center" data-ui-region="editor">
+        <main className="center" ref={workbenchCenterRef} data-ui-region="editor">
           {ui.commandHints && ready && (
             <div
               className="command-hints"
@@ -5888,24 +6755,6 @@ function App() {
                 ))}
             </div>
           )}
-          {ready && active && (
-            <div
-              className="workflow-switcher"
-              role="group"
-              aria-label="作業に合わせた配置"
-            >
-              {Object.entries(workflowLabels).map(([id, label]) => (
-                <button
-                  key={id}
-                  aria-pressed={workflow === id}
-                  onClick={() => chooseWorkflow(id)}
-                >
-                  {label}
-                </button>
-              ))}
-              <small>配置の調整は自動で記憶します</small>
-            </div>
-          )}
           {pid && features.planning && (
             <PlanningPanel
               key={`${workspace}/${pid}`}
@@ -5930,192 +6779,191 @@ function App() {
               }}
             />
           )}
-          <div className="tabs" inert={!ready}>
-            {tabs.some((id) => docs[id]) && (
-              <div
-                role="tablist"
-                aria-label="開いている文書"
-                aria-owns={tabs
-                  .filter((id) => docs[id])
-                  .map((id) => `document-tab-${id}`)
-                  .join(" ")}
-              />
-            )}
-            {tabs
-              .filter((id) => docs[id])
-              .map((id) => (
+          <div className="tabs-bar" inert={!ready}>
+            <div className="tabs">
+              {tabs.some((id) => docs[id]) && (
                 <div
-                  key={id}
-                  className={`tab ${active === id ? "active" : ""}`}
-                  draggable
-                  onDragStart={(e) => e.dataTransfer.setData("novel-tab", id)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    const from = e.dataTransfer.getData("novel-tab");
-                    setTabs((prev) => {
-                      if (
-                        from === id ||
-                        !prev.includes(from) ||
-                        !prev.includes(id)
-                      )
-                        return prev;
-                      const next = prev.filter((t) => t !== from);
-                      next.splice(next.indexOf(id), 0, from);
-                      return next;
-                    });
-                  }}
-                >
-                  <button
-                    role="tab"
-                    id={`document-tab-${id}`}
-                    aria-selected={active === id}
-                    tabIndex={active === id ? 0 : -1}
-                    onKeyDown={(event) => {
-                      if (event.nativeEvent.isComposing) return;
-                      const open = tabs.filter((tab) => docs[tab]);
-                      const index = open.indexOf(id);
-                      const next =
-                        event.key === "ArrowRight"
-                          ? open[(index + 1) % open.length]
-                          : event.key === "ArrowLeft"
-                            ? open[(index + open.length - 1) % open.length]
-                            : event.key === "Home"
-                              ? open[0]
-                              : event.key === "End"
-                                ? open.at(-1)
-                                : undefined;
-                      if (next) {
-                        event.preventDefault();
-                        void safe(() =>
-                          openNode(next, "main", docs[next]?.pid || pid),
-                        );
-                        const buttons = event.currentTarget
-                          .closest(".tabs")
-                          ?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-                        buttons?.[open.indexOf(next)]?.focus();
-                      }
-                    }}
-                    onClick={() => {
-                      void safe(() =>
-                        openNode(id, "main", docs[id]?.pid || pid),
-                      );
-                    }}
-                  >
-                    <FileText size={13} />
-                    {docs[id]?.node.title}
-                    {docs[id]?.dirty && <span className="dirty" />}
-                  </button>
-                  <button
-                    aria-label={`閉じる ${docs[id]?.node.title}`}
-                    onClick={() => closeTab(id)}
-                  >
-                    <X size={12} />
-                  </button>
-                </div>
-              ))}
-            <span className="spacer" />
-            {features.continuous &&
-              !continuousOpen &&
-              readingAnchor?.projectId === pid && (
-                <button
-                  onClick={() => {
-                    setContinuousOpen(true);
-                    setWritingOpen(false);
-                    setReviewOpen(false);
-                    setBrowserOpen(false);
-                  }}
-                >
-                  通読位置へ戻る
-                </button>
+                  role="tablist"
+                  aria-label="開いている文書"
+                  aria-owns={tabs
+                    .filter((id) => docs[id])
+                    .map((id) => `document-tab-${id}`)
+                    .join(" ")}
+                />
               )}
-            <details
-              hidden={!features.writing && !features.planning && !features.ai}
-              className="story-tools-menu"
-              onClick={(e) => {
-                if ((e.target as HTMLElement).closest("button"))
-                  e.currentTarget.open = false;
-              }}
-            >
-              <summary>場面・資料・改稿</summary>
-              <div>
-                {Object.entries(storyToolLabels)
-                  .filter(([id]) => commandEnabled(`story:${id}`, features))
-                  .map(([id, name]) => (
+              {tabs
+                .filter((id) => docs[id])
+                .map((id) => (
+                  <div
+                    key={id}
+                    className={`tab ${active === id ? "active" : ""}`}
+                    draggable
+                    onDragStart={(e) => e.dataTransfer.setData("novel-tab", id)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      const from = e.dataTransfer.getData("novel-tab");
+                      setTabs((prev) => {
+                        if (
+                          from === id ||
+                          !prev.includes(from) ||
+                          !prev.includes(id)
+                        )
+                          return prev;
+                        const next = prev.filter((t) => t !== from);
+                        next.splice(next.indexOf(id), 0, from);
+                        return next;
+                      });
+                    }}
+                  >
                     <button
-                      disabled={!pid || !ready}
-                      key={id}
-                      onClick={() => openStoryTool(id as StoryTool)}
+                      role="tab"
+                      id={`document-tab-${id}`}
+                      aria-selected={active === id}
+                      tabIndex={active === id ? 0 : -1}
+                      onKeyDown={(event) => {
+                        if (event.nativeEvent.isComposing) return;
+                        const open = tabs.filter((tab) => docs[tab]);
+                        const index = open.indexOf(id);
+                        const next =
+                          event.key === "ArrowRight"
+                            ? open[(index + 1) % open.length]
+                            : event.key === "ArrowLeft"
+                              ? open[(index + open.length - 1) % open.length]
+                              : event.key === "Home"
+                                ? open[0]
+                                : event.key === "End"
+                                  ? open.at(-1)
+                                  : undefined;
+                        if (next) {
+                          event.preventDefault();
+                          void safe(() =>
+                            openNode(next, "main", docs[next]?.pid || pid),
+                          );
+                          const buttons = event.currentTarget
+                            .closest(".tabs")
+                            ?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+                          buttons?.[open.indexOf(next)]?.focus();
+                        }
+                      }}
+                      onClick={() => {
+                        void safe(() =>
+                          openNode(id, "main", docs[id]?.pid || pid),
+                        );
+                      }}
                     >
-                      {name}
+                      <FileText size={13} />
+                      {docs[id]?.node.title}
+                      {docs[id]?.dirty && <span className="dirty" />}
                     </button>
-                  ))}
-                {features.ai &&
-                  aiActions.map((name) => (
                     <button
-                      disabled={!current || aiBusy}
-                      key={name}
-                      onClick={() => prepareAIAction(name)}
+                      aria-label={`閉じる ${docs[id]?.node.title}`}
+                      onClick={() => closeTab(id)}
                     >
-                      選択範囲を{name}
+                      <X size={12} />
                     </button>
-                  ))}
-              </div>
-            </details>
-            <button
-              aria-label="執筆管理"
-              hidden={!features.writing}
-              title="注釈・固定版・執筆記憶・目標"
-              disabled={!pid || !ready}
-              onClick={() => {
-                setReviewOpen(false);
-                setWritingOpen((v) => !v);
-                setContinuousOpen(false);
-                setBrowserOpen(false);
-              }}
-            >
-              執筆管理
-            </button>
-            <button
-              aria-label="Web資料"
-              hidden={!features.research}
-              disabled={!pid || !ready}
-              onClick={() => {
-                setBrowserOpen(true);
-                setWritingOpen(false);
-                setContinuousOpen(false);
-              }}
-            >
-              Web資料
-            </button>
-            <button
-              aria-label="通し原稿"
-              hidden={!features.continuous}
-              disabled={!pid || !ready}
-              onClick={() => {
-                setContinuousOpen((v) => !v);
-                setContinuousIds(undefined);
-                setWritingOpen(false);
-                setBrowserOpen(false);
-              }}
-            >
-              通し原稿
-            </button>
-            <button
-              title="プレビュー"
-              hidden={!features.preview}
-              aria-label="プレビュー"
-              disabled={!active}
-              onClick={() => setPreview((v) => !v)}
-            >
-              <BookOpen size={15} />
-            </button>
-            <button
-              title="保存"
-              aria-label="保存"
-              onClick={() => safe(saveAll)}
-            >
-              <Save size={15} />
-            </button>
+                  </div>
+                ))}
+            </div>
+            <div className="tabs-bar-actions">
+              {features.continuous &&
+                !continuousOpen &&
+                readingAnchor?.projectId === pid && (
+                  <button
+                    onClick={() => {
+                      setContinuousOpen(true);
+                      setWritingOpen(false);
+                      setReviewOpen(false);
+                      setBrowserOpen(false);
+                    }}
+                  >
+                    通読位置へ戻る
+                  </button>
+                )}
+              <details
+                hidden={!features.writing && !features.planning && !features.ai}
+                className="story-tools-menu"
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest("button"))
+                    e.currentTarget.open = false;
+                }}
+              >
+                <summary>場面・構成</summary>
+                <div className="story-tools-popover">
+                  {Object.entries(storyToolLabels)
+                    .filter(
+                      ([id]) =>
+                        STORY_TOOL_PHASE[id as StoryTool] === 2 &&
+                        commandEnabled(`story:${id}`, features),
+                    )
+                    .map(([id, name]) => (
+                      <button
+                        disabled={!pid || !ready}
+                        key={id}
+                        onClick={() => openStoryTool(id as StoryTool)}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  <details className="story-tools-advanced" data-phase="3">
+                    <summary>高度な一覧・分析・AI相談</summary>
+                    <div>
+                      {Object.entries(storyToolLabels)
+                        .filter(
+                          ([id]) =>
+                            STORY_TOOL_PHASE[id as StoryTool] === 3 &&
+                            commandEnabled(`story:${id}`, features),
+                        )
+                        .map(([id, name]) => (
+                          <button
+                            disabled={!pid || !ready}
+                            key={id}
+                            onClick={() => openStoryTool(id as StoryTool)}
+                          >
+                            {name}
+                          </button>
+                        ))}
+                      {features.ai &&
+                        aiActions.map((name) => (
+                          <button
+                            disabled={!current || aiBusy}
+                            key={name}
+                            onClick={() => prepareAIAction(name)}
+                          >
+                            選択範囲を{name}
+                          </button>
+                        ))}
+                    </div>
+                  </details>
+                </div>
+              </details>
+              {active && (
+                <details
+                  className="workflow-popover"
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest("button"))
+                      e.currentTarget.open = false;
+                  }}
+                >
+                  <summary>配置: {workflowLabels[workflow]}</summary>
+                  <div
+                    className="workflow-switcher"
+                    role="group"
+                    aria-label="作業に合わせた配置"
+                  >
+                    {Object.entries(workflowLabels).map(([id, label]) => (
+                      <button
+                        key={id}
+                        aria-pressed={workflow === id}
+                        onClick={() => chooseWorkflow(id)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                    <small>配置の調整は自動で記憶します</small>
+                  </div>
+                </details>
+              )}
+            </div>
           </div>
           {markdownTools && ui.toolbar && active && (
             <WritingToolbar
@@ -6204,7 +7052,19 @@ function App() {
             />
           )}
           <div
+            ref={editorsContainerRef}
             className={`editors ${storyTool === "matrix" && features.planning && !matrixBeside ? "matrix-alone" : ""}`}
+            data-split={split && features.split ? "true" : undefined}
+            data-split-direction={
+              split && features.split ? workspaceUI.splitDirection : undefined
+            }
+            style={
+              split && features.split
+                ? ({
+                    "--split-ratio": `${workspaceUI.splitRatio}%`,
+                  } as React.CSSProperties)
+                : undefined
+            }
           >
             {exportReading && features.preview && (
               <ExportReading
@@ -6429,7 +7289,253 @@ function App() {
                 </div>
               </div>
             )}
-            {split && features.split && renderEditor(secondary, "secondary")}
+            {split && features.split && (
+              <>
+                <AxisResizer
+                  className="split-resizer"
+                  label="分割ペインの比率"
+                  orientation={
+                    workspaceUI.splitDirection === "vertical"
+                      ? "horizontal"
+                      : "vertical"
+                  }
+                  unit="%"
+                  min={25}
+                  max={75}
+                  defaultValue={50}
+                  value={workspaceUI.splitRatio}
+                  containerRef={editorsContainerRef}
+                  change={(next) => updateWorkspaceUI({ splitRatio: next })}
+                />
+                <section
+                  className="secondary-pane-shell"
+                  aria-label="分割サブペイン"
+                  data-kind={workspaceUI.secondaryPaneKind}
+                >
+                  <div className="secondary-pane-header">
+                    <select
+                      aria-label="分割ペインの表示"
+                      value={workspaceUI.secondaryPaneKind}
+                      onChange={(e) =>
+                        updateWorkspaceUI({
+                          secondaryPaneKind: e.target.value as SecondaryPaneKind,
+                        })
+                      }
+                    >
+                      <option value="editor">別文書エディタ</option>
+                      <option value="reference">資料・メモ比較</option>
+                      <option value="preview">縦横プレビュー</option>
+                      <option value="scratchpad">一時メモ</option>
+                      <option value="outline">章アウトライン</option>
+                    </select>
+                    <button
+                      type="button"
+                      title={
+                        workspaceUI.splitDirection === "horizontal"
+                          ? "上下分割に切り替え"
+                          : "左右分割に切り替え"
+                      }
+                      aria-label="分割方向を切り替え"
+                      onClick={() =>
+                        updateWorkspaceUI({
+                          splitDirection:
+                            workspaceUI.splitDirection === "horizontal"
+                              ? "vertical"
+                              : "horizontal",
+                        })
+                      }
+                    >
+                      {workspaceUI.splitDirection === "horizontal" ? (
+                        <Rows2 size={13} />
+                      ) : (
+                        <Columns2 size={13} />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      title="画面内子ウィンドウとして開く"
+                      aria-label="子ウィンドウとして開く"
+                      onClick={() =>
+                        openFloating(
+                          workspaceUI.secondaryPaneKind === "editor"
+                            ? "reference"
+                            : workspaceUI.secondaryPaneKind,
+                        )
+                      }
+                    >
+                      <PictureInPicture2 size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      title="独立した別ウィンドウで開く"
+                      aria-label="別ウィンドウで開く"
+                      onClick={() =>
+                        void safe(() =>
+                          openDetached(
+                            workspaceUI.secondaryPaneKind === "editor"
+                              ? "reference"
+                              : workspaceUI.secondaryPaneKind,
+                          ),
+                        )
+                      }
+                    >
+                      <ExternalLink size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      title="分割ペインを閉じる"
+                      aria-label="分割ペインを閉じる"
+                      onClick={() => setSplit(false)}
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                  <div className="secondary-pane-body">
+                    {workspaceUI.secondaryPaneKind === "editor" &&
+                      renderEditor(secondary, "secondary")}
+                    {workspaceUI.secondaryPaneKind === "reference" && (() => {
+                      const readable = nodes.filter(
+                        (n) => n.kind !== "folder" && n.kind !== "chapter",
+                      );
+                      const chosenId =
+                        (reference && docs[reference] ? reference : "") ||
+                        (secondary && docs[secondary] ? secondary : "") ||
+                        readable.find((n) => n.id !== active)?.id ||
+                        readable[0]?.id ||
+                        "";
+                      const chosenDoc = chosenId ? docs[chosenId] : undefined;
+                      const chosenNode = chosenId
+                        ? nodeIndex.get(chosenId)
+                        : undefined;
+                      return (
+                        <div className="secondary-reference">
+                          <div className="floating-reference-bar">
+                            <select
+                              aria-label="分割資料を選択"
+                              value={chosenId}
+                              onChange={(e) => {
+                                const nextId = e.target.value;
+                                setReference(nextId);
+                                void safe(() => loadReferenceDoc(nextId));
+                              }}
+                            >
+                              {readable.map((n) => (
+                                <option key={n.id} value={n.id}>
+                                  {n.title}
+                                </option>
+                              ))}
+                            </select>
+                            {chosenId && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void safe(() =>
+                                    openNode(chosenId, "secondary", pid),
+                                  )
+                                }
+                              >
+                                エディタで編集
+                              </button>
+                            )}
+                          </div>
+                          <div className="floating-reference-content">
+                            {chosenDoc ? (
+                              <pre>{chosenDoc.content}</pre>
+                            ) : chosenNode ? (
+                              <div className="floating-reference-empty">
+                                <p className="muted">
+                                  「{chosenNode.title}」を読み込んで表示できます。
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void safe(() =>
+                                      loadReferenceDoc(chosenNode.id),
+                                    )
+                                  }
+                                >
+                                  読み込んで表示
+                                </button>
+                              </div>
+                            ) : (
+                              <p className="muted">資料文書がありません。</p>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                    {workspaceUI.secondaryPaneKind === "preview" && current && (
+                      <ReadingPreview
+                        html={manuscriptPreview.html}
+                        updating={manuscriptPreview.updating}
+                        dirty={current.dirty}
+                        fontSize={fontSize}
+                        initialDirection={
+                          workspaceUI.uiStyle === "bunko"
+                            ? "vertical"
+                            : "horizontal"
+                        }
+                        onFloat={() => openFloating("preview")}
+                        onPopout={() => void safe(() => openDetached("preview"))}
+                        close={() => setSplit(false)}
+                        edit={(line) => {
+                          if (
+                            manuscriptPreview.updating ||
+                            manuscriptPreview.content !== current.content
+                          )
+                            return;
+                          void safe(() =>
+                            openNode(current.id, "main", current.pid, line, true),
+                          );
+                        }}
+                        link={(href) => {
+                          if (href.startsWith("novel:"))
+                            showQuickReference(href.slice(6));
+                          else setMessage("外部リンク: " + href);
+                        }}
+                      />
+                    )}
+                    {workspaceUI.secondaryPaneKind === "preview" && !current && (
+                      <div className="empty-editor">
+                        <p>原稿を開くとここに縦横プレビューが表示されます。</p>
+                      </div>
+                    )}
+                    {workspaceUI.secondaryPaneKind === "scratchpad" && (
+                      <ScratchpadView
+                        notes={workspaceUI.scratchpad}
+                        change={(scratchpad) => updateWorkspaceUI({ scratchpad })}
+                        onInsert={current ? insertTextAtMain : undefined}
+                      />
+                    )}
+                    {workspaceUI.secondaryPaneKind === "outline" && (
+                      <div className="floating-outline">
+                        {nodes.map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            className={`floating-outline-item${active === n.id ? " active" : ""}`}
+                            disabled={n.kind === "folder"}
+                            onClick={() =>
+                              void safe(() =>
+                                openNode(n.id, "main", pid, undefined, true),
+                              )
+                            }
+                          >
+                            <span className="floating-outline-kind">{n.kind}</span>
+                            <span className="floating-outline-title">{n.title}</span>
+                            {n.status && (
+                              <span className="floating-outline-status">
+                                {n.status}
+                              </span>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </section>
+              </>
+            )}
             {continuousOpen && features.continuous && pid && (
               <ContinuousManuscript
                 key={`continuous:${workspace}:${pid}`}
@@ -6634,7 +7740,23 @@ function App() {
               !exportReading && (
                 <div className="reference-pane">
                   <div className="panel-heading">
-                    資料
+                    <span>資料</span>
+                    <button
+                      type="button"
+                      title="子ウィンドウとして浮かせる"
+                      onClick={() => openFloating("reference", reference)}
+                    >
+                      <PictureInPicture2 size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      title="別ウィンドウで開く"
+                      onClick={() =>
+                        void safe(() => openDetached("reference", reference))
+                      }
+                    >
+                      <ExternalLink size={12} />
+                    </button>
                     <button onClick={() => setReference("")}>
                       <X size={13} />
                     </button>
@@ -6648,6 +7770,11 @@ function App() {
                 updating={manuscriptPreview.updating}
                 dirty={current.dirty}
                 fontSize={fontSize}
+                initialDirection={
+                  workspaceUI.uiStyle === "bunko" ? "vertical" : "horizontal"
+                }
+                onFloat={() => openFloating("preview")}
+                onPopout={() => void safe(() => openDetached("preview"))}
                 close={() => setPreview(false)}
                 edit={(line) => {
                   if (
@@ -6687,6 +7814,81 @@ function App() {
               </div>
             )}
           </div>
+          {active &&
+            ready &&
+            !selectionDismissed &&
+            workspaceUI.floatingSelectionBar &&
+            editorSelection?.text && (
+              <FloatingSelectionBar
+                selectedText={editorSelection.text}
+                aiEnabled={features.ai}
+                researchEnabled={features.research}
+                onAction={toolbarAction}
+                onLookup={() =>
+                  showQuickReference(
+                    undefined,
+                    "main",
+                    true,
+                    editorSelection.text.slice(0, 24),
+                  )
+                }
+                onSaveScratchpad={() => {
+                  const note = {
+                    id: `note-${Date.now().toString(36)}`,
+                    title: current?.node.title
+                      ? `${current.node.title} 抜粋`
+                      : "選択抜粋",
+                    body: editorSelection.text,
+                    updatedAt: Date.now(),
+                  };
+                  updateWorkspaceUI({
+                    scratchpad: [note, ...workspaceUI.scratchpad].slice(0, 30),
+                  });
+                  setSelectionDismissed(true);
+                  setMessage("選択範囲を一時メモへ退避しました");
+                }}
+                onDismiss={() => setSelectionDismissed(true)}
+              />
+            )}
+          <FloatingWindowsLayer
+            windows={workspaceUI.floatingWindows}
+            containerRef={workbenchCenterRef}
+            docs={docs}
+            nodes={nodes}
+            activeDoc={current}
+            previewHtml={manuscriptPreview.html}
+            previewUpdating={manuscriptPreview.updating}
+            fontSize={fontSize}
+            defaultDirection={
+              workspaceUI.uiStyle === "bunko" ? "vertical" : "horizontal"
+            }
+            scratchpad={workspaceUI.scratchpad}
+            onChangeWindows={(floatingWindows) =>
+              updateWorkspaceUI({ floatingWindows })
+            }
+            onChangeScratchpad={(scratchpad) => updateWorkspaceUI({ scratchpad })}
+            onOpenNode={(id, line) =>
+              void safe(() => openNode(id, "main", pid, line, true))
+            }
+            onLoadReference={(id) => void safe(() => loadReferenceDoc(id))}
+            onInsertText={insertTextAtMain}
+            onDetach={(kind, nodeId) =>
+              void safe(() => openDetached(kind, nodeId))
+            }
+          />
+          {bottom && (
+            <AxisResizer
+              className="bottom-resizer"
+              label="出力ログパネルの高さ"
+              orientation="horizontal"
+              direction={-1}
+              min={120}
+              max={480}
+              defaultValue={220}
+              value={workspaceUI.bottomHeight}
+              change={(bottomHeight) => updateWorkspaceUI({ bottomHeight })}
+            />
+          )}
           {bottom && (
             <section className="bottom-panel">
               <div className="panel-heading">
@@ -6786,6 +7988,7 @@ function App() {
             label="アシスタントの幅"
             className="assistant-resizer"
             width={assistantWidth}
+            defaultWidth={310}
             direction={ui.assistantPosition === "left" ? 1 : -1}
             change={setAssistantWidth}
           />
@@ -6805,121 +8008,154 @@ function App() {
               </button>
             </div>
             <div className="ai-config">
-              <span className="ai-badge">WRITING ASSISTANT</span>
-              <GuideButton section="19" label="AI接続と会話の使い方" />
-              <GuideButton section="20" label="AI相談と差分承認の使い方" />
-              <select
-                aria-label="AIモード"
-                disabled={aiBusy || careAnalysis?.busy}
-                value={aiMode}
-                onChange={(e) => setAiMode(e.target.value)}
-              >
-                {Object.entries(modeNames).map(([k, v]) => (
-                  <option value={k} key={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-              <select
-                aria-label="AI接続"
-                disabled={aiBusy || careAnalysis?.busy}
-                value={provider}
-                onChange={(e) => changeProvider(e.target.value as AIProvider)}
-              >
-                <option value="mock">デモ · 外部送信なし</option>
-                <option value="local">ローカルモデル</option>
-                <option value="openai">OpenAI API</option>
-                <option value="chatgpt">ChatGPTプラン</option>
-              </select>
-              {provider === "openai" && <OpenAIKeyPanel disabled={!!(aiBusy || careAnalysis?.busy)} />}
-              {provider === "chatgpt" && (
-                <ChatGPTPanel
-                  model={model}
-                  onModel={setModel}
-                  disabled={!!(aiBusy || careAnalysis?.busy)}
-                />
-              )}
-              {provider === "openai" && <OpenAIModelSelect model={model}
-                disabled={!!(aiBusy || careAnalysis?.busy)} change={setModel} />}
-              {provider === "local" && (
-                <input
-                  aria-label="モデル名"
+              <div className="ai-config-top">
+                <span className="ai-badge">WRITING ASSISTANT</span>
+                <select
+                  aria-label="AIモード"
                   disabled={aiBusy || careAnalysis?.busy}
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                />
-              )}{" "}
-              <ReasoningEffortControl provider={provider} model={model} value={reasoningEffort}
-                disabled={!!(aiBusy || careAnalysis?.busy)} change={setReasoningEffort} />
-              {provider === "local" && (
-                <input
-                  aria-label="ローカル接続先"
-                  disabled={aiBusy || careAnalysis?.busy}
-                  value={endpoint}
-                  onChange={(e) => setEndpoint(e.target.value)}
-                />
-              )}
-              <details>
-                <summary>
-                  読取対象を選択{" "}
-                  <small>{aiScope.length || Number(!!current)}文書</small>
-                </summary>
-                <button
-                  disabled={aiBusy || careAnalysis?.busy || !current}
-                  onClick={() => {
-                    const focus = current?.id;
-                    const priority = [
-                      focus,
-                      ...nodes
-                        .filter((n) =>
-                          ["character", "world", "chapter", "part"].includes(
-                            n.kind,
-                          ),
-                        )
-                        .map((n) => n.id),
-                      ...nodes.map((n) => n.id),
-                    ].filter(Boolean) as string[];
-                    setAiScope([...new Set(priority)].slice(0, 128));
-                    setMessage(
-                      "長編用の読取候補を選択しました。送信前に対象を確認してください（最大128文書）。",
-                    );
-                  }}
+                  value={aiMode}
+                  onChange={(e) => setAiMode(e.target.value)}
                 >
-                  長編の文脈を選択
-                </button>
-                <p className="muted">
-                  開いている文書が焦点場面です。本文を一括送信せず、資料と現在版の要約から必要な抜粋を取得します。
-                </p>
-                <div className="ai-scope">
-                  {nodes.map((n) => (
-                    <label className="checkbox" key={n.id}>
-                      <input
-                        type="checkbox"
-                        disabled={
-                          aiBusy ||
-                          careAnalysis?.busy ||
-                          (!aiScope.includes(n.id) && aiScope.length >= 128)
-                        }
-                        checked={aiScope.includes(n.id)}
-                        onChange={(e) =>
-                          setAiScope((prev) =>
-                            e.target.checked
-                              ? [...prev, n.id]
-                              : prev.filter((id) => id !== n.id),
-                          )
-                        }
-                      />
-                      {n.title}
-                    </label>
+                  {Object.entries(modeNames).map(([k, v]) => (
+                    <option value={k} key={k}>
+                      {v}
+                    </option>
                   ))}
-                </div>
-              </details>
+                </select>
+              </div>
               <div className="scope-label">
                 <FileText size={12} />
                 {aiScope.length
                   ? `${aiScope.length}文書を選択`
                   : current?.node.title || "本文を開いてください"}
               </div>
+              <details
+                className="ai-connection-details"
+                open={aiConfigOpen}
+                onToggle={(e) => setAiConfigOpen(e.currentTarget.open)}
+              >
+                <summary>
+                  接続・読取範囲の設定（
+                  {provider === "mock"
+                    ? "デモ"
+                    : provider === "local"
+                      ? "ローカル"
+                      : provider === "chatgpt"
+                        ? "ChatGPT"
+                        : "OpenAI"}
+                  ）
+                </summary>
+                <div className="ai-connection-body">
+                  <GuideButton section="19" label="AI接続と会話の使い方" />
+                  <GuideButton section="20" label="AI相談と差分承認の使い方" />
+                  <select
+                    aria-label="AI接続"
+                    disabled={aiBusy || careAnalysis?.busy}
+                    value={provider}
+                    onChange={(e) => changeProvider(e.target.value as AIProvider)}
+                  >
+                    <option value="mock">デモ · 外部送信なし</option>
+                    <option value="local">ローカルモデル</option>
+                    <option value="openai">OpenAI API</option>
+                    <option value="chatgpt">ChatGPTプラン</option>
+                  </select>
+                  {provider === "openai" && (
+                    <OpenAIKeyPanel disabled={!!(aiBusy || careAnalysis?.busy)} />
+                  )}
+                  {provider === "chatgpt" && (
+                    <ChatGPTPanel
+                      model={model}
+                      onModel={setModel}
+                      disabled={!!(aiBusy || careAnalysis?.busy)}
+                    />
+                  )}
+                  {provider === "openai" && (
+                    <OpenAIModelSelect
+                      model={model}
+                      disabled={!!(aiBusy || careAnalysis?.busy)}
+                      change={setModel}
+                    />
+                  )}
+                  {provider === "local" && (
+                    <input
+                      aria-label="モデル名"
+                      disabled={aiBusy || careAnalysis?.busy}
+                      value={model}
+                      onChange={(e) => setModel(e.target.value)}
+                    />
+                  )}
+                  <ReasoningEffortControl
+                    provider={provider}
+                    model={model}
+                    value={reasoningEffort}
+                    disabled={!!(aiBusy || careAnalysis?.busy)}
+                    change={setReasoningEffort}
+                  />
+                  {provider === "local" && (
+                    <input
+                      aria-label="ローカル接続先"
+                      disabled={aiBusy || careAnalysis?.busy}
+                      value={endpoint}
+                      onChange={(e) => setEndpoint(e.target.value)}
+                    />
+                  )}
+                  <details>
+                    <summary>
+                      読取対象を選択{" "}
+                      <small>{aiScope.length || Number(!!current)}文書</small>
+                    </summary>
+                    <button
+                      disabled={aiBusy || careAnalysis?.busy || !current}
+                      onClick={() => {
+                        const focus = current?.id;
+                        const priority = [
+                          focus,
+                          ...nodes
+                            .filter((n) =>
+                              ["character", "world", "chapter", "part"].includes(
+                                n.kind,
+                              ),
+                            )
+                            .map((n) => n.id),
+                          ...nodes.map((n) => n.id),
+                        ].filter(Boolean) as string[];
+                        setAiScope([...new Set(priority)].slice(0, 128));
+                        setMessage(
+                          "長編用の読取候補を選択しました。送信前に対象を確認してください（最大128文書）。",
+                        );
+                      }}
+                    >
+                      長編の文脈を選択
+                    </button>
+                    <p className="muted">
+                      開いている文書が焦点場面です。本文を一括送信せず、資料と現在版の要約から必要な抜粋を取得します。
+                    </p>
+                    <div className="ai-scope">
+                      {nodes.map((n) => (
+                        <label className="checkbox" key={n.id}>
+                          <input
+                            type="checkbox"
+                            disabled={
+                              aiBusy ||
+                              careAnalysis?.busy ||
+                              (!aiScope.includes(n.id) && aiScope.length >= 128)
+                            }
+                            checked={aiScope.includes(n.id)}
+                            onChange={(e) =>
+                              setAiScope((prev) =>
+                                e.target.checked
+                                  ? [...prev, n.id]
+                                  : prev.filter((id) => id !== n.id),
+                              )
+                            }
+                          />
+                          {n.title}
+                        </label>
+                      ))}
+                    </div>
+                  </details>
+                </div>
+              </details>
             </div>
             <div className="chat">
               <AIContext
@@ -7275,37 +8511,6 @@ function App() {
               </div>
               <div className="ai-session-controls">
                 <button
-                  disabled={
-                    aiBusy || careAnalysis?.busy || !current || !aiPrompt.trim()
-                  }
-                  onClick={() => safe(() => sendAi(true))}
-                >
-                  3つの観点で点検
-                </button>
-                <button
-                  disabled={aiBusy || careAnalysis?.busy || !chat.length}
-                  onClick={() => {
-                    setForm({ branchLabel: "別案" });
-                    setModal({ type: "branch" });
-                  }}
-                >
-                  完了した会話から別案を作る
-                </button>
-                <button
-                  disabled={aiBusy || careAnalysis?.busy}
-                  onClick={() => {
-                    setAiTaskId(undefined);
-                    setAiQuestion(undefined);
-                    setAiFindings([]);
-                    setAiCoverage([]);
-                    setMessage(
-                      "新しいAI作業を準備しました。次の依頼は新しい作業記録と予算で開始します。",
-                    );
-                  }}
-                >
-                  新しいAI作業
-                </button>
-                <button
                   disabled={aiBusy || careAnalysis?.busy}
                   onClick={() =>
                     safe(async () => {
@@ -7334,32 +8539,51 @@ function App() {
                 >
                   履歴
                 </button>
-                <button onClick={() => safe(() => api.system("ai.stop"))}>
-                  AIを停止
-                </button>
               </div>
+              <details className="ai-more-actions">
+                <summary>高度なAI操作</summary>
+                <div className="ai-more-actions-body">
+                  <button
+                    disabled={
+                      aiBusy || careAnalysis?.busy || !current || !aiPrompt.trim()
+                    }
+                    onClick={() => safe(() => sendAi(true))}
+                  >
+                    3つの観点で点検
+                  </button>
+                  <button
+                    disabled={aiBusy || careAnalysis?.busy || !chat.length}
+                    onClick={() => {
+                      setForm({ branchLabel: "別案" });
+                      setModal({ type: "branch" });
+                    }}
+                  >
+                    完了した会話から別案を作る
+                  </button>
+                  <button
+                    disabled={aiBusy || careAnalysis?.busy}
+                    onClick={() => {
+                      setAiTaskId(undefined);
+                      setAiQuestion(undefined);
+                      setAiFindings([]);
+                      setAiCoverage([]);
+                      setMessage(
+                        "新しいAI作業を準備しました。次の依頼は新しい作業記録と予算で開始します。",
+                      );
+                    }}
+                  >
+                    新しいAI作業
+                  </button>
+                  <button onClick={() => safe(() => api.system("ai.stop"))}>
+                    AIを停止
+                  </button>
+                </div>
+              </details>
             </div>
           </aside>
         )}
       </div>
       <footer className="statusbar" data-ui-region="statusbar">
-        {pid && features.writing && ui.progressVisible && (
-          <CompactProgress
-            key={`${workspace}:${pid}`}
-            projectId={pid}
-            open={() => {
-              setReviewOpen(false);
-              setWritingOpen(true);
-              setContinuousOpen(false);
-              setBrowserOpen(false);
-              setDeskView({ key: Date.now(), tab: "progress" });
-            }}
-          />
-        )}
-        <span className="status-brand">
-          <BookOpen size={12} />
-          LOCAL
-        </span>
         <span className="saved-state" role="status" aria-live="polite">
           {coreDown
             ? "Core停止"
@@ -7375,6 +8599,19 @@ function App() {
                     ? "✓ 保存済み"
                     : "準備完了"}
         </span>
+        {pid && features.writing && ui.progressVisible && (
+          <CompactProgress
+            key={`${workspace}:${pid}`}
+            projectId={pid}
+            open={() => {
+              setReviewOpen(false);
+              setWritingOpen(true);
+              setContinuousOpen(false);
+              setBrowserOpen(false);
+              setDeskView({ key: Date.now(), tab: "progress" });
+            }}
+          />
+        )}
         {message && (
           <button
             className="status-message"
@@ -7392,14 +8629,41 @@ function App() {
               <span className="focus-status">集中モード · Escで戻る</span>
             )}
             <span>{characterCount.toLocaleString()} 文字</span>
-            <span>{current.eol}</span>
-            <span>UTF-8</span>
-            <span>Markdown</span>
+            <span className="status-manuscript-pages">
+              約 {Math.max(0, Math.ceil(characterCount / 400)).toLocaleString()} 枚
+            </span>
           </>
         )}
         <button aria-label="すべて保存" onClick={() => safe(saveAll)}>
           <Save size={12} />
         </button>
+        <details className="status-details">
+          <summary>詳細</summary>
+          <div className="status-details-popover">
+            <div className="status-details-meta">
+              <span className="status-brand">
+                <BookOpen size={12} />
+                LOCAL
+              </span>
+              {current && (
+                <>
+                  <span>{current.eol}</span>
+                  <span>UTF-8</span>
+                  <span>Markdown</span>
+                </>
+              )}
+            </div>
+            <button
+              onClick={(e) => {
+                const container = e.currentTarget.closest("details");
+                if (container) container.open = false;
+                toggleSurface(setBottom);
+              }}
+            >
+              出力ジョブ・診断を開く
+            </button>
+          </div>
+        </details>
       </footer>
       {message && (
         <div
@@ -8468,4 +9732,9 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+const isDetachedWindow = new URLSearchParams(window.location.search).has(
+  "detached",
+);
+createRoot(document.getElementById("root")!).render(
+  isDetachedWindow ? <DetachedWindowApp /> : <App />,
+);

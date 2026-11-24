@@ -7,11 +7,16 @@ export function ReadingPreview(p: {
   updating: boolean;
   dirty: boolean;
   fontSize: number;
+  initialDirection?: "horizontal" | "vertical";
+  onFloat?(): void;
+  onPopout?(): void;
   edit(line: number): void;
   link(href: string): void;
   close(): void;
 }) {
-  const [direction, setDirection] = useState("horizontal");
+  const [direction, setDirection] = useState(
+    p.initialDirection || "horizontal",
+  );
   const [fontSize, setFontSize] = useState(p.fontSize);
   const [line, setLine] = useState(1);
   return (
@@ -22,6 +27,16 @@ export function ReadingPreview(p: {
       <div className="panel-heading">
         簡易プレビュー
         <GuideButton guide="23-01" label="プレビューの使い方" />
+        {p.onFloat && (
+          <button type="button" onClick={p.onFloat} title="画面内子ウィンドウで表示">
+            子ウィンドウ
+          </button>
+        )}
+        {p.onPopout && (
+          <button type="button" onClick={p.onPopout} title="別ウィンドウで開く">
+            別ウィンドウ ↗
+          </button>
+        )}
         <button aria-label="プレビューを閉じる" onClick={p.close}>
           ×
         </button>
@@ -32,7 +47,11 @@ export function ReadingPreview(p: {
           <select
             aria-label="プレビューの書字方向"
             value={direction}
-            onChange={(e) => setDirection(e.target.value)}
+            onChange={(e) =>
+              setDirection(
+                e.target.value === "vertical" ? "vertical" : "horizontal",
+              )
+            }
           >
             <option value="horizontal">横書き</option>
             <option value="vertical">縦書き</option>

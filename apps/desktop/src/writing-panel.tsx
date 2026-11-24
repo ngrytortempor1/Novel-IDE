@@ -1,6 +1,7 @@
 import { LibraryPanel } from "./library-panel";
 import { GuideButton } from "./guide-button";
 import type { ResearchConnection } from "./library-contract";
+import { WRITING_TAB_PHASE, type WritingTab } from "./ui-phases";
 import React, { useEffect, useRef, useState } from "react";
 import { DiffEditor } from "./editor-adapter";
 import { TimelinePanel } from "./timeline-panel";
@@ -42,7 +43,7 @@ type Props = {
   resume: (task: any) => Promise<void>;
   collection: (ids: string[]) => Promise<void>;
 };
-const labels = {
+const labels: Record<WritingTab, string> = {
   library: "資料庫と世界観",
   impact: "設定変更の影響",
   knowledge: "知識と開示順",
@@ -57,6 +58,24 @@ const labels = {
   series: "シリーズ共通設定",
   tasks: "AI作業",
 };
+const tabOrder: WritingTab[] = [
+  "annotations",
+  "progress",
+  "milestones",
+  "timeline",
+  "references",
+  "speech",
+  "library",
+  "series",
+  "knowledge",
+  "impact",
+  "memory",
+  "metadata",
+  "tasks",
+];
+const phase1Tabs = tabOrder.filter((key) => WRITING_TAB_PHASE[key] === 1);
+const phase2Tabs = tabOrder.filter((key) => WRITING_TAB_PHASE[key] === 2);
+const phase3Tabs = tabOrder.filter((key) => WRITING_TAB_PHASE[key] === 3);
 const taskLabels: Record<string, string> = {
   pending: "準備",
   running: "実行中",
@@ -67,9 +86,10 @@ const taskLabels: Record<string, string> = {
   interrupted: "中断",
 };
 export function WritingPanel(p: Props) {
-  const [tab, setTab] = useState<keyof typeof labels>("annotations"),
+  const [tab, setTab] = useState<WritingTab>("annotations"),
+    [advancedOpen, setAdvancedOpen] = useState(false),
     [snapshotValue, setSnapshot] = useState<any>(),
-    [loadedTab, setLoadedTab] = useState<keyof typeof labels>(),
+    [loadedTab, setLoadedTab] = useState<WritingTab>(),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const snapshot = loadedTab === tab ? snapshotValue : undefined;
@@ -148,6 +168,9 @@ export function WritingPanel(p: Props) {
   useEffect(() => {
     if (p.initialTaskId) setTab("tasks");
   }, [p.initialTaskId, p.initialTaskKey]);
+  useEffect(() => {
+    if (WRITING_TAB_PHASE[tab] === 3) setAdvancedOpen(true);
+  }, [tab]);
   useEffect(() => {
     if (tab !== "tasks" || !p.initialTaskId) return;
     let current = true;
@@ -232,16 +255,56 @@ export function WritingPanel(p: Props) {
         </button>
       </div>
       <nav className="writing-sections" aria-label="執筆管理の項目">
-        {Object.entries(labels).map(([key, label]) => (
-          <button
-            key={key}
-            aria-pressed={tab === key}
-            disabled={busy}
-            onClick={() => setTab(key as keyof typeof labels)}
-          >
-            {label}
-          </button>
-        ))}
+        <div className="writing-phase-group" data-phase="1">
+          <span className="writing-phase-label">すぐ使う</span>
+          <div className="writing-phase-buttons">
+            {phase1Tabs.map((key) => (
+              <button
+                key={key}
+                aria-pressed={tab === key}
+                disabled={busy}
+                onClick={() => setTab(key)}
+              >
+                {labels[key]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="writing-phase-group" data-phase="2">
+          <span className="writing-phase-label">構成・参照・読み上げ</span>
+          <div className="writing-phase-buttons">
+            {phase2Tabs.map((key) => (
+              <button
+                key={key}
+                aria-pressed={tab === key}
+                disabled={busy}
+                onClick={() => setTab(key)}
+              >
+                {labels[key]}
+              </button>
+            ))}
+          </div>
+        </div>
+        <details
+          className="writing-advanced-tabs"
+          data-phase="3"
+          open={advancedOpen}
+          onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}
+        >
+          <summary>高度な分析・資料庫・AI（{phase3Tabs.length}）</summary>
+          <div className="writing-phase-buttons">
+            {phase3Tabs.map((key) => (
+              <button
+                key={key}
+                aria-pressed={tab === key}
+                disabled={busy}
+                onClick={() => setTab(key)}
+              >
+                {labels[key]}
+              </button>
+            ))}
+          </div>
+        </details>
       </nav>
       {tab === "metadata" && <GuideButton section="07" label="項目と絞り込みの使い方" />}
       {tab === "timeline" && <GuideButton guide="08-04" label="二軸の時系列の使い方" />}

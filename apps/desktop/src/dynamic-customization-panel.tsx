@@ -16,6 +16,7 @@ import {
   type UIProfileOption,
 } from "./ui-composition";
 import type { UIAdvancedDraft } from "./ui-customization-draft";
+import { UI_FONT_PRESETS } from "./ui-themes";
 export type { UIProfileOption } from "./ui-composition";
 export function DynamicCustomizationPanel(p: {
   ui: UIPreferences;
@@ -132,6 +133,29 @@ export function DynamicCustomizationPanel(p: {
         >
           <option value="left">左側</option>
           <option value="right">右側</option>
+        </select>
+      </label>
+      <label>
+        UIの書体プリセット
+        <select
+          aria-label="UIの書体プリセット"
+          value={
+            UI_FONT_PRESETS.find((f) => f.stack === p.ui.custom.fontFamily)
+              ?.id || "custom"
+          }
+          onChange={(e) => {
+            const preset = UI_FONT_PRESETS.find((f) => f.id === e.target.value);
+            if (preset) change({ fontFamily: preset.stack });
+          }}
+        >
+          {UI_FONT_PRESETS.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.label}
+            </option>
+          ))}
+          {!UI_FONT_PRESETS.some((f) => f.stack === p.ui.custom.fontFamily) && (
+            <option value="custom">カスタム</option>
+          )}
         </select>
       </label>
       <label>

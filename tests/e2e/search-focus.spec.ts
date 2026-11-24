@@ -103,7 +103,7 @@ test("Quick Openの本文検索へ移動したら元の原稿へフォーカス�
   try {
     await f.page.keyboard.press("Control+p");
     await expect(
-      f.page.getByRole("textbox", { name: "コマンドパレット" }),
+      f.page.getByRole("combobox", { name: "コマンドパレット" }),
     ).toBeFocused();
     await f.page.keyboard.insertText("本文だけの検索語");
     const action = f.page.getByRole("button", {

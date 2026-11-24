@@ -126,6 +126,8 @@ for (const name of [
   "builtin-extensions",
   "ui-customization",
   "ui-composition",
+  "ui-phases",
+  "ui-themes",
   "writing-experience",
   "pi-harness",
   "reasoning-effort",

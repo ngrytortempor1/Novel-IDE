@@ -158,13 +158,17 @@ export function ResearchPanel({
             setForm({});
           }}
         >
-          <option value="events">時系列</option>
-          <option value="relationships">人物関係</option>
-          <option value="foreshadows">伏線</option>
-          <option value="sources">Web・PDF資料と注釈</option>
-          <option value="summaries">章・シーンの要約</option>
-          <option value="scene_cards">場面カード・因果関係</option>
-          <option value="knowledge">世界の事実・読者と人物の知識</option>
+          <optgroup label="Phase 2：構成・設定整理">
+            <option value="events">時系列</option>
+            <option value="scene_cards">場面カード・因果関係</option>
+            <option value="relationships">人物関係</option>
+            <option value="foreshadows">伏線</option>
+            <option value="summaries">章・シーンの要約</option>
+          </optgroup>
+          <optgroup label="Phase 3：取材・知識点検">
+            <option value="sources">Web・PDF資料と注釈</option>
+            <option value="knowledge">世界の事実・読者と人物の知識</option>
+          </optgroup>
         </select>
       </label>
       {tab === "events" && (

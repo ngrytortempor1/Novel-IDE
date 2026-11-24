@@ -1367,6 +1367,23 @@ function notify(event: string, data: any) {
   if (win && !win.isDestroyed())
     win.webContents.send("novel:event", { event, data });
 }
+const detachedWindows = new Map<
+  string,
+  { win: BrowserWindow; kind: string; title: string; nodeId?: string }
+>();
+let detachedSnapshot: Record<string, any> = {};
+function notifyDetached(event: string, data: any) {
+  for (const entry of detachedWindows.values()) {
+    if (!entry.win.isDestroyed())
+      entry.win.webContents.send("novel:event", { event, data });
+  }
+}
+function closeAllDetachedWindows() {
+  for (const entry of detachedWindows.values()) {
+    if (!entry.win.isDestroyed()) entry.win.close();
+  }
+  detachedWindows.clear();
+}
 function stopCore() {
   libraryIntake?.stop();
   researchRuntime?.interrupt();
@@ -1642,6 +1659,41 @@ function sender(event: Electron.IpcMainInvokeEvent) {
     url !== expected &&
     !(process.env.NOVEL_DEV_URL && url === process.env.NOVEL_DEV_URL + "/")
   )
+    throw new Error("ORIGIN: 信頼されない送信元");
+}
+function detachedSender(event: Electron.IpcMainInvokeEvent) {
+  let matched: BrowserWindow | undefined;
+  for (const entry of detachedWindows.values()) {
+    if (
+      !entry.win.isDestroyed() &&
+      event.sender === entry.win.webContents &&
+      event.senderFrame === entry.win.webContents.mainFrame
+    ) {
+      matched = entry.win;
+      break;
+    }
+  }
+  if (!matched) throw new Error("SENDER: 信頼されない子ウィンドウIPC");
+  const rawUrl = event.senderFrame?.url;
+  if (!rawUrl) throw new Error("ORIGIN: 信頼されない送信元");
+  let base = "";
+  try {
+    const parsed = new URL(rawUrl);
+    base = `${parsed.origin}${parsed.pathname}`;
+  } catch {
+    throw new Error("ORIGIN: 信頼されない送信元");
+  }
+  const expected = new URL(
+    pathToFileURL(path.join(__dirname, "renderer/index.html")).href,
+  );
+  const expectedBase = `${expected.origin}${expected.pathname}`;
+  const devBase = process.env.NOVEL_DEV_URL
+    ? (() => {
+        const u = new URL(process.env.NOVEL_DEV_URL + "/");
+        return `${u.origin}${u.pathname}`;
+      })()
+    : "";
+  if (base !== expectedBase && (!devBase || base !== devBase))
     throw new Error("ORIGIN: 信頼されない送信元");
 }
 function trustedPath(file: string) {
@@ -3846,7 +3898,10 @@ app.whenReady().then(async () => {
     retrieval: (row, epoch) => reclamationMetrics.retrieval(row, epoch),
   });
   nativeSpeech = new NativeSpeech(tools, (method, p) => rpc(method, p), notify);
-  win.on("closed", () => researchBrowser?.dispose());
+  win.on("closed", () => {
+    researchBrowser?.dispose();
+    closeAllDetachedWindows();
+  });
   win.on("close", (event) => {
     if (!closing) {
       event.preventDefault();
@@ -5268,10 +5323,185 @@ app.whenReady().then(async () => {
         });
         return {};
       }
+      case "window.openDetached": {
+        const parsed = z
+          .object({
+            kind: z.enum(["reference", "preview", "scratchpad", "outline"]),
+            title: z.string().min(1).max(80),
+            width: z.number().int().min(360).max(2000).optional(),
+            height: z.number().int().min(280).max(1600).optional(),
+            node_id: z.string().min(1).max(128).optional(),
+            direction: z.enum(["horizontal", "vertical"]).optional(),
+          })
+          .strict()
+          .parse(p);
+        const dedupKey = `${parsed.kind}:${parsed.node_id || ""}`;
+        for (const [existingId, entry] of detachedWindows.entries()) {
+          if (
+            `${entry.kind}:${entry.nodeId || ""}` === dedupKey &&
+            !entry.win.isDestroyed()
+          ) {
+            if (entry.win.isMinimized()) entry.win.restore();
+            entry.win.focus();
+            return { id: existingId, count: detachedWindows.size };
+          }
+        }
+        if (detachedWindows.size >= 6)
+          throw new Error("LIMIT: 別ウィンドウは同時に6個まで開けます");
+        const id = randomUUID();
+        const child = new BrowserWindow({
+          width: parsed.width ?? 680,
+          height: parsed.height ?? 760,
+          minWidth: 380,
+          minHeight: 320,
+          title: `${parsed.title} — Novel IDE`,
+          backgroundColor: "#12151c",
+          icon: path.join(
+            app.isPackaged ? process.resourcesPath : path.resolve("build"),
+            "icon.png",
+          ),
+          webPreferences: {
+            preload: path.join(__dirname, "preload.cjs"),
+            nodeIntegration: false,
+            contextIsolation: true,
+            sandbox: true,
+            webSecurity: true,
+            spellcheck: false,
+          },
+        });
+        child.setMenuBarVisibility(false);
+        child.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+        child.webContents.on("will-navigate", (e) => e.preventDefault());
+        child.webContents.on("will-attach-webview", (e) => e.preventDefault());
+        detachedWindows.set(id, {
+          win: child,
+          kind: parsed.kind,
+          title: parsed.title,
+          nodeId: parsed.node_id,
+        });
+        child.on("closed", () => {
+          detachedWindows.delete(id);
+          notify("detached:count", { count: detachedWindows.size });
+        });
+        const query = {
+          detached: id,
+          kind: parsed.kind,
+          node: parsed.node_id || "",
+          direction: parsed.direction || "horizontal",
+        };
+        if (process.env.NOVEL_DEV_URL) {
+          const u = new URL(process.env.NOVEL_DEV_URL);
+          for (const [k, v] of Object.entries(query)) u.searchParams.set(k, v);
+          await child.loadURL(u.href);
+        } else {
+          await child.loadFile(path.join(__dirname, "renderer/index.html"), {
+            query,
+          });
+        }
+        notify("detached:count", { count: detachedWindows.size });
+        return { id, count: detachedWindows.size };
+      }
+      case "window.syncDetached": {
+        const snapshot = z.record(z.unknown()).parse(p);
+        if (JSON.stringify(snapshot).length > 2_000_000)
+          throw new Error("LIMIT: 同期データサイズ上限です");
+        detachedSnapshot = snapshot;
+        notifyDetached("detached:sync", detachedSnapshot);
+        return { ok: true, count: detachedWindows.size };
+      }
+      case "window.listDetached": {
+        z.object({}).strict().parse(p);
+        return {
+          windows: [...detachedWindows.entries()].map(([id, entry]) => ({
+            id,
+            kind: entry.kind,
+            title: entry.title,
+            nodeId: entry.nodeId,
+          })),
+        };
+      }
+      case "window.closeDetached": {
+        const { id } = z
+          .object({ id: z.string().min(1).max(128).optional() })
+          .strict()
+          .parse(p);
+        if (id) {
+          const entry = detachedWindows.get(id);
+          if (entry && !entry.win.isDestroyed()) entry.win.close();
+          detachedWindows.delete(id);
+        } else {
+          closeAllDetachedWindows();
+        }
+        notify("detached:count", { count: detachedWindows.size });
+        return { count: detachedWindows.size };
+      }
       default:
         throw new Error("METHOD: unknown system operation");
     }
   });
+  ipcMain.handle(
+    "novel:detached",
+    async (event, action: string, p: any = {}) => {
+      detachedSender(event);
+      switch (action) {
+        case "snapshot":
+          return detachedSnapshot;
+        case "jumpLine": {
+          const { line } = z
+            .object({ line: z.number().int().min(1).max(1_000_000) })
+            .strict()
+            .parse(p);
+          notify("detached:action", { type: "jumpLine", line });
+          return { ok: true };
+        }
+        case "openNode": {
+          const { node_id } = z
+            .object({ node_id: z.string().min(1).max(128) })
+            .strict()
+            .parse(p);
+          notify("detached:action", { type: "openNode", node_id });
+          return { ok: true };
+        }
+        case "requestReference": {
+          const { node_id } = z
+            .object({ node_id: z.string().min(1).max(128) })
+            .strict()
+            .parse(p);
+          notify("detached:action", { type: "requestReference", node_id });
+          return { ok: true };
+        }
+        case "updateScratchpad": {
+          const { notes } = z
+            .object({
+              notes: z
+                .array(
+                  z.object({
+                    id: z.string().max(64),
+                    title: z.string().max(120),
+                    body: z.string().max(50_000),
+                    updatedAt: z.number().finite(),
+                  }),
+                )
+                .max(30),
+            })
+            .strict()
+            .parse(p);
+          notify("detached:action", { type: "updateScratchpad", notes });
+          return { ok: true };
+        }
+        case "insertText": {
+          const { text } = z
+            .object({ text: z.string().min(1).max(20_000) })
+            .strict()
+            .parse(p);
+          notify("detached:action", { type: "insertText", text });
+          return { ok: true };
+        }
+        default:
+          throw new Error("METHOD: unknown detached action");
+      }
+    },
+  );
   if (process.env.NOVEL_DEV_URL) await win.loadURL(process.env.NOVEL_DEV_URL);
   else await win.loadFile(path.join(__dirname, "renderer/index.html"));
   selfCare.start();
@@ -5564,6 +5794,7 @@ app.on("before-quit", (event) => {
   }
   careRequests.clear();
   researchBrowser?.dispose();
+  closeAllDetachedWindows();
   stopCore();
   pi?.kill();
   for (const host of pluginHosts) host.kill();
