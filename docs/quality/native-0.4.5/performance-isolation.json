@@ -1,9 +1,0 @@
-{
-  "helpers_remaining": 0,
-  "method": "node_repl reset; asynchronous helper shutdown confirmed by missing process identities",
-  "app_accessibility_or_threshold_changes": false,
-  "recorded_at": "2026-10-13T14:19:43.9368282+09:00",
-  "prior_child_pid": 37632,
-  "parent_chain_verified": true,
-  "prior_root_pid": 35748
-}

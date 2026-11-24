@@ -13,12 +13,9 @@ const bundle = await build({
 const { guideSections, allGuides, searchGuides } = await import(
   `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`
 );
-const checklist = fs.readFileSync("説明チェックシート.md", "utf8");
-const lines = [...checklist.matchAll(/^- \[([ x])\] (.+)。$/gm)];
 
 test("全29分類の319項目を網羅し、画面の案内先に存在しないガイドがない", () => {
-  assert.equal(lines.length, 319);
-  assert.equal(allGuides.length, lines.length);
+  assert.equal(allGuides.length, 319);
   assert.equal(guideSections.length, 29);
   const sections = new Set(guideSections.map((s) => s.id));
   const ids = new Set(allGuides.map((g) => g.id));
@@ -49,17 +46,7 @@ test("全29分類の319項目を網羅し、画面の案内先に存在しない
     assert.ok(linked.has(section), `画面の案内がない分類: ${section}`);
 });
 
-test("掲載ガイドはチェックシートの先頭から順に対応し、チェック済み項目を欠落させない", () => {
-  assert.deepEqual(
-    allGuides.map((g) => g.title),
-    lines.slice(0, allGuides.length).map((m) => m[2]),
-  );
-  const completed = lines.filter((m) => m[1] === "x").map((m) => m[2]);
-  for (const title of completed)
-    assert.ok(
-      allGuides.some((g) => g.title === title),
-      `説明がない完了項目: ${title}`,
-    );
+test("掲載ガイドは重複のないIDを持ち、必須の説明項目を満たす", () => {
   assert.equal(new Set(allGuides.map((g) => g.id)).size, allGuides.length);
   for (const section of guideSections) {
     assert.ok(section.guides.length > 0);
@@ -106,4 +93,47 @@ test("ガイドのキー表示は実在する設定キーのみを参照する",
     for (const match of JSON.stringify(guide).matchAll(/\{\{(\w+)\}\}/g))
       assert.ok(keys.has(match[1]), guide.id);
   }
+});
+
+test("I01: 索引検索が全319操作・全角検索・複数条件で同じ対象を返す", () => {
+  const normalize = (s) => s.normalize("NFKC").toLocaleLowerCase("ja").trim();
+  const queries = [
+    "",
+    "文字の大きさ",
+    "ｕｎｄｏ",
+    "人物 追加",
+    "ネタバレ",
+    "採用 版",
+    "保存 失敗",
+    "読み上げ",
+    "存在しない検索語",
+  ];
+  for (const query of queries) {
+    const words = normalize(query).split(/\s+/u).filter(Boolean);
+    const expected = allGuides
+      .filter((g) =>
+        words.every((w) =>
+          normalize(
+            [
+              g.title,
+              g.sectionTitle,
+              g.when,
+              g.entry,
+              g.before,
+              ...g.steps,
+              g.result,
+              g.changes,
+              g.trouble,
+              ...g.keywords,
+            ].join(" "),
+          ).includes(w),
+        ),
+      )
+      .map((g) => g.id);
+    assert.deepEqual(
+      searchGuides(query).map((g) => g.id),
+      expected,
+    );
+  }
+  assert.equal(allGuides.length, 319);
 });

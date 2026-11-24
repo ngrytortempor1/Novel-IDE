@@ -1,2 +1,0 @@
-{"executable":"node.exe","elapsed_ms":700.1232,"exit_code":0,"timed_out":false,"output_bytes":6918,"stderr":"","result":["result"]}
-{"executable":"electron.exe","elapsed_ms":482.6835,"exit_code":0,"timed_out":false,"output_bytes":6918,"stderr":"","result":["result"]}

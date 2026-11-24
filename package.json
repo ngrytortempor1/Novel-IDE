@@ -9,7 +9,7 @@
     "build": "node scripts/build.mjs",
     "start": "electron .",
     "test": "node scripts/test.mjs",
-    "test:node": "node --test --test-concurrency=1 tests/*.test.mjs tools/quality16-evidence-io.test.mjs",
+    "test:node": "node --test --test-concurrency=1 tests/*.test.mjs",
     "test:e2e": "playwright test",
     "package": "node scripts/package.mjs",
     "check": "tsc --noEmit",

@@ -1,1 +1,0 @@
-tsc --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --strict --skipLibCheck tests/e2e/first-window.ts: exit code 0.

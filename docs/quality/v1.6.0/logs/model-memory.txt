@@ -1,1 +1,0 @@
-{"samples":11,"termination_check":"passed"}

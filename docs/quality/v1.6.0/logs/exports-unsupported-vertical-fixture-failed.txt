@@ -1,8 +1,0 @@
-Traceback (most recent call last):
-  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tools\quality16-exports.py", line 35, in <module>
-    submitted = case.rpc.call("export.submit", dict(project_id=case.pid, format=fmt, node_ids=selection, selection_order=True, preset=preset))
-                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tests\test_core.py", line 18, in call
-    if 'error' in r:raise RuntimeError(r['error']['message'])
-                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-RuntimeError: SCHEMA: 縦書きPDFはDOCX → LibreOfficeを選択してください

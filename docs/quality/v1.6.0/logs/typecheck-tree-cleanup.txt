@@ -1,1 +1,0 @@
-tsc --noEmit: exit code 0 (application and Host sources).

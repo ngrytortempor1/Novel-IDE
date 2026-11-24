@@ -290,3 +290,123 @@ test("a stale capture cannot cross a successful track of the same document", asy
   );
   assert.deepEqual(f.snapshot(), saved);
 });
+
+const deferred = () => {
+  let resolve;
+  const promise = new Promise((r) => (resolve = r));
+  return { promise, resolve };
+};
+
+test("I11: 古い注釈応答が新しい一覧を上書きせず、作品切替後へ反映しない", async () => {
+  const first = deferred(),
+    second = deferred();
+  let requests = 0;
+  const c = new AnnotationController(
+    { call: () => (++requests === 1 ? first.promise : second.promise) },
+    () => undefined,
+    () => [],
+    { capture: () => undefined, adopt: () => {} },
+  );
+  const older = c.read("project");
+  const rejected = assert.rejects(older, /CANCELLED/);
+  const newer = c.read("project", true);
+  second.resolve({ revision: "new", data: { items: [] } });
+  await newer;
+  first.resolve({ revision: "old", data: { items: [] } });
+  await rejected;
+  assert.equal((await c.read("project")).revision, "new");
+  const pending = deferred();
+  c.api.call = () => pending.promise;
+  const request = c.read("another");
+  const cancelled = assert.rejects(request, /CANCELLED/);
+  c.clear();
+  pending.resolve({ revision: "late", data: { items: [] } });
+  await cancelled;
+  assert.equal(c.snapshots.size, 0);
+});
+
+test("I11: 保存中の追加入力を保ち、注釈の追従と版を100回更新する", async () => {
+  let doc = {
+    pid: "p",
+    id: "n",
+    revision: "body0",
+    content: "引用",
+    dirty: false,
+  };
+  let annotation = {
+    revision: "annotation0",
+    data: {
+      items: [
+        { id: "a", node_id: "n", body_revision: doc.revision, exact: "引用" },
+      ],
+    },
+  };
+  let ranges = 0,
+    adopted = 0,
+    modelRevision;
+  const engine = {
+    projectId: "p",
+    path: "/n.md",
+    setAnnotations: (_items, revision) => {
+      ranges++;
+      modelRevision = revision;
+    },
+    annotationRanges: () => [
+      {
+        id: "a",
+        start: 0,
+        end: 2,
+        exact: "引用",
+        changed: false,
+        deleted: false,
+      },
+    ],
+    adoptAnnotationBaseline: () => adopted++,
+  };
+  const controller = new AnnotationController(
+    {
+      call: async (method, p) => {
+        if (method === "annotations.list") return annotation;
+        assert.equal(p.revision, annotation.revision);
+        annotation = {
+          revision: `annotation${adopted + 1}`,
+          data: {
+            items: [
+              { ...annotation.data.items[0], body_revision: p.body_revision },
+            ],
+          },
+        };
+        return annotation;
+      },
+    },
+    () => doc,
+    () => [engine],
+    {
+      capture: () => ({
+        revision: modelRevision,
+        anchors: engine.annotationRanges(),
+      }),
+      adopt: (_pid, _id, items, revision) => {
+        engine.adoptAnnotationBaseline(items);
+        modelRevision = revision;
+      },
+    },
+  );
+  await controller.attach("n", engine);
+  for (let i = 1; i <= 100; i++) {
+    const capture = controller.capture(doc),
+      before = doc;
+    doc = {
+      ...doc,
+      revision: `body${i}`,
+      content: `引用・未保存${i}`,
+      dirty: true,
+    };
+    await controller.saved(before, doc.revision, capture);
+    assert.equal(doc.content, `引用・未保存${i}`);
+    assert.equal(doc.dirty, true);
+    assert.equal(controller.capture(doc).revision, annotation.revision);
+  }
+  assert.equal(adopted, 100);
+  assert.equal(ranges, 1);
+});

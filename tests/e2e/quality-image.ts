@@ -9,6 +9,7 @@ export async function qualityImage(page: Page, relative: string) {
   const pixels=await page.screenshot();
   if(pixels.length>16*1024**2)throw Error("QA image exceeds 16 MiB");
   const temporary=path.join(root,`.${path.basename(file)}.${randomUUID()}.tmp`);
+  await fs.mkdir(root,{recursive:true});
   await fs.writeFile(temporary,pixels,{flag:"wx"});
   try{
     for(let attempt=0; ;attempt++){

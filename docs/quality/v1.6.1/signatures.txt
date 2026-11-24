@@ -1,6 +1,0 @@
-
-Path                                                                                             Status
-----                                                                                             ------
-C:\Users\fumih\Documents\Codex\Dovel-IDE\release\v1.6.1\win-unpacked\Novel IDE.exe            NotSigned
-C:\Users\fumih\Documents\Codex\Dovel-IDE\release\v1.6.1\Novel-IDE-1.6.1-windows-x64-Setup.exe NotSigned
-

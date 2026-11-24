@@ -25,3 +25,50 @@ test("ルビの読みと空白を除いたUnicode文字数を計算する", () =
   assert.equal(rubyToken("｜未完《よみ"), undefined);
   assert.equal(escapeRubyHtml('<&"'), "&lt;&amp;&quot;");
 });
+
+test("I10: 現行5系統の正例・反例各20件、行番号とMarkdown除外", () => {
+  const rules = [
+    ["ellipsis", (i) => `文章${i}…続く。`, (i) => `文章${i}……続く。`],
+    ["dash", (i) => `文章${i}―続く。`, (i) => `文章${i}――続く。`],
+    ["punctuation-space", (i) => `文章${i}！次`, (i) => `文章${i}！　次`],
+    ["dialogue-period", (i) => `「文章${i}。」`, (i) => `「文章${i}」`],
+    ["bracket", (i) => `「文章${i}`, (i) => `「文章${i}『引用』」`],
+  ];
+  let positives = 0,
+    negatives = 0;
+  for (const [rule, positive, negative] of rules)
+    for (let i = 0; i < 20; i++) {
+      const result = japaneseIssues(`前置き𠮷😀。\r\n${positive(i)}`);
+      assert.ok(
+        result.some((item) => item.rule === rule && item.line === 2),
+        `${rule} ${i}`,
+      );
+      assert.equal(
+        japaneseIssues(negative(i)).length,
+        0,
+        `${rule} negative ${i}`,
+      );
+      positives++;
+      negatives++;
+    }
+  assert.equal(positives, 100);
+  assert.equal(negatives, 100);
+  for (const excluded of [
+    "``「…！次`を含む``",
+    "**`` `「…` ``**",
+    "`「\n…！次`",
+    "[「…！次](https://example.org/a_(b))",
+    "![「…！次](image.png)",
+    "[「…！次][ref]\n\n[ref]: https://example.org/",
+    "```md\n```これは閉じない\n「…！次\n```",
+    "~~~md\n「…！次\n~~~~",
+    "    「…！次",
+  ])
+    assert.deepEqual(japaneseIssues(excluded), [], excluded);
+  assert.ok(
+    japaneseIssues("``この後は原文…").some((i) => i.rule === "ellipsis"),
+  );
+  assert.equal(japaneseIssues("…\n".repeat(150)).length, 120);
+  assert.equal(manuscriptCharacters("#\n次の行"), 4);
+  assert.equal(manuscriptCharacters("# 題名\r\n　｜𠮷野《よしの》😀。"), 6);
+});

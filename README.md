@@ -4,9 +4,9 @@
 
 ## 現在の版
 
-ソースの版番号は **1.6.1** です。この作業ツリーには、公開済み1.6.1以降のUIカスタマイズ・拡張機能・AI設定などの未公開変更を含みます。今回の対応範囲と確認結果は[製品の確認状況](docs/product-readiness.md)を参照してください。公開済み1.6.1の文書読込、AI開始のキャンセル、出力の参照検査、固定版復元、差分適用と注釈追従の6件の修正は[変更内容](docs/release-1.6.1.md)に記録しています。[改善案](改善案.md)の16分野を実装した1.6.0の結果は、[変更内容](docs/release-1.6.0.md)と[実装・検証台帳](docs/implementation-1.6.0.md)に保持しています。
+ソースの版番号は **1.6.1** です。UI階層整理（Phase 1〜4）・4テーマ切替・可変UI・分割/画面内子ウィンドウ・別ウィンドウ同期、およびUIカスタマイズ・拡張機能・AI設定などの変更を含みます。
 
-Windows 11 x64向けSetup・ZIPの掲載先は[GitHub Release v1.6.1](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.6.1)です。[1.6.1の自動検証記録](docs/quality/v1.6.1/README.md)を参照してください。最終配布物のSHA-256と掲載後の照合はReleaseに別添する記録で確認できます。以前の版も保持しています。
+Windows 11 x64向けSetup・ZIPの掲載先は[GitHub Releases](https://github.com/ngrytortempor1/Dovel-IDE/releases)（[v1.6.1](https://github.com/ngrytortempor1/Dovel-IDE/releases/tag/v1.6.1) / 開発版プレビューあり）です。最終配布物のSHA-256と掲載後の照合はReleaseに別添する記録で確認できます。
 
 ## 起動と最初の操作
 
@@ -32,7 +32,7 @@ Windows 11 x64向けSetup・ZIPの掲載先は[GitHub Release v1.6.1](https://gi
 | 取り込む・出す | MD・TXT・画像・資料・出力テンプレートの取込、DOCX編集差分の比較・承認、PDF・DOCX・HTML・EPUB・結合MD、範囲・順序・書式・プリセット・一括出力、生成PDFと古さの確認 |
 | 保存・復旧・運用 | 文書・構造の履歴、保存エラーと外部競合、復旧用原稿、ZIPバックアップと空環境への復元、今日の執筆机、目標・締切・進捗、自己点検・Core復旧・メモリ整理・4GiB保護、端末調整、任意のローカルGit、WASM拡張、更新確認と検証済み配布物の取得 |
 
-全319操作の一覧は[改善案の付録](改善案.md#付録確認した全319操作)と[説明チェックシート](説明チェックシート.md)を参照してください。チェックシートは説明の整備状況であり、実機試験の合格表ではありません。
+全319操作の手順はアプリ内の F1／「使い方」から検索できます。
 
 ## 保存・失敗時の操作
 
@@ -83,9 +83,7 @@ npm run package:win
 
 `npm run demo`でサンプルを開けます。標準の出力エンジンとフォントは配布物に同梱します。[Windowsの起動条件](docs/windows11.md)、[拡張開発](docs/plugin-development.md)、[API](docs/api.md)、[メモリ保護](docs/memory-safety.md)も参照してください。
 
-## 過去の記録
-
-現行案内を読みやすくするため、以前のREADMEを[1.5.1時点の履歴](docs/history/README-1.5.1.md)へ保存しました。各版の当時の保留・検証状況は履歴です。[引き継ぎ](HANDOFF.md)と版別リリースノートも保持しています。
+## 関連ドキュメント
 
 UI部品の組み合わせと設計分析は [使いやすさを組み合わせるUI](docs/ui-patterns.md) を参照してください。
 

@@ -1,9 +1,0 @@
-file:///C:/Users/fumih/Documents/Codex/Dovel-IDE/tools/verify-windows-distribution.mjs:49
-      if (unpacked.status !== 0) throw new Error(`Installer application extraction failed (${unpacked.status})`);
-                                       ^
-
-Error: Installer application extraction failed (2)
-    at file:///C:/Users/fumih/Documents/Codex/Dovel-IDE/tools/verify-windows-distribution.mjs:49:40
-    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
-
-Node.js v22.19.0

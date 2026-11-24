@@ -164,28 +164,14 @@ try {
         include: "build/installer.nsh",
       },
       afterPack: async ({ appOutDir }) => {
-        fs.copyFileSync("HANDOFF.md", path.join(appOutDir, "HANDOFF.md"));
-        fs.copyFileSync("説明.md", path.join(appOutDir, "説明.md"));
-        fs.copyFileSync(
-          "説明チェックシート.md",
-          path.join(appOutDir, "説明チェックシート.md"),
-        );
-        fs.copyFileSync("提案.md", path.join(appOutDir, "提案.md"));
-        fs.copyFileSync("提案01.md", path.join(appOutDir, "提案01.md"));
-        fs.copyFileSync("改善案.md", path.join(appOutDir, "改善案.md"));
-        fs.copyFileSync("Bridge.md", path.join(appOutDir, "Bridge.md"));
-        fs.copyFileSync("EXmemory.md", path.join(appOutDir, "EXmemory.md"));
-        fs.cpSync("Bridge", path.join(appOutDir, "Bridge"), {
-          recursive: true,
-        });
-        fs.cpSync("Gomibako", path.join(appOutDir, "Gomibako"), {
-          recursive: true,
-        });
         fs.copyFileSync(
           "docs/third-party-notices.txt",
           path.join(appOutDir, "THIRD-PARTY-NOTICES.txt"),
         );
-        fs.cpSync("docs", path.join(appOutDir, "docs"), { recursive: true });
+        fs.cpSync("docs", path.join(appOutDir, "docs"), {
+          recursive: true,
+          filter: (src) => path.relative("docs", src) !== "quality" && !path.relative("docs", src).startsWith(`quality${path.sep}`),
+        });
         fs.cpSync("demo-workspace", path.join(appOutDir, "demo-workspace"), {
           recursive: true,
         });

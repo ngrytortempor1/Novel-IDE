@@ -1,5 +1,0 @@
-Traceback (most recent call last):
-  File "C:\Users\fumih\Documents\Codex\Dovel-IDE\tools\quality16-exports.py", line 39, in <module>
-    assert job["source_revisions"] == before
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-AssertionError

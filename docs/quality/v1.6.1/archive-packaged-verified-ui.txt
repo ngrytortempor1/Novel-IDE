@@ -1,7 +1,0 @@
-warning: in the working copy of 'docs/quality/accessibility-welcome-dark.json', LF will be replaced by CRLF the next time Git touches it
-warning: in the working copy of 'docs/quality/accessibility-welcome-light.json', LF will be replaced by CRLF the next time Git touches it
-warning: in the working copy of 'docs/quality/accessibility-workbench-dark.json', LF will be replaced by CRLF the next time Git touches it
-warning: in the working copy of 'docs/quality/third-party-inventory.json', LF will be replaced by CRLF the next time Git touches it
-warning: in the working copy of 'docs/quality/v1.3.1/hardware-calibration.json', LF will be replaced by CRLF the next time Git touches it
-warning: in the working copy of 'docs/windows11.md', LF will be replaced by CRLF the next time Git touches it
-{"archived":23,"previous_evidence_restored":true}
