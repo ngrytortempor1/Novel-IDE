@@ -1,4 +1,4 @@
-export const aiProviders = ["mock", "local", "openai", "chatgpt"] as const;
+export const aiProviders = ["mock", "local", "openai", "chatgpt", "custom_api"] as const;
 export type AIProvider = (typeof aiProviders)[number];
 export type AIConnectionSettings = {
   provider: AIProvider;
@@ -9,7 +9,13 @@ export const defaultLocalEndpoint = "http://127.0.0.1:11434/v1";
 export function defaultAIConnection(): AIConnectionSettings {
   return {
     provider: "mock",
-    models: { mock: "mock", local: "gpt-4.1-mini", openai: "gpt-4.1-mini", chatgpt: "" },
+    models: {
+      mock: "mock",
+      local: "gpt-4.1-mini",
+      openai: "gpt-4.1-mini",
+      chatgpt: "",
+      custom_api: "",
+    },
     endpoint: defaultLocalEndpoint,
   };
 }
@@ -34,7 +40,7 @@ export function normalizeAIConnection(value: unknown): AIConnectionSettings {
   for (const provider of aiProviders) {
     const model = models[provider];
     if (typeof model === "string" && model.trim().length <= 200 &&
-      !/[\u0000-\u001f\u007f]/.test(model) && (model.trim() || provider === "chatgpt"))
+      !/[\u0000-\u001f\u007f]/.test(model) && (model.trim() || provider === "chatgpt" || provider === "custom_api"))
       result.models[provider] = model.trim();
   }
   result.endpoint = localEndpoint(raw.endpoint) || defaultLocalEndpoint;

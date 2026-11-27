@@ -100,6 +100,11 @@ import {
   Rows2,
   PictureInPicture2,
   GitBranch,
+  Feather,
+  BarChart3,
+  Film,
+  FolderTree,
+  NotebookPen,
 } from "lucide-react";
 import "./style.css";
 import {
@@ -138,7 +143,21 @@ import { DetachedWindowApp } from "./detached-window";
 import { AppearancePopover } from "./appearance-popover";
 import { FloatingSelectionBar } from "./selection-bar";
 import { ForkStudioModal } from "./fork-studio";
-import { AIHarnessModal, type HarnessRegistryState } from "./ai-harness-panel";
+import {
+  AIHarnessModal,
+  type ApiProfileState,
+  type HarnessRegistryState,
+} from "./ai-harness-panel";
+import { MakingStudioModal } from "./making-studio-modal";
+import { HierarchyOrganizerModal } from "./hierarchy-organizer-modal";
+import { ChimeraStudioModal } from "./chimera-studio-modal";
+import {
+  areaForNodeKind,
+  computeTextPatch,
+  formatDurationJa,
+  type MakingEvent,
+  type MakingViewArea,
+} from "./making-log";
 import {
   BUILT_IN_LAYOUT_PRESETS,
   UI_THEME_STYLES,
@@ -279,6 +298,9 @@ const commandDescriptions: Record<string, string> = {
   forkStudio: "プリセットと自動依存解決で、現在の作品から別案やIFを分岐します。",
   forkLineage: "分岐ツリーの確認と、元作品との原稿差分を比較します。",
   aiHarnessApi: "自作AIハーネス（STDIO / HTTP）の登録・切替とローカルHTTP APIを設定します。",
+  shortStoryMode: "最小限のUIだけで短編小説の執筆に集中します。",
+  makingStats: "制作時間・執筆速度・作業内訳などの統計表示とインポート／エクスポートを行います。",
+  makingReplay: "タイピングやタブ移動・プロット編集の過程をタイムラプス再生します。",
 };
 function App() {
   const [ui, setUI] = useState<UIPreferences>({ ...uiDefaults });
@@ -517,9 +539,37 @@ function App() {
     }),
     [harnessModal, setHarnessModal] = useState<{
       open: boolean;
-      tab: "harnesses" | "api";
+      tab: "harnesses" | "providers" | "api";
     }>({ open: false, tab: "harnesses" }),
-    [form, setForm] = useState<any>({}),
+    [apiProfilesState, setApiProfilesState] = useState<ApiProfileState>({
+      schema_version: 1,
+      activeId: "",
+      profiles: [],
+    }),
+    [hierarchyModalOpen, setHierarchyModalOpen] = useState(false),
+    [chimeraModalOpen, setChimeraModalOpen] = useState(false),
+    [makingStudio, setMakingStudio] = useState<{
+      open: boolean;
+      tab: "stats" | "replay";
+    }>({ open: false, tab: "stats" }),
+    [shortStoryMode, setShortStoryMode] = useState(false),
+    [shortStoryTargetChars, setShortStoryTargetChars] = useState(8000),
+    [shortTargetEditing, setShortTargetEditing] = useState(false),
+    [shortTargetInput, setShortTargetInput] = useState("8000"),
+    [makingSessionTick, setMakingSessionTick] = useState(0);
+  const makingQueueRef = useRef<MakingEvent[]>([]),
+    makingLastTextRef = useRef<Record<string, string>>({}),
+    makingSnapshottedRef = useRef(new Set<string>()),
+    makingEditCountRef = useRef<Record<string, number>>({}),
+    makingPendingEditRef = useRef<{
+      nodeId: string;
+      nodeTitle: string;
+      nodeKind: string;
+      timer?: number;
+    } | null>(null),
+    makingLastViewSigRef = useRef(""),
+    makingSessionStartRef = useRef(Date.now());
+  const [form, setForm] = useState<any>({}),
     [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [snippets, setSnippets] = useState<Snippets>({}),
     [snippetJSON, setSnippetJSON] = useState("{}"),
@@ -573,10 +623,28 @@ function App() {
   const aiModels = useRef(defaultAIConnection().models);
   aiModels.current[provider] = model;
   const [uiCustomizationDraft, setUICustomizationDraft] = useState(createUICustomizationDraft);
+  const activeApiProfile =
+    apiProfilesState.profiles.find((p) => p.id === apiProfilesState.activeId) ||
+    apiProfilesState.profiles[0];
   function changeProvider(next: AIProvider) {
     aiModels.current[provider] = model;
     setProvider(next);
-    setModel(aiModels.current[next]);
+    setModel(
+      next === "custom_api" && activeApiProfile
+        ? activeApiProfile.model
+        : aiModels.current[next],
+    );
+  }
+  function providerSummaryLabel() {
+    if (provider === "mock") return "デモ（外部送信なし）";
+    if (provider === "local") return `${endpoint} · ${model}`;
+    if (provider === "chatgpt") return `ChatGPTプラン · ${model}`;
+    if (provider === "custom_api") {
+      return activeApiProfile
+        ? `DSH互換API: ${activeApiProfile.name} (${activeApiProfile.model})`
+        : "DSH互換API（プロファイル未設定）";
+    }
+    return `OpenAI API · ${model}`;
   }
   const [applyingProposal, setApplyingProposal] = useState<string | null>(null);
   const [aiProgress, setAiProgress] = useState<PiProgress>();
@@ -886,6 +954,8 @@ function App() {
     markdownTools,
     focusMode,
     deskFocus,
+    shortStoryMode,
+    shortStoryTargetChars,
     sidebarWidth,
     assistantWidth,
     workspaceUI,
@@ -1440,6 +1510,9 @@ function App() {
     return task;
   }
   async function switchProject(id: string) {
+    if (pid && pid !== id) {
+      await flushMakingQueue(pid);
+    }
     setQuickReference(undefined);
     setMemoryTaskTarget(undefined);
     if (
@@ -1492,6 +1565,18 @@ function App() {
     setSessions(se);
     setSessionsMore(se.length === 50);
     setJobs(await api.call("export.list", { project_id: id }));
+    makingLastTextRef.current = {};
+    makingSnapshottedRef.current.clear();
+    makingEditCountRef.current = {};
+    makingLastViewSigRef.current = "";
+    makingSessionStartRef.current = Date.now();
+    enqueueMaking({
+      projectId: id,
+      kind: "session_start",
+      area: shortStoryMode ? "short_story" : "manuscript",
+      label: "執筆セッションを開始",
+      tabName: shortStoryMode ? "短編モード" : "ワークスペース",
+    });
   }
   async function initialize() {
     const hardware = await api.system("hardware.status");
@@ -1508,12 +1593,14 @@ function App() {
         if (hs) setHarnessState(hs);
       })
       .catch(() => {});
-    const [ps, rawSettings, info, pls] = await Promise.all([
+    const [ps, rawSettings, info, pls, apList] = await Promise.all([
       api.call("workspace.list"),
       api.call("settings.get"),
       api.system("workspace.info"),
       api.system("plugins.list"),
+      api.system("api_profile.list").catch(() => null),
     ]);
+    if (apList) setApiProfilesState(apList);
     const s = normalizeWorkbenchSettings(rawSettings);
     setWorkflow(s.workflow || "manual");
     setWorkflowProfiles(s.workflowProfiles || {});
@@ -1536,8 +1623,21 @@ function App() {
       setWorkspaceUI(normalizeWorkspaceUI(rawSettings.workspaceUI));
     const connection = normalizeAIConnection(s.aiConnection);
     aiModels.current = connection.models;
-    setProvider(connection.provider);
-    setModel(connection.models[connection.provider]);
+    const readyDshProfile =
+      apList?.profiles?.find((pr: any) => pr.id === apList.activeId && pr.hasKey) ||
+      apList?.profiles?.find((pr: any) => pr.hasKey);
+    if (connection.provider === "mock" && readyDshProfile) {
+      setProvider("custom_api");
+      setModel(readyDshProfile.model);
+      aiModels.current.custom_api = readyDshProfile.model;
+    } else {
+      setProvider(connection.provider);
+      setModel(
+        connection.provider === "custom_api" && readyDshProfile
+          ? readyDshProfile.model
+          : connection.models[connection.provider],
+      );
+    }
     setEndpoint(connection.endpoint);
     setReasoningEffort(normalizeReasoningEffort(s.reasoningEffort));
     setFeatures(normalizeFeatures(s.features));
@@ -1568,6 +1668,13 @@ function App() {
       markdownTools: setMarkdownTools,
       focusMode: setFocusMode,
       deskFocus: setDeskFocus,
+      shortStoryMode: setShortStoryMode,
+      shortStoryTargetChars: (value: unknown) => {
+        if (typeof value === "number" && Number.isFinite(value)) {
+          setShortStoryTargetChars(value);
+          setShortTargetInput(String(value));
+        }
+      },
       sidebarWidth: (value: unknown) =>
         setSidebarWidth(clampPanelWidth(value, 275)),
       assistantWidth: (value: unknown) =>
@@ -1976,6 +2083,8 @@ function App() {
     markdownTools,
     focusMode,
     deskFocus,
+    shortStoryMode,
+    shortStoryTargetChars,
     sidebarWidth,
     assistantWidth,
     workspaceUI,
@@ -2091,6 +2200,10 @@ function App() {
     return work;
   }
   async function saveAll() {
+    flushMakingEdit();
+    const dirtyIds = Object.values(docsRef.current)
+      .filter((d) => d.dirty)
+      .map((d) => d.id);
     const ids = Object.keys(docsRef.current);
     // During memory protection, do not allocate multiple serialized bodies at once.
     if (memoryLocked.current) {
@@ -2101,6 +2214,20 @@ function App() {
     await journalDrafts();
     const planningSaved = (await planningRef.current?.save()) ?? true;
     const snippetsSaved = await saveSnippetChanges();
+    const savedDoc = dirtyIds[0] ? docsRef.current[dirtyIds[0]] : docsRef.current[active];
+    if (pid && dirtyIds.length > 0 && savedDoc) {
+      enqueueMaking({
+        projectId: savedDoc.pid || pid,
+        kind: "document_save",
+        area: areaForNodeKind(savedDoc.node?.kind),
+        label: `原稿を保存: ${savedDoc.node?.title || savedDoc.id}`,
+        nodeId: savedDoc.id,
+        nodeTitle: savedDoc.node?.title,
+        nodeKind: savedDoc.node?.kind,
+        charsAfter: savedDoc.content.length,
+      });
+    }
+    await flushMakingQueue();
     return (
       planningSaved &&
       snippetsSaved &&
@@ -2292,6 +2419,13 @@ function App() {
           setBrowserOpen(true);
           setWritingOpen(false);
           setContinuousOpen(false);
+        }
+        if (msg.event === "chimera.proposal" && msg.data?.proposal) {
+          const prop = msg.data.proposal;
+          setProposals((prev) => [
+            prop,
+            ...prev.filter((item) => item.id !== prop.id),
+          ]);
         }
         if (msg.event === "bridge.reset") {
           savedCacheMaintenance.reset();
@@ -2516,6 +2650,39 @@ function App() {
     }
     setFocusPane(pane);
     setPlanningOpen(false);
+    flushMakingEdit();
+    const loadedDoc = docsRef.current[id];
+    const targetNode = loadedDoc?.node || nodeIndex.get(id);
+    if (loadedDoc && targetNode && project) {
+      if (makingLastTextRef.current[id] === undefined) {
+        makingLastTextRef.current[id] = loadedDoc.content;
+      }
+      if (!makingSnapshottedRef.current.has(id)) {
+        makingSnapshottedRef.current.add(id);
+        enqueueMaking({
+          projectId: project,
+          kind: "snapshot",
+          area: areaForNodeKind(targetNode.kind),
+          label: `本文スナップショット: ${targetNode.title}`,
+          nodeId: id,
+          nodeTitle: targetNode.title,
+          nodeKind: targetNode.kind,
+          content: loadedDoc.content,
+          charsAfter: loadedDoc.content.length,
+        });
+      }
+      enqueueMaking({
+        projectId: project,
+        kind: "document_open",
+        area: shortStoryMode && pane === "main" ? "short_story" : areaForNodeKind(targetNode.kind),
+        label: `${pane === "reference" ? "資料ペインで開く" : "文書を開く"}: ${targetNode.title}`,
+        nodeId: id,
+        nodeTitle: targetNode.title,
+        nodeKind: targetNode.kind,
+        tabName: targetNode.title,
+        charsAfter: loadedDoc.content.length,
+      });
+    }
   }
   function captureLocation(): DocumentLocation | undefined {
     const editor = editorRefs.current.main,
@@ -2873,6 +3040,11 @@ function App() {
     }
     setProjects(await api.call("workspace.list"));
     await switchProject(p.id);
+    const structure = await api.call("project.structure", { project_id: p.id });
+    const first =
+      structure?.nodes?.find((node: Node) => node.kind === "scene") ||
+      structure?.nodes?.[0];
+    if (first) await openNode(first.id, "main", p.id);
     setModal(null);
   }
   async function resumeProject(projectId: string) {
@@ -2977,6 +3149,334 @@ function App() {
     setFocusMode(false);
     setter((value) => (focusMode ? true : !value));
   }
+  const shortStoryScenes = useMemo(
+    () =>
+      nodes.filter((n) =>
+        ["scene", "chapter", "note"].includes(n.kind),
+      ),
+    [nodes],
+  );
+  function enqueueMaking(
+    partial: Omit<MakingEvent, "id" | "ts" | "projectId"> & {
+      projectId?: string;
+    },
+  ) {
+    const projectId = partial.projectId || liveProject.current;
+    if (!projectId) return;
+    makingQueueRef.current.push({
+      ...partial,
+      id: crypto.randomUUID(),
+      ts: Date.now(),
+      projectId,
+    });
+    if (makingQueueRef.current.length > 400) {
+      makingQueueRef.current = makingQueueRef.current.slice(-400);
+    }
+  }
+  function flushMakingEdit(targetNodeId?: string) {
+    const pending = makingPendingEditRef.current;
+    if (!pending) return;
+    if (targetNodeId && pending.nodeId !== targetNodeId) return;
+    if (pending.timer) {
+      window.clearTimeout(pending.timer);
+    }
+    makingPendingEditRef.current = null;
+    const doc = docsRef.current[pending.nodeId];
+    if (!doc || !doc.pid) return;
+    const prevText = makingLastTextRef.current[pending.nodeId] ?? "";
+    const patch = computeTextPatch(prevText, doc.content);
+    makingLastTextRef.current[pending.nodeId] = doc.content;
+    if (!patch) return;
+    const loc = editorRefs.current.main?.location();
+    const count = (makingEditCountRef.current[pending.nodeId] || 0) + 1;
+    makingEditCountRef.current[pending.nodeId] = count;
+    const area: MakingViewArea = shortStoryMode
+      ? "short_story"
+      : areaForNodeKind(pending.nodeKind);
+    const delta = patch.insert.length - patch.deleteCount;
+    enqueueMaking({
+      projectId: doc.pid,
+      kind: "text_edit",
+      area,
+      label:
+        patch.insert.length > 0
+          ? `${pending.nodeTitle}: +${patch.insert.length}字`
+          : `${pending.nodeTitle}: -${patch.deleteCount}字`,
+      nodeId: pending.nodeId,
+      nodeTitle: pending.nodeTitle,
+      nodeKind: pending.nodeKind,
+      tabName: shortStoryMode ? "短編モード" : pending.nodeTitle,
+      patch,
+      charsAfter: doc.content.length,
+      charsDelta: delta,
+      ...(loc ? { cursorLine: loc.line, cursorCol: loc.column } : {}),
+    });
+    if (count % 60 === 0) {
+      makingSnapshottedRef.current.add(pending.nodeId);
+      enqueueMaking({
+        projectId: doc.pid,
+        kind: "snapshot",
+        area,
+        label: `定期スナップショット: ${pending.nodeTitle}`,
+        nodeId: pending.nodeId,
+        nodeTitle: pending.nodeTitle,
+        nodeKind: pending.nodeKind,
+        content: doc.content,
+        charsAfter: doc.content.length,
+      });
+    }
+  }
+  async function flushMakingQueue(projectIdOverride?: string) {
+    flushMakingEdit();
+    if (makingQueueRef.current.length === 0) return;
+    const byProject = new Map<string, MakingEvent[]>();
+    const remaining: MakingEvent[] = [];
+    for (const ev of makingQueueRef.current) {
+      if (projectIdOverride && ev.projectId !== projectIdOverride) {
+        remaining.push(ev);
+        continue;
+      }
+      const list = byProject.get(ev.projectId) || [];
+      list.push(ev);
+      byProject.set(ev.projectId, list);
+    }
+    makingQueueRef.current = remaining;
+    for (const [projectId, batch] of byProject.entries()) {
+      for (let i = 0; i < batch.length; i += 200) {
+        await api
+          .system("making.append", {
+            project_id: projectId,
+            events: batch.slice(i, i + 200),
+          })
+          .catch(() => {});
+      }
+    }
+  }
+  function scheduleMakingEdit(
+    nodeId: string,
+    nodeTitle: string,
+    nodeKind: string,
+    nextContent: string,
+  ) {
+    const existing = makingPendingEditRef.current;
+    if (existing && existing.nodeId !== nodeId) {
+      flushMakingEdit(existing.nodeId);
+    }
+    if (makingLastTextRef.current[nodeId] === undefined) {
+      makingLastTextRef.current[nodeId] = nextContent;
+      return;
+    }
+    if (makingPendingEditRef.current?.timer) {
+      window.clearTimeout(makingPendingEditRef.current.timer);
+    }
+    const prevText = makingLastTextRef.current[nodeId] ?? "";
+    const diffMagnitude = Math.abs(nextContent.length - prevText.length);
+    const endsBreak = /[。！？\n]$/.test(nextContent.slice(-1));
+    const timer = window.setTimeout(
+      () => flushMakingEdit(nodeId),
+      diffMagnitude >= 20 || endsBreak ? 80 : 420,
+    );
+    makingPendingEditRef.current = { nodeId, nodeTitle, nodeKind, timer };
+  }
+  function openMakingStudio(tab: "stats" | "replay" = "stats") {
+    if (!pid) return;
+    setMakingStudio({ open: true, tab });
+  }
+  async function openOrCreatePlotHub(inSidePane = false) {
+    if (!pid) return;
+    const structure = await api.call("project.structure", { project_id: pid });
+    const list: Node[] = structure?.nodes || [];
+    let plotNode =
+      list.find((n) => n.kind === "note" && n.title.includes("プロット")) ||
+      list.find((n) => n.kind === "note");
+    if (!plotNode) {
+      plotNode = await api.call("node.create", {
+        project_id: pid,
+        kind: "note",
+        title: "プロット",
+        content:
+          "# プロット\n\n## あらすじ\n\n## 登場人物\n\n## 展開メモ\n",
+        parent: "",
+      });
+      const refreshed = await api.call("project.structure", { project_id: pid });
+      if (refreshed?.nodes) setNodes(refreshed.nodes);
+    }
+    if (!plotNode?.id) return;
+    if (shortStoryMode && inSidePane) {
+      if (reference === plotNode.id && referenceVisible) {
+        setReference("");
+        return;
+      }
+      setReferenceVisible(true);
+      await openNode(plotNode.id, "reference", pid);
+      return;
+    }
+    await openNode(plotNode.id, "main", pid);
+  }
+  function toggleShortStoryMode() {
+    if (!pid || !ready) return;
+    if (!shortStoryMode) {
+      setPlanningOpen(false);
+      setPlanningDocked(false);
+      setWritingOpen(false);
+      setReviewOpen(false);
+      setContinuousOpen(false);
+      setBrowserOpen(false);
+      setFocusMode(false);
+      setSplit(false);
+      setAiVisible(false);
+      setSidebar(false);
+      setBottom(false);
+      setShortStoryMode(true);
+      enqueueMaking({
+        kind: "mode_change",
+        area: "short_story",
+        label: "短編モードを開始",
+        tabName: "短編モード",
+      });
+      if (!active) {
+        const firstScene =
+          nodes.find((n) => n.kind === "scene") ||
+          nodes.find((n) => ["chapter", "note"].includes(n.kind)) ||
+          nodes[0];
+        if (firstScene) {
+          void safe(() => openNode(firstScene.id, "main", pid, undefined, true));
+        }
+      } else {
+        requestAnimationFrame(() => editorRefs.current.main?.focus());
+      }
+    } else {
+      setShortStoryMode(false);
+      setShortTargetEditing(false);
+      enqueueMaking({
+        kind: "mode_change",
+        area: "manuscript",
+        label: "通常IDEモードに復帰",
+        tabName: "通常IDE",
+      });
+      requestAnimationFrame(() => editorRefs.current.main?.focus());
+    }
+  }
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      void flushMakingQueue();
+    }, 2500);
+    const onUnload = () => {
+      void flushMakingQueue();
+    };
+    window.addEventListener("beforeunload", onUnload);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("beforeunload", onUnload);
+    };
+  }, []);
+  useEffect(() => {
+    if (!shortStoryMode) return;
+    const timer = window.setInterval(() => {
+      setMakingSessionTick((t) => t + 1);
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [shortStoryMode]);
+  useEffect(() => {
+    if (!ready || !pid) return;
+    let area: MakingViewArea = "manuscript";
+    let tabName = "本文";
+    let label = "";
+    const activeNode = active ? docsRef.current[active]?.node || nodeIndex.get(active) : undefined;
+    if (planningOpen || planningDocked) {
+      area = "planning";
+      tabName = "構成ボード";
+      label = planningDocked ? "構成ボードを本文と並べて表示" : "構成ボードを開く";
+    } else if (continuousOpen) {
+      area = "outline";
+      tabName = "通し原稿";
+      label = "通し原稿を開く";
+    } else if (reviewOpen) {
+      area = "writing_panel";
+      tabName = "統合推敲";
+      label = "統合推敲・比較票を開く";
+    } else if (writingOpen) {
+      area = "writing_panel";
+      tabName = "執筆管理";
+      label = "執筆管理パネルを開く";
+    } else if (browserOpen) {
+      area = "research";
+      tabName = "Web資料ブラウザ";
+      label = "Web資料ブラウザを開く";
+    } else if (aiVisible) {
+      area = "ai";
+      tabName = "AIアシスタント";
+      label = "AIアシスタントを開く";
+    } else if (preview) {
+      area = "preview";
+      tabName = "プレビュー";
+      label = `${activeNode?.title || "原稿"}のプレビューを表示`;
+    } else if (sidebar && panel === "research") {
+      area = "research";
+      tabName = "資料検索";
+      label = "資料パネルを開く";
+    } else if (sidebar && panel === "export") {
+      area = "export";
+      tabName = "書き出し";
+      label = "書き出しパネルを開く";
+    } else if (shortStoryMode) {
+      area = "short_story";
+      tabName = activeNode ? `短編: ${activeNode.title}` : "短編モード";
+      label = activeNode ? `短編モードで「${activeNode.title}」を執筆` : "短編モード";
+    } else if (activeNode) {
+      area = areaForNodeKind(activeNode.kind);
+      tabName = activeNode.title;
+      label = `タブ表示: ${activeNode.title}`;
+    } else {
+      return;
+    }
+    const sig = `${pid}|${area}|${tabName}|${activeNode?.id || ""}|${reference || ""}`;
+    if (makingLastViewSigRef.current === sig) return;
+    makingLastViewSigRef.current = sig;
+    if (active && docsRef.current[active] && makingLastTextRef.current[active] === undefined) {
+      makingLastTextRef.current[active] = docsRef.current[active].content;
+      if (!makingSnapshottedRef.current.has(active)) {
+        makingSnapshottedRef.current.add(active);
+        enqueueMaking({
+          projectId: pid,
+          kind: "snapshot",
+          area,
+          label: `本文スナップショット: ${activeNode?.title || active}`,
+          nodeId: active,
+          nodeTitle: activeNode?.title,
+          nodeKind: activeNode?.kind,
+          content: docsRef.current[active].content,
+          charsAfter: docsRef.current[active].content.length,
+        });
+      }
+    }
+    enqueueMaking({
+      projectId: pid,
+      kind: "view_switch",
+      area,
+      label,
+      tabName,
+      ...(activeNode ? { nodeId: activeNode.id, nodeTitle: activeNode.title, nodeKind: activeNode.kind } : {}),
+    });
+  }, [
+    ready,
+    pid,
+    panel,
+    sidebar,
+    planningOpen,
+    planningDocked,
+    writingOpen,
+    reviewOpen,
+    continuousOpen,
+    preview,
+    aiVisible,
+    browserOpen,
+    shortStoryMode,
+    focusMode,
+    split,
+    active,
+    reference,
+  ]);
   function changeFeature(key: Feature, enabled: boolean) {
     if (
       !enabled &&
@@ -3634,6 +4134,46 @@ function App() {
       name: "AIハーネス・外部API設定を開く",
       key: "",
       run: () => setHarnessModal({ open: true, tab: "harnesses" }),
+    },
+    {
+      id: "shortStoryMode",
+      name: shortStoryMode ? "短編モードを終了" : "短編モードに切り替え",
+      key: "",
+      run: toggleShortStoryMode,
+    },
+    {
+      id: "makingStats",
+      name: "作品の制作統計・インポートを開く",
+      key: "",
+      run: () => openMakingStudio("stats"),
+    },
+    {
+      id: "makingReplay",
+      name: "執筆メイキング・タイムラプスをリプレイ",
+      key: "",
+      run: () => openMakingStudio("replay"),
+    },
+    {
+      id: "openPlotHub",
+      name: "フラットなプロットを開く / 作成",
+      key: "",
+      run: () => void safe(() => openOrCreatePlotHub(shortStoryMode)),
+    },
+    {
+      id: "aiOrganizeHierarchy",
+      name: "プロット・下書きをAIで自動階層分け",
+      key: "",
+      run: () => {
+        if (pid) setHierarchyModalOpen(true);
+      },
+    },
+    {
+      id: "chimeraStudio",
+      name: "Chimera 囲いオーケストレーターを開く（並列・監督・Vibe）",
+      key: "",
+      run: () => {
+        if (pid) setChimeraModalOpen(true);
+      },
     },
     {
       id: "snippet",
@@ -4424,9 +4964,15 @@ function App() {
           : {}),
         prompt: aiPrompt,
         provider,
-        model,
+        model:
+          provider === "custom_api"
+            ? activeApiProfile?.model || model || "custom"
+            : model,
         reasoning_effort: reasoningEffort,
         endpoint,
+        ...(provider === "custom_api" && activeApiProfile
+          ? { api_profile_id: activeApiProfile.id }
+          : {}),
         consented: true,
       });
       setAiPrompt("");
@@ -4685,6 +5231,7 @@ function App() {
                   saveError: undefined,
                 },
               }));
+              scheduleMakingEdit(id, d.node.title, d.node.kind, value);
               recoveryFailures.current.delete(id);
             }}
             onReady={(ed) => {
@@ -4910,7 +5457,7 @@ function App() {
   const customizedNavigation = isNavigationCustomized(customUI.navigation);
   return (
     <div
-      className={`app${focusMode ? " is-focused" : ""}${focusMode && deskFocus ? " is-desk-focused" : ""}`}
+      className={`app${focusMode ? " is-focused" : ""}${focusMode && deskFocus ? " is-desk-focused" : ""}${shortStoryMode ? " is-short-story" : ""}${shortStoryMode && reference && referenceVisible ? " has-short-plot" : ""}`}
       data-assistant-position={ui.assistantPosition}
       data-sidebar-position={customUI.sidebarPosition}
       data-ui-region="app"
@@ -4998,116 +5545,208 @@ function App() {
         />
       )}
       <header className="titlebar" data-ui-region="titlebar">
-        <div className="title-left">
-          <div className="brand">
-            <BookOpen size={17} />
-            <strong>
-              NOVEL<span>IDE</span>
-            </strong>
+        {shortStoryMode ? (
+          <div className="short-story-titlebar">
+            <div className="short-story-brand">
+              <Feather size={15} />
+              <strong>{projectIndex.get(pid)?.name || "短編執筆"}</strong>
+              <span className="short-story-pill">短編モード</span>
+            </div>
+            {shortStoryScenes.length > 0 && (
+              <select
+                className="short-story-scene-select"
+                aria-label="場面を切り替え"
+                value={active || ""}
+                onChange={(e) => {
+                  if (e.target.value) {
+                    void safe(() =>
+                      openNode(e.target.value, "main", pid, undefined, true),
+                    );
+                  }
+                }}
+              >
+                {shortStoryScenes.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.title}
+                  </option>
+                ))}
+              </select>
+            )}
+            <span className="spacer" />
+            <div className="short-story-actions">
+              <button
+                aria-label="プロットを開閉"
+                aria-pressed={Boolean(reference && referenceVisible)}
+                disabled={!pid}
+                onClick={() => void safe(() => openOrCreatePlotHub(true))}
+              >
+                <NotebookPen size={14} />
+                <span>プロット</span>
+              </button>
+              <button
+                aria-label="AI自動階層分け"
+                disabled={!pid}
+                onClick={() => setHierarchyModalOpen(true)}
+              >
+                <FolderTree size={14} />
+                <span>AI整理</span>
+              </button>
+              <button
+                aria-label="プレビュー"
+                aria-pressed={preview}
+                disabled={!active}
+                onClick={() => setPreview((v) => !v)}
+              >
+                <BookOpen size={14} />
+                <span>プレビュー</span>
+              </button>
+              <button
+                aria-label="制作統計・メイキング"
+                disabled={!pid}
+                onClick={() => openMakingStudio("stats")}
+              >
+                <BarChart3 size={14} />
+                <span>統計・メイキング</span>
+              </button>
+              <button
+                className={hasDirtyDocs ? "has-dirty" : ""}
+                aria-label="保存"
+                onClick={() => safe(saveAll)}
+              >
+                <Save size={14} />
+                <span>保存</span>
+              </button>
+              <button
+                className="short-story-exit-btn"
+                onClick={toggleShortStoryMode}
+              >
+                <Minimize2 size={14} />
+                <span>通常IDEに戻る</span>
+              </button>
+            </div>
           </div>
-          <button
-            className="title-sidebar-toggle"
-            title={`サイドバー（${keybindings.sidebar}）`}
-            aria-label="サイドバー"
-            aria-pressed={sidebar}
-            onClick={() => toggleSurface(setSidebar)}
-          >
-            <PanelLeft size={16} />
-          </button>
-          <div
-            className="document-navigation"
-            role="group"
-            aria-label="原稿の移動履歴"
-          >
+        ) : (
+          <>
+            <div className="title-left">
+              <div className="brand">
+                <BookOpen size={17} />
+                <strong>
+                  NOVEL<span>IDE</span>
+                </strong>
+              </div>
+              <button
+                className="title-sidebar-toggle"
+                title={`サイドバー（${keybindings.sidebar}）`}
+                aria-label="サイドバー"
+                aria-pressed={sidebar}
+                onClick={() => toggleSurface(setSidebar)}
+              >
+                <PanelLeft size={16} />
+              </button>
+              <div
+                className="document-navigation"
+                role="group"
+                aria-label="原稿の移動履歴"
+              >
+                <button
+                  aria-label="原稿の前の位置へ戻る"
+                  title="前の位置（Alt+←）"
+                  disabled={!navigation.canBack || !ready}
+                  onClick={() => safe(() => navigateDocument(-1))}
+                >
+                  ←
+                </button>
+                <button
+                  aria-label="原稿の次の位置へ進む"
+                  title="次の位置（Alt+→）"
+                  disabled={!navigation.canForward || !ready}
+                  onClick={() => safe(() => navigateDocument(1))}
+                >
+                  →
+                </button>
+                <button
+                  aria-label="最後の編集位置へ移動"
+                  disabled={!navigation.lastEdit || !ready}
+                  onClick={() => safe(() => navigateDocument("edit"))}
+                >
+                  編集位置
+                </button>
+              </div>
+            </div>
             <button
-              aria-label="原稿の前の位置へ戻る"
-              title="前の位置（Alt+←）"
-              disabled={!navigation.canBack || !ready}
-              onClick={() => safe(() => navigateDocument(-1))}
+              className="command-trigger"
+              disabled={!ready}
+              onClick={() => {
+                setPalette("command");
+                setPaletteQuery("");
+              }}
             >
-              ←
+              <Search size={14} />
+              <span>文書を開く・機能を探す</span>
+              <kbd>Ctrl ⇧ P</kbd>
             </button>
-            <button
-              aria-label="原稿の次の位置へ進む"
-              title="次の位置（Alt+→）"
-              disabled={!navigation.canForward || !ready}
-              onClick={() => safe(() => navigateDocument(1))}
-            >
-              →
-            </button>
-            <button
-              aria-label="最後の編集位置へ移動"
-              disabled={!navigation.lastEdit || !ready}
-              onClick={() => safe(() => navigateDocument("edit"))}
-            >
-              編集位置
-            </button>
-          </div>
-        </div>
-        <button
-          className="command-trigger"
-          disabled={!ready}
-          onClick={() => {
-            setPalette("command");
-            setPaletteQuery("");
-          }}
-        >
-          <Search size={14} />
-          <span>文書を開く・機能を探す</span>
-          <kbd>Ctrl ⇧ P</kbd>
-        </button>
-        <div className="title-actions">
-          <div
-            className="title-phase1-actions"
-            role="group"
-            aria-label="執筆の基本操作"
-          >
-            <button
-              title="プレビュー"
-              hidden={!features.preview}
-              aria-label="プレビュー"
-              aria-pressed={preview}
-              disabled={!active}
-              onClick={() => setPreview((v) => !v)}
-            >
-              <BookOpen size={15} />
-              <span>プレビュー</span>
-            </button>
-            <button
-              title={`分割（${keybindings.split}）`}
-              hidden={!features.split}
-              disabled={!active}
-              aria-label="分割"
-              aria-pressed={split}
-              onClick={() => toggleSurface(setSplit)}
-            >
-              <Columns2 size={15} />
-              <span>分割</span>
-            </button>
-            <button
-              title={
-                focusMode
-                  ? "集中モードを終了（Esc）"
-                  : `集中モード（${keybindings.focus}）`
-              }
-              aria-label={focusMode ? "集中モードを終了" : "集中モード"}
-              aria-pressed={focusMode}
-              disabled={!active}
-              onClick={toggleFocus}
-            >
-              {focusMode ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-              <span>{focusMode ? "集中解除" : "集中"}</span>
-            </button>
-            <button
-              className={hasDirtyDocs ? "has-dirty" : ""}
-              title={`保存（${keybindings.save}）`}
-              aria-label="保存"
-              onClick={() => safe(saveAll)}
-            >
-              <Save size={15} />
-              <span>保存</span>
-            </button>
-          </div>
+            <div className="title-actions">
+              <div
+                className="title-phase1-actions"
+                role="group"
+                aria-label="執筆の基本操作"
+              >
+                <button
+                  title="最小限UIの短編モードに切り替え"
+                  aria-label="短編モード"
+                  aria-pressed={shortStoryMode}
+                  disabled={!pid || !ready}
+                  onClick={toggleShortStoryMode}
+                >
+                  <Feather size={15} />
+                  <span>短編</span>
+                </button>
+                <button
+                  title="プレビュー"
+                  hidden={!features.preview}
+                  aria-label="プレビュー"
+                  aria-pressed={preview}
+                  disabled={!active}
+                  onClick={() => setPreview((v) => !v)}
+                >
+                  <BookOpen size={15} />
+                  <span>プレビュー</span>
+                </button>
+                <button
+                  title={`分割（${keybindings.split}）`}
+                  hidden={!features.split}
+                  disabled={!active}
+                  aria-label="分割"
+                  aria-pressed={split}
+                  onClick={() => toggleSurface(setSplit)}
+                >
+                  <Columns2 size={15} />
+                  <span>分割</span>
+                </button>
+                <button
+                  title={
+                    focusMode
+                      ? "集中モードを終了（Esc）"
+                      : `集中モード（${keybindings.focus}）`
+                  }
+                  aria-label={focusMode ? "集中モードを終了" : "集中モード"}
+                  aria-pressed={focusMode}
+                  disabled={!active}
+                  onClick={toggleFocus}
+                >
+                  {focusMode ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+                  <span>{focusMode ? "集中解除" : "集中"}</span>
+                </button>
+                <button
+                  className={hasDirtyDocs ? "has-dirty" : ""}
+                  title={`保存（${keybindings.save}）`}
+                  aria-label="保存"
+                  onClick={() => safe(saveAll)}
+                >
+                  <Save size={15} />
+                  <span>保存</span>
+                </button>
+              </div>
           <details
             className="phase-menu"
             onClick={(e) => {
@@ -5217,6 +5856,36 @@ function App() {
                   }}
                 >
                   原稿を書き出す
+                </button>
+                <button
+                  disabled={!pid || !ready}
+                  onClick={() => openMakingStudio("stats")}
+                >
+                  制作統計・インポート
+                </button>
+                <button
+                  disabled={!pid || !ready}
+                  onClick={() => openMakingStudio("replay")}
+                >
+                  メイキング・リプレイ
+                </button>
+                <button
+                  disabled={!pid || !ready}
+                  onClick={() => void safe(() => openOrCreatePlotHub(false))}
+                >
+                  プロットを開く / 作成
+                </button>
+                <button
+                  disabled={!pid || !ready}
+                  onClick={() => setHierarchyModalOpen(true)}
+                >
+                  プロット・下書きをAI自動階層分け
+                </button>
+                <button
+                  disabled={!pid || !ready}
+                  onClick={() => setChimeraModalOpen(true)}
+                >
+                  Chimera 囲い（並列・監督・Vibe）
                 </button>
               </div>
               <details className="phase-submenu" data-phase="3">
@@ -5391,6 +6060,8 @@ function App() {
             <CircleHelp size={16} />
           </button>
         </div>
+          </>
+        )}
       </header>
       <div className="workbench" data-ui-region="workbench">
         <nav
@@ -5590,6 +6261,26 @@ function App() {
                   >
                     <BookOpen size={13} />
                     <span>章</span>
+                  </button>
+                  <button
+                    className="explorer-create-btn"
+                    title="フラットなプロットを開く / 作成"
+                    aria-label="プロット"
+                    disabled={!pid}
+                    onClick={() => void safe(() => openOrCreatePlotHub(false))}
+                  >
+                    <NotebookPen size={13} />
+                    <span>プロット</span>
+                  </button>
+                  <button
+                    className="explorer-create-btn"
+                    title="プロットや長文をAI・自動判定で階層分け"
+                    aria-label="AI階層分け"
+                    disabled={!pid}
+                    onClick={() => setHierarchyModalOpen(true)}
+                  >
+                    <FolderTree size={13} />
+                    <span>AI整理</span>
                   </button>
                 </div>
                 <div className="tree">
@@ -6723,13 +7414,7 @@ function App() {
                         state={careState}
                         analysis={careAnalysis}
                         otherBusy={aiBusy || !features.ai}
-                        destination={
-                          provider === "mock"
-                            ? "デモ（外部送信なし）"
-                            : provider === "local"
-                              ? `${endpoint} · ${model}`
-                              : `${provider === "chatgpt" ? "ChatGPTプラン" : "OpenAI API"} · ${model}`
-                        }
+                        destination={providerSummaryLabel()}
                         analyze={() => {
                           if (features.ai) setModal({ type: "care-consent" });
                         }}
@@ -8084,6 +8769,95 @@ function App() {
                   ))}
                 </select>
               </div>
+              <div className="ai-quick-model-bar">
+                <div className="ai-quick-model-head">
+                  <span>使用モデル</span>
+                  {provider === "custom_api" && activeApiProfile ? (
+                    <span
+                      className={`ai-auth-pill${
+                        (activeApiProfile as any).hasKey ? " is-ok" : " is-warn"
+                      }`}
+                      title={
+                        (activeApiProfile as any).keyMasked
+                          ? `認証済 (${(activeApiProfile as any).keySource}: ${(activeApiProfile as any).keyMasked})`
+                          : "APIキー未設定"
+                      }
+                    >
+                      {(activeApiProfile as any).hasKey
+                        ? (activeApiProfile as any).keySource === "dsh-credentials"
+                          ? "✓ DSH自動認証"
+                          : (activeApiProfile as any).keySource === "env" ||
+                              (activeApiProfile as any).keySource === "workspace-env" ||
+                              (activeApiProfile as any).keySource === "dsh-env"
+                            ? "✓ 環境変数"
+                            : "✓ 認証済"
+                        : "⚠ キー未設定"}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="ai-quick-model-row">
+                  <select
+                    aria-label="使用モデルのクイック切替"
+                    disabled={aiBusy || careAnalysis?.busy}
+                    value={
+                      provider === "custom_api" && activeApiProfile
+                        ? `profile:${activeApiProfile.id}`
+                        : `provider:${provider}`
+                    }
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val.startsWith("profile:")) {
+                        const nextId = val.slice("profile:".length);
+                        void safe(async () => {
+                          const updated = await api.system("api_profile.select", {
+                            id: nextId,
+                          });
+                          if (updated) {
+                            setApiProfilesState(updated);
+                            const chosen = updated.profiles?.find(
+                              (pr: any) => pr.id === nextId,
+                            );
+                            aiModels.current[provider] = model;
+                            setProvider("custom_api");
+                            if (chosen?.model) {
+                              setModel(chosen.model);
+                              aiModels.current.custom_api = chosen.model;
+                            }
+                          }
+                        });
+                      } else if (val.startsWith("provider:")) {
+                        changeProvider(val.slice("provider:".length) as AIProvider);
+                      }
+                    }}
+                  >
+                    {apiProfilesState.profiles.length > 0 && (
+                      <optgroup label="DSH 自動連携・カスタムAPI">
+                        {apiProfilesState.profiles.map((prof: any) => (
+                          <option key={prof.id} value={`profile:${prof.id}`}>
+                            {prof.hasKey ? "✓ " : "⚠ "}
+                            {prof.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    <optgroup label="標準プロバイダー">
+                      <option value="provider:openai">OpenAI API ({aiModels.current.openai || "gpt-4.1-mini"})</option>
+                      <option value="provider:chatgpt">ChatGPT プラン</option>
+                      <option value="provider:local">ローカルモデル ({endpoint})</option>
+                      <option value="provider:mock">デモ · 外部送信なし</option>
+                    </optgroup>
+                  </select>
+                  <button
+                    type="button"
+                    title="モデル・APIキー・DSH連携設定を開く"
+                    onClick={() =>
+                      setHarnessModal({ open: true, tab: "providers" })
+                    }
+                  >
+                    キー・管理
+                  </button>
+                </div>
+              </div>
               <div className="scope-label">
                 <FileText size={12} />
                 {aiScope.length
@@ -8096,15 +8870,7 @@ function App() {
                 onToggle={(e) => setAiConfigOpen(e.currentTarget.open)}
               >
                 <summary>
-                  接続・読取範囲の設定（
-                  {provider === "mock"
-                    ? "デモ"
-                    : provider === "local"
-                      ? "ローカル"
-                      : provider === "chatgpt"
-                        ? "ChatGPT"
-                        : "OpenAI"}
-                  ）
+                  接続・読取範囲の設定（{providerSummaryLabel()}）
                 </summary>
                 <div className="ai-connection-body">
                   <GuideButton section="19" label="AI接続と会話の使い方" />
@@ -8119,7 +8885,52 @@ function App() {
                     <option value="local">ローカルモデル</option>
                     <option value="openai">OpenAI API</option>
                     <option value="chatgpt">ChatGPTプラン</option>
+                    <option value="custom_api">DSH互換 カスタムAPI（4形式）</option>
                   </select>
+                  {provider === "custom_api" && (
+                    <div className="harness-inline-select">
+                      <span>APIプロファイル（4形式対応）</span>
+                      <div className="harness-inline-row">
+                        <select
+                          aria-label="使用するAPIプロファイル"
+                          disabled={aiBusy || careAnalysis?.busy}
+                          value={apiProfilesState.activeId}
+                          onChange={(e) => {
+                            const nextId = e.target.value;
+                            void safe(async () => {
+                              const updated = await api.system("api_profile.select", {
+                                id: nextId,
+                              });
+                              if (updated) {
+                                setApiProfilesState(updated);
+                                const chosen = updated.profiles?.find(
+                                  (pr: any) => pr.id === nextId,
+                                );
+                                if (chosen?.model) setModel(chosen.model);
+                              }
+                            });
+                          }}
+                        >
+                          {!apiProfilesState.profiles.length && (
+                            <option value="">未登録（右の設定から追加）</option>
+                          )}
+                          {apiProfilesState.profiles.map((prof) => (
+                            <option key={prof.id} value={prof.id}>
+                              {prof.name} ({prof.api} · {prof.model})
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHarnessModal({ open: true, tab: "providers" })
+                          }
+                        >
+                          設定を開く
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   {provider === "openai" && (
                     <OpenAIKeyPanel disabled={!!(aiBusy || careAnalysis?.busy)} />
                   )}
@@ -8180,7 +8991,13 @@ function App() {
                         <option value="builtin:pi">内蔵 Pi ハーネス（標準）</option>
                         {harnessState.harnesses.map((h) => (
                           <option key={h.id} value={h.id}>
-                            {h.name} ({h.kind === "stdio" ? "STDIO" : "HTTP"})
+                            {h.name} (
+                            {h.kind === "cli"
+                              ? "CLI"
+                              : h.kind === "stdio"
+                                ? "STDIO"
+                                : "HTTP"}
+                            )
                           </option>
                         ))}
                       </select>
@@ -8194,6 +9011,14 @@ function App() {
                       </button>
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    className="chimera-launch-btn"
+                    disabled={!pid}
+                    onClick={() => setChimeraModalOpen(true)}
+                  >
+                    Chimera 囲い（並列執筆・監督リワーク）を開く
+                  </button>
                   <details>
                     <summary>
                       読取対象を選択{" "}
@@ -8679,86 +9504,180 @@ function App() {
         )}
       </div>
       <footer className="statusbar" data-ui-region="statusbar">
-        <span className="saved-state" role="status" aria-live="polite">
-          {coreDown
-            ? "Core停止"
-            : current?.saving
-              ? "保存中…"
-              : current?.conflict
-                ? "競合"
-                : current?.dirty
-                  ? current.saveError
-                    ? "保存失敗・未保存"
-                    : "未保存"
-                  : current
-                    ? "✓ 保存済み"
-                    : "準備完了"}
-        </span>
-        {pid && features.writing && ui.progressVisible && (
-          <CompactProgress
-            key={`${workspace}:${pid}`}
-            projectId={pid}
-            open={() => {
-              setReviewOpen(false);
-              setWritingOpen(true);
-              setContinuousOpen(false);
-              setBrowserOpen(false);
-              setDeskView({ key: Date.now(), tab: "progress" });
-            }}
-          />
-        )}
-        {message && (
-          <button
-            className="status-message"
-            aria-label="状態メッセージを閉じる"
-            data-error={messageIsError}
-            onClick={() => setMessage("")}
-          >
-            {message}
-          </button>
-        )}
-        <span className="spacer" />
-        {current && (
-          <>
-            {focusMode && (
-              <span className="focus-status">集中モード · Escで戻る</span>
-            )}
-            <span>{characterCount.toLocaleString()} 文字</span>
-            <span className="status-manuscript-pages">
-              約 {Math.max(0, Math.ceil(characterCount / 400)).toLocaleString()} 枚
+        {shortStoryMode ? (
+          <div className="short-story-statusbar" data-tick={makingSessionTick}>
+            <span className="saved-state" role="status" aria-live="polite">
+              {coreDown
+                ? "Core停止"
+                : current?.saving
+                  ? "保存中…"
+                  : current?.conflict
+                    ? "競合"
+                    : current?.dirty
+                      ? "未保存"
+                      : current
+                        ? "✓ 保存済み"
+                        : "準備完了"}
             </span>
-          </>
-        )}
-        <button aria-label="すべて保存" onClick={() => safe(saveAll)}>
-          <Save size={12} />
-        </button>
-        <details className="status-details">
-          <summary>詳細</summary>
-          <div className="status-details-popover">
-            <div className="status-details-meta">
-              <span className="status-brand">
-                <BookOpen size={12} />
-                LOCAL
-              </span>
-              {current && (
-                <>
-                  <span>{current.eol}</span>
-                  <span>UTF-8</span>
-                  <span>Markdown</span>
-                </>
-              )}
-            </div>
+            {current && (
+              <>
+                <span className="short-story-count">
+                  {characterCount.toLocaleString()} 字（原稿用紙 約{" "}
+                  {Math.max(0, Math.ceil(characterCount / 400)).toLocaleString()} 枚）
+                </span>
+                <div className="short-story-goal">
+                  <div className="short-story-progress" aria-hidden="true">
+                    <div
+                      className="short-story-progress-fill"
+                      style={{
+                        width: `${Math.min(100, Math.round((characterCount / Math.max(1, shortStoryTargetChars)) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                  {shortTargetEditing ? (
+                    <form
+                      className="short-story-target-form"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const parsed = Number(shortTargetInput);
+                        if (Number.isFinite(parsed) && parsed >= 200 && parsed <= 200_000) {
+                          setShortStoryTargetChars(Math.round(parsed));
+                        }
+                        setShortTargetEditing(false);
+                      }}
+                    >
+                      <input
+                        type="number"
+                        min={200}
+                        max={200000}
+                        step={500}
+                        aria-label="短編目標文字数"
+                        value={shortTargetInput}
+                        onChange={(e) => setShortTargetInput(e.target.value)}
+                        onBlur={() => setShortTargetEditing(false)}
+                        autoFocus
+                      />
+                    </form>
+                  ) : (
+                    <button
+                      className="short-story-target-btn"
+                      title="クリックして目標文字数を変更"
+                      onClick={() => {
+                        setShortTargetInput(String(shortStoryTargetChars));
+                        setShortTargetEditing(true);
+                      }}
+                    >
+                      目標 {characterCount.toLocaleString()} /{" "}
+                      {shortStoryTargetChars.toLocaleString()} 字
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+            <span className="spacer" />
+            <span className="short-story-elapsed">
+              今回 {formatDurationJa(Date.now() - makingSessionStartRef.current)}
+            </span>
             <button
-              onClick={(e) => {
-                const container = e.currentTarget.closest("details");
-                if (container) container.open = false;
-                toggleSurface(setBottom);
-              }}
+              className="short-story-stat-link"
+              onClick={() => openMakingStudio("replay")}
             >
-              出力ジョブ・診断を開く
+              <Film size={12} />
+              <span>メイキング再生</span>
             </button>
           </div>
-        </details>
+        ) : (
+          <>
+            <span className="saved-state" role="status" aria-live="polite">
+              {coreDown
+                ? "Core停止"
+                : current?.saving
+                  ? "保存中…"
+                  : current?.conflict
+                    ? "競合"
+                    : current?.dirty
+                      ? current.saveError
+                        ? "保存失敗・未保存"
+                        : "未保存"
+                      : current
+                        ? "✓ 保存済み"
+                        : "準備完了"}
+            </span>
+            {pid && features.writing && ui.progressVisible && (
+              <CompactProgress
+                key={`${workspace}:${pid}`}
+                projectId={pid}
+                open={() => {
+                  setReviewOpen(false);
+                  setWritingOpen(true);
+                  setContinuousOpen(false);
+                  setBrowserOpen(false);
+                  setDeskView({ key: Date.now(), tab: "progress" });
+                }}
+              />
+            )}
+            {message && (
+              <button
+                className="status-message"
+                aria-label="状態メッセージを閉じる"
+                data-error={messageIsError}
+                onClick={() => setMessage("")}
+              >
+                {message}
+              </button>
+            )}
+            <span className="spacer" />
+            {current && (
+              <>
+                {focusMode && (
+                  <span className="focus-status">集中モード · Escで戻る</span>
+                )}
+                <span>{characterCount.toLocaleString()} 文字</span>
+                <span className="status-manuscript-pages">
+                  約 {Math.max(0, Math.ceil(characterCount / 400)).toLocaleString()} 枚
+                </span>
+              </>
+            )}
+            <button
+              title="制作統計・メイキング"
+              aria-label="制作統計・メイキング"
+              disabled={!pid}
+              onClick={() => openMakingStudio("stats")}
+            >
+              <BarChart3 size={12} />
+            </button>
+            <button aria-label="すべて保存" onClick={() => safe(saveAll)}>
+              <Save size={12} />
+            </button>
+            <details className="status-details">
+              <summary>詳細</summary>
+              <div className="status-details-popover">
+                <div className="status-details-meta">
+                  <span className="status-brand">
+                    <BookOpen size={12} />
+                    LOCAL
+                  </span>
+                  {current && (
+                    <>
+                      <span>{current.eol}</span>
+                      <span>UTF-8</span>
+                      <span>Markdown</span>
+                    </>
+                  )}
+                </div>
+                <button
+                  onClick={(e) => {
+                    const container = e.currentTarget.closest("details");
+                    if (container) container.open = false;
+                    toggleSurface(setBottom);
+                  }}
+                >
+                  出力ジョブ・診断を開く
+                </button>
+              </div>
+            </details>
+          </>
+        )}
       </footer>
       {message && (
         <div
@@ -9361,13 +10280,7 @@ function App() {
               <>
                 <p>
                   送信先:{" "}
-                  <strong>
-                    {provider === "mock"
-                      ? "デモ（外部送信なし）"
-                      : provider === "local"
-                        ? `${endpoint} · ${model}`
-                        : `${provider === "chatgpt" ? "ChatGPTプラン" : "OpenAI API"} · ${model}`}
-                  </strong>
+                  <strong>{providerSummaryLabel()}</strong>
                 </p>
                 <p>
                   送る内容はCoreの応答、メモリ、開いている原稿・未保存・保存失敗・競合の件数です。原稿本文、原稿名、執筆会話、パス、認証情報は渡しません。
@@ -9401,13 +10314,13 @@ function App() {
                 <p>
                   送信先:{" "}
                   <strong>
-                    {provider === "mock"
-                      ? "デモ（外部送信なし）"
-                      : provider === "local"
-                        ? endpoint
-                        : provider === "chatgpt"
-                          ? "ChatGPTプラン · api.openai.com"
-                          : "OpenAI API"}
+                    {harnessState.activeId !== "builtin:pi"
+                      ? `外部ハーネス: ${
+                          harnessState.harnesses.find(
+                            (h) => h.id === harnessState.activeId,
+                          )?.name || harnessState.activeId
+                        }`
+                      : providerSummaryLabel()}
                   </strong>
                 </p>
                 <p>
@@ -9779,7 +10692,7 @@ function App() {
                         setModal(null);
                         if (modeNames[data.mode]) setAiMode(data.mode);
                         if (
-                          ["mock", "local", "openai", "chatgpt"].includes(
+                          ["mock", "local", "openai", "chatgpt", "custom_api"].includes(
                             data.provider,
                           )
                         )
@@ -9848,7 +10761,65 @@ function App() {
         initialTab={harnessModal.tab}
         projectId={pid}
         onChanged={setHarnessState}
+        onApiProfilesChanged={setApiProfilesState}
+        onSelectCustomApiProvider={() => changeProvider("custom_api")}
         onClose={() => setHarnessModal((prev) => ({ ...prev, open: false }))}
+      />
+      {pid && (
+        <HierarchyOrganizerModal
+          open={hierarchyModalOpen}
+          projectId={pid}
+          nodes={nodes}
+          docs={docs}
+          activeNodeId={active}
+          provider={provider}
+          model={
+            provider === "custom_api"
+              ? activeApiProfile?.model || model || "custom"
+              : model
+          }
+          endpoint={endpoint}
+          activeApiProfileId={activeApiProfile?.id}
+          onApplied={async (firstCreatedId) => {
+            const structure = await api.call("project.structure", {
+              project_id: pid,
+            });
+            if (structure?.nodes) setNodes(structure.nodes);
+            if (firstCreatedId) {
+              await openNode(firstCreatedId, "main", pid, undefined, true);
+            }
+          }}
+          onClose={() => setHierarchyModalOpen(false)}
+        />
+      )}
+      {pid && (
+        <ChimeraStudioModal
+          open={chimeraModalOpen}
+          projectId={pid}
+          projectName={projectIndex.get(pid)?.name || ""}
+          nodes={nodes}
+          harnesses={harnessState.harnesses}
+          apiProfiles={apiProfilesState.profiles}
+          onOpenHarnessSettings={(tab) => {
+            setChimeraModalOpen(false);
+            setHarnessModal({ open: true, tab: tab || "harnesses" });
+          }}
+          onRefreshNodes={async () => {
+            const structure = await api.call("project.structure", {
+              project_id: pid,
+            });
+            if (structure?.nodes) setNodes(structure.nodes);
+          }}
+          onClose={() => setChimeraModalOpen(false)}
+        />
+      )}
+      <MakingStudioModal
+        open={makingStudio.open}
+        initialTab={makingStudio.tab}
+        projectId={pid}
+        projectName={projectIndex.get(pid)?.name || ""}
+        onBeforeLoad={() => flushMakingQueue(pid)}
+        onClose={() => setMakingStudio((prev) => ({ ...prev, open: false }))}
       />
     </div>
   );

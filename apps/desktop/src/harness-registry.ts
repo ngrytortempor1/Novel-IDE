@@ -4,23 +4,122 @@ import { randomUUID } from "node:crypto";
 
 export const BUILTIN_PI_HARNESS_ID = "builtin:pi";
 
-export type CustomHarnessKind = "stdio" | "http";
+export type CustomHarnessKind = "cli" | "stdio" | "http";
+export type CliPromptDelivery = "file" | "stdin" | "arg";
+export type CliOutputMode = "vibe-streaming" | "json-lines" | "text";
 
 export type CustomHarnessConfig = {
   id: string;
   name: string;
   kind: CustomHarnessKind;
   description?: string;
-  // For kind === "stdio"
+  // For kind === "stdio" | "cli"
   command?: string;
   args?: string[];
   cwd?: string;
   env?: Record<string, string>;
+  // For kind === "cli"
+  promptDelivery?: CliPromptDelivery;
+  outputMode?: CliOutputMode;
+  passHostEnv?: boolean;
   // For kind === "http"
   url?: string;
   headers?: Record<string, string>;
   timeoutMs?: number;
 };
+
+export type HarnessPreset = Omit<CustomHarnessConfig, "id"> & {
+  presetId: string;
+  cliName: string;
+  badge: string;
+};
+
+export const HARNESS_PRESETS: HarnessPreset[] = [
+  {
+    presetId: "vibe-streaming",
+    cliName: "vibe",
+    badge: "Mistral Vibe (推奨)",
+    name: "Mistral Vibe (自動承認・ストリーミング)",
+    kind: "cli",
+    description:
+      "Mistral Vibe CLI を非対話モード (--output streaming) で実行し、応答をリアルタイム表示します。",
+    command: "vibe",
+    args: [
+      "--prompt-file",
+      "{{prompt_file}}",
+      "--output",
+      "streaming",
+      "--auto-approve",
+    ],
+    cwd: "{{project_dir}}",
+    promptDelivery: "file",
+    outputMode: "vibe-streaming",
+    passHostEnv: true,
+    timeoutMs: 300_000,
+  },
+  {
+    presetId: "vibe-text",
+    cliName: "vibe",
+    badge: "Mistral Vibe (シンプル)",
+    name: "Mistral Vibe (テキスト出力)",
+    kind: "cli",
+    description:
+      "Mistral Vibe CLI に標準入力でプロンプトを渡し、テキスト応答を受け取ります。",
+    command: "vibe",
+    args: ["-p", "--output", "text", "--auto-approve"],
+    cwd: "{{project_dir}}",
+    promptDelivery: "stdin",
+    outputMode: "text",
+    passHostEnv: true,
+    timeoutMs: 300_000,
+  },
+  {
+    presetId: "claude-cli",
+    cliName: "claude",
+    badge: "Claude Code",
+    name: "Claude Code CLI",
+    kind: "cli",
+    description: "Anthropic Claude Code CLI (-p) に標準入力で指示を渡します。",
+    command: "claude",
+    args: ["-p", "--output-format", "text"],
+    cwd: "{{project_dir}}",
+    promptDelivery: "stdin",
+    outputMode: "text",
+    passHostEnv: true,
+    timeoutMs: 300_000,
+  },
+  {
+    presetId: "codex-cli",
+    cliName: "codex",
+    badge: "Codex CLI",
+    name: "Codex CLI (非対話 exec)",
+    kind: "cli",
+    description: "OpenAI Codex CLI (codex exec -) を作品フォルダで実行します。",
+    command: "codex",
+    args: ["exec", "-"],
+    cwd: "{{project_dir}}",
+    promptDelivery: "stdin",
+    outputMode: "text",
+    passHostEnv: true,
+    timeoutMs: 300_000,
+  },
+  {
+    presetId: "generic-cli",
+    cliName: "python",
+    badge: "自作CLI",
+    name: "汎用 CLI スクリプト (標準入出力)",
+    kind: "cli",
+    description:
+      "Python / Node / 任意のCLIに標準入力でプロンプトを渡し、標準出力をそのまま表示します。",
+    command: "python",
+    args: ["my_agent.py"],
+    cwd: "{{project_dir}}",
+    promptDelivery: "stdin",
+    outputMode: "text",
+    passHostEnv: true,
+    timeoutMs: 120_000,
+  },
+];
 
 export type HarnessRegistryState = {
   schema_version: 1;
@@ -30,6 +129,8 @@ export type HarnessRegistryState = {
 
 const ENV_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 const HEADER_KEY_RE = /^[A-Za-z0-9-]{1,64}$/;
+const PROMPT_DELIVERIES = new Set<CliPromptDelivery>(["file", "stdin", "arg"]);
+const OUTPUT_MODES = new Set<CliOutputMode>(["vibe-streaming", "json-lines", "text"]);
 
 export function defaultHarnessState(): HarnessRegistryState {
   return {
@@ -71,9 +172,16 @@ export function normalizeHarnessConfig(raw: unknown): CustomHarnessConfig {
   if (!name || name.length > 100) {
     throw new Error("SCHEMA: ハーネス名は1〜100文字で入力してください");
   }
-  const kind = obj.kind === "http" ? "http" : obj.kind === "stdio" ? "stdio" : null;
+  const kind: CustomHarnessKind | null =
+    obj.kind === "http"
+      ? "http"
+      : obj.kind === "stdio"
+        ? "stdio"
+        : obj.kind === "cli"
+          ? "cli"
+          : null;
   if (!kind) {
-    throw new Error("SCHEMA: ハーネス種別は stdio または http を指定してください");
+    throw new Error("SCHEMA: ハーネス種別は cli / stdio / http のいずれかを指定してください");
   }
   const description =
     typeof obj.description === "string" ? obj.description.trim().slice(0, 300) : "";
@@ -83,7 +191,7 @@ export function normalizeHarnessConfig(raw: unknown): CustomHarnessConfig {
       ? Math.max(5_000, Math.min(600_000, Math.round(obj.timeoutMs)))
       : 120_000;
 
-  if (kind === "stdio") {
+  if (kind === "stdio" || kind === "cli") {
     const command = typeof obj.command === "string" ? obj.command.trim() : "";
     if (!command || command.length > 512 || /[\r\n\0]/.test(command)) {
       throw new Error("SCHEMA: 実行コマンドを入力してください");
@@ -106,7 +214,34 @@ export function normalizeHarnessConfig(raw: unknown): CustomHarnessConfig {
         }
       }
     }
-    return { id, name, kind, description, command, args, cwd, env, timeoutMs };
+    if (kind === "stdio") {
+      return { id, name, kind, description, command, args, cwd, env, timeoutMs };
+    }
+    const promptDelivery: CliPromptDelivery = PROMPT_DELIVERIES.has(
+      obj.promptDelivery as CliPromptDelivery,
+    )
+      ? (obj.promptDelivery as CliPromptDelivery)
+      : "file";
+    const outputMode: CliOutputMode = OUTPUT_MODES.has(
+      obj.outputMode as CliOutputMode,
+    )
+      ? (obj.outputMode as CliOutputMode)
+      : "text";
+    const passHostEnv = obj.passHostEnv !== false;
+    return {
+      id,
+      name,
+      kind,
+      description,
+      command,
+      args,
+      cwd,
+      env,
+      promptDelivery,
+      outputMode,
+      passHostEnv,
+      timeoutMs,
+    };
   }
 
   const url = validateHarnessUrl(obj.url);
@@ -180,6 +315,182 @@ export function normalizeHarnessFrame(
     profile: typeof raw.profile === "string" ? raw.profile : activeRun.profile,
     seq: typeof raw.seq === "number" ? raw.seq : activeRun.seq + 1,
   };
+}
+
+export function resolveCliTemplate(
+  template: string,
+  vars: Record<string, string>,
+): string {
+  return template.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (full, key) =>
+    Object.prototype.hasOwnProperty.call(vars, key) ? vars[key] : full,
+  );
+}
+
+export function resolveCliArgs(
+  args: string[],
+  vars: Record<string, string>,
+): string[] {
+  return args.map((arg) => resolveCliTemplate(arg, vars));
+}
+
+export function buildCliPromptDocument(params: {
+  prompt: string;
+  mode?: string;
+  documents?: Array<{ id: string; title: string; content: string }>;
+  bridgeUrl?: string;
+}): string {
+  const parts: string[] = [
+    "以下は小説執筆IDE (Novel IDE) からの依頼です。日本語で丁寧に回答してください。",
+  ];
+  if (params.mode) {
+    parts.push(`作業モード: ${params.mode}`);
+  }
+  if (params.bridgeUrl) {
+    parts.push(
+      `ローカルAPI URL (必要な場合): ${params.bridgeUrl} (環境変数 DOVEL_API_URL / DOVEL_API_TOKEN でも参照可)`,
+    );
+  }
+  parts.push(`--- ユーザーからの指示 ---\n${params.prompt.trim()}`);
+
+  const docs = params.documents || [];
+  if (docs.length > 0) {
+    const docBlocks: string[] = [];
+    let totalBytes = 0;
+    for (const d of docs) {
+      const snippet = String(d.content || "").slice(0, 32 * 1024);
+      const block = `### ${d.title} (id: ${d.id})\n${snippet}`;
+      totalBytes += block.length;
+      if (totalBytes > 128 * 1024 && docBlocks.length > 0) break;
+      docBlocks.push(block);
+    }
+    parts.push(`--- 選択中の関連文書・原稿 ---\n${docBlocks.join("\n\n")}`);
+  }
+
+  return parts.join("\n\n");
+}
+
+function extractContentText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => {
+        if (typeof part === "string") return part;
+        if (part && typeof part === "object") {
+          const p = part as Record<string, unknown>;
+          if (typeof p.text === "string") return p.text;
+          if (typeof p.content === "string") return p.content;
+        }
+        return "";
+      })
+      .join("");
+  }
+  return "";
+}
+
+/**
+ * Parses a single stdout line emitted by a CLI harness (`text`, `vibe-streaming`,
+ * or `json-lines`) and extracts assistant text or status updates.
+ */
+export function parseCliOutputLine(
+  rawLine: string,
+  outputMode: CliOutputMode,
+): { text?: string; phase?: string; error?: string } | null {
+  if (outputMode === "text") {
+    return { text: rawLine + "\n" };
+  }
+
+  const trimmed = rawLine.replace(/\r$/, "").trim();
+  if (!trimmed) return null;
+
+  if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
+    return { text: rawLine + "\n" };
+  }
+
+  let parsed: any;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return { text: rawLine + "\n" };
+  }
+
+  if (Array.isArray(parsed)) {
+    const collected = parsed
+      .filter((m) => m && typeof m === "object" && m.role === "assistant")
+      .map((m) => extractContentText(m.content))
+      .filter(Boolean)
+      .join("\n\n");
+    return collected ? { text: collected } : null;
+  }
+
+  if (!parsed || typeof parsed !== "object") return null;
+
+  if (parsed.type === "error" || typeof parsed.error === "string") {
+    const msg =
+      typeof parsed.message === "string"
+        ? parsed.message
+        : typeof parsed.error === "string"
+          ? parsed.error
+          : JSON.stringify(parsed.error);
+    return { error: msg };
+  }
+
+  if (outputMode === "vibe-streaming") {
+    if (parsed.role === "user" || parsed.role === "system") return null;
+    if (parsed.role === "tool") {
+      return { phase: "CLIツール結果を処理中" };
+    }
+    if (parsed.role === "assistant") {
+      if (Array.isArray(parsed.tool_calls) && parsed.tool_calls.length && !parsed.content) {
+        return { phase: "Vibe ツール実行中" };
+      }
+      const txt = extractContentText(parsed.content);
+      return txt ? { text: txt } : null;
+    }
+    if (
+      parsed.type === "assistant" &&
+      parsed.message &&
+      typeof parsed.message === "object"
+    ) {
+      const txt = extractContentText(parsed.message.content);
+      return txt ? { text: txt } : null;
+    }
+    if (
+      parsed.type === "delta" ||
+      parsed.type === "text" ||
+      parsed.type === "content_block_delta"
+    ) {
+      const deltaText =
+        typeof parsed.text === "string"
+          ? parsed.text
+          : typeof parsed.delta?.text === "string"
+            ? parsed.delta.text
+            : "";
+      return deltaText ? { text: deltaText } : null;
+    }
+    if (typeof parsed.content === "string" && parsed.content) {
+      return { text: parsed.content };
+    }
+    return null;
+  }
+
+  // json-lines
+  if (typeof parsed.text === "string") return { text: parsed.text };
+  if (typeof parsed.delta === "string") return { text: parsed.delta };
+  if (typeof parsed.delta?.text === "string") return { text: parsed.delta.text };
+  if (typeof parsed.content === "string") return { text: parsed.content };
+  if (parsed.message && typeof parsed.message === "object") {
+    const txt = extractContentText(parsed.message.content);
+    if (txt) return { text: txt };
+  }
+  const choiceDelta = parsed.choices?.[0]?.delta?.content;
+  if (typeof choiceDelta === "string" && choiceDelta) {
+    return { text: choiceDelta };
+  }
+  const choiceMsg = parsed.choices?.[0]?.message?.content;
+  if (typeof choiceMsg === "string" && choiceMsg) {
+    return { text: choiceMsg };
+  }
+  return null;
 }
 
 export class HarnessRegistry {

@@ -48,9 +48,71 @@ import {
   BUILTIN_PI_HARNESS_ID,
   HarnessRegistry,
   normalizeHarnessFrame,
+  buildCliPromptDocument,
+  parseCliOutputLine,
+  resolveCliArgs,
+  resolveCliTemplate,
   type CustomHarnessConfig,
 } from "./harness-registry";
+import {
+  ApiProfileRegistry,
+  DSH_API_PROTOCOLS,
+  DSH_PROVIDER_CATALOG,
+  DSH_PROVIDER_PRESETS,
+  callDshProtocolOnce,
+  isLoopbackApiUrl,
+  parseDshCordisYaml,
+  parseDshDefaultModel,
+  type ApiProfile,
+} from "./dsh-api-profiles";
+import {
+  COMMON_CREDENTIAL_REFS,
+  CREDENTIAL_REF_RE,
+  DshCredentialResolver,
+  maskSecretValue,
+  type CredentialSource,
+} from "./dsh-credentials";
+import {
+  analyzeDocumentHeuristic,
+  buildHierarchyPrompt,
+  parseAiHierarchyResponse,
+  type HierarchyGranularity,
+} from "./auto-hierarchy";
+import {
+  ChimeraConfigStore,
+  ChimeraRunStore,
+  buildHeuristicManifest,
+  buildLandingSupervisorPrompt,
+  buildNovelContextPacket,
+  buildPlanReviewPrompt,
+  buildPlannerPrompt,
+  buildWorkerTaskPrompt,
+  classifyChimeraFailure,
+  computeBackoffMs,
+  computeChimeraMetrics,
+  computeExecutionLevels,
+  parseLandingVerdict,
+  parsePlanReviewResponse,
+  parsePlannerResponse,
+  validateChimeraManifest,
+  type ChimeraConfig,
+  type ChimeraManifest,
+  type ChimeraRoleEndpoint,
+  type ChimeraRunState,
+} from "./chimera-enclosure";
 import { LocalApiServer } from "./local-api-server";
+import {
+  MAX_IMPORT_BYTES,
+  mergeMakingEvents,
+  parseMakingImport,
+  sanitizeMakingEvent,
+  serializeMakingArchive,
+} from "./making-log";
+import {
+  appendMakingEvents,
+  readMakingEvents,
+  replaceMakingEvents,
+} from "./making-store";
 import {
   PiHarness,
   piBudgets,
@@ -375,9 +437,24 @@ let chatgptAuth = new ChatGPTAuth();
 let chatgptConnector: OfficialChatGPTConnector;
 let chatgptBridge: ChatGPTBridge | undefined;
 let harnessRegistry: HarnessRegistry | undefined;
+let apiProfileRegistry: ApiProfileRegistry | undefined;
+let dshCredentialResolver: DshCredentialResolver | undefined;
+let lastDshSyncInfo: {
+  found: boolean;
+  path: string;
+  syncedCount: number;
+  defaultModel: { provider?: string; model?: string; reasoningEffort?: string } | null;
+} = { found: false, path: "", syncedCount: 0, defaultModel: null };
+let chimeraConfigStore: ChimeraConfigStore | undefined;
 let localApiServer: LocalApiServer | undefined;
 let activeHarnessHostId = BUILTIN_PI_HARNESS_ID;
 let activeHttpHarnessAbort: AbortController | undefined;
+let activeCliHarnessChild: ChildProcess | undefined;
+let activeChimeraRun: {
+  runId: string;
+  controller: AbortController;
+  children: Set<ChildProcess>;
+} | null = null;
 const apiRunListeners = new Map<string, (event: Record<string, unknown>) => void>();
 let piBusy = false;
 let piGeneration = 0;
@@ -1722,6 +1799,203 @@ function providerSecret() {
     throw new Error("AUTH: 安全なOSストレージを利用できません");
   return safeStorage.decryptString(fs.readFileSync(file));
 }
+function ensureSafeStorageAvailable() {
+  if (
+    !safeStorage.isEncryptionAvailable() ||
+    (process.platform === "linux" &&
+      safeStorage.getSelectedStorageBackend() === "basic_text")
+  ) {
+    throw new Error("AUTH: 安全なOSストレージを利用できません");
+  }
+}
+function apiProfileKeyPath(profileId: string): string {
+  const digestHex = createHash("sha256")
+    .update(profileId)
+    .digest("hex")
+    .slice(0, 24);
+  return path.join(app.getPath("userData"), "api-profile-keys", `${digestHex}.enc`);
+}
+function hasApiProfileKey(profileId: string): boolean {
+  try {
+    return fs.existsSync(apiProfileKeyPath(profileId));
+  } catch {
+    return false;
+  }
+}
+function readApiProfileKey(profileId: string): string {
+  const file = apiProfileKeyPath(profileId);
+  if (!fs.existsSync(file)) return "";
+  ensureSafeStorageAvailable();
+  return safeStorage.decryptString(fs.readFileSync(file));
+}
+function writeApiProfileKey(profileId: string, key: string) {
+  ensureSafeStorageAvailable();
+  const target = apiProfileKeyPath(profileId);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  writeProviderKey(target, key, (value) => safeStorage.encryptString(value));
+}
+function removeApiProfileKey(profileId: string) {
+  fs.rmSync(apiProfileKeyPath(profileId), { force: true });
+}
+function vaultRefKeyPath(ref: string): string {
+  const digestHex = createHash("sha256")
+    .update(`ref:${ref.trim()}`)
+    .digest("hex")
+    .slice(0, 24);
+  return path.join(app.getPath("userData"), "credential-refs", `${digestHex}.enc`);
+}
+function readVaultRef(ref: string): string {
+  const file = vaultRefKeyPath(ref);
+  if (!fs.existsSync(file)) return "";
+  ensureSafeStorageAvailable();
+  return safeStorage.decryptString(fs.readFileSync(file));
+}
+function writeVaultRef(ref: string, value: string) {
+  ensureSafeStorageAvailable();
+  const target = vaultRefKeyPath(ref);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  writeProviderKey(target, value, (v) => safeStorage.encryptString(v));
+}
+function removeVaultRef(ref: string) {
+  fs.rmSync(vaultRefKeyPath(ref), { force: true });
+}
+function resolveProfileCredential(
+  prof: ApiProfile,
+): { key: string; source?: "profile" | CredentialSource; masked?: string } {
+  const perProfile = readApiProfileKey(prof.id);
+  if (perProfile) {
+    return {
+      key: perProfile,
+      source: "profile",
+      masked: maskSecretValue(perProfile),
+    };
+  }
+  const route = prof.providerRoute;
+  const ref =
+    prof.apiKeyEnv || (route ? DSH_PROVIDER_CATALOG[route]?.apiKeyEnv : undefined);
+  const auto = dshCredentialResolver?.resolve(ref, route);
+  if (auto) {
+    return {
+      key: auto.value,
+      source: auto.source,
+      masked: maskSecretValue(auto.value),
+    };
+  }
+  return { key: "" };
+}
+function syncDshProfilesFromDisk() {
+  const dshHome = process.env.DSH_HOME || path.join(os.homedir(), ".dsh");
+  const dshPatchPath = path.join(dshHome, "profiles", "desktop", "cordis.patch.yml");
+  if (!fs.existsSync(dshPatchPath)) {
+    lastDshSyncInfo = {
+      found: false,
+      path: dshPatchPath,
+      syncedCount: 0,
+      defaultModel: null,
+    };
+    return lastDshSyncInfo;
+  }
+  try {
+    const yamlText = fs.readFileSync(dshPatchPath, "utf8");
+    const parsed = parseDshCordisYaml(yamlText);
+    const defaultModel = parseDshDefaultModel(yamlText);
+    const res = apiProfileRegistry?.syncFromDsh(parsed, defaultModel);
+    lastDshSyncInfo = {
+      found: true,
+      path: dshPatchPath,
+      syncedCount: res?.syncedCount ?? parsed.length,
+      defaultModel,
+    };
+  } catch {
+    lastDshSyncInfo = {
+      found: true,
+      path: dshPatchPath,
+      syncedCount: 0,
+      defaultModel: null,
+    };
+  }
+  return lastDshSyncInfo;
+}
+function decorateApiProfileState(st?: ReturnType<ApiProfileRegistry["getState"]>) {
+  const base = st ||
+    apiProfileRegistry?.getState() || {
+      schema_version: 1 as const,
+      activeId: "",
+      profiles: [],
+    };
+  const collectedRefs = new Set<string>(COMMON_CREDENTIAL_REFS);
+  for (const prof of base.profiles) {
+    if (prof.apiKeyEnv) collectedRefs.add(prof.apiKeyEnv);
+  }
+  return {
+    ...base,
+    protocols: DSH_API_PROTOCOLS,
+    presets: DSH_PROVIDER_PRESETS,
+    dshSync: lastDshSyncInfo,
+    credentials: dshCredentialResolver
+      ? dshCredentialResolver.describeMany([...collectedRefs])
+      : [],
+    profiles: base.profiles.map((prof) => {
+      const resolved = resolveProfileCredential(prof);
+      return {
+        ...prof,
+        hasKey: Boolean(resolved.key) || isLoopbackApiUrl(prof.baseUrl),
+        ...(resolved.source ? { keySource: resolved.source } : {}),
+        ...(resolved.masked ? { keyMasked: resolved.masked } : {}),
+      };
+    }),
+  };
+}
+function findCliExecutable(command: string): string | null {
+  const clean = command.trim();
+  if (!clean || /[\r\n\0]/.test(clean)) return null;
+  const exts =
+    process.platform === "win32"
+      ? ["", ".exe", ".cmd", ".bat"]
+      : [""];
+  if (path.isAbsolute(clean) || clean.includes("/") || clean.includes("\\")) {
+    for (const ext of exts) {
+      const candidate = clean.endsWith(ext) ? clean : `${clean}${ext}`;
+      try {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          return candidate;
+        }
+      } catch {}
+    }
+    return null;
+  }
+  const searchDirs: string[] = [];
+  const pathEnv = process.env.PATH || process.env.Path || "";
+  for (const seg of pathEnv.split(path.delimiter)) {
+    if (seg.trim()) searchDirs.push(seg.trim());
+  }
+  const home = os.homedir();
+  searchDirs.push(
+    path.join(home, ".local", "bin"),
+    path.join(home, ".cargo", "bin"),
+    path.join(home, "scoop", "shims"),
+  );
+  if (process.platform === "win32") {
+    if (process.env.APPDATA) searchDirs.push(path.join(process.env.APPDATA, "npm"));
+    if (process.env.LOCALAPPDATA) {
+      searchDirs.push(
+        path.join(process.env.LOCALAPPDATA, "Programs"),
+        path.join(process.env.LOCALAPPDATA, "Microsoft", "WindowsApps"),
+      );
+    }
+  }
+  for (const dir of searchDirs) {
+    for (const ext of exts) {
+      const candidate = path.join(dir, `${clean}${ext}`);
+      try {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          return candidate;
+        }
+      } catch {}
+    }
+  }
+  return null;
+}
 const piContexts = new Map<
   string,
   {
@@ -1891,6 +2165,8 @@ function stopPi(reason = "CANCELLED: Pi処理を停止しました", graceful = 
   if (reviewWork) reviewWork.cancelled = true;
   activeHttpHarnessAbort?.abort();
   activeHttpHarnessAbort = undefined;
+  activeCliHarnessChild?.kill();
+  activeCliHarnessChild = undefined;
   chatgptBridge?.close();
   chatgptBridge = undefined;
   const active = piHarness.current();
@@ -3107,6 +3383,18 @@ function startPi(custom?: CustomHarnessConfig | null) {
     "https_proxy",
     "all_proxy",
     "no_proxy",
+    ...(custom
+      ? [
+          "USERPROFILE",
+          "HOME",
+          "HOMEDRIVE",
+          "HOMEPATH",
+          "APPDATA",
+          "LOCALAPPDATA",
+          "XDG_CONFIG_HOME",
+          "XDG_DATA_HOME",
+        ]
+      : []),
   ])
     if (process.env[name]) allowedEnvironment[name] = process.env[name];
   if (custom) {
@@ -3346,6 +3634,1291 @@ async function runHttpHarness(
     );
   }
 }
+
+async function runCliHarness(
+  harness: CustomHarnessConfig,
+  run: PiRun,
+  payload: {
+    prompt: string;
+    mode?: string;
+    model?: string;
+    documents?: Array<{ id: string; title: string; content: string }>;
+    bridge_api?: { base_url: string; token: string };
+  },
+) {
+  let tempPromptFile = "";
+  let child: ChildProcess | undefined;
+  let aborted = false;
+
+  const finishCleanly = async (
+    kind: "done" | "error" | "cancelled",
+    errorMessage?: string,
+  ) => {
+    if (tempPromptFile) {
+      fs.rmSync(tempPromptFile, { force: true });
+      tempPromptFile = "";
+    }
+    if (child && activeCliHarnessChild === child) {
+      activeCliHarnessChild = undefined;
+    }
+    if (piHarness.current() !== run) return;
+    flushPiText(run);
+    await finishTask(run, kind === "done").catch(() => {});
+    const outcome = runOutcome(
+      run,
+      kind === "error"
+        ? { type: "error", message: errorMessage }
+        : { type: "done", cancelled: kind === "cancelled" },
+    );
+    piContexts.get(run.id)?.evidence?.dispose();
+    await rpc("ai.revoke").catch(() => {});
+    reportPiProgress(run, piProgress(run, kind));
+    piHarness.finish(run);
+    piBusy = false;
+    piContexts.delete(run.id);
+    clearTimeout(piWatchdog);
+    piWatchdog = undefined;
+    if (kind === "error") {
+      piNotice(run, {
+        type: "error",
+        message: errorMessage || `CLIハーネス (${harness.name}) エラー`,
+      });
+    } else {
+      piNotice(run, { type: "done", cancelled: kind === "cancelled" });
+    }
+    publishOutcome(outcome);
+  };
+
+  try {
+    run.phase = `CLIハーネス (${harness.name}) を起動中`;
+    reportPiProgress(run);
+    const promptDoc = buildCliPromptDocument({
+      prompt: payload.prompt,
+      mode: payload.mode,
+      documents: payload.documents,
+      bridgeUrl: payload.bridge_api?.base_url,
+    });
+    const delivery = harness.promptDelivery || "file";
+    if (delivery === "file") {
+      tempPromptFile = path.join(os.tmpdir(), `dovel-cli-${run.id}.md`);
+      fs.writeFileSync(tempPromptFile, promptDoc, "utf8");
+    }
+
+    const projectDir = workspace || process.cwd();
+    const vars: Record<string, string> = {
+      prompt: promptDoc,
+      prompt_file: tempPromptFile,
+      project_dir: projectDir,
+      workspace: projectDir,
+      model: String(payload.model || ""),
+      mode: String(payload.mode || ""),
+    };
+    const resolvedArgs = resolveCliArgs(harness.args || [], vars);
+    const rawCwd = harness.cwd ? resolveCliTemplate(harness.cwd, vars) : projectDir;
+    const resolvedCwd =
+      rawCwd && fs.existsSync(rawCwd) && fs.statSync(rawCwd).isDirectory()
+        ? rawCwd
+        : undefined;
+
+    const env: NodeJS.ProcessEnv = {};
+    const baseKeys = [
+      "PATH",
+      "Path",
+      "SystemRoot",
+      "WINDIR",
+      "TEMP",
+      "TMP",
+      "TMPDIR",
+      "LANG",
+      "LC_ALL",
+      "HTTP_PROXY",
+      "HTTPS_PROXY",
+      "ALL_PROXY",
+      "NO_PROXY",
+      "NODE_EXTRA_CA_CERTS",
+      "SSL_CERT_FILE",
+      "SSL_CERT_DIR",
+    ];
+    const hostKeys = [
+      "USERPROFILE",
+      "HOME",
+      "HOMEDRIVE",
+      "HOMEPATH",
+      "APPDATA",
+      "LOCALAPPDATA",
+      "XDG_CONFIG_HOME",
+      "XDG_DATA_HOME",
+      "VIBE_HOME",
+      "MISTRAL_API_KEY",
+      "DEEPSEEK_API_KEY",
+      "OPENAI_API_KEY",
+      "ANTHROPIC_API_KEY",
+      "GEMINI_API_KEY",
+      "GOOGLE_API_KEY",
+      "OPENROUTER_API_KEY",
+    ];
+    for (const k of [...baseKeys, ...(harness.passHostEnv !== false ? hostKeys : [])]) {
+      if (process.env[k]) env[k] = process.env[k];
+    }
+    if (harness.passHostEnv !== false && dshCredentialResolver) {
+      for (const ref of COMMON_CREDENTIAL_REFS) {
+        if (!env[ref]) {
+          const res = dshCredentialResolver.resolve(ref);
+          if (res?.value) env[ref] = res.value;
+        }
+      }
+    }
+    if (harness.env) Object.assign(env, harness.env);
+    if (payload.bridge_api) {
+      env.DOVEL_API_URL = payload.bridge_api.base_url;
+      env.DOVEL_API_TOKEN = payload.bridge_api.token;
+    }
+
+    const rawCmd = harness.command || "";
+    const resolvedCmd = findCliExecutable(rawCmd) || rawCmd;
+    const isWinBatch =
+      process.platform === "win32" && /\.(?:cmd|bat)$/i.test(resolvedCmd);
+
+    child = spawn(resolvedCmd, resolvedArgs, {
+      cwd: resolvedCwd,
+      windowsHide: true,
+      shell: isWinBatch,
+      env,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    activeCliHarnessChild = child;
+
+    if (delivery === "stdin") {
+      child.stdin?.write(promptDoc, "utf8");
+    }
+    child.stdin?.end();
+
+    const outputMode = harness.outputMode || "text";
+    let stdoutBuf = "";
+    let stderrBuf = "";
+    let cliError = "";
+    let lineQueue = Promise.resolve();
+
+    const processLine = (line: string) => {
+      if (piHarness.current() !== run) return;
+      const parsed = parseCliOutputLine(line, outputMode);
+      if (!parsed) return;
+      if (parsed.error) {
+        cliError = parsed.error;
+        return;
+      }
+      if (parsed.phase) {
+        run.phase = parsed.phase.slice(0, 80);
+        reportPiProgress(run);
+      }
+      if (parsed.text) {
+        const ctx = piContexts.get(run.id);
+        if (ctx) {
+          ctx.delta = (ctx.delta || "") + parsed.text;
+          flushPiText(run);
+        }
+      }
+    };
+
+    child.stdout?.on("data", (chunk: Buffer) => {
+      stdoutBuf += chunk.toString("utf8");
+      const lines = stdoutBuf.split("\n");
+      stdoutBuf = lines.pop() || "";
+      lineQueue = lineQueue.then(() => {
+        for (const l of lines) processLine(l);
+      });
+    });
+
+    child.stderr?.on("data", (chunk: Buffer) => {
+      if (stderrBuf.length < 4096) {
+        stderrBuf += chunk.toString("utf8");
+      }
+    });
+
+    const timeoutTimer = setTimeout(() => {
+      aborted = true;
+      child?.kill();
+    }, harness.timeoutMs || 300_000);
+
+    await new Promise<void>((resolve, reject) => {
+      child!.once("error", (err: NodeJS.ErrnoException) => {
+        clearTimeout(timeoutTimer);
+        if (err.code === "ENOENT") {
+          reject(
+            new Error(
+              `NOT_FOUND: CLIコマンド「${rawCmd}」が見つかりません。PATHに追加するか、AIハーネス管理の「参照...」から実行ファイル（例: vibe.exe）を指定してください。`,
+            ),
+          );
+        } else {
+          reject(err);
+        }
+      });
+      child!.once("exit", async (code) => {
+        clearTimeout(timeoutTimer);
+        await lineQueue;
+        if (stdoutBuf.trim()) {
+          processLine(stdoutBuf);
+        }
+        if (aborted || piHarness.current() !== run) {
+          resolve();
+          return;
+        }
+        if (cliError) {
+          reject(new Error(cliError));
+          return;
+        }
+        if (code && code !== 0) {
+          const errDetail = stderrBuf.trim().slice(0, 400);
+          reject(
+            new Error(
+              `CLI_ERROR: ${harness.name} が終了コード ${code} で終了しました${errDetail ? `: ${errDetail}` : ""}`,
+            ),
+          );
+          return;
+        }
+        resolve();
+      });
+    });
+
+    if (aborted || piHarness.current() !== run) {
+      await finishCleanly(aborted ? "error" : "cancelled", aborted ? "TIMEOUT: CLIハーネスがタイムアウトしました" : undefined);
+      return;
+    }
+    await finishCleanly("done");
+  } catch (err) {
+    if (piHarness.current() !== run) {
+      await finishCleanly("cancelled");
+      return;
+    }
+    await finishCleanly(
+      "error",
+      err instanceof Error ? err.message : String(err),
+    );
+  }
+}
+
+function getChimeraRunStore(projectId: string): ChimeraRunStore {
+  if (!workspace) throw new Error("STATE: ワークスペースが未選択です");
+  const safeProjId = uuid.parse(projectId);
+  const runsDir = trustedPathWithin(
+    workspace,
+    path.join(workspace, safeProjId, ".novel", "chimera-runs"),
+  );
+  return new ChimeraRunStore(runsDir);
+}
+
+function abortActiveChimeraRun() {
+  if (!activeChimeraRun) return;
+  activeChimeraRun.controller.abort();
+  for (const child of activeChimeraRun.children) {
+    try {
+      child.kill();
+    } catch {}
+  }
+}
+
+function sleepAbortable(ms: number, signal: AbortSignal): Promise<void> {
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new Error("CANCELLED: 実行が中止されました"));
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(new Error("CANCELLED: 実行が中止されました"));
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+async function runCliForChimera(
+  harness: CustomHarnessConfig,
+  systemPrompt: string,
+  userPrompt: string,
+  signal: AbortSignal,
+  timeoutMs: number,
+  activeSet: Set<ChildProcess>,
+): Promise<string> {
+  if (signal.aborted) throw new Error("CANCELLED: 実行が中止されました");
+  const fullPrompt = `${systemPrompt}\n\n${userPrompt}`;
+  let tempPromptFile = "";
+  const delivery = harness.promptDelivery || "file";
+  if (delivery === "file") {
+    tempPromptFile = path.join(os.tmpdir(), `dovel-chimera-${randomUUID()}.md`);
+    fs.writeFileSync(tempPromptFile, fullPrompt, "utf8");
+  }
+  const projectDir = workspace || process.cwd();
+  const vars: Record<string, string> = {
+    prompt: fullPrompt,
+    prompt_file: tempPromptFile,
+    project_dir: projectDir,
+    workspace: projectDir,
+    model: "",
+    mode: "chimera",
+  };
+  const resolvedArgs = resolveCliArgs(harness.args || [], vars);
+  const rawCwd = harness.cwd ? resolveCliTemplate(harness.cwd, vars) : projectDir;
+  const resolvedCwd =
+    rawCwd && fs.existsSync(rawCwd) && fs.statSync(rawCwd).isDirectory()
+      ? rawCwd
+      : undefined;
+
+  const env: NodeJS.ProcessEnv = {};
+  const keys = [
+    "PATH",
+    "Path",
+    "SystemRoot",
+    "WINDIR",
+    "TEMP",
+    "TMP",
+    "TMPDIR",
+    "LANG",
+    "LC_ALL",
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "ALL_PROXY",
+    "NO_PROXY",
+    "NODE_EXTRA_CA_CERTS",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    ...(harness.passHostEnv !== false
+      ? [
+          "USERPROFILE",
+          "HOME",
+          "HOMEDRIVE",
+          "HOMEPATH",
+          "APPDATA",
+          "LOCALAPPDATA",
+          "XDG_CONFIG_HOME",
+          "XDG_DATA_HOME",
+          "VIBE_HOME",
+          "MISTRAL_API_KEY",
+          "DEEPSEEK_API_KEY",
+          "OPENAI_API_KEY",
+          "ANTHROPIC_API_KEY",
+          "GEMINI_API_KEY",
+          "GOOGLE_API_KEY",
+          "OPENROUTER_API_KEY",
+        ]
+      : []),
+  ];
+  for (const k of keys) {
+    if (process.env[k]) env[k] = process.env[k];
+  }
+  if (harness.passHostEnv !== false && dshCredentialResolver) {
+    for (const ref of COMMON_CREDENTIAL_REFS) {
+      if (!env[ref]) {
+        const res = dshCredentialResolver.resolve(ref);
+        if (res?.value) env[ref] = res.value;
+      }
+    }
+  }
+  if (harness.env) Object.assign(env, harness.env);
+  const apiStatus = localApiServer?.status();
+  if (apiStatus?.running) {
+    env.DOVEL_API_URL = apiStatus.baseUrl;
+    env.DOVEL_API_TOKEN = apiStatus.token;
+  }
+
+  const rawCmd = harness.command || "";
+  const resolvedCmd = findCliExecutable(rawCmd) || rawCmd;
+  const isWinBatch =
+    process.platform === "win32" && /\.(?:cmd|bat)$/i.test(resolvedCmd);
+
+  try {
+    const child = spawn(resolvedCmd, resolvedArgs, {
+      cwd: resolvedCwd,
+      windowsHide: true,
+      shell: isWinBatch,
+      env,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    activeSet.add(child);
+    if (delivery === "stdin") {
+      child.stdin?.write(fullPrompt, "utf8");
+    }
+    child.stdin?.end();
+
+    const outputMode = harness.outputMode || "text";
+    let stdoutBuf = "";
+    let stderrBuf = "";
+    let cliError = "";
+    let collected = "";
+    let timedOut = false;
+
+    const processLine = (line: string) => {
+      const parsed = parseCliOutputLine(line, outputMode);
+      if (!parsed) return;
+      if (parsed.error) cliError = parsed.error;
+      if (parsed.text) collected += parsed.text;
+    };
+
+    child.stdout?.on("data", (chunk: Buffer) => {
+      stdoutBuf += chunk.toString("utf8");
+      const lines = stdoutBuf.split("\n");
+      stdoutBuf = lines.pop() || "";
+      for (const l of lines) processLine(l);
+    });
+    child.stderr?.on("data", (chunk: Buffer) => {
+      if (stderrBuf.length < 4096) stderrBuf += chunk.toString("utf8");
+    });
+
+    const onAbort = () => {
+      try {
+        child.kill();
+      } catch {}
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try {
+        child.kill();
+      } catch {}
+    }, timeoutMs);
+
+    try {
+      await new Promise<void>((resolve, reject) => {
+        child.once("error", (err: NodeJS.ErrnoException) => {
+          if (err.code === "ENOENT") {
+            reject(
+              new Error(
+                `NOT_FOUND: CLIコマンド「${rawCmd}」が見つかりません。AIハーネス管理で実行ファイルを指定してください`,
+              ),
+            );
+          } else {
+            reject(err);
+          }
+        });
+        child.once("exit", (code) => {
+          if (stdoutBuf.trim()) processLine(stdoutBuf);
+          if (signal.aborted) {
+            reject(new Error("CANCELLED: 実行が中止されました"));
+            return;
+          }
+          if (timedOut) {
+            reject(new Error("TIMEOUT: CLIワーカーがタイムアウトしました"));
+            return;
+          }
+          if (cliError) {
+            reject(new Error(cliError));
+            return;
+          }
+          if (code && code !== 0) {
+            reject(
+              new Error(
+                `CLI_ERROR: ${harness.name} が終了コード ${code} で終了 (${stderrBuf.trim().slice(0, 300)})`,
+              ),
+            );
+            return;
+          }
+          resolve();
+        });
+      });
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", onAbort);
+      activeSet.delete(child);
+    }
+    return collected.trim();
+  } finally {
+    if (tempPromptFile) fs.rmSync(tempPromptFile, { force: true });
+  }
+}
+
+async function invokeChimeraEndpointOnce(
+  endpoint: ChimeraRoleEndpoint,
+  systemPrompt: string,
+  userPrompt: string,
+  signal: AbortSignal,
+  timeoutMs: number,
+  activeSet: Set<ChildProcess>,
+): Promise<string> {
+  if (signal.aborted) throw new Error("CANCELLED: 実行が中止されました");
+  if (endpoint.kind === "dsh_profile") {
+    const prof = apiProfileRegistry?.getById(endpoint.profileId);
+    if (!prof) {
+      throw new Error("AUTH: 指定された DSH互換APIプロファイルが見つかりません");
+    }
+    const { key } = resolveProfileCredential(prof);
+    if (!key && !isLoopbackApiUrl(prof.baseUrl)) {
+      throw new Error(`AUTH: プロファイル「${prof.name}」のAPIキーを設定してください`);
+    }
+    return callDshProtocolOnce(prof, key, systemPrompt, userPrompt, {
+      maxTokens: Math.min(8192, prof.maxTokens || 4096),
+      timeoutMs,
+    });
+  }
+  if (endpoint.kind === "openai") {
+    const k = providerSecret();
+    if (!k) throw new Error("AUTH: OpenAI APIキーが未設定です");
+    return callDshProtocolOnce(
+      {
+        id: "chimera-openai",
+        name: "OpenAI",
+        api: "openai-completions",
+        baseUrl: "https://api.openai.com/v1",
+        model: endpoint.model || "gpt-4.1-mini",
+      },
+      k,
+      systemPrompt,
+      userPrompt,
+      { maxTokens: 4096, timeoutMs },
+    );
+  }
+  if (endpoint.kind === "local") {
+    const url = new URL(endpoint.endpoint || "http://127.0.0.1:11434/v1");
+    if (
+      !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+      url.protocol !== "http:"
+    ) {
+      throw new Error("NETWORK: ローカルURLが不正です");
+    }
+    return callDshProtocolOnce(
+      {
+        id: "chimera-local",
+        name: "Local",
+        api: "openai-completions",
+        baseUrl: url.href,
+        model: endpoint.model || "qwen2.5:14b",
+      },
+      "local",
+      systemPrompt,
+      userPrompt,
+      { maxTokens: 4096, timeoutMs },
+    );
+  }
+  if (endpoint.kind === "harness") {
+    const h = harnessRegistry?.getById(endpoint.harnessId);
+    if (!h) {
+      throw new Error("NOT_FOUND: 指定されたカスタムハーネスが見つかりません");
+    }
+    if (h.kind === "cli") {
+      return runCliForChimera(h, systemPrompt, userPrompt, signal, timeoutMs, activeSet);
+    }
+    if (h.kind === "http") {
+      const ac = new AbortController();
+      const onAbort = () => ac.abort();
+      signal.addEventListener("abort", onAbort, { once: true });
+      const t = setTimeout(() => ac.abort(), timeoutMs);
+      try {
+        const res = await fetch(h.url!, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...h.headers },
+          body: JSON.stringify({ prompt: `${systemPrompt}\n\n${userPrompt}`, mode: "chimera" }),
+          signal: ac.signal,
+        });
+        if (!res.ok) {
+          const errTxt = await res.text().catch(() => "");
+          throw new Error(`HTTP ${res.status} ${errTxt.slice(0, 200)}`);
+        }
+        const data: any = await res.json();
+        return String(data?.text || data?.reply || data?.content || "").trim();
+      } finally {
+        clearTimeout(t);
+        signal.removeEventListener("abort", onAbort);
+      }
+    }
+    throw new Error("SCHEMA: Chimera の並列ワーカーは CLI または HTTP ハーネスを選択してください");
+  }
+  throw new Error("STATE: heuristic エンドポイントは直接呼び出し対象外です");
+}
+
+async function invokeChimeraWithRetry(
+  endpoint: ChimeraRoleEndpoint,
+  systemPrompt: string,
+  userPrompt: string,
+  signal: AbortSignal,
+  timeoutMs: number,
+  maxRateLimitRetries: number,
+  activeSet: Set<ChildProcess>,
+  onRetry: (attempt: number, waitMs: number, errMsg: string) => Promise<void>,
+): Promise<string> {
+  let attempt = 0;
+  while (true) {
+    try {
+      return await invokeChimeraEndpointOnce(
+        endpoint,
+        systemPrompt,
+        userPrompt,
+        signal,
+        timeoutMs,
+        activeSet,
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const cls = classifyChimeraFailure(msg);
+      if (cls === "RATE_LIMIT_429" && attempt < maxRateLimitRetries && !signal.aborted) {
+        const waitMs = computeBackoffMs(attempt);
+        attempt++;
+        await onRetry(attempt, waitMs, msg);
+        await sleepAbortable(waitMs, signal);
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
+async function landChimeraRun(
+  projectId: string,
+  state: ChimeraRunState,
+  store: ChimeraRunStore,
+): Promise<ChimeraRunState> {
+  if (!state.manifest) throw new Error("STATE: マニフェストがありません");
+  if (piBusy || piHarness.current()) {
+    throw new Error("BUSY: 通常のAIアシスタント実行中は着地処理を行えません");
+  }
+  const existingTargetIds = [
+    ...new Set(
+      state.manifest.tasks
+        .map((t) => t.target_node_id)
+        .filter((id) => id && !id.startsWith("new:")),
+    ),
+  ];
+
+  let granted = false;
+  if (existingTargetIds.length > 0) {
+    await rpc("ai.grant", { project_id: projectId, node_ids: existingTargetIds });
+    granted = true;
+  }
+
+  try {
+    for (const task of state.manifest.tasks) {
+      const rt = state.tasks[task.id];
+      if (!rt || rt.status === "LANDED") continue;
+      if (!rt.output || !rt.output.trim()) continue;
+
+      if (task.target_node_id.startsWith("new:")) {
+        const title = task.target_node_id.slice(4).trim() || task.title;
+        const created = await rpc("node.create", {
+          project_id: projectId,
+          kind: "scene",
+          title,
+          content: rt.output,
+          parent: "",
+        });
+        rt.created_node_id = created?.id;
+        rt.status = "LANDED";
+      } else {
+        const doc = await rpc("document.read", {
+          project_id: projectId,
+          node_id: task.target_node_id,
+        });
+        const opKey = createHash("sha256")
+          .update(`${state.run_id}:${task.id}:${rt.rework_count}`)
+          .digest("hex");
+        const proposal = await rpc(
+          "ai.propose",
+          {
+            project_id: projectId,
+            node_id: task.target_node_id,
+            base_revision: doc.revision,
+            after: rt.output,
+            reason: `[Chimera 囲い] ${task.title}`,
+            session_id: state.run_id,
+            task_id: state.run_id,
+            operation_key: opKey,
+          },
+          "pi",
+        );
+        rt.proposal_id = proposal?.id;
+        rt.status = "LANDED";
+        if (proposal) {
+          notify("chimera.proposal", { project_id: projectId, proposal });
+        }
+      }
+    }
+    state.board.push({
+      ts: Date.now(),
+      phase: "landing",
+      level: "ok",
+      message: "完了タスクを差分提案・下書きノードとして安全に着地しました。",
+    });
+    await store.save(state);
+    notify("chimera.state", state);
+    return state;
+  } finally {
+    if (granted) {
+      await rpc("ai.revoke").catch(() => {});
+    }
+  }
+}
+
+async function executeChimeraRun(params: {
+  projectId: string;
+  goal?: string;
+  selectedNodeIds?: string[];
+  planOnly?: boolean;
+  resumeRunId?: string;
+}) {
+  if (activeChimeraRun) {
+    throw new Error("BUSY: 別の Chimera ランがすでに実行中です");
+  }
+  const config = chimeraConfigStore?.get() || defaultChimeraConfigForMain();
+  const store = getChimeraRunStore(params.projectId);
+
+  let state: ChimeraRunState;
+  if (params.resumeRunId) {
+    const loaded = store.load(params.resumeRunId);
+    if (!loaded) throw new Error("NOT_FOUND: 再開対象のランが見つかりません");
+    state = loaded;
+    state.board.push({
+      ts: Date.now(),
+      phase: "resume",
+      level: "info",
+      message: "--resume: 保存済み state.json から未完了タスクのみ再開します。",
+    });
+  } else {
+    const goal = String(params.goal || "").trim();
+    if (!goal) throw new Error("SCHEMA: ゴール指示を入力してください");
+    state = {
+      schema_version: 1,
+      run_id: `run-${Date.now()}-${randomUUID().slice(0, 6)}`,
+      project_id: params.projectId,
+      goal,
+      status: "PLANNING",
+      phase: "作品コンテキスト収集中",
+      created_at: Date.now(),
+      updated_at: Date.now(),
+      tasks: {},
+      counters: {
+        replan_count: 0,
+        landing_reworks: 0,
+        rate_limit_retries: 0,
+        same_error_streak: 0,
+      },
+      board: [
+        {
+          ts: Date.now(),
+          phase: "init",
+          level: "info",
+          message: `Chimera ランを開始しました (同時並列=${config.guardrails.maxConcurrency}, リワーク上限=${config.guardrails.maxReworkRounds})`,
+        },
+      ],
+    };
+  }
+
+  const controller = new AbortController();
+  const children = new Set<ChildProcess>();
+  activeChimeraRun = { runId: state.run_id, controller, children };
+
+  const pushBoard = async (
+    phase: string,
+    level: "info" | "warn" | "error" | "ok",
+    message: string,
+  ) => {
+    state.phase = phase;
+    state.board.push({ ts: Date.now(), phase, level, message });
+    if (state.board.length > 200) state.board = state.board.slice(-200);
+    await store.save(state);
+    notify("chimera.state", state);
+  };
+
+  await store.save(state);
+  notify("chimera.state", state);
+
+  void (async () => {
+    try {
+      const structure = await rpc("project.structure", {
+        project_id: params.projectId,
+      });
+      const allNodes: Array<{
+        id: string;
+        kind: string;
+        title: string;
+        parent: string;
+        order: number;
+      }> = structure?.nodes || [];
+      const validNodeIds = new Set(allNodes.map((n) => n.id));
+      const worldCtx = await rpc("world_branch.context", {
+        project_id: params.projectId,
+      }).catch(() => null);
+      const worldPremises: string[] = Array.isArray(worldCtx?.premises)
+        ? worldCtx.premises.map((p: any) => String(p?.text || p?.title || p || ""))
+        : [];
+
+      const docNodes = allNodes.filter(
+        (n) => !["part", "chapter"].includes(n.kind),
+      );
+      const targetFilter =
+        params.selectedNodeIds && params.selectedNodeIds.length > 0
+          ? new Set(params.selectedNodeIds)
+          : null;
+      const targetCandidates = targetFilter
+        ? docNodes.filter((n) => targetFilter.has(n.id))
+        : docNodes.filter((n) => n.kind === "scene" || n.kind === "note");
+      const settingNodes = docNodes.filter((n) =>
+        ["character", "world", "term", "reference", "note"].includes(n.kind),
+      );
+
+      const readDocsPool = [...targetCandidates, ...settingNodes].slice(0, 24);
+      const loadedDocsMap = new Map<
+        string,
+        { id: string; title: string; kind: string; content: string }
+      >();
+      await Promise.all(
+        readDocsPool.map(async (n) => {
+          const d = await rpc("document.read", {
+            project_id: params.projectId,
+            node_id: n.id,
+          }).catch(() => null);
+          if (d) {
+            loadedDocsMap.set(n.id, {
+              id: n.id,
+              title: String(d.title || n.title),
+              kind: n.kind,
+              content: String(d.content || ""),
+            });
+          }
+        }),
+      );
+
+      const contextPacket = buildNovelContextPacket({
+        projectName: params.projectId,
+        nodes: allNodes,
+        worldPremises,
+        docs: [...loadedDocsMap.values()],
+      });
+
+      // Phase 1 & 2: Step 3 Planner + Step 4 Plan Review (skip if resuming with validated manifest)
+      if (!state.manifest) {
+        let feedback: string | undefined;
+        while (true) {
+          controller.signal.throwIfAborted();
+          state.status = "PLANNING";
+          await pushBoard("planning", "info", "Step 3 Planner: タスク分割マニフェストを生成中...");
+
+          let draft: ChimeraManifest;
+          if (config.planner.kind === "heuristic") {
+            draft = buildHeuristicManifest(state.goal, targetCandidates, settingNodes);
+          } else {
+            const { system, user } = buildPlannerPrompt(state.goal, contextPacket, feedback);
+            const rawPlan = await invokeChimeraWithRetry(
+              config.planner,
+              system,
+              user,
+              controller.signal,
+              config.guardrails.taskTimeoutMs,
+              config.guardrails.maxRateLimitRetries,
+              children,
+              async (attempt, waitMs, errMsg) => {
+                state.counters.rate_limit_retries++;
+                await pushBoard(
+                  "planning",
+                  "warn",
+                  `Planner 429 バックオフ (${attempt}回目, ${waitMs}ms待機): ${errMsg.slice(0, 120)}`,
+                );
+              },
+            );
+            draft = parsePlannerResponse(
+              rawPlan,
+              state.goal,
+              targetCandidates.map((n) => n.id),
+            );
+          }
+
+          let validation = validateChimeraManifest(draft, validNodeIds);
+          if (!validation.valid) {
+            await pushBoard(
+              "planning",
+              "warn",
+              `マニフェスト機械検証エラー (${validation.hardErrors.join(" / ")}): 自動補正再試行`,
+            );
+            if (config.planner.kind !== "heuristic" && !feedback) {
+              feedback = validation.hardErrors.join("\n");
+              continue;
+            }
+            draft = buildHeuristicManifest(state.goal, targetCandidates, settingNodes);
+            validation = validateChimeraManifest(draft, validNodeIds);
+          }
+
+          state.status = "REVIEWING_PLAN";
+          await pushBoard("plan_review", "info", "Step 4 Plan Supervisor: 分割案を作品構造と照合中...");
+
+          if (config.supervisor.kind === "heuristic") {
+            state.plan_review = {
+              decision: "APPROVE",
+              summary: "ローカル構造検証を通過した計画を承認しました",
+              edits_made: [],
+              replan_reason: null,
+            };
+          } else {
+            const { system, user } = buildPlanReviewPrompt(
+              state.goal,
+              draft,
+              validation,
+              contextPacket,
+            );
+            const rawReview = await invokeChimeraWithRetry(
+              config.supervisor,
+              system,
+              user,
+              controller.signal,
+              config.guardrails.taskTimeoutMs,
+              config.guardrails.maxRateLimitRetries,
+              children,
+              async (attempt, waitMs, errMsg) => {
+                state.counters.rate_limit_retries++;
+                await pushBoard(
+                  "plan_review",
+                  "warn",
+                  `Supervisor 429 バックオフ (${attempt}回目, ${waitMs}ms待機): ${errMsg.slice(0, 120)}`,
+                );
+              },
+            );
+            state.plan_review = parsePlanReviewResponse(rawReview);
+          }
+
+          if (state.plan_review.decision === "REJECT") {
+            throw new Error(`SUPERVISOR_REJECT: 計画監督が分割案を却下 (${state.plan_review.summary})`);
+          }
+          if (state.plan_review.decision === "REPLAN") {
+            if (state.counters.replan_count >= config.guardrails.maxReplanCount) {
+              throw new Error(
+                `SUPERVISOR_REJECT: REPLAN 回数上限 (${config.guardrails.maxReplanCount}) に達しました`,
+              );
+            }
+            state.counters.replan_count++;
+            feedback = state.plan_review.replan_reason || "計画の再分割が必要です";
+            await pushBoard("plan_review", "warn", `REPLAN 要求: ${feedback}`);
+            continue;
+          }
+          if (
+            state.plan_review.decision === "APPROVE_WITH_EDITS" &&
+            state.plan_review.manifest
+          ) {
+            const editedVal = validateChimeraManifest(state.plan_review.manifest, validNodeIds);
+            if (editedVal.valid) {
+              draft = state.plan_review.manifest;
+            }
+          }
+
+          state.manifest = draft;
+          for (const task of draft.tasks) {
+            state.tasks[task.id] = {
+              id: task.id,
+              title: task.title,
+              target_node_id: task.target_node_id,
+              status: "PENDING",
+              attempts: 0,
+              rework_count: 0,
+            };
+          }
+          await pushBoard(
+            "planned",
+            "ok",
+            `計画確定 (${draft.tasks.length}タスク): ${state.plan_review.summary}`,
+          );
+          break;
+        }
+
+        if (params.planOnly) {
+          state.status = "PLANNED";
+          await store.save(state);
+          notify("chimera.state", state);
+          return;
+        }
+      }
+
+      const manifest = state.manifest!;
+      const runSingleWorkerTask = async (
+        taskId: string,
+        reworkFeedback?: string,
+      ) => {
+        const task = manifest.tasks.find((t) => t.id === taskId)!;
+        const rt = state.tasks[taskId];
+        rt.status = "RUNNING";
+        rt.attempts++;
+        rt.started_at = Date.now();
+        await store.save(state);
+        notify("chimera.state", state);
+
+        let targetDoc: { id: string; title: string; content: string } | null = null;
+        if (!task.target_node_id.startsWith("new:")) {
+          const d = await rpc("document.read", {
+            project_id: params.projectId,
+            node_id: task.target_node_id,
+          }).catch(() => null);
+          if (d) {
+            targetDoc = {
+              id: task.target_node_id,
+              title: String(d.title || task.title),
+              content: String(d.content || ""),
+            };
+          }
+        }
+        const readDocs: Array<{ id: string; title: string; content: string }> = [];
+        for (const rid of task.reads) {
+          const cached = loadedDocsMap.get(rid);
+          if (cached) {
+            readDocs.push(cached);
+          } else {
+            const d = await rpc("document.read", {
+              project_id: params.projectId,
+              node_id: rid,
+            }).catch(() => null);
+            if (d) {
+              readDocs.push({
+                id: rid,
+                title: String(d.title || rid),
+                content: String(d.content || ""),
+              });
+            }
+          }
+        }
+
+        const { system, user } = buildWorkerTaskPrompt(
+          state.goal,
+          task,
+          readDocs,
+          targetDoc,
+          reworkFeedback ? rt.output : undefined,
+          reworkFeedback,
+        );
+
+        let outputText = "";
+        if (config.worker.kind === "heuristic") {
+          const base = targetDoc?.content || "";
+          outputText = base
+            ? `${base}\n\n<!-- Chimera 補足 (${task.title}): ${task.objective} -->`
+            : `# ${task.title}\n\n（目標: ${task.objective}）`;
+        } else {
+          outputText = await invokeChimeraWithRetry(
+            config.worker,
+            system,
+            user,
+            controller.signal,
+            config.guardrails.taskTimeoutMs,
+            config.guardrails.maxRateLimitRetries,
+            children,
+            async (attempt, waitMs, errMsg) => {
+              state.counters.rate_limit_retries++;
+              await pushBoard(
+                "running",
+                "warn",
+                `Worker [${taskId}] 429 バックオフ (${attempt}回目, ${waitMs}ms待機): ${errMsg.slice(0, 120)}`,
+              );
+            },
+          );
+        }
+
+        rt.output = outputText;
+        rt.status = "COMPLETED";
+        rt.finished_at = Date.now();
+        rt.last_error = undefined;
+        rt.failure_class = undefined;
+        state.counters.same_error_streak = 0;
+        await store.save(state);
+        notify("chimera.state", state);
+      };
+
+      const executeTaskPool = async (taskIds: string[], reworkReasons?: Record<string, string>) => {
+        let cursor = 0;
+        let lastErrSig = "";
+        const concurrency = Math.max(1, Math.min(4, config.guardrails.maxConcurrency));
+
+        const workerLoop = async (slot: number) => {
+          if (slot > 0 && config.guardrails.launchJitterMs > 0) {
+            await sleepAbortable(
+              Math.round(Math.random() * config.guardrails.launchJitterMs),
+              controller.signal,
+            );
+          }
+          while (true) {
+            controller.signal.throwIfAborted();
+            const idx = cursor++;
+            if (idx >= taskIds.length) return;
+            const tid = taskIds[idx];
+            const feedbackMsg = reworkReasons?.[tid];
+            if (feedbackMsg) {
+              state.tasks[tid].rework_count++;
+            }
+            try {
+              await runSingleWorkerTask(tid, feedbackMsg);
+              await pushBoard("running", "ok", `タスク [${tid}] 完了`);
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : String(err);
+              const cls = classifyChimeraFailure(msg);
+              const rt = state.tasks[tid];
+              rt.status = "FAILED";
+              rt.last_error = msg;
+              rt.failure_class = cls;
+              rt.finished_at = Date.now();
+              const sig = `${cls}:${msg.slice(0, 60)}`;
+              state.counters.same_error_streak =
+                sig === lastErrSig ? state.counters.same_error_streak + 1 : 1;
+              lastErrSig = sig;
+              await pushBoard("running", "error", `タスク [${tid}] 失敗 (${cls}): ${msg}`);
+              if (state.counters.same_error_streak >= config.guardrails.maxSameErrorStreak) {
+                throw new Error(
+                  `GUARDRAIL_STOP: 同一エラーが ${state.counters.same_error_streak} 回連続したため停止しました (${msg})`,
+                );
+              }
+              throw err;
+            }
+          }
+        };
+
+        await Promise.all(
+          Array.from({ length: Math.min(concurrency, taskIds.length) }, (_, i) =>
+            workerLoop(i),
+          ),
+        );
+      };
+
+      // Phase 3: Run pending/failed tasks level by level
+      state.status = "RUNNING";
+      const levels = computeExecutionLevels(manifest);
+      for (let li = 0; li < levels.length; li++) {
+        const todoIds = levels[li]
+          .filter((t) => {
+            const st = state.tasks[t.id]?.status;
+            return st !== "COMPLETED" && st !== "LANDED";
+          })
+          .map((t) => t.id);
+        if (!todoIds.length) continue;
+        await pushBoard(
+          "running",
+          "info",
+          `レベル ${li + 1}/${levels.length} を実行開始 (${todoIds.join(", ")})`,
+        );
+        await executeTaskPool(todoIds);
+      }
+
+      // Phase 4: Landing Supervisor & SPEC-REWORK loop
+      const validIds = new Set(manifest.tasks.map((t) => t.id));
+      while (true) {
+        controller.signal.throwIfAborted();
+        state.status = "SUPERVISING";
+        await pushBoard("supervising", "info", "着地監督: 生成結果の品質と整合性を検品中...");
+
+        const outputs = manifest.tasks.map((t) => ({
+          id: t.id,
+          title: t.title,
+          target_node_id: t.target_node_id,
+          output: state.tasks[t.id]?.output || "",
+        }));
+
+        if (config.supervisor.kind === "heuristic") {
+          const empties = outputs.filter((o) => !o.output.trim()).map((o) => o.id);
+          state.landing_verdict = empties.length
+            ? {
+                verdict: "REJECT",
+                summary: `空の出力があります (${empties.join(", ")})`,
+                reject_tasks: empties,
+                invalid_task_ids: [],
+                rework_reasons: Object.fromEntries(
+                  empties.map((id) => [id, "空ではない本文テキストを出力してください"]),
+                ),
+              }
+            : {
+                verdict: "APPROVE",
+                summary: "全タスクの出力を確認し、着地を承認しました。",
+                reject_tasks: [],
+                invalid_task_ids: [],
+                rework_reasons: {},
+              };
+        } else {
+          const { system, user } = buildLandingSupervisorPrompt(
+            state.goal,
+            manifest,
+            outputs,
+            worldPremises.join("\n"),
+          );
+          const rawVerdict = await invokeChimeraWithRetry(
+            config.supervisor,
+            system,
+            user,
+            controller.signal,
+            config.guardrails.taskTimeoutMs,
+            config.guardrails.maxRateLimitRetries,
+            children,
+            async (attempt, waitMs, errMsg) => {
+              state.counters.rate_limit_retries++;
+              await pushBoard(
+                "supervising",
+                "warn",
+                `Landing Supervisor 429 バックオフ (${attempt}回目, ${waitMs}ms待機): ${errMsg.slice(0, 120)}`,
+              );
+            },
+          );
+          state.landing_verdict = parseLandingVerdict(rawVerdict, validIds);
+        }
+
+        if (state.landing_verdict.invalid_task_ids.length > 0) {
+          await pushBoard(
+            "supervising",
+            "warn",
+            `無効な差し戻しIDを除外: ${state.landing_verdict.invalid_task_ids.join(", ")}`,
+          );
+        }
+
+        if (state.landing_verdict.verdict === "APPROVE") {
+          await pushBoard("supervising", "ok", `監督承認 (APPROVE): ${state.landing_verdict.summary}`);
+          break;
+        }
+
+        const reworkIds = state.landing_verdict.reject_tasks;
+        if (
+          !reworkIds.length ||
+          state.counters.landing_reworks >= config.guardrails.maxReworkRounds
+        ) {
+          throw new Error(
+            `SUPERVISOR_REJECT: ${state.landing_verdict.summary} (reworks=${state.counters.landing_reworks})`,
+          );
+        }
+
+        state.counters.landing_reworks++;
+        state.status = "REWORKING";
+        await pushBoard(
+          "rework",
+          "warn",
+          `構造化リワーク R${state.counters.landing_reworks}: 対象 [${reworkIds.join(", ")}] — ${state.landing_verdict.summary}`,
+        );
+        await executeTaskPool(reworkIds, state.landing_verdict.rework_reasons);
+      }
+
+      // Phase 5: Safe Landing into Novel IDE Proposals / New Scene Nodes
+      state.status = "LANDING";
+      if (config.guardrails.autoLandMode === "proposal") {
+        await pushBoard("landing", "info", "差分提案・下書きへ着地中...");
+        await landChimeraRun(params.projectId, state, store);
+      }
+      state.status = "APPROVED";
+      await pushBoard("done", "ok", "Chimera 囲いランが承認・完了しました。");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const cls = classifyChimeraFailure(msg);
+      state.status = cls === "CANCELLED" ? "CANCELLED" : "FAILED";
+      state.last_error = msg;
+      state.failure_class = cls;
+      state.phase = state.status === "CANCELLED" ? "中止済み" : `失敗 (${cls})`;
+      state.board.push({
+        ts: Date.now(),
+        phase: "end",
+        level: state.status === "CANCELLED" ? "warn" : "error",
+        message: msg,
+      });
+      await store.save(state);
+      notify("chimera.state", state);
+    } finally {
+      if (activeChimeraRun?.runId === state.run_id) {
+        activeChimeraRun = null;
+      }
+    }
+  })();
+
+  return { started: true, run_id: state.run_id, state };
+}
+
+function defaultChimeraConfigForMain() {
+  return chimeraConfigStore!.get();
+}
 type PiStartOptions = {
   reviewPass?: "orthography" | "perspective" | "causality";
   passesLeft?: number;
@@ -3402,23 +4975,31 @@ async function startPreparedPiRun(
       mode: z
         .enum(["proofread", "critique", "consistency", "structure", "generate"])
         .default("critique"),
-      provider: z.enum(["mock", "openai", "local", "chatgpt"]),
+      provider: z.enum(["mock", "openai", "local", "chatgpt", "custom_api"]),
       model: z.string().min(1).max(200),
       reasoning_effort: reasoningEffortSchema.optional(),
       endpoint: z.string().max(2048).optional(),
+      api_profile_id: z.string().max(80).optional(),
       harness_id: z.string().max(80).optional(),
       consented: z.literal(true),
     })
     .parse(p);
   if (profile === "author" && (!input.project_id || !input.node_ids))
     throw new Error("SCHEMA: 作品と原稿を指定してください");
+  const preResolvedHarness =
+    profile === "author" && !options?.reviewPass
+      ? input.harness_id
+        ? harnessRegistry?.getById(input.harness_id)
+        : harnessRegistry?.getActive()
+      : null;
   let key = "";
   let chatgptProfile: string | undefined;
-  if (input.provider === "openai") {
+  let customApiProfile: ApiProfile | null = null;
+  if (!preResolvedHarness && input.provider === "openai") {
     key = providerSecret();
     if (!key) throw new Error("AUTH: OpenAI APIキーを設定してください");
   }
-  if (input.provider === "chatgpt") {
+  if (!preResolvedHarness && input.provider === "chatgpt") {
     await chatgptAuth.restore();
     ensurePreparation();
     if (!chatgptAuth.status().planUsageEnabled)
@@ -3444,7 +5025,7 @@ async function startPreparedPiRun(
         "MODEL: このChatGPTアカウントでは選択したモデルを利用できません",
       );
   }
-  if (input.provider === "local") {
+  if (!preResolvedHarness && input.provider === "local") {
     const url = new URL(input.endpoint || "http://127.0.0.1:11434/v1");
     if (
       !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
@@ -3458,6 +5039,27 @@ async function startPreparedPiRun(
         "NETWORK: ローカルモデルは認証を含まないループバックURLのみです",
       );
     input.endpoint = url.href;
+  }
+  if (!preResolvedHarness && input.provider === "custom_api") {
+    customApiProfile =
+      (input.api_profile_id
+        ? apiProfileRegistry?.getById(input.api_profile_id)
+        : null) ||
+      apiProfileRegistry?.getActive() ||
+      null;
+    if (!customApiProfile) {
+      throw new Error(
+        "AUTH: DSH互換カスタムAPIプロファイルを作成・選択してください",
+      );
+    }
+    key = resolveProfileCredential(customApiProfile).key;
+    if (!key && !isLoopbackApiUrl(customApiProfile.baseUrl)) {
+      throw new Error(
+        `AUTH: プロファイル「${customApiProfile.name}」のAPIキーを設定してください`,
+      );
+    }
+    input.endpoint = customApiProfile.baseUrl;
+    input.model = customApiProfile.model;
   }
   const nodeIds = profile === "author" ? [...new Set(input.node_ids)] : [];
   if (
@@ -3761,13 +5363,8 @@ async function startPreparedPiRun(
       });
     if (profile === "author")
       piContexts.get(run.id)!.worldRevision = worldContext?.revision;
-    const activeHarness =
-      profile === "author" && !options?.reviewPass
-        ? input.harness_id
-          ? harnessRegistry?.getById(input.harness_id)
-          : harnessRegistry?.getActive()
-        : null;
-    if (activeHarness?.kind === "http") {
+    const activeHarness = preResolvedHarness;
+    if (activeHarness?.kind === "http" || activeHarness?.kind === "cli") {
       if (piContexts.get(run.id)?.cancelling)
         throw new Error("CANCELLED: Piの開始準備を中止しました");
       piContexts.get(run.id)!.hostStarted = true;
@@ -3786,25 +5383,37 @@ async function startPreparedPiRun(
         }),
       );
       const apiStatus = localApiServer?.status();
-      void runHttpHarness(activeHarness, run, {
-        type: "prompt",
-        ...input,
-        profile,
-        world_context: worldContext,
-        node_ids: nodeIds,
-        documents: docs,
-        session_id: sessionId,
-        run_id: run.id,
-        generation: run.generation,
-        context_key: contextKey,
-        run_limits: run.limits,
-        task_id: piContexts.get(run.id)?.task?.data.id,
-        artifact_handles: artifactHandles,
-        checkpoint,
-        ...(apiStatus?.running
-          ? { bridge_api: { base_url: apiStatus.baseUrl, token: apiStatus.token } }
-          : {}),
-      });
+      if (activeHarness.kind === "cli") {
+        void runCliHarness(activeHarness, run, {
+          prompt: input.prompt,
+          mode: input.mode,
+          model: input.model,
+          documents: docs,
+          ...(apiStatus?.running
+            ? { bridge_api: { base_url: apiStatus.baseUrl, token: apiStatus.token } }
+            : {}),
+        });
+      } else {
+        void runHttpHarness(activeHarness, run, {
+          type: "prompt",
+          ...input,
+          profile,
+          world_context: worldContext,
+          node_ids: nodeIds,
+          documents: docs,
+          session_id: sessionId,
+          run_id: run.id,
+          generation: run.generation,
+          context_key: contextKey,
+          run_limits: run.limits,
+          task_id: piContexts.get(run.id)?.task?.data.id,
+          artifact_handles: artifactHandles,
+          checkpoint,
+          ...(apiStatus?.running
+            ? { bridge_api: { base_url: apiStatus.baseUrl, token: apiStatus.token } }
+            : {}),
+        });
+      }
       return { started: true, run_id: run.id, session_id: sessionId, profile };
     }
     const host = startPi(activeHarness);
@@ -3832,6 +5441,15 @@ async function startPreparedPiRun(
       JSON.stringify({
         type: "prompt",
         ...input,
+        ...(customApiProfile
+          ? {
+              api_protocol: customApiProfile.api,
+              headers: customApiProfile.headers,
+              context_window: customApiProfile.contextWindow,
+              max_tokens: customApiProfile.maxTokens,
+              reasoning: customApiProfile.reasoning,
+            }
+          : {}),
         profile,
         world_context: worldContext,
         node_ids: nodeIds,
@@ -3884,7 +5502,7 @@ async function startReview(p: any) {
       focus_node_id: uuid.optional(),
       session_id: uuid.optional(),
       prompt: z.string().min(1).max(4000),
-      provider: z.enum(["mock", "openai", "local", "chatgpt"]),
+      provider: z.enum(["mock", "openai", "local", "chatgpt", "custom_api"]),
       model: z.string().min(1).max(200),
       reasoning_effort: reasoningEffortSchema.optional(),
       endpoint: z.string().max(2048).optional(),
@@ -4038,6 +5656,13 @@ app.whenReady().then(async () => {
     app.setPath("userData", process.env.NOVEL_USER_DATA);
   exportTools = new ExportToolsSettings(path.join(app.getPath("userData"), "export-tools.json"));
   harnessRegistry = new HarnessRegistry(path.join(app.getPath("userData"), "harness-config.json"));
+  apiProfileRegistry = new ApiProfileRegistry(path.join(app.getPath("userData"), "api-profiles.json"));
+  dshCredentialResolver = new DshCredentialResolver({
+    getWorkspace: () => workspace,
+    readVaultRef,
+  });
+  syncDshProfilesFromDisk();
+  chimeraConfigStore = new ChimeraConfigStore(path.join(app.getPath("userData"), "chimera-config.json"));
   localApiServer = new LocalApiServer(path.join(app.getPath("userData"), "local-api.json"), {
     version: app.getVersion(),
     rpc: (method, params) => rpc(method, params || {}, "user"),
@@ -4101,6 +5726,7 @@ app.whenReady().then(async () => {
             provider: req.provider || "mock",
             model: req.model || "custom",
             endpoint: req.endpoint,
+            api_profile_id: (req as any).api_profile_id,
             harness_id: req.harness_id,
             consented: true,
           },
@@ -4553,6 +6179,63 @@ app.whenReady().then(async () => {
         for (const file of result.artifacts || [])
           artifacts.set(result.id, file);
         result.preview_url = `novel-asset://${result.id}/artifact.pdf`;
+      }
+      if (
+        ["planning.save", "node.create", "node.update", "node.reorder", "node.delete"].includes(
+          method,
+        ) &&
+        workspace &&
+        typeof (parsed as any)?.project_id === "string"
+      ) {
+        try {
+          const projectId = (parsed as any).project_id as string;
+          const now = Date.now();
+          let label = "";
+          let detail: string | undefined;
+          let nodeId: string | undefined = (parsed as any).node_id;
+          let nodeTitle: string | undefined;
+          let nodeKind: string | undefined;
+          if (method === "planning.save") {
+            const data = (parsed as any).data || {};
+            const cards = Array.isArray(data.cards) ? data.cards.length : 0;
+            const eventsCount = Array.isArray(data.events) ? data.events.length : 0;
+            const scenes = Array.isArray(data.scene_cards) ? data.scene_cards.length : 0;
+            const links = Array.isArray(data.links) ? data.links.length : 0;
+            label = `プロット・構成ボードを更新 (カード${cards} / 場面${scenes})`;
+            detail = `時系列${eventsCount} · 接続${links}`;
+          } else if (method === "node.create") {
+            nodeId = result?.id || nodeId;
+            nodeTitle = (parsed as any).title;
+            nodeKind = (parsed as any).kind;
+            label = `構成ノードを作成: ${nodeTitle || "無題"}`;
+            detail = nodeKind;
+          } else if (method === "node.update") {
+            nodeTitle = (parsed as any).title;
+            label = nodeTitle ? `構成ノードを更新: ${nodeTitle}` : "構成ノードを更新";
+          } else if (method === "node.reorder") {
+            label = "構成・場面の並び順を変更";
+          } else if (method === "node.delete") {
+            label = "構成ノードを削除";
+          }
+          if (label) {
+            appendMakingEvents(workspace, projectId, [
+              {
+                id: randomUUID(),
+                ts: now,
+                projectId,
+                kind: "plot_action",
+                area: "planning",
+                label,
+                ...(nodeId ? { nodeId } : {}),
+                ...(nodeTitle ? { nodeTitle } : {}),
+                ...(nodeKind ? { nodeKind } : {}),
+                ...(detail ? { detail } : {}),
+              },
+            ]);
+          }
+        } catch {
+          // Passive logging must never interfere with core RPC calls
+        }
       }
       return result;
     },
@@ -5451,7 +7134,7 @@ app.whenReady().then(async () => {
         return openAIModelOptions();
       case "ai.reasoning-options": {
         const input = z.object({
-          provider: z.enum(["mock", "local", "openai", "chatgpt"]),
+          provider: z.enum(["mock", "local", "openai", "chatgpt", "custom_api"]),
           model: z.string().max(200),
         }).parse(p);
         return reasoningOptions(input.provider, input.model);
@@ -5489,6 +7172,30 @@ app.whenReady().then(async () => {
         }
         return harnessRegistry?.select(id);
       }
+      case "harness.detectCli": {
+        const names = ["vibe", "claude", "codex", "node", "python", "uv"];
+        return names.map((cliName) => {
+          const foundPath = findCliExecutable(cliName);
+          return { name: cliName, found: Boolean(foundPath), path: foundPath || "" };
+        });
+      }
+      case "harness.pickCommand": {
+        const picked = await dialog.showOpenDialog(win, {
+          title: "実行コマンド・スクリプトを選択",
+          properties: ["openFile"],
+          filters: [
+            {
+              name: "実行ファイル / スクリプト",
+              extensions: ["exe", "cmd", "bat", "mjs", "js", "py", "ps1"],
+            },
+            { name: "すべてのファイル", extensions: ["*"] },
+          ],
+        });
+        return {
+          cancelled: picked.canceled,
+          path: picked.canceled ? "" : picked.filePaths[0] || "",
+        };
+      }
       case "harness.test": {
         const target = p?.id
           ? harnessRegistry?.getById(String(p.id))
@@ -5517,40 +7224,413 @@ app.whenReady().then(async () => {
             clearTimeout(timer);
           }
         }
-        const cmd = String((target as any).command || "");
-        if (!cmd) throw new Error("SCHEMA: 実行コマンドを指定してください");
+        const rawCmd = String((target as any).command || "");
+        if (!rawCmd) throw new Error("SCHEMA: 実行コマンドを指定してください");
+        const resolvedCmd = findCliExecutable(rawCmd) || rawCmd;
         const startedAt = Date.now();
+        const isCli = (target as any).kind === "cli";
+        const probeArgs = isCli ? ["--version"] : ["--help"];
+        const isWinBatch =
+          process.platform === "win32" && /\.(?:cmd|bat)$/i.test(resolvedCmd);
         return await new Promise((resolve) => {
-          const probe = spawn(cmd, ["--help"], {
-            cwd: (target as any).cwd || undefined,
+          const rawCwd =
+            typeof (target as any).cwd === "string"
+              ? resolveCliTemplate((target as any).cwd, {
+                  project_dir: workspace || process.cwd(),
+                  workspace: workspace || process.cwd(),
+                })
+              : undefined;
+          const probeCwd =
+            rawCwd && fs.existsSync(rawCwd) && fs.statSync(rawCwd).isDirectory()
+              ? rawCwd
+              : undefined;
+          const probe = spawn(resolvedCmd, probeArgs, {
+            cwd: probeCwd,
             windowsHide: true,
-            stdio: "ignore",
+            shell: isWinBatch,
+            stdio: ["ignore", "pipe", "pipe"],
+          });
+          let out = "";
+          probe.stdout?.on("data", (d: Buffer) => {
+            if (out.length < 512) out += d.toString("utf8");
+          });
+          probe.stderr?.on("data", (d: Buffer) => {
+            if (out.length < 512) out += d.toString("utf8");
           });
           const timer = setTimeout(() => {
             probe.kill();
             resolve({
               ok: true,
               ms: Date.now() - startedAt,
-              message: `プロセス起動を確認 (${Date.now() - startedAt} ms)`,
+              message: `プロセス起動を確認: ${resolvedCmd} (${Date.now() - startedAt} ms)`,
             });
-          }, 800);
-          probe.once("error", (err) => {
+          }, isCli ? 3000 : 800);
+          probe.once("error", (err: NodeJS.ErrnoException) => {
             clearTimeout(timer);
             resolve({
               ok: false,
               ms: Date.now() - startedAt,
-              message: `起動失敗: ${err.message}`,
+              message:
+                err.code === "ENOENT"
+                  ? `見つかりません: 「${rawCmd}」。PATHまたはフルパスを確認してください`
+                  : `起動失敗: ${err.message}`,
             });
           });
           probe.once("exit", (code) => {
             clearTimeout(timer);
+            const firstLine = out.trim().split(/\r?\n/)[0]?.slice(0, 80) || "";
             resolve({
-              ok: true,
+              ok: code === 0 || !isCli,
               ms: Date.now() - startedAt,
-              message: `コマンド応答を確認 (exit ${code ?? 0}, ${Date.now() - startedAt} ms)`,
+              message: `コマンド応答を確認 (${resolvedCmd}, exit ${code ?? 0}${firstLine ? `, "${firstLine}"` : ""}, ${Date.now() - startedAt} ms)`,
             });
           });
         });
+      }
+      case "api_profile.list":
+        return decorateApiProfileState();
+      case "api_profile.save": {
+        if (!apiProfileRegistry) throw new Error("STATE: APIレジストリ未初期化");
+        const { apiKey, ...rest } = (p || {}) as Record<string, unknown>;
+        const saved = apiProfileRegistry.save(rest);
+        if (typeof apiKey === "string" && apiKey.trim()) {
+          writeApiProfileKey(saved.id, apiKey.trim());
+        }
+        const decorated = decorateApiProfileState(apiProfileRegistry.getState());
+        return {
+          saved:
+            decorated.profiles.find((prof) => prof.id === saved.id) || {
+              ...saved,
+              hasKey: hasApiProfileKey(saved.id),
+            },
+          state: decorated,
+        };
+      }
+      case "api_profile.delete": {
+        const id = z.string().min(1).max(80).parse(p.id);
+        removeApiProfileKey(id);
+        const st = apiProfileRegistry?.delete(id);
+        return st ? decorateApiProfileState(st) : null;
+      }
+      case "api_profile.select": {
+        const id = z.string().max(80).parse(p.id ?? "");
+        const st = apiProfileRegistry?.select(id);
+        return st ? decorateApiProfileState(st) : null;
+      }
+      case "api_profile.key.set": {
+        const input = z
+          .object({
+            id: z.string().min(1).max(80),
+            key: z.string().trim().min(1).max(4096),
+          })
+          .strict()
+          .parse(p);
+        if (!apiProfileRegistry?.getById(input.id)) {
+          throw new Error("NOT_FOUND: APIプロファイルが見つかりません");
+        }
+        writeApiProfileKey(input.id, input.key);
+        return { configured: true, state: decorateApiProfileState() };
+      }
+      case "api_profile.key.remove": {
+        const id = z.string().min(1).max(80).parse(p.id);
+        removeApiProfileKey(id);
+        return { configured: false, state: decorateApiProfileState() };
+      }
+      case "api_profile.test": {
+        const id = z.string().min(1).max(80).parse(p.id);
+        const prof = apiProfileRegistry?.getById(id);
+        if (!prof) throw new Error("NOT_FOUND: APIプロファイルが見つかりません");
+        const resolved = resolveProfileCredential(prof);
+        const key = resolved.key;
+        if (!key && !isLoopbackApiUrl(prof.baseUrl)) {
+          return {
+            ok: false,
+            ms: 0,
+            message: `APIキーが未設定です。${prof.apiKeyEnv ? `共通キー (${prof.apiKeyEnv}) または` : ""}プロファイルの編集からキーを登録してください。`,
+          };
+        }
+        const startedAt = Date.now();
+        try {
+          const reply = await callDshProtocolOnce(
+            prof,
+            key,
+            "You are a minimal connectivity check.",
+            "Reply with OK.",
+            { maxTokens: 24, timeoutMs: 20_000 },
+          );
+          return {
+            ok: true,
+            ms: Date.now() - startedAt,
+            message: `${prof.api} 応答成功 (${Date.now() - startedAt} ms, ${resolved.source || "no-key"}): ${reply.trim().slice(0, 80) || "OK"}`,
+          };
+        } catch (err) {
+          return {
+            ok: false,
+            ms: Date.now() - startedAt,
+            message: err instanceof Error ? err.message : String(err),
+          };
+        }
+      }
+      case "api_profile.syncDsh": {
+        syncDshProfilesFromDisk();
+        return decorateApiProfileState();
+      }
+      case "credentials.list": {
+        return decorateApiProfileState().credentials;
+      }
+      case "credentials.set": {
+        const input = z
+          .object({
+            ref: z.string().regex(CREDENTIAL_REF_RE),
+            value: z.string().trim().min(1).max(4096),
+          })
+          .strict()
+          .parse(p);
+        writeVaultRef(input.ref, input.value);
+        return decorateApiProfileState();
+      }
+      case "credentials.unset": {
+        const input = z
+          .object({ ref: z.string().regex(CREDENTIAL_REF_RE) })
+          .strict()
+          .parse(p);
+        removeVaultRef(input.ref);
+        return decorateApiProfileState();
+      }
+      case "api_profile.importDsh": {
+        const dshPatchPath = path.join(
+          os.homedir(),
+          ".dsh",
+          "profiles",
+          "desktop",
+          "cordis.patch.yml",
+        );
+        if (!fs.existsSync(dshPatchPath)) {
+          return { found: false, path: dshPatchPath, profiles: [] };
+        }
+        const yamlText = fs.readFileSync(dshPatchPath, "utf8");
+        const parsed = parseDshCordisYaml(yamlText);
+        return { found: true, path: dshPatchPath, profiles: parsed };
+      }
+      case "ai.organizeHierarchy": {
+        const input = z
+          .object({
+            project_id: uuid.optional(),
+            source_node_id: uuid.optional(),
+            content: z.string().max(500_000),
+            title: z.string().max(200).optional(),
+            granularity: z.enum(["flat", "standard", "detailed"]).default("flat"),
+            instruction: z.string().max(2000).optional(),
+            use_ai: z.boolean().default(true),
+            provider: z
+              .enum(["mock", "local", "openai", "chatgpt", "custom_api"])
+              .default("mock"),
+            model: z.string().max(200).optional(),
+            endpoint: z.string().max(2048).optional(),
+            api_profile_id: z.string().max(80).optional(),
+          })
+          .parse(p);
+        const sourceTitle = input.title?.trim() || "プロット";
+        const granularity = input.granularity as HierarchyGranularity;
+        if (!input.use_ai || input.provider === "mock") {
+          return analyzeDocumentHeuristic(sourceTitle, input.content, {
+            granularity,
+            instruction: input.instruction,
+          });
+        }
+        const { system, user } = buildHierarchyPrompt(sourceTitle, input.content, {
+          granularity,
+          instruction: input.instruction,
+        });
+        try {
+          let rawReply = "";
+          if (input.provider === "custom_api") {
+            const prof =
+              (input.api_profile_id
+                ? apiProfileRegistry?.getById(input.api_profile_id)
+                : null) ||
+              apiProfileRegistry?.getActive() ||
+              null;
+            if (!prof) {
+              throw new Error("DSH互換APIプロファイルが未選択です");
+            }
+            const k = resolveProfileCredential(prof).key;
+            if (!k && !isLoopbackApiUrl(prof.baseUrl)) {
+              throw new Error(`プロファイル「${prof.name}」のAPIキーが未設定です`);
+            }
+            rawReply = await callDshProtocolOnce(prof, k, system, user, {
+              maxTokens: Math.min(8192, prof.maxTokens || 4096),
+              timeoutMs: 90_000,
+            });
+          } else if (input.provider === "openai") {
+            const k = providerSecret();
+            if (!k) throw new Error("OpenAI APIキーが未設定です");
+            rawReply = await callDshProtocolOnce(
+              {
+                id: "openai-tmp",
+                name: "OpenAI",
+                api: "openai-completions",
+                baseUrl: "https://api.openai.com/v1",
+                model: input.model || "gpt-4.1-mini",
+              },
+              k,
+              system,
+              user,
+              { maxTokens: 4096, timeoutMs: 90_000 },
+            );
+          } else if (input.provider === "local") {
+            const url = new URL(input.endpoint || "http://127.0.0.1:11434/v1");
+            if (
+              !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) ||
+              url.protocol !== "http:"
+            ) {
+              throw new Error("ローカルURLが不正です");
+            }
+            rawReply = await callDshProtocolOnce(
+              {
+                id: "local-tmp",
+                name: "Local",
+                api: "openai-completions",
+                baseUrl: url.href,
+                model: input.model || "gpt-4.1-mini",
+              },
+              "local",
+              system,
+              user,
+              { maxTokens: 4096, timeoutMs: 90_000 },
+            );
+          } else if (input.provider === "chatgpt") {
+            await chatgptAuth.restore();
+            if (!chatgptAuth.status().planUsageEnabled) {
+              throw new Error("ChatGPTログインが無効です");
+            }
+            const chosenModel = input.model || "gpt-5";
+            const ac = new AbortController();
+            const timer = setTimeout(() => ac.abort(), 90_000);
+            try {
+              const payload = {
+                model: chosenModel,
+                instructions: system,
+                input: [{ role: "user", content: user }],
+                store: false,
+                stream: true,
+              };
+              let collected = "";
+              await chatgptConnector.client.withResponse(
+                payload as any,
+                async (upstream: any) => {
+                  if (!upstream.ok || !upstream.body) {
+                    throw new Error(`ChatGPT HTTP ${upstream.status}`);
+                  }
+                  const reader = upstream.body.getReader();
+                  const decoder = new TextDecoder();
+                  let buf = "";
+                  while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    buf += decoder.decode(value, { stream: true });
+                    const parts = buf.split(/\r?\n\r?\n/);
+                    buf = parts.pop() || "";
+                    for (const frame of parts) {
+                      const dataLine = frame
+                        .split(/\r?\n/)
+                        .find((l) => l.startsWith("data:"))
+                        ?.slice(5)
+                        .trim();
+                      if (!dataLine || dataLine === "[DONE]") continue;
+                      try {
+                        const ev = JSON.parse(dataLine);
+                        if (
+                          ev.type === "response.output_text.delta" &&
+                          typeof ev.delta === "string"
+                        ) {
+                          collected += ev.delta;
+                        }
+                      } catch {}
+                    }
+                  }
+                },
+                ac.signal,
+              );
+              rawReply = collected;
+            } finally {
+              clearTimeout(timer);
+            }
+          }
+          return parseAiHierarchyResponse(rawReply);
+        } catch (err) {
+          const fallback = analyzeDocumentHeuristic(sourceTitle, input.content, {
+            granularity,
+            instruction: input.instruction,
+          });
+          const reason = err instanceof Error ? err.message : String(err);
+          return {
+            ...fallback,
+            warnings: [
+              `AI生成に失敗したためローカル自動判定で案を作成しました (${reason.slice(0, 120)})`,
+              ...fallback.warnings,
+            ],
+          };
+        }
+      }
+      case "chimera.config.get":
+        return chimeraConfigStore?.get();
+      case "chimera.config.save":
+        return chimeraConfigStore?.save(p);
+      case "chimera.runs.list": {
+        const projectId = uuid.parse(p?.project_id);
+        const store = getChimeraRunStore(projectId);
+        const runs = store.list();
+        return {
+          runs,
+          metrics: computeChimeraMetrics(runs),
+          active_run_id: activeChimeraRun?.runId || null,
+        };
+      }
+      case "chimera.run.start": {
+        const input = z
+          .object({
+            project_id: uuid,
+            goal: z.string().trim().min(1).max(20_000),
+            node_ids: z.array(uuid).max(128).optional(),
+            plan_only: z.boolean().optional(),
+          })
+          .parse(p);
+        return await executeChimeraRun({
+          projectId: input.project_id,
+          goal: input.goal,
+          selectedNodeIds: input.node_ids,
+          planOnly: input.plan_only,
+        });
+      }
+      case "chimera.run.resume": {
+        const input = z
+          .object({
+            project_id: uuid,
+            run_id: z.string().min(4).max(80),
+          })
+          .parse(p);
+        return await executeChimeraRun({
+          projectId: input.project_id,
+          resumeRunId: input.run_id,
+        });
+      }
+      case "chimera.run.cancel": {
+        abortActiveChimeraRun();
+        return { cancelled: true };
+      }
+      case "chimera.run.land": {
+        const input = z
+          .object({
+            project_id: uuid,
+            run_id: z.string().min(4).max(80),
+          })
+          .parse(p);
+        const store = getChimeraRunStore(input.project_id);
+        const loaded = store.load(input.run_id);
+        if (!loaded) throw new Error("NOT_FOUND: ランが見つかりません");
+        const updated = await landChimeraRun(input.project_id, loaded, store);
+        return { state: updated };
       }
       case "api.server.status":
         return localApiServer?.status();
@@ -5894,6 +7974,98 @@ app.whenReady().then(async () => {
         }
         notify("detached:count", { count: detachedWindows.size });
         return { count: detachedWindows.size };
+      }
+      case "making.append": {
+        const { project_id, events } = z
+          .object({
+            project_id: uuid,
+            events: z.array(z.unknown()).max(200),
+          })
+          .strict()
+          .parse(p);
+        const sanitized = events
+          .map((item) => sanitizeMakingEvent(item, project_id))
+          .filter((item): item is NonNullable<typeof item> => item !== null);
+        return appendMakingEvents(workspace, project_id, sanitized);
+      }
+      case "making.read": {
+        const { project_id } = z.object({ project_id: uuid }).strict().parse(p);
+        return readMakingEvents(workspace, project_id);
+      }
+      case "making.export": {
+        const { project_id, project_name } = z
+          .object({
+            project_id: uuid,
+            project_name: z.string().max(200).optional(),
+          })
+          .strict()
+          .parse(p);
+        const { events } = readMakingEvents(workspace, project_id);
+        const safeName = (project_name || "novel-making")
+          .replace(/[\\/:*?"<>|]/g, "_")
+          .trim() || "novel-making";
+        const selected = await dialog.showSaveDialog(win, {
+          title: "執筆統計・メイキングログを書き出し",
+          defaultPath: `${safeName}-making.json`,
+          filters: [
+            { name: "Novel IDE Making JSON", extensions: ["json"] },
+            { name: "JSON Lines", extensions: ["jsonl"] },
+          ],
+        });
+        if (selected.canceled || !selected.filePath) return null;
+        const output = selected.filePath.toLowerCase().endsWith(".jsonl")
+          ? events.map((ev) => JSON.stringify(ev)).join("\n") +
+            (events.length ? "\n" : "")
+          : serializeMakingArchive(events, {
+              projectId: project_id,
+              projectName: project_name,
+            });
+        fs.writeFileSync(selected.filePath, output, "utf8");
+        return {
+          path: selected.filePath,
+          count: events.length,
+          bytes: Buffer.byteLength(output, "utf8"),
+        };
+      }
+      case "making.import": {
+        const { project_id, mode } = z
+          .object({
+            project_id: uuid,
+            mode: z.enum(["merge", "replace"]).default("merge"),
+          })
+          .strict()
+          .parse(p);
+        const selected = await dialog.showOpenDialog(win, {
+          title: "執筆統計・メイキングログをインポート",
+          properties: ["openFile"],
+          filters: [{ name: "Making / Stats JSON", extensions: ["json", "jsonl"] }],
+        });
+        if (selected.canceled || !selected.filePaths[0]) return null;
+        const filePath = selected.filePaths[0];
+        const stat = fs.statSync(filePath);
+        if (stat.size > MAX_IMPORT_BYTES) {
+          throw new Error("LIMIT: インポートファイルは25MiB以内にしてください");
+        }
+        const rawText = fs.readFileSync(filePath, "utf8");
+        const parsedImport = parseMakingImport(rawText, project_id);
+        const current = readMakingEvents(workspace, project_id).events;
+        const nextEvents =
+          mode === "replace"
+            ? parsedImport.events
+            : mergeMakingEvents(current, parsedImport.events);
+        replaceMakingEvents(workspace, project_id, nextEvents);
+        return {
+          path: filePath,
+          format: parsedImport.format,
+          imported: parsedImport.events.length,
+          total: nextEvents.length,
+          mode,
+          events: nextEvents,
+        };
+      }
+      case "making.clear": {
+        const { project_id } = z.object({ project_id: uuid }).strict().parse(p);
+        return replaceMakingEvents(workspace, project_id, []);
       }
       default:
         throw new Error("METHOD: unknown system operation");
@@ -6258,5 +8430,7 @@ app.on("before-quit", (event) => {
   void localApiServer?.stop();
   stopCore();
   pi?.kill();
+  activeCliHarnessChild?.kill();
+  abortActiveChimeraRun();
   for (const host of pluginHosts) host.kill();
 });

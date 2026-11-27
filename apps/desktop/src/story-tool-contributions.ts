@@ -17,6 +17,14 @@ export const aiActions = [
 ];
 export const projectTemplates: Record<string, [string, string, string][]> = {
   blank: [],
+  "plot-short": [
+    [
+      "note",
+      "プロット",
+      "# あらすじ・プロット\n\n# 登場人物\n\n# 世界観・メモ\n",
+    ],
+    ["scene", "本文", ""],
+  ],
   short: [
     ["chapter", "短編", ""],
     ["scene", "最初の場面", ""],
@@ -40,6 +48,7 @@ export const projectTemplates: Record<string, [string, string, string][]> = {
 };
 export const projectTemplateLabels: Record<string, string> = {
   blank: "白紙",
+  "plot-short": "プロット集約・短編（フラット）",
   short: "短編",
   long: "長編・三部構成",
   serial: "連載",

@@ -263,8 +263,18 @@ export function normalizeWorkbenchSettings(raw: unknown): Record<string, any> {
     "split",
     "focusMode",
     "deskFocus",
+    "shortStoryMode",
   ])
     if (typeof settings[key] !== "boolean") delete settings[key];
+  if (
+    typeof settings.shortStoryTargetChars === "number" &&
+    Number.isFinite(settings.shortStoryTargetChars)
+  ) {
+    settings.shortStoryTargetChars = Math.max(
+      200,
+      Math.min(200_000, Math.round(settings.shortStoryTargetChars)),
+    );
+  } else delete settings.shortStoryTargetChars;
   if (!["dark", "light"].includes(settings.theme)) delete settings.theme;
   if (
     ![

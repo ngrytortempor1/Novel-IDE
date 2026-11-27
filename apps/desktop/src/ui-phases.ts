@@ -122,6 +122,8 @@ const PHASE_1_COMMANDS = new Set([
   "help",
   "newProject",
   "forkStudio",
+  "shortStoryMode",
+  "openPlotHub",
 ]);
 
 const PHASE_2_COMMANDS = new Set([
@@ -129,6 +131,10 @@ const PHASE_2_COMMANDS = new Set([
   "revisionWorkspace",
   "quickReference",
   "forkLineage",
+  "makingStats",
+  "makingReplay",
+  "aiOrganizeHierarchy",
+  "chimeraStudio",
   "aiHarnessApi",
   "export",
   "reference",

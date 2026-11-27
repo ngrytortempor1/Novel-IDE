@@ -8,6 +8,7 @@ import { unclosedFenceOffset } from "./markdown-scans";
 import { editorFonts } from "./workbench-settings";
 import type { CustomColors } from "./ui-customization";
 import { focusSpan, type EditorLocation } from "./writing-experience";
+import { needsWrappedImeFallback } from "./ime-layout";
 import type { AnnotationCapture } from "./annotation-controller";
 (self as any).MonacoEnvironment = { getWorker: () => new editorWorker() };
 loader.config({ monaco });
@@ -630,6 +631,8 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
   const options = useMemo<monaco.editor.IStandaloneEditorConstructionOptions>(
     () => ({
       editContext: false,
+      accessibilitySupport: "off",
+      disableMonospaceOptimizations: true,
       readOnly: !!p.readOnly,
       // Monaco 0.55's word highlighter leaves a rejected Delayer promise on
       // model switches. Prose uses explicit search and link diagnostics instead.
@@ -692,7 +695,48 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
         editor.current = ed;
         const focusDecoration = ed.createDecorationsCollection();
         let composing = false,
-          destroyed = false;
+          destroyed = false,
+          imeRaf = 0;
+        const cancelImeSync = () => {
+          if (imeRaf) {
+            cancelAnimationFrame(imeRaf);
+            imeRaf = 0;
+          }
+        };
+        const syncImeTextArea = () => {
+          cancelImeSync();
+          imeRaf = requestAnimationFrame(() => {
+            imeRaf = 0;
+            if (!composing || destroyed) return;
+            const ta = ed
+              .getDomNode()
+              ?.querySelector<HTMLTextAreaElement>("textarea.inputarea");
+            if (!ta || !ta.classList.contains("ime-input")) return;
+            const lineHeight = ed.getOption(
+              monaco.editor.EditorOption.lineHeight,
+            );
+            const pos = ed.getPosition();
+            const vis = pos ? ed.getScrolledVisiblePosition(pos) : null;
+            if (!vis) return;
+            const taHeight = parseFloat(ta.style.height || "0");
+            const taTop = parseFloat(ta.style.top || "0");
+            if (needsWrappedImeFallback(taHeight, taTop, vis.top, lineHeight)) {
+              ta.style.top = `${vis.top}px`;
+              ta.style.left = `${Math.max(0, vis.left)}px`;
+              ta.style.width = "1px";
+              ta.style.height = `${lineHeight}px`;
+              ta.style.lineHeight = `${lineHeight}px`;
+              ta.dataset.imeWrappedFallback = "true";
+            } else {
+              delete ta.dataset.imeWrappedFallback;
+            }
+          });
+        };
+        const domNode = ed.getDomNode();
+        const onDomCompositionUpdate = () => {
+          if (composing) syncImeTextArea();
+        };
+        domNode?.addEventListener("compositionupdate", onDomCompositionUpdate, true);
         const updateFocus = (follow = false) => {
           if (composing || destroyed) return;
           const model = ed.getModel(),
@@ -807,9 +851,15 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
           }),
           ed.onDidCompositionStart(() => {
             composing = true;
+            syncImeTextArea();
           }),
           ed.onDidCompositionEnd(() => {
             composing = false;
+            cancelImeSync();
+            const ta = ed
+              .getDomNode()
+              ?.querySelector<HTMLTextAreaElement>("textarea.inputarea");
+            if (ta) delete ta.dataset.imeWrappedFallback;
             queueMicrotask(() => updateFocus(true));
           }),
           ed.onDidChangeCursorPosition((e) =>
@@ -819,11 +869,18 @@ export function MarkdownEditor(p: MarkdownEditorProps) {
             if (!synchronizing.current) {
               updateFocus(!e.isUndoing && !e.isRedoing && !e.isFlush);
             }
+            if (composing) syncImeTextArea();
           }),
           ed.onDidChangeModel(() => updateFocus()),
         ];
         ed.onDidDispose(() => {
           destroyed = true;
+          cancelImeSync();
+          domNode?.removeEventListener(
+            "compositionupdate",
+            onDomCompositionUpdate,
+            true,
+          );
           for (const subscription of readingSubscriptions)
             subscription.dispose();
           focusDecoration.clear();

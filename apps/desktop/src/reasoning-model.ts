@@ -24,7 +24,7 @@ export function connectionReasoning(
     // the previous baseline and expose only the SDK's basic effort range.
     return { reasoning: true };
   }
-  return { reasoning: provider === "local" };
+  return { reasoning: provider === "local" || provider === "custom_api" };
 }
 export function reasoningOptions(provider: string, id: string) {
   const model = connectionReasoning(provider, id);

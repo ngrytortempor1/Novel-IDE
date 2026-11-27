@@ -27,7 +27,7 @@ function connectionReasoning(provider, id) {
     if (familyModel) return familyModel;
     return { reasoning: true };
   }
-  return { reasoning: provider === "local" };
+  return { reasoning: provider === "local" || provider === "custom_api" };
 }
 function reasoningOptions(provider, id) {
   const model = connectionReasoning(provider, id);
@@ -892,6 +892,35 @@ async function prompt(input) {
         ]
       });
       model = registry.find("novel-chatgpt", input.model);
+    } else if (input.provider === "custom_api") {
+      const validProtocols = [
+        "openai-completions",
+        "openai-responses",
+        "anthropic-messages",
+        "google-generative-ai",
+        "mistral-conversations"
+      ];
+      if (!validProtocols.includes(input.api_protocol)) {
+        throw new Error("SCHEMA: \u672A\u5BFE\u5FDC\u306EAPI\u30D7\u30ED\u30C8\u30B3\u30EB\u3067\u3059");
+      }
+      registry.registerProvider("novel-custom-api", {
+        api: input.api_protocol,
+        apiKey: input.key || "local",
+        baseUrl: input.endpoint,
+        ...input.headers && typeof input.headers === "object" ? { headers: input.headers } : {},
+        models: [
+          {
+            id: input.model,
+            name: input.model,
+            reasoning: Boolean(input.reasoning) || thinkingLevel !== "off",
+            input: ["text"],
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+            contextWindow: Number.isFinite(Number(input.context_window)) && Number(input.context_window) >= 2048 ? Number(input.context_window) : 128e3,
+            maxTokens: Number.isFinite(Number(input.max_tokens)) && Number(input.max_tokens) >= 256 ? Number(input.max_tokens) : 8192
+          }
+        ]
+      });
+      model = registry.find("novel-custom-api", input.model);
     } else throw new Error("SCHEMA: \u672A\u767B\u9332\u306E\u63A5\u7D9A\u5148\u3067\u3059");
     const execute = (name, method) => async (_id, args, signal) => {
       ensure(run);

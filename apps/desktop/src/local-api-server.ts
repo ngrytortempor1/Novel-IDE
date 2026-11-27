@@ -27,7 +27,7 @@ export type LocalApiRunRequest = {
   session_id?: string;
   prompt: string;
   mode?: "proofread" | "critique" | "consistency" | "structure" | "generate";
-  provider?: "mock" | "openai" | "local" | "chatgpt";
+  provider?: "mock" | "openai" | "local" | "chatgpt" | "custom_api";
   model?: string;
   endpoint?: string;
   harness_id?: string;

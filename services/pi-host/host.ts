@@ -313,6 +313,43 @@ async function prompt(input: any) {
         ],
       });
       model = registry.find("novel-chatgpt", input.model)!;
+    } else if (input.provider === "custom_api") {
+      const validProtocols = [
+        "openai-completions",
+        "openai-responses",
+        "anthropic-messages",
+        "google-generative-ai",
+        "mistral-conversations",
+      ];
+      if (!validProtocols.includes(input.api_protocol)) {
+        throw new Error("SCHEMA: 未対応のAPIプロトコルです");
+      }
+      registry.registerProvider("novel-custom-api", {
+        api: input.api_protocol,
+        apiKey: input.key || "local",
+        baseUrl: input.endpoint,
+        ...(input.headers && typeof input.headers === "object"
+          ? { headers: input.headers }
+          : {}),
+        models: [
+          {
+            id: input.model,
+            name: input.model,
+            reasoning: Boolean(input.reasoning) || thinkingLevel !== "off",
+            input: ["text"],
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+            contextWindow:
+              Number.isFinite(Number(input.context_window)) && Number(input.context_window) >= 2048
+                ? Number(input.context_window)
+                : 128000,
+            maxTokens:
+              Number.isFinite(Number(input.max_tokens)) && Number(input.max_tokens) >= 256
+                ? Number(input.max_tokens)
+                : 8192,
+          },
+        ],
+      });
+      model = registry.find("novel-custom-api", input.model)!;
     } else throw new Error("SCHEMA: 未登録の接続先です");
     const execute =
       (name: string, method: string) =>
