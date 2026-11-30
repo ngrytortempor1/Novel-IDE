@@ -37,6 +37,19 @@ export const COMMON_CREDENTIAL_REFS: readonly string[] = [
   "GROQ_API_KEY",
 ];
 
+export const CRUNCH_CREDENTIAL_REFS: readonly string[] = [
+  "X_API_KEY",
+  "X_API_SECRET",
+  "X_ACCESS_TOKEN",
+  "X_ACCESS_TOKEN_SECRET",
+  "X_OAUTH2_ACCESS_TOKEN",
+  "X_WEBHOOK_URL",
+  "GDRIVE_CLIENT_ID",
+  "GDRIVE_CLIENT_SECRET",
+  "GDRIVE_REFRESH_TOKEN",
+  "GDRIVE_ACCESS_TOKEN",
+];
+
 export function maskSecretValue(secret: string): string {
   const s = secret.trim();
   if (!s) return "";

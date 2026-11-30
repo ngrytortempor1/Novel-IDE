@@ -124,6 +124,7 @@ const PHASE_1_COMMANDS = new Set([
   "forkStudio",
   "shortStoryMode",
   "openPlotHub",
+  "crunchStudio",
 ]);
 
 const PHASE_2_COMMANDS = new Set([
@@ -133,6 +134,9 @@ const PHASE_2_COMMANDS = new Set([
   "forkLineage",
   "makingStats",
   "makingReplay",
+  "crunchQuickSprint",
+  "xAutoPost",
+  "gdriveSync",
   "aiOrganizeHierarchy",
   "chimeraStudio",
   "aiHarnessApi",

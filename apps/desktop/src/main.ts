@@ -68,10 +68,30 @@ import {
 import {
   COMMON_CREDENTIAL_REFS,
   CREDENTIAL_REF_RE,
+  CRUNCH_CREDENTIAL_REFS,
   DshCredentialResolver,
   maskSecretValue,
   type CredentialSource,
 } from "./dsh-credentials";
+import {
+  defaultCrunchSettings,
+  normalizeCrunchSettings,
+  type CrunchAutomationSettings,
+} from "./crunch-engine";
+import {
+  buildXIntentUrl,
+  evaluateAutoPostGuard,
+  postToX,
+  type XPostLogEntry,
+} from "./x-autopost";
+import {
+  detectGoogleDriveFolders,
+  refreshGoogleAccessToken,
+  startGoogleOAuthLoopback,
+  syncGoogleDriveApi,
+  syncLocalGoogleDriveFolder,
+  type GDriveSyncSummary,
+} from "./gdrive-sync";
 import {
   analyzeDocumentHeuristic,
   buildHierarchyPrompt,
@@ -1945,6 +1965,163 @@ function decorateApiProfileState(st?: ReturnType<ApiProfileRegistry["getState"]>
       };
     }),
   };
+}
+
+function resolveCrunchRef(ref: string): string {
+  return dshCredentialResolver?.resolve(ref)?.value || "";
+}
+
+function describeCrunchCredentials() {
+  return dshCredentialResolver
+    ? dshCredentialResolver.describeMany([...CRUNCH_CREDENTIAL_REFS])
+    : [];
+}
+
+function crunchProjectRoot(workspaceRoot: string, projectId: string): string {
+  if (!workspaceRoot || !workspaceRoot.trim()) {
+    throw new Error("PATH: ワークスペースが開かれていません");
+  }
+  const cleanId = uuid.parse(projectId);
+  const projectRoot = path.resolve(workspaceRoot, "projects", cleanId);
+  const projectToml = path.join(projectRoot, "project.toml");
+  if (!fs.existsSync(projectToml)) {
+    throw new Error("NOT_FOUND: 作品が見つかりません");
+  }
+  return projectRoot;
+}
+
+function crunchGlobalDefaultsPath(): string {
+  return path.join(app.getPath("userData"), "crunch-global.json");
+}
+
+function readCrunchGlobalDefaults(): Partial<
+  Pick<CrunchAutomationSettings, "xPost" | "gdrive">
+> {
+  const file = crunchGlobalDefaultsPath();
+  if (!fs.existsSync(file)) return {};
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    const norm = normalizeCrunchSettings(parsed);
+    return { xPost: norm.xPost, gdrive: norm.gdrive };
+  } catch {
+    return {};
+  }
+}
+
+function writeCrunchGlobalDefaults(settings: CrunchAutomationSettings) {
+  const file = crunchGlobalDefaultsPath();
+  const temp = `${file}.${randomUUID()}.tmp`;
+  try {
+    fs.writeFileSync(
+      temp,
+      JSON.stringify({ xPost: settings.xPost, gdrive: settings.gdrive }, null, 2),
+      "utf8",
+    );
+    fs.renameSync(temp, file);
+  } finally {
+    fs.rmSync(temp, { force: true });
+  }
+}
+
+function readCrunchConfig(
+  workspaceRoot: string,
+  projectId: string,
+): CrunchAutomationSettings {
+  const root = crunchProjectRoot(workspaceRoot, projectId);
+  const file = path.join(root, ".novel", "crunch-automation.json");
+  if (fs.existsSync(file)) {
+    try {
+      return normalizeCrunchSettings(JSON.parse(fs.readFileSync(file, "utf8")));
+    } catch {
+      // Fall back to defaults below on corrupt config
+    }
+  }
+  const globalDefs = readCrunchGlobalDefaults();
+  const base = defaultCrunchSettings();
+  return normalizeCrunchSettings({
+    ...base,
+    ...(globalDefs.xPost ? { xPost: globalDefs.xPost } : {}),
+    ...(globalDefs.gdrive ? { gdrive: globalDefs.gdrive } : {}),
+  });
+}
+
+function writeCrunchConfig(
+  workspaceRoot: string,
+  projectId: string,
+  rawConfig: unknown,
+): CrunchAutomationSettings {
+  const root = crunchProjectRoot(workspaceRoot, projectId);
+  const normalized = normalizeCrunchSettings(rawConfig);
+  const file = path.join(root, ".novel", "crunch-automation.json");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const temp = `${file}.${randomUUID()}.tmp`;
+  try {
+    fs.writeFileSync(temp, JSON.stringify(normalized, null, 2), "utf8");
+    fs.renameSync(temp, file);
+  } finally {
+    fs.rmSync(temp, { force: true });
+  }
+  writeCrunchGlobalDefaults(normalized);
+  return normalized;
+}
+
+type CrunchLogsStore = {
+  xLogs: XPostLogEntry[];
+  syncLogs: GDriveSyncSummary[];
+};
+
+function crunchLogsPath(): string {
+  return path.join(app.getPath("userData"), "crunch-logs.json");
+}
+
+function readCrunchLogs(): CrunchLogsStore {
+  const file = crunchLogsPath();
+  if (!fs.existsSync(file)) return { xLogs: [], syncLogs: [] };
+  try {
+    const raw = JSON.parse(fs.readFileSync(file, "utf8"));
+    return {
+      xLogs: Array.isArray(raw?.xLogs) ? raw.xLogs.slice(0, 50) : [],
+      syncLogs: Array.isArray(raw?.syncLogs) ? raw.syncLogs.slice(0, 50) : [],
+    };
+  } catch {
+    return { xLogs: [], syncLogs: [] };
+  }
+}
+
+function writeCrunchLogs(store: CrunchLogsStore) {
+  const file = crunchLogsPath();
+  const temp = `${file}.${randomUUID()}.tmp`;
+  try {
+    fs.writeFileSync(
+      temp,
+      JSON.stringify(
+        {
+          xLogs: store.xLogs.slice(0, 50),
+          syncLogs: store.syncLogs.slice(0, 50),
+        },
+        null,
+        2,
+      ),
+      "utf8",
+    );
+    fs.renameSync(temp, file);
+  } finally {
+    fs.rmSync(temp, { force: true });
+  }
+}
+
+function appendCrunchXLog(entry: XPostLogEntry): XPostLogEntry[] {
+  const store = readCrunchLogs();
+  const next = [entry, ...store.xLogs].slice(0, 50);
+  writeCrunchLogs({ ...store, xLogs: next });
+  return next;
+}
+
+function appendCrunchSyncLog(summary: GDriveSyncSummary): GDriveSyncSummary[] {
+  const store = readCrunchLogs();
+  const next = [summary, ...store.syncLogs].slice(0, 50);
+  writeCrunchLogs({ ...store, syncLogs: next });
+  return next;
 }
 function findCliExecutable(command: string): string | null {
   const clean = command.trim();
@@ -8066,6 +8243,284 @@ app.whenReady().then(async () => {
       case "making.clear": {
         const { project_id } = z.object({ project_id: uuid }).strict().parse(p);
         return replaceMakingEvents(workspace, project_id, []);
+      }
+      case "crunch.config.get": {
+        const { project_id } = z.object({ project_id: uuid }).strict().parse(p);
+        const config = readCrunchConfig(workspace, project_id);
+        const logs = readCrunchLogs();
+        return {
+          config,
+          credentials: describeCrunchCredentials(),
+          detectedDrives: detectGoogleDriveFolders(),
+          xLogs: logs.xLogs,
+          syncLogs: logs.syncLogs,
+        };
+      }
+      case "crunch.config.save": {
+        const { project_id, config } = z
+          .object({ project_id: uuid, config: z.unknown() })
+          .strict()
+          .parse(p);
+        const saved = writeCrunchConfig(workspace, project_id, config);
+        return {
+          config: saved,
+          credentials: describeCrunchCredentials(),
+        };
+      }
+      case "crunch.x.openIntent": {
+        const { text } = z
+          .object({ text: z.string().min(1).max(1000) })
+          .strict()
+          .parse(p);
+        const intentUrl = buildXIntentUrl(text);
+        await shell.openExternal(intentUrl);
+        return { ok: true, intentUrl };
+      }
+      case "crunch.x.post": {
+        const input = z
+          .object({
+            project_id: uuid,
+            event: z.enum([
+              "milestone",
+              "interval",
+              "sprint_start",
+              "sprint_success",
+              "sprint_fail",
+              "deadline_clear",
+              "deadline_overdue",
+              "manual",
+            ]),
+            text: z.string().min(1).max(1000),
+            metrics: z.record(z.string(), z.unknown()).optional(),
+            dry_run: z.boolean().optional(),
+            manual: z.boolean().optional(),
+          })
+          .strict()
+          .parse(p);
+        const cfg = readCrunchConfig(workspace, input.project_id);
+        const logs = readCrunchLogs();
+        if (!input.manual && !input.dry_run) {
+          const guard = evaluateAutoPostGuard(logs.xLogs, {
+            cooldownSec: cfg.xPost.cooldownSec,
+            maxPerDay: cfg.xPost.maxPerDay,
+            text: input.text,
+            nowMs: Date.now(),
+          });
+          if (!guard.allowed) {
+            return {
+              blocked: true,
+              reason: guard.reason,
+              result: {
+                ok: false,
+                mode: cfg.xPost.mode,
+                text: input.text,
+                weightedLength: 0,
+                error: guard.reason,
+              },
+              xLogs: logs.xLogs,
+            };
+          }
+        }
+        const result = await postToX({
+          mode: cfg.xPost.mode,
+          text: input.text,
+          event: input.event,
+          metrics: input.metrics as any,
+          dryRun: input.dry_run,
+          credentials: {
+            apiKey: resolveCrunchRef("X_API_KEY"),
+            apiSecret: resolveCrunchRef("X_API_SECRET"),
+            accessToken: resolveCrunchRef("X_ACCESS_TOKEN"),
+            accessTokenSecret: resolveCrunchRef("X_ACCESS_TOKEN_SECRET"),
+            oauth2AccessToken: resolveCrunchRef("X_OAUTH2_ACCESS_TOKEN"),
+            webhookUrl: resolveCrunchRef("X_WEBHOOK_URL"),
+          },
+        });
+        if (result.ok && result.mode === "intent" && result.intentUrl && !input.dry_run) {
+          await shell.openExternal(result.intentUrl);
+        }
+        const nextLogs = input.dry_run
+          ? logs.xLogs
+          : appendCrunchXLog({
+              id: randomUUID(),
+              ts: Date.now(),
+              event: input.event,
+              mode: result.mode,
+              ok: result.ok,
+              tweetId: result.tweetId,
+              text: result.text,
+              ...(result.error ? { error: result.error } : {}),
+            });
+        return { result, xLogs: nextLogs };
+      }
+      case "crunch.gdrive.detect": {
+        z.object({}).strict().parse(p);
+        return detectGoogleDriveFolders();
+      }
+      case "crunch.gdrive.pickFolder": {
+        z.object({}).strict().parse(p);
+        const selected = await dialog.showOpenDialog(win, {
+          title: "Google Drive 同期先フォルダを選択",
+          properties: ["openDirectory", "createDirectory"],
+        });
+        if (selected.canceled || !selected.filePaths[0]) return null;
+        return { path: selected.filePaths[0] };
+      }
+      case "crunch.gdrive.openFolder": {
+        const { folder_path } = z
+          .object({ folder_path: z.string().min(1).max(600) })
+          .strict()
+          .parse(p);
+        const resolved = path.resolve(folder_path);
+        if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
+          throw new Error("NOT_FOUND: フォルダが見つかりません");
+        }
+        const openErr = await shell.openPath(resolved);
+        if (openErr) throw new Error(openErr);
+        return { ok: true, path: resolved };
+      }
+      case "crunch.gdrive.oauthStart": {
+        const input = z
+          .object({
+            client_id: z.string().max(400).optional(),
+            client_secret: z.string().max(400).optional(),
+          })
+          .strict()
+          .parse(p);
+        if (input.client_id && input.client_id.trim()) {
+          writeVaultRef("GDRIVE_CLIENT_ID", input.client_id.trim());
+        }
+        if (input.client_secret && input.client_secret.trim()) {
+          writeVaultRef("GDRIVE_CLIENT_SECRET", input.client_secret.trim());
+        }
+        const clientId =
+          input.client_id?.trim() || resolveCrunchRef("GDRIVE_CLIENT_ID");
+        const clientSecret =
+          input.client_secret?.trim() || resolveCrunchRef("GDRIVE_CLIENT_SECRET");
+        const tokens = await startGoogleOAuthLoopback({
+          clientId,
+          clientSecret: clientSecret || undefined,
+          openUrl: async (url) => {
+            await shell.openExternal(url);
+          },
+        });
+        writeVaultRef("GDRIVE_ACCESS_TOKEN", tokens.accessToken);
+        if (tokens.refreshToken) {
+          writeVaultRef("GDRIVE_REFRESH_TOKEN", tokens.refreshToken);
+        }
+        return {
+          connected: true,
+          credentials: describeCrunchCredentials(),
+        };
+      }
+      case "crunch.gdrive.oauthDisconnect": {
+        z.object({}).strict().parse(p);
+        removeVaultRef("GDRIVE_ACCESS_TOKEN");
+        removeVaultRef("GDRIVE_REFRESH_TOKEN");
+        return {
+          connected: false,
+          credentials: describeCrunchCredentials(),
+        };
+      }
+      case "crunch.gdrive.sync": {
+        const input = z
+          .object({
+            project_id: uuid,
+            project_name: z.string().max(200).optional(),
+            override_mode: z.enum(["local_folder", "google_api"]).optional(),
+          })
+          .strict()
+          .parse(p);
+        const projectRoot = crunchProjectRoot(workspace, input.project_id);
+        const cfg = readCrunchConfig(workspace, input.project_id);
+        const mode = input.override_mode || cfg.gdrive.mode;
+        const projectName = input.project_name?.trim() || input.project_id;
+        let summary: GDriveSyncSummary;
+        try {
+          if (mode === "local_folder") {
+            const targetRoot =
+              cfg.gdrive.localTargetRoot.trim() ||
+              detectGoogleDriveFolders()[0]?.path ||
+              "";
+            summary = await syncLocalGoogleDriveFolder({
+              projectRoot,
+              projectName,
+              targetRoot,
+              remoteFolderName: cfg.gdrive.remoteFolderName,
+              direction: cfg.gdrive.direction,
+              deleteRemote: cfg.gdrive.deleteRemote,
+              includeMakingLog: cfg.gdrive.includeMakingLog,
+            });
+          } else {
+            let accessToken = resolveCrunchRef("GDRIVE_ACCESS_TOKEN");
+            const refreshToken = resolveCrunchRef("GDRIVE_REFRESH_TOKEN");
+            const clientId = resolveCrunchRef("GDRIVE_CLIENT_ID");
+            const clientSecret = resolveCrunchRef("GDRIVE_CLIENT_SECRET");
+            if (!accessToken && refreshToken && clientId) {
+              const refreshed = await refreshGoogleAccessToken({
+                clientId,
+                clientSecret: clientSecret || undefined,
+                refreshToken,
+              });
+              accessToken = refreshed.accessToken;
+              writeVaultRef("GDRIVE_ACCESS_TOKEN", accessToken);
+            }
+            try {
+              summary = await syncGoogleDriveApi({
+                projectRoot,
+                projectName,
+                accessToken,
+                remoteFolderName: cfg.gdrive.remoteFolderName,
+                direction: cfg.gdrive.direction,
+                deleteRemote: cfg.gdrive.deleteRemote,
+                includeMakingLog: cfg.gdrive.includeMakingLog,
+              });
+            } catch (apiErr) {
+              const msg = apiErr instanceof Error ? apiErr.message : String(apiErr);
+              if (msg.startsWith("AUTH_401:") && refreshToken && clientId) {
+                const refreshed = await refreshGoogleAccessToken({
+                  clientId,
+                  clientSecret: clientSecret || undefined,
+                  refreshToken,
+                });
+                accessToken = refreshed.accessToken;
+                writeVaultRef("GDRIVE_ACCESS_TOKEN", accessToken);
+                summary = await syncGoogleDriveApi({
+                  projectRoot,
+                  projectName,
+                  accessToken,
+                  remoteFolderName: cfg.gdrive.remoteFolderName,
+                  direction: cfg.gdrive.direction,
+                  deleteRemote: cfg.gdrive.deleteRemote,
+                  includeMakingLog: cfg.gdrive.includeMakingLog,
+                });
+              } else {
+                throw apiErr;
+              }
+            }
+          }
+        } catch (syncErr) {
+          summary = {
+            ok: false,
+            mode,
+            targetPath:
+              mode === "local_folder"
+                ? cfg.gdrive.localTargetRoot || "未設定"
+                : `Google Drive/${cfg.gdrive.remoteFolderName}`,
+            syncedAt: Date.now(),
+            uploaded: 0,
+            downloaded: 0,
+            conflicts: 0,
+            deleted: 0,
+            skipped: 0,
+            filesTotal: 0,
+            details: [],
+            error:
+              syncErr instanceof Error ? syncErr.message : String(syncErr),
+          };
+        }
+        const syncLogs = appendCrunchSyncLog(summary);
+        return { summary, syncLogs };
       }
       default:
         throw new Error("METHOD: unknown system operation");

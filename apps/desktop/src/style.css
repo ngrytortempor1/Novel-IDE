@@ -5823,3 +5823,300 @@ details.settings-phase[data-phase="4"] > summary {
 .dsh-cred-vault-actions input {
   width: 210px;
 }
+
+/* ============================================================================
+   Deadline Crunch Simulator, X Auto-Post, and Google Drive Sync
+   ============================================================================ */
+.crunch-titlebar-btn.is-active {
+  border-color: color-mix(in srgb, #f59e0b 60%, var(--border));
+  color: #f59e0b;
+}
+.crunch-titlebar-btn.level-3,
+.crunch-titlebar-btn.level-4 {
+  border-color: color-mix(in srgb, #ef4444 70%, var(--border));
+  color: #f87171;
+  font-weight: 600;
+}
+.crunch-statusbar-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.crunch-statusbar-pill.level-3,
+.crunch-statusbar-pill.level-4 {
+  border-color: color-mix(in srgb, #ef4444 65%, var(--border));
+  color: #f87171;
+}
+.crunch-statusbar-pill.is-ok {
+  border-color: color-mix(in srgb, var(--green, #2ea043) 55%, var(--border));
+}
+.crunch-statusbar-pill.is-error {
+  border-color: color-mix(in srgb, #ef4444 70%, var(--border));
+  color: #f87171;
+}
+
+.crunch-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  transition: box-shadow 0.4s ease, background-color 0.4s ease;
+}
+.crunch-vignette.level-2 {
+  box-shadow: inset 0 0 60px rgba(245, 158, 11, 0.14);
+}
+.crunch-vignette.level-3 {
+  box-shadow: inset 0 0 90px rgba(239, 68, 68, 0.24);
+}
+.crunch-vignette.level-4 {
+  box-shadow: inset 0 0 120px rgba(220, 38, 38, 0.38);
+}
+.crunch-vignette.is-idle-dim {
+  background-color: rgba(15, 10, 10, 0.28);
+}
+@media (prefers-reduced-motion: reduce) {
+  .crunch-vignette {
+    transition: none;
+  }
+}
+
+.crunch-sprint-hud {
+  position: fixed;
+  right: 18px;
+  bottom: 36px;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--surface) 94%, var(--bg));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  font-variant-numeric: tabular-nums;
+}
+.crunch-nag-toast {
+  position: fixed;
+  right: 18px;
+  bottom: 84px;
+  z-index: 46;
+  width: min(390px, 90vw);
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.crunch-nag-toast.severity-warn {
+  border-color: color-mix(in srgb, #f59e0b 70%, var(--border));
+}
+.crunch-nag-toast.severity-danger {
+  border-color: color-mix(in srgb, #ef4444 80%, var(--border));
+}
+.crunch-nag-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.crunch-nag-persona {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: calc(var(--ui-font-size, 12px) * 0.85);
+  font-weight: 600;
+}
+.crunch-nag-toast p {
+  margin: 0;
+  line-height: 1.5;
+}
+.crunch-nag-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.crunch-studio-modal {
+  width: min(960px, 96vw);
+}
+.crunch-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+.crunch-stat-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.crunch-stat-label {
+  font-size: calc(var(--ui-font-size, 12px) * 0.86);
+  color: var(--muted);
+}
+.crunch-stat-value {
+  font-size: 1.18em;
+  font-variant-numeric: tabular-nums;
+}
+.crunch-stat-value.level-3,
+.crunch-stat-value.level-4 {
+  color: #f87171;
+}
+.crunch-progress-bar {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.crunch-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+.crunch-panel-box {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.crunch-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.crunch-panel-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.crunch-two-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 10px;
+}
+.crunch-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px 10px;
+}
+.crunch-form-grid label,
+.crunch-custom-sprint-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.crunch-preset-row,
+.crunch-custom-sprint-row,
+.crunch-inline-actions,
+.crunch-toggles-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.crunch-preset-row button,
+.crunch-inline-actions button,
+.crunch-footer-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.crunch-custom-sprint-row input[type="number"] {
+  width: 96px;
+}
+.crunch-checkbox-inline {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  cursor: pointer;
+}
+.crunch-toggles-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.crunch-trigger-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.crunch-trigger-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.crunch-trigger-row input[type="number"] {
+  width: 84px;
+}
+.crunch-folder-picker-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.crunch-folder-picker-row input {
+  flex: 1;
+}
+.crunch-sprint-live-pill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.crunch-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.crunch-footer-actions button.primary,
+.crunch-inline-actions button.primary,
+.crunch-custom-sprint-row button.primary,
+.crunch-preset-row button.primary {
+  background: var(--accent);
+  color: var(--accent-ink, #fff);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.crunch-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.crunch-log-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: calc(var(--ui-font-size, 12px) * 0.9);
+}
+.crunch-log-text {
+  flex: 1;
+  min-width: 180px;
+  word-break: break-word;
+}
+

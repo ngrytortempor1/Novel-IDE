@@ -105,6 +105,10 @@ import {
   Film,
   FolderTree,
   NotebookPen,
+  Flame,
+  Cloud,
+  Share2,
+  Timer,
 } from "lucide-react";
 import "./style.css";
 import {
@@ -143,6 +147,23 @@ import { DetachedWindowApp } from "./detached-window";
 import { AppearancePopover } from "./appearance-popover";
 import { FloatingSelectionBar } from "./selection-bar";
 import { ForkStudioModal } from "./fork-studio";
+import { CrunchStudioModal } from "./crunch-studio-modal";
+import {
+  computeCrunchSnapshot,
+  defaultCrunchSettings,
+  defaultSprintState,
+  formatClockMmSs,
+  formatRemainingJa,
+  localDateKey,
+  pickPressureMessage,
+  recordDailyClear,
+  renderXProgressPost,
+  type CharSample,
+  type CrunchAutomationSettings,
+  type PressureTrigger,
+  type SprintState,
+  type XPostEventKind,
+} from "./crunch-engine";
 import {
   AIHarnessModal,
   type ApiProfileState,
@@ -301,6 +322,10 @@ const commandDescriptions: Record<string, string> = {
   shortStoryMode: "最小限のUIだけで短編小説の執筆に集中します。",
   makingStats: "制作時間・執筆速度・作業内訳などの統計表示とインポート／エクスポートを行います。",
   makingReplay: "タイピングやタブ移動・プロット編集の過程をタイムラプス再生します。",
+  crunchStudio: "擬似締切・修羅場演出・スプリント・X自動報告・Google Drive同期を設定します。",
+  crunchQuickSprint: "25分/1,000字の集中執筆スプリントを今すぐ開始します。",
+  xAutoPost: "現在の執筆進捗を X に投稿（または投稿画面を開く）します。",
+  gdriveSync: "現在の作品フォルダを Google Drive へ今すぐ同期します。",
 };
 function App() {
   const [ui, setUI] = useState<UIPreferences>({ ...uiDefaults });
@@ -569,6 +594,47 @@ function App() {
     } | null>(null),
     makingLastViewSigRef = useRef(""),
     makingSessionStartRef = useRef(Date.now());
+  const [crunchModal, setCrunchModal] = useState<{
+      open: boolean;
+      tab: "crunch" | "x" | "gdrive";
+    }>({ open: false, tab: "crunch" }),
+    [crunchConfig, setCrunchConfig] = useState<CrunchAutomationSettings>(
+      defaultCrunchSettings,
+    ),
+    [sprintState, setSprintState] = useState<SprintState>(defaultSprintState),
+    [crunchNowMs, setCrunchNowMs] = useState(() => Date.now()),
+    [crunchNagToast, setCrunchNagToast] = useState<{
+      title: string;
+      body: string;
+      severity: "info" | "warn" | "danger";
+      personaLabel: string;
+      trigger: PressureTrigger;
+    } | null>(null),
+    [gdriveSyncState, setGdriveSyncState] = useState<{
+      status: "idle" | "syncing" | "ok" | "error";
+      message?: string;
+      lastSyncedAt?: number;
+    }>({ status: "idle" });
+  const crunchConfigRef = useRef(crunchConfig),
+    sprintStateRef = useRef(sprintState),
+    crunchLastKeystrokeRef = useRef(Date.now()),
+    crunchSessionCharsRef = useRef(0),
+    crunchPrevNodeCharsRef = useRef<Record<string, number>>({}),
+    crunchSamplesRef = useRef<CharSample[]>([]),
+    crunchLastMilestoneRef = useRef(0),
+    crunchLastIntervalPostRef = useRef(Date.now()),
+    crunchLastGdriveSyncRef = useRef(Date.now()),
+    crunchLastNagAtRef = useRef(0),
+    crunchLastNagLevelRef = useRef(""),
+    crunchSprintFlagsRef = useRef({ halfway: false, finalMin: false }),
+    crunchDeadlineWarnedRef = useRef<{
+      soon: boolean;
+      overdue: boolean;
+      clearedDate: string | null;
+    }>({ soon: false, overdue: false, clearedDate: null }),
+    crunchAutoSyncTimerRef = useRef<number | null>(null);
+  crunchConfigRef.current = crunchConfig;
+  sprintStateRef.current = sprintState;
   const [form, setForm] = useState<any>({}),
     [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [snippets, setSnippets] = useState<Snippets>({}),
@@ -2228,12 +2294,30 @@ function App() {
       });
     }
     await flushMakingQueue();
-    return (
+    const ok =
       planningSaved &&
       snippetsSaved &&
       !snippetChangesPending() &&
-      !Object.values(docsRef.current).some((d) => d.dirty || d.saving)
-    );
+      !Object.values(docsRef.current).some((d) => d.dirty || d.saving);
+    if (
+      ok &&
+      pid &&
+      dirtyIds.length > 0 &&
+      crunchConfigRef.current.gdrive.enabled &&
+      crunchConfigRef.current.gdrive.autoSyncOnSave
+    ) {
+      if (crunchAutoSyncTimerRef.current) {
+        window.clearTimeout(crunchAutoSyncTimerRef.current);
+      }
+      const syncPid = pid;
+      crunchAutoSyncTimerRef.current = window.setTimeout(() => {
+        crunchAutoSyncTimerRef.current = null;
+        if (liveProject.current === syncPid) {
+          void syncGDriveProject(syncPid);
+        }
+      }, 5000);
+    }
+    return ok;
   }
   async function prepareNodeDeletion() {
     if (composing.current)
@@ -3264,12 +3348,41 @@ function App() {
     }
     if (makingLastTextRef.current[nodeId] === undefined) {
       makingLastTextRef.current[nodeId] = nextContent;
+      crunchPrevNodeCharsRef.current[nodeId] = countNonWhitespace(nextContent);
       return;
+    }
+    const now = Date.now();
+    const nextCount = countNonWhitespace(nextContent);
+    const prevText = makingLastTextRef.current[nodeId] ?? "";
+    const prevCount =
+      crunchPrevNodeCharsRef.current[nodeId] ?? countNonWhitespace(prevText);
+    if (nextCount !== prevCount) {
+      crunchPrevNodeCharsRef.current[nodeId] = nextCount;
+      crunchSessionCharsRef.current = Math.max(
+        0,
+        crunchSessionCharsRef.current + (nextCount - prevCount),
+      );
+      crunchLastKeystrokeRef.current = now;
+      crunchSamplesRef.current.push({
+        ts: now,
+        chars: crunchSessionCharsRef.current,
+      });
+      const sampleCutoff = now - 10 * 60_000;
+      if (crunchSamplesRef.current.length > 300) {
+        crunchSamplesRef.current = crunchSamplesRef.current.filter(
+          (s) => s.ts >= sampleCutoff,
+        );
+      }
+      setCrunchNagToast((prev) =>
+        prev &&
+        (prev.trigger === "idle_warning" || prev.trigger === "idle_escalation")
+          ? null
+          : prev,
+      );
     }
     if (makingPendingEditRef.current?.timer) {
       window.clearTimeout(makingPendingEditRef.current.timer);
     }
-    const prevText = makingLastTextRef.current[nodeId] ?? "";
     const diffMagnitude = Math.abs(nextContent.length - prevText.length);
     const endsBreak = /[。！？\n]$/.test(nextContent.slice(-1));
     const timer = window.setTimeout(
@@ -3377,6 +3490,455 @@ function App() {
     }, 15_000);
     return () => window.clearInterval(timer);
   }, [shortStoryMode]);
+  const crunchTotalChars = useMemo(
+    () =>
+      Object.values(docs)
+        .filter((d) => d.pid === pid)
+        .reduce((sum, d) => sum + countNonWhitespace(d.content), 0),
+    [docs, pid],
+  );
+  const crunchTotalCharsRef = useRef(crunchTotalChars);
+  crunchTotalCharsRef.current = crunchTotalChars;
+  const crunchSnapshot = useMemo(
+    () =>
+      computeCrunchSnapshot({
+        settings: crunchConfig,
+        sprint: sprintState,
+        nowMs: crunchNowMs,
+        sessionChars: crunchSessionCharsRef.current,
+        totalDocChars: crunchTotalChars,
+        lastActivityAtMs: crunchLastKeystrokeRef.current,
+        recentSamples: crunchSamplesRef.current,
+      }),
+    [crunchConfig, sprintState, crunchNowMs, crunchTotalChars],
+  );
+  function playCrunchCue(severity: "info" | "warn" | "danger") {
+    if (!crunchConfigRef.current.pressure.soundEffect) return;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value =
+        severity === "danger" ? 660 : severity === "warn" ? 520 : 440;
+      gain.gain.setValueAtTime(0.04, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.16);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.17);
+      setTimeout(() => void ctx.close().catch(() => {}), 300);
+    } catch {
+      // Audio playback may be unavailable in headless environments
+    }
+  }
+  async function saveCrunchConfig(
+    next: CrunchAutomationSettings,
+    projectIdOverride?: string,
+  ) {
+    const targetPid = projectIdOverride || pid;
+    if (!targetPid) return;
+    const res = await api.system("crunch.config.save", {
+      project_id: targetPid,
+      config: next,
+    });
+    if (res?.config) setCrunchConfig(res.config);
+    else setCrunchConfig(next);
+  }
+  function buildXPostVars(
+    snap: ReturnType<typeof computeCrunchSnapshot>,
+    cfg: CrunchAutomationSettings,
+    event: XPostEventKind,
+  ) {
+    const isSprint =
+      event === "sprint_start" ||
+      event === "sprint_success" ||
+      event === "sprint_fail";
+    const written = isSprint ? snap.sprint.writtenChars : snap.writtenChars;
+    const target = isSprint ? snap.sprint.targetChars : snap.targetChars;
+    return {
+      project: projectIndex.get(liveProject.current)?.name || "執筆作品",
+      written,
+      total: crunchTotalCharsRef.current,
+      target,
+      remaining: Math.max(0, target - written),
+      percent: target > 0 ? Math.round((written / target) * 100) : 0,
+      elapsed: formatClockMmSs(snap.sprint.elapsedSec),
+      cpm: snap.currentCharsPerMin,
+      streak: cfg.deadline.streakDays,
+      deadline:
+        snap.remainingMs !== null ? formatRemainingJa(snap.remainingMs) : "未設定",
+      hashtags: cfg.xPost.hashtags,
+    };
+  }
+  async function postCrunchToX(
+    event: XPostEventKind,
+    customText?: string,
+    opts?: { dryRun?: boolean; openIntentOnly?: boolean; manual?: boolean },
+  ) {
+    const targetPid = liveProject.current || pid;
+    if (!targetPid) return null;
+    const cfg = crunchConfigRef.current;
+    const snap = computeCrunchSnapshot({
+      settings: cfg,
+      sprint: sprintStateRef.current,
+      nowMs: Date.now(),
+      sessionChars: crunchSessionCharsRef.current,
+      totalDocChars: crunchTotalCharsRef.current,
+      lastActivityAtMs: crunchLastKeystrokeRef.current,
+      recentSamples: crunchSamplesRef.current,
+    });
+    const text =
+      customText && customText.trim()
+        ? customText.trim()
+        : renderXProgressPost(
+            event,
+            buildXPostVars(snap, cfg, event),
+            cfg.xPost.customTemplate,
+          );
+    if (opts?.openIntentOnly) {
+      return api.system("crunch.x.openIntent", { text });
+    }
+    if (!opts?.manual && !opts?.dryRun && cfg.xPost.confirmBeforeAuto) {
+      const ok = window.confirm(`次の進捗を X に送信しますか？\n\n${text}`);
+      if (!ok) return null;
+    }
+    const res = await api.system("crunch.x.post", {
+      project_id: targetPid,
+      event,
+      text,
+      metrics: buildXPostVars(snap, cfg, event),
+      dry_run: opts?.dryRun,
+      manual: opts?.manual ?? true,
+    });
+    if (res?.result?.ok && !opts?.dryRun) {
+      setMessage(
+        res.result.mode === "intent"
+          ? "X 投稿画面を開きました"
+          : "X へ執筆進捗を送信しました",
+      );
+    }
+    return res;
+  }
+  async function syncGDriveProject(projectIdOverride?: string) {
+    const targetPid = projectIdOverride || liveProject.current || pid;
+    if (!targetPid) return;
+    setGdriveSyncState((prev) => ({ ...prev, status: "syncing" }));
+    try {
+      const res = await api.system("crunch.gdrive.sync", {
+        project_id: targetPid,
+        project_name: projectIndex.get(targetPid)?.name || targetPid,
+      });
+      crunchLastGdriveSyncRef.current = Date.now();
+      const s = res?.summary;
+      if (s?.ok) {
+        setGdriveSyncState({
+          status: "ok",
+          lastSyncedAt: s.syncedAt,
+          message: `同期完了: ↑${s.uploaded} ↓${s.downloaded}${s.conflicts ? ` ⚠競合${s.conflicts}` : ""}`,
+        });
+      } else {
+        setGdriveSyncState({
+          status: "error",
+          lastSyncedAt: Date.now(),
+          message: s?.error || "Google Drive 同期に失敗しました",
+        });
+      }
+    } catch (err) {
+      setGdriveSyncState({
+        status: "error",
+        lastSyncedAt: Date.now(),
+        message: describeError(err).message,
+      });
+    }
+  }
+  function triggerCrunchNag(
+    trigger: PressureTrigger,
+    snap: ReturnType<typeof computeCrunchSnapshot>,
+  ) {
+    const cfg = crunchConfigRef.current;
+    if (!cfg.pressure.enabled && trigger !== "sprint_start" && trigger !== "sprint_success" && trigger !== "sprint_fail") {
+      return;
+    }
+    const msg = pickPressureMessage(
+      cfg.pressure.persona,
+      trigger,
+      snap,
+      Math.floor(Date.now() / 1000),
+    );
+    setCrunchNagToast({ ...msg, trigger });
+    playCrunchCue(msg.severity);
+  }
+  async function startCrunchSprint(
+    durationSec: number,
+    targetDeltaChars: number,
+    label: string,
+    announceOnX = false,
+  ) {
+    const now = Date.now();
+    crunchLastKeystrokeRef.current = now;
+    crunchSprintFlagsRef.current = { halfway: false, finalMin: false };
+    const nextSprint: SprintState = {
+      active: true,
+      startedAt: now,
+      durationSec,
+      targetDeltaChars,
+      startChars: crunchSessionCharsRef.current,
+      peakWrittenChars: 0,
+      idleAlertsCount: 0,
+      label,
+      trackSessionChars: true,
+    };
+    setSprintState(nextSprint);
+    sprintStateRef.current = nextSprint;
+    const snap = computeCrunchSnapshot({
+      settings: crunchConfigRef.current,
+      sprint: nextSprint,
+      nowMs: now,
+      sessionChars: crunchSessionCharsRef.current,
+      totalDocChars: crunchTotalCharsRef.current,
+      lastActivityAtMs: now,
+      recentSamples: crunchSamplesRef.current,
+    });
+    triggerCrunchNag("sprint_start", snap);
+    if (announceOnX) {
+      void postCrunchToX("sprint_start", undefined, { manual: true }).catch(
+        () => {},
+      );
+    }
+  }
+  function stopCrunchSprint() {
+    setSprintState(defaultSprintState());
+    setCrunchNagToast(null);
+  }
+  useEffect(() => {
+    crunchSessionCharsRef.current = 0;
+    crunchPrevNodeCharsRef.current = {};
+    crunchSamplesRef.current = [];
+    crunchLastMilestoneRef.current = 0;
+    crunchLastKeystrokeRef.current = Date.now();
+    crunchLastIntervalPostRef.current = Date.now();
+    crunchLastGdriveSyncRef.current = Date.now();
+    crunchDeadlineWarnedRef.current = {
+      soon: false,
+      overdue: false,
+      clearedDate: null,
+    };
+    setSprintState(defaultSprintState());
+    setCrunchNagToast(null);
+    setGdriveSyncState({ status: "idle" });
+    if (!pid) {
+      setCrunchConfig(defaultCrunchSettings());
+      return;
+    }
+    let cancelled = false;
+    void api
+      .system("crunch.config.get", { project_id: pid })
+      .then((res) => {
+        if (cancelled) return;
+        if (res?.config) setCrunchConfig(res.config);
+        const latestSync = Array.isArray(res?.syncLogs) ? res.syncLogs[0] : null;
+        if (latestSync) {
+          setGdriveSyncState({
+            status: latestSync.ok ? "ok" : "error",
+            lastSyncedAt: latestSync.syncedAt,
+            message: latestSync.ok
+              ? `前回同期: ↑${latestSync.uploaded} ↓${latestSync.downloaded}`
+              : latestSync.error,
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      if (crunchAutoSyncTimerRef.current) {
+        window.clearTimeout(crunchAutoSyncTimerRef.current);
+        crunchAutoSyncTimerRef.current = null;
+      }
+    };
+  }, [pid]);
+  const crunchLoopNeeded = Boolean(
+    pid &&
+      (crunchConfig.deadline.enabled ||
+        sprintState.active ||
+        crunchConfig.xPost.enabled ||
+        crunchConfig.gdrive.enabled),
+  );
+  useEffect(() => {
+    if (!crunchLoopNeeded) return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      setCrunchNowMs(now);
+      const cfg = crunchConfigRef.current;
+      const sp = sprintStateRef.current;
+      const snap = computeCrunchSnapshot({
+        settings: cfg,
+        sprint: sp,
+        nowMs: now,
+        sessionChars: crunchSessionCharsRef.current,
+        totalDocChars: crunchTotalCharsRef.current,
+        lastActivityAtMs: crunchLastKeystrokeRef.current,
+        recentSamples: crunchSamplesRef.current,
+      });
+
+      if (sp.active && snap.sprint.writtenChars > sp.peakWrittenChars) {
+        setSprintState((prev) => ({
+          ...prev,
+          peakWrittenChars: snap.sprint.writtenChars,
+        }));
+      }
+
+      // Sprint completion / halfway / final minute checks
+      if (sp.active) {
+        if (snap.sprint.status === "succeeded" || snap.sprint.status === "failed") {
+          const ev: XPostEventKind =
+            snap.sprint.status === "succeeded" ? "sprint_success" : "sprint_fail";
+          setSprintState(defaultSprintState());
+          triggerCrunchNag(ev, snap);
+          const shouldPost =
+            cfg.xPost.enabled &&
+            cfg.xPost.autoOnSprint &&
+            (ev === "sprint_success" || cfg.pressure.shameAutoPostOnFail);
+          if (shouldPost) {
+            void postCrunchToX(ev, undefined, { manual: false }).catch(() => {});
+          }
+        } else {
+          if (
+            !crunchSprintFlagsRef.current.halfway &&
+            snap.sprint.elapsedSec >= Math.floor(sp.durationSec / 2)
+          ) {
+            crunchSprintFlagsRef.current.halfway = true;
+            triggerCrunchNag("sprint_halfway", snap);
+          }
+          if (
+            !crunchSprintFlagsRef.current.finalMin &&
+            snap.sprint.remainingSec > 0 &&
+            snap.sprint.remainingSec <= 60
+          ) {
+            crunchSprintFlagsRef.current.finalMin = true;
+            triggerCrunchNag("sprint_final_minute", snap);
+          }
+        }
+      }
+
+      // Idle escalation alerts during active deadline or sprint
+      if (
+        cfg.pressure.enabled &&
+        (sp.active || (cfg.deadline.enabled && snap.paceStatus !== "cleared"))
+      ) {
+        const nagGap = now - crunchLastNagAtRef.current;
+        if (
+          snap.idleSeconds >= cfg.pressure.idleEscalationSec &&
+          (crunchLastNagLevelRef.current !== "escalation" || nagGap > 90_000)
+        ) {
+          crunchLastNagLevelRef.current = "escalation";
+          crunchLastNagAtRef.current = now;
+          triggerCrunchNag("idle_escalation", snap);
+        } else if (
+          snap.idleSeconds >= cfg.pressure.idleWarningSec &&
+          snap.idleSeconds < cfg.pressure.idleEscalationSec &&
+          crunchLastNagLevelRef.current === "" &&
+          nagGap > 60_000
+        ) {
+          crunchLastNagLevelRef.current = "warning";
+          crunchLastNagAtRef.current = now;
+          triggerCrunchNag("idle_warning", snap);
+        } else if (snap.idleSeconds < 5) {
+          crunchLastNagLevelRef.current = "";
+        }
+      }
+
+      // Deadline clear / soon / overdue checks
+      if (cfg.deadline.enabled) {
+        const today = localDateKey(now);
+        if (
+          snap.paceStatus === "cleared" &&
+          cfg.deadline.lastClearedDate !== today &&
+          crunchDeadlineWarnedRef.current.clearedDate !== today
+        ) {
+          crunchDeadlineWarnedRef.current.clearedDate = today;
+          const updatedCfg: CrunchAutomationSettings = {
+            ...cfg,
+            deadline: recordDailyClear(cfg.deadline, today, snap.writtenChars),
+          };
+          void saveCrunchConfig(updatedCfg).catch(() => {});
+          triggerCrunchNag("deadline_clear", snap);
+          if (cfg.xPost.enabled && cfg.xPost.autoOnDeadline) {
+            void postCrunchToX("deadline_clear", undefined, { manual: false }).catch(
+              () => {},
+            );
+          }
+        } else if (
+          snap.isOverdue &&
+          !crunchDeadlineWarnedRef.current.overdue
+        ) {
+          crunchDeadlineWarnedRef.current.overdue = true;
+          triggerCrunchNag("deadline_overdue", snap);
+          if (
+            cfg.xPost.enabled &&
+            cfg.xPost.autoOnDeadline &&
+            cfg.pressure.shameAutoPostOnFail
+          ) {
+            void postCrunchToX("deadline_overdue", undefined, { manual: false }).catch(
+              () => {},
+            );
+          }
+        } else if (
+          snap.remainingMs !== null &&
+          snap.remainingMs > 0 &&
+          snap.remainingMs <= 15 * 60_000 &&
+          !crunchDeadlineWarnedRef.current.soon
+        ) {
+          crunchDeadlineWarnedRef.current.soon = true;
+          triggerCrunchNag("deadline_soon", snap);
+        }
+      }
+
+      // X automatic milestone & periodic interval posting
+      if (cfg.xPost.enabled) {
+        const step = Math.max(100, cfg.xPost.milestoneStepChars);
+        if (cfg.xPost.autoOnMilestone) {
+          const bucket = Math.floor(crunchSessionCharsRef.current / step);
+          if (bucket > crunchLastMilestoneRef.current && bucket > 0) {
+            crunchLastMilestoneRef.current = bucket;
+            void postCrunchToX("milestone", undefined, { manual: false }).catch(
+              () => {},
+            );
+          }
+        }
+        if (cfg.xPost.autoOnInterval) {
+          const intervalMs = Math.max(5, cfg.xPost.intervalMinutes) * 60_000;
+          if (now - crunchLastIntervalPostRef.current >= intervalMs) {
+            crunchLastIntervalPostRef.current = now;
+            if (
+              crunchSessionCharsRef.current > 0 ||
+              cfg.xPost.postZeroProgressOnInterval
+            ) {
+              void postCrunchToX("interval", undefined, { manual: false }).catch(
+                () => {},
+              );
+            }
+          }
+        }
+      }
+
+      // Periodic Google Drive background sync
+      if (cfg.gdrive.enabled) {
+        const gIntervalMs =
+          Math.max(1, cfg.gdrive.autoSyncIntervalMin) * 60_000;
+        if (now - crunchLastGdriveSyncRef.current >= gIntervalMs) {
+          crunchLastGdriveSyncRef.current = now;
+          void syncGDriveProject();
+        }
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [crunchLoopNeeded, pid]);
   useEffect(() => {
     if (!ready || !pid) return;
     let area: MakingViewArea = "manuscript";
@@ -4173,6 +4735,40 @@ function App() {
       key: "",
       run: () => {
         if (pid) setChimeraModalOpen(true);
+      },
+    },
+    {
+      id: "crunchStudio",
+      name: "追い込み・X自動投稿・Google Drive同期を開く",
+      key: "",
+      run: () => {
+        if (pid) setCrunchModal({ open: true, tab: "crunch" });
+      },
+    },
+    {
+      id: "crunchQuickSprint",
+      name: "25分・1,000字の集中スプリントを今すぐ開始",
+      key: "",
+      run: () => {
+        if (pid && !sprintState.active) {
+          void startCrunchSprint(25 * 60, 1000, "25分集中スプリント");
+        }
+      },
+    },
+    {
+      id: "xAutoPost",
+      name: "今の進捗を X へ投稿 / 投稿画面を開く",
+      key: "",
+      run: () => {
+        if (pid) void safe(() => postCrunchToX("manual", undefined, { manual: true }));
+      },
+    },
+    {
+      id: "gdriveSync",
+      name: "現在の作品を Google Drive へ今すぐ同期",
+      key: "",
+      run: () => {
+        if (pid) void syncGDriveProject();
       },
     },
     {
@@ -5609,6 +6205,21 @@ function App() {
                 <span>統計・メイキング</span>
               </button>
               <button
+                className={`crunch-titlebar-btn${crunchConfig.deadline.enabled || sprintState.active ? ` is-active level-${crunchSnapshot.pressureLevel}` : ""}`}
+                aria-label="追い込み・進捗シェア・Google Drive同期"
+                disabled={!pid}
+                onClick={() => setCrunchModal({ open: true, tab: "crunch" })}
+              >
+                <Flame size={14} />
+                <span>
+                  {sprintState.active
+                    ? formatClockMmSs(crunchSnapshot.sprint.remainingSec)
+                    : crunchConfig.deadline.enabled && crunchSnapshot.remainingMs !== null
+                      ? formatRemainingJa(crunchSnapshot.remainingMs)
+                      : "追い込み"}
+                </span>
+              </button>
+              <button
                 className={hasDirtyDocs ? "has-dirty" : ""}
                 aria-label="保存"
                 onClick={() => safe(saveAll)}
@@ -5700,6 +6311,22 @@ function App() {
                 >
                   <Feather size={15} />
                   <span>短編</span>
+                </button>
+                <button
+                  className={`crunch-titlebar-btn${crunchConfig.deadline.enabled || sprintState.active ? ` is-active level-${crunchSnapshot.pressureLevel}` : ""}`}
+                  title="擬似締切・修羅場・X自動投稿・Google Drive同期"
+                  aria-label="追い込み・同期"
+                  disabled={!pid || !ready}
+                  onClick={() => setCrunchModal({ open: true, tab: "crunch" })}
+                >
+                  <Flame size={15} />
+                  <span>
+                    {sprintState.active
+                      ? `修羅場 ${formatClockMmSs(crunchSnapshot.sprint.remainingSec)}`
+                      : crunchConfig.deadline.enabled && crunchSnapshot.remainingMs !== null
+                        ? formatRemainingJa(crunchSnapshot.remainingMs)
+                        : "追い込み"}
+                  </span>
                 </button>
                 <button
                   title="プレビュー"
@@ -5886,6 +6513,26 @@ function App() {
                   onClick={() => setChimeraModalOpen(true)}
                 >
                   Chimera 囲い（並列・監督・Vibe）
+                </button>
+                <button
+                  disabled={!pid || !ready}
+                  onClick={() => setCrunchModal({ open: true, tab: "crunch" })}
+                >
+                  追い込み・X投稿・Google Drive同期
+                </button>
+                <button
+                  disabled={!pid || !ready || sprintState.active}
+                  onClick={() =>
+                    void startCrunchSprint(25 * 60, 1000, "25分集中スプリント")
+                  }
+                >
+                  25分スプリントを今すぐ開始
+                </button>
+                <button
+                  disabled={!pid || !ready}
+                  onClick={() => void syncGDriveProject()}
+                >
+                  Google Drive へ今すぐ同期
                 </button>
               </div>
               <details className="phase-submenu" data-phase="3">
@@ -9578,6 +10225,35 @@ function App() {
             <span className="short-story-elapsed">
               今回 {formatDurationJa(Date.now() - makingSessionStartRef.current)}
             </span>
+            {pid && (crunchConfig.deadline.enabled || sprintState.active) && (
+              <button
+                className={`crunch-statusbar-pill level-${crunchSnapshot.pressureLevel}`}
+                onClick={() => setCrunchModal({ open: true, tab: "crunch" })}
+              >
+                <Flame size={11} />
+                <span>
+                  {sprintState.active
+                    ? `スプリント ${formatClockMmSs(crunchSnapshot.sprint.remainingSec)} (${crunchSnapshot.sprint.writtenChars}/${crunchSnapshot.sprint.targetChars}字)`
+                    : `${crunchSnapshot.remainingMs !== null ? formatRemainingJa(crunchSnapshot.remainingMs) : ""} (${crunchSnapshot.writtenChars}/${crunchSnapshot.targetChars}字)`}
+                </span>
+              </button>
+            )}
+            {pid && (
+              <button
+                className={`crunch-statusbar-pill${gdriveSyncState.status === "ok" ? " is-ok" : gdriveSyncState.status === "error" ? " is-error" : ""}`}
+                title={gdriveSyncState.message || "Google Drive 同期設定を開く"}
+                onClick={() => setCrunchModal({ open: true, tab: "gdrive" })}
+              >
+                <Cloud size={11} />
+                <span>
+                  {gdriveSyncState.status === "syncing"
+                    ? "Drive同期中…"
+                    : gdriveSyncState.status === "ok"
+                      ? "Drive済"
+                      : "Drive"}
+                </span>
+              </button>
+            )}
             <button
               className="short-story-stat-link"
               onClick={() => openMakingStudio("replay")}
@@ -9637,6 +10313,56 @@ function App() {
                   約 {Math.max(0, Math.ceil(characterCount / 400)).toLocaleString()} 枚
                 </span>
               </>
+            )}
+            {pid && (crunchConfig.deadline.enabled || sprintState.active) && (
+              <button
+                className={`crunch-statusbar-pill level-${crunchSnapshot.pressureLevel}`}
+                title="追い込み・修羅場スタジオを開く"
+                onClick={() => setCrunchModal({ open: true, tab: "crunch" })}
+              >
+                <Flame size={11} />
+                <span>
+                  {sprintState.active
+                    ? `スプリント ${formatClockMmSs(crunchSnapshot.sprint.remainingSec)} · ${crunchSnapshot.sprint.writtenChars}/${crunchSnapshot.sprint.targetChars}字`
+                    : `${crunchSnapshot.remainingMs !== null ? formatRemainingJa(crunchSnapshot.remainingMs) : "締切"} · ${crunchSnapshot.writtenChars}/${crunchSnapshot.targetChars}字`}
+                </span>
+              </button>
+            )}
+            {pid && (
+              <button
+                className={`crunch-statusbar-pill${gdriveSyncState.status === "ok" ? " is-ok" : gdriveSyncState.status === "error" ? " is-error" : ""}`}
+                title={
+                  gdriveSyncState.message ||
+                  "クリックして Google Drive 同期設定 / 即時同期を開く"
+                }
+                onClick={() =>
+                  crunchConfig.gdrive.enabled
+                    ? void syncGDriveProject()
+                    : setCrunchModal({ open: true, tab: "gdrive" })
+                }
+              >
+                <Cloud size={11} />
+                <span>
+                  {gdriveSyncState.status === "syncing"
+                    ? "Drive同期中…"
+                    : gdriveSyncState.status === "ok"
+                      ? "Drive同期済"
+                      : gdriveSyncState.status === "error"
+                        ? "Drive失敗"
+                        : "Drive同期"}
+                </span>
+              </button>
+            )}
+            {pid && (
+              <button
+                className="crunch-statusbar-pill"
+                title="X へ進捗を投稿 / 設定"
+                aria-label="X へ進捗を投稿"
+                onClick={() => setCrunchModal({ open: true, tab: "x" })}
+              >
+                <Share2 size={11} />
+                <span>X進捗</span>
+              </button>
             )}
             <button
               title="制作統計・メイキング"
@@ -10821,6 +11547,124 @@ function App() {
         onBeforeLoad={() => flushMakingQueue(pid)}
         onClose={() => setMakingStudio((prev) => ({ ...prev, open: false }))}
       />
+      {pid && (
+        <CrunchStudioModal
+          open={crunchModal.open}
+          initialTab={crunchModal.tab}
+          projectId={pid}
+          projectName={projectIndex.get(pid)?.name || ""}
+          config={crunchConfig}
+          snapshot={crunchSnapshot}
+          sprint={sprintState}
+          totalChars={crunchTotalChars}
+          gdriveSyncState={gdriveSyncState}
+          onConfigChange={(next) => saveCrunchConfig(next, pid)}
+          onStartSprint={(dur, target, label, announce) =>
+            startCrunchSprint(dur, target, label, announce)
+          }
+          onStopSprint={stopCrunchSprint}
+          onTriggerTestNag={() => {
+            const snap = computeCrunchSnapshot({
+              settings: crunchConfig,
+              sprint: sprintState,
+              nowMs: Date.now(),
+              sessionChars: crunchSessionCharsRef.current,
+              totalDocChars: crunchTotalCharsRef.current,
+              lastActivityAtMs: crunchLastKeystrokeRef.current,
+              recentSamples: crunchSamplesRef.current,
+            });
+            const msg = pickPressureMessage(
+              crunchConfig.pressure.persona,
+              "idle_escalation",
+              snap,
+              Math.floor(Date.now() / 1000),
+            );
+            setCrunchNagToast({ ...msg, trigger: "idle_escalation" });
+            playCrunchCue(msg.severity);
+          }}
+          onPostToX={(ev, txt, opts) =>
+            postCrunchToX(ev, txt, { ...opts, manual: true })
+          }
+          onSyncGDriveNow={() => syncGDriveProject(pid)}
+          onClose={() => setCrunchModal((prev) => ({ ...prev, open: false }))}
+        />
+      )}
+      {pid &&
+        crunchConfig.pressure.enabled &&
+        crunchConfig.pressure.vignetteEffect &&
+        (crunchSnapshot.pressureLevel >= 2 ||
+          (sprintState.active &&
+            crunchConfig.pressure.strictSprintDim &&
+            crunchSnapshot.idleSeconds >= crunchConfig.pressure.idleWarningSec)) && (
+          <div
+            aria-hidden="true"
+            className={`crunch-vignette level-${crunchSnapshot.pressureLevel}${
+              sprintState.active &&
+              crunchConfig.pressure.strictSprintDim &&
+              crunchSnapshot.idleSeconds >= crunchConfig.pressure.idleWarningSec
+                ? " is-idle-dim"
+                : ""
+            }`}
+          />
+        )}
+      {pid && sprintState.active && (
+        <div className="crunch-sprint-hud" role="status" aria-live="off">
+          <Timer size={14} />
+          <strong>{formatClockMmSs(crunchSnapshot.sprint.remainingSec)}</strong>
+          <span>
+            {crunchSnapshot.sprint.writtenChars.toLocaleString()} /{" "}
+            {crunchSnapshot.sprint.targetChars.toLocaleString()}字
+          </span>
+          <button
+            type="button"
+            onClick={() => setCrunchModal({ open: true, tab: "crunch" })}
+          >
+            詳細
+          </button>
+          <button type="button" onClick={stopCrunchSprint} aria-label="スプリント中断">
+            <Square size={12} />
+          </button>
+        </div>
+      )}
+      {pid && crunchNagToast && (
+        <div
+          className={`crunch-nag-toast severity-${crunchNagToast.severity}`}
+          role="status"
+          aria-live="polite"
+        >
+          <div className="crunch-nag-head">
+            <span className="crunch-nag-persona">
+              {crunchNagToast.personaLabel}
+            </span>
+            <strong>{crunchNagToast.title}</strong>
+            <button
+              type="button"
+              aria-label="通知を閉じる"
+              onClick={() => setCrunchNagToast(null)}
+            >
+              <X size={13} />
+            </button>
+          </div>
+          <p>{crunchNagToast.body}</p>
+          <div className="crunch-nag-actions">
+            <button
+              type="button"
+              onClick={() => {
+                setCrunchNagToast(null);
+                editorRefs.current.main?.focus();
+              }}
+            >
+              執筆に戻る
+            </button>
+            <button
+              type="button"
+              onClick={() => setCrunchModal({ open: true, tab: "crunch" })}
+            >
+              設定
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
