@@ -24,6 +24,7 @@ export const toolbarLabels: Record<string, string> = {
   link: "内部リンク",
   selectionSnippet: "選択文を定型文に",
   ruby: "ルビ",
+  bouten: "傍点",
   annotation: "注釈",
   consult: "選択範囲の相談",
 };
@@ -41,10 +42,12 @@ export const uiDefaults = {
   navigationLabels: false,
   commandHints: false,
   reduceMotion: false,
+  experimentalTools: false,
   custom: customUIDefaults,
   toolbarItems: [
     "dialogue",
     "ruby",
+    "bouten",
     "link",
     "annotation",
     "bold",
@@ -81,7 +84,12 @@ export function normalizeUI(raw: unknown): UIPreferences {
     result.typewriter = value.typewriter;
   if (typeof value.progressVisible === "boolean")
     result.progressVisible = value.progressVisible;
-  for (const key of ["navigationLabels", "commandHints", "reduceMotion"] as const)
+  for (const key of [
+    "navigationLabels",
+    "commandHints",
+    "reduceMotion",
+    "experimentalTools",
+  ] as const)
     if (typeof value[key] === "boolean") result[key] = value[key];
   if (Array.isArray(value.toolbarItems))
     result.toolbarItems = [

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Cpu,
   Play,
@@ -60,8 +60,41 @@ const TASK_STATUS_LABELS: Record<string, string> = {
   RUNNING: "実行中",
   COMPLETED: "完了",
   FAILED: "失敗",
-  LANDED: "着地済",
+  LANDED: "着地済み",
 };
+
+const PHASE_LABELS: Record<string, string> = {
+  init: "初期化",
+  plan: "計画分割",
+  review: "計画監督",
+  execute: "並列実行",
+  supervise: "着地監督",
+  rework: "リワーク",
+  landing: "差分着地",
+  resume: "再開",
+  end: "完了",
+};
+
+const FAILURE_CLASS_LABELS: Record<string, string> = {
+  RATE_LIMIT_429: "レート制限 (429)",
+  QUOTA_EXHAUSTED: "利用枠上限",
+  TIMEOUT: "タイムアウト",
+  CLI_NOT_FOUND: "CLI未検出",
+  AUTH_ERROR: "認証エラー",
+  PARSE_ERROR: "応答解析エラー",
+  SUPERVISOR_REJECT: "監督差し戻し",
+  CANCELLED: "中断",
+  HARNESS_ERROR: "ハーネスエラー",
+};
+
+const RUNNING_STATUSES = new Set([
+  "PLANNING",
+  "REVIEWING_PLAN",
+  "RUNNING",
+  "SUPERVISING",
+  "REWORKING",
+  "LANDING",
+]);
 
 export function ChimeraStudioModal(p: Props) {
   const [tab, setTab] = useState<"run" | "config" | "metrics">("run");
@@ -86,6 +119,9 @@ export function ChimeraStudioModal(p: Props) {
     [p.nodes],
   );
 
+  const selectedRunIdRef = useRef("");
+  selectedRunIdRef.current = selectedRunId;
+
   const activeRun = useMemo(() => {
     if (selectedRunId) {
       return runs.find((r) => r.run_id === selectedRunId) || runs[0] || null;
@@ -93,11 +129,9 @@ export function ChimeraStudioModal(p: Props) {
     return runs[0] || null;
   }, [runs, selectedRunId]);
 
-  const isRunning = Boolean(
-    activeRun &&
-      ["PLANNING", "REVIEWING_PLAN", "RUNNING", "SUPERVISING", "REWORKING", "LANDING"].includes(
-        activeRun.status,
-      ),
+  const isRunning = useMemo(
+    () => runs.some((r) => RUNNING_STATUSES.has(r.status)),
+    [runs],
   );
 
   const loadAll = async () => {
@@ -139,7 +173,10 @@ export function ChimeraStudioModal(p: Props) {
           }
           return [data, ...prev];
         });
-        setSelectedRunId(data.run_id);
+        const currentSelected = selectedRunIdRef.current;
+        if (!currentSelected || currentSelected === data.run_id) {
+          setSelectedRunId(data.run_id);
+        }
         if (data.status === "APPROVED" || data.status === "FAILED" || data.status === "CANCELLED") {
           void p.onRefreshNodes();
           void api
@@ -156,6 +193,7 @@ export function ChimeraStudioModal(p: Props) {
   useEffect(() => {
     if (!p.open) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Escape" && !busy) {
         e.preventDefault();
         e.stopPropagation();
@@ -278,6 +316,7 @@ export function ChimeraStudioModal(p: Props) {
         </div>
         <div className="chimera-role-controls">
           <select
+            aria-label={`${title} の接続種別`}
             value={ep.kind}
             onChange={(e) => {
               const k = e.target.value as ChimeraRoleEndpoint["kind"];
@@ -307,11 +346,12 @@ export function ChimeraStudioModal(p: Props) {
 
           {ep.kind === "harness" && (
             <select
+              aria-label={`${title} のカスタムハーネス`}
               value={ep.harnessId}
               onChange={(e) => update({ kind: "harness", harnessId: e.target.value })}
             >
               {!p.harnesses.length && (
-                <option value="">未登録（下の「Vibe・DSH APIを設定」から追加）</option>
+                <option value="">未登録（上の「Vibe・DSH API を追加・管理…」から追加）</option>
               )}
               {p.harnesses.map((h) => (
                 <option key={h.id} value={h.id}>
@@ -323,11 +363,12 @@ export function ChimeraStudioModal(p: Props) {
 
           {ep.kind === "dsh_profile" && (
             <select
+              aria-label={`${title} のDSH APIプロファイル`}
               value={ep.profileId}
               onChange={(e) => update({ kind: "dsh_profile", profileId: e.target.value })}
             >
               {!p.apiProfiles.length && (
-                <option value="">未登録（下の「Vibe・DSH APIを設定」から追加）</option>
+                <option value="">未登録（上の「Vibe・DSH API を追加・管理…」から追加）</option>
               )}
               {p.apiProfiles.map((pr) => (
                 <option key={pr.id} value={pr.id}>
@@ -339,6 +380,7 @@ export function ChimeraStudioModal(p: Props) {
 
           {ep.kind === "openai" && (
             <input
+              aria-label={`${title} のOpenAIモデル`}
               value={ep.model}
               placeholder="gpt-4.1-mini"
               onChange={(e) => update({ kind: "openai", model: e.target.value })}
@@ -348,6 +390,7 @@ export function ChimeraStudioModal(p: Props) {
           {ep.kind === "local" && (
             <div className="chimera-local-inputs">
               <input
+                aria-label={`${title} のローカルエンドポイント`}
                 value={ep.endpoint}
                 placeholder="http://127.0.0.1:11434/v1"
                 onChange={(e) =>
@@ -355,6 +398,7 @@ export function ChimeraStudioModal(p: Props) {
                 }
               />
               <input
+                aria-label={`${title} のローカルモデル`}
                 value={ep.model}
                 placeholder="qwen2.5:14b"
                 onChange={(e) =>
@@ -382,8 +426,9 @@ export function ChimeraStudioModal(p: Props) {
       case "REWORKING":
         return 4;
       case "LANDING":
-      case "APPROVED":
         return 5;
+      case "APPROVED":
+        return 6;
       default:
         return 0;
     }
@@ -401,19 +446,20 @@ export function ChimeraStudioModal(p: Props) {
         className="fork-studio-modal chimera-studio-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="Chimera 囲いオーケストレーター"
+        aria-labelledby="chimera-studio-title"
+        tabIndex={-1}
       >
         <header className="fork-studio-header">
           <div className="fork-studio-title">
-            <Cpu size={18} />
+            <Cpu size={18} aria-hidden="true" />
             <div>
-              <h2>Chimera 囲いオーケストレーター（B+C 方式）</h2>
+              <h2 id="chimera-studio-title">Chimera 並列執筆オーケストレーター</h2>
               <p className="muted">
-                分割（Planner）→ 計画監督（Supervisor）→ 無改造 Vibe CLI 等による並列執筆（Worker）→ 構造化リワーク → 差分承認着地まで一貫制御します。
+                計画分割 → 並列執筆 → 監督検品 → 差分承認着地までを一貫制御。
               </p>
             </div>
           </div>
-          <div className="fork-studio-tabs" role="tablist">
+          <div className="fork-studio-tabs" role="tablist" aria-label="Chimera スタジオの切替">
             <button
               type="button"
               role="tab"
@@ -421,7 +467,7 @@ export function ChimeraStudioModal(p: Props) {
               className={tab === "run" ? "active" : ""}
               onClick={() => setTab("run")}
             >
-              <Play size={14} /> オーケストレーション実行
+              <Play size={14} aria-hidden="true" /> オーケストレーション実行
             </button>
             <button
               type="button"
@@ -430,7 +476,7 @@ export function ChimeraStudioModal(p: Props) {
               className={tab === "config" ? "active" : ""}
               onClick={() => setTab("config")}
             >
-              <Shield size={14} /> キメラ編成・ガードレール
+              <Shield size={14} aria-hidden="true" /> 役割編成・ガードレール
             </button>
             <button
               type="button"
@@ -439,16 +485,17 @@ export function ChimeraStudioModal(p: Props) {
               className={tab === "metrics" ? "active" : ""}
               onClick={() => setTab("metrics")}
             >
-              <BarChart3 size={14} /> ラン履歴・メトリクス
+              <BarChart3 size={14} aria-hidden="true" /> 実行履歴・メトリクス
             </button>
             <button
               type="button"
               className="fork-studio-close"
+              title="閉じる"
               aria-label="閉じる"
               disabled={busy}
               onClick={p.onClose}
             >
-              <X size={16} />
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
         </header>
@@ -465,7 +512,7 @@ export function ChimeraStudioModal(p: Props) {
         )}
 
         {tab === "run" ? (
-          <div className="fork-studio-body">
+          <div className="fork-studio-body" role="tabpanel" aria-label="オーケストレーション実行">
             <div className="chimera-composer">
               <label className="fork-full-span">
                 <span>全体の執筆・改稿ゴール（作品：{p.projectName}）</span>
@@ -500,6 +547,9 @@ export function ChimeraStudioModal(p: Props) {
                       <span>{n.title}</span>
                     </label>
                   ))}
+                  {!docNodes.length && (
+                    <span className="muted">対象のシーン・設定文書がまだありません。</span>
+                  )}
                 </div>
               </details>
 
@@ -539,7 +589,7 @@ export function ChimeraStudioModal(p: Props) {
                         disabled={busy}
                         onClick={() => void handleResume(activeRun.run_id)}
                       >
-                        <RotateCcw size={14} /> 途中から再開 (--resume)
+                        <RotateCcw size={14} aria-hidden="true" /> 途中から再開
                       </button>
                     )}
                   {activeRun &&
@@ -556,6 +606,12 @@ export function ChimeraStudioModal(p: Props) {
                 </div>
               </div>
             </div>
+
+            {!activeRun && (
+              <p className="muted">
+                上の欄に執筆・改稿の目的を入力して「Chimera 実行開始」を押すと、計画分割から並列執筆・監督検品まで自動で進みます。
+              </p>
+            )}
 
             {activeRun && (
               <div className="chimera-run-view">
@@ -612,7 +668,10 @@ export function ChimeraStudioModal(p: Props) {
                           <p className="muted">{task.objective}</p>
                           {rt?.last_error && (
                             <div className="chimera-task-err">
-                              {rt.failure_class}: {rt.last_error}
+                              {(rt.failure_class && FAILURE_CLASS_LABELS[rt.failure_class]) ||
+                                rt.failure_class ||
+                                "エラー"}
+                              : {rt.last_error}
                             </div>
                           )}
                           {rt?.output && (
@@ -633,7 +692,9 @@ export function ChimeraStudioModal(p: Props) {
 
                 <div className="chimera-board">
                   <div className="chimera-board-head">
-                    <strong>囲い Board ログ ({activeRun.phase})</strong>
+                    <strong>
+                      進行ログ（{PHASE_LABELS[activeRun.phase] || STATUS_LABELS[activeRun.status] || activeRun.phase}）
+                    </strong>
                     <span className="muted">
                       再計画 {activeRun.counters.replan_count} · リワーク{" "}
                       {activeRun.counters.landing_reworks} · 429待機{" "}
@@ -643,8 +704,8 @@ export function ChimeraStudioModal(p: Props) {
                   <div className="chimera-board-entries">
                     {[...activeRun.board].reverse().map((b, idx) => (
                       <div key={idx} className={`chimera-board-row is-${b.level}`}>
-                        <small>{new Date(b.ts).toLocaleTimeString()}</small>
-                        <span>[{b.phase}]</span>
+                        <small>{new Date(b.ts).toLocaleTimeString("ja-JP")}</small>
+                        <span>[{PHASE_LABELS[b.phase] || b.phase}]</span>
                         <span>{b.message}</span>
                       </div>
                     ))}
@@ -654,39 +715,39 @@ export function ChimeraStudioModal(p: Props) {
             )}
           </div>
         ) : tab === "config" ? (
-          <div className="fork-studio-body">
+          <div className="fork-studio-body" role="tabpanel" aria-label="役割編成・ガードレール">
             <div className="chimera-config-top">
               <p className="muted">
-                推奨 B+C 構成：<strong>分割(Planner) / 監督(Supervisor)</strong> に DSH互換API（Gemini / DeepSeek / Claude）を割り当て、<strong>ワーカー(Worker)</strong> に無改造の公式 Mistral Vibe CLI を割り当てます。
+                推奨の役割構成：<strong>計画役（Planner）／監督役（Supervisor）</strong>に DSH互換API（Gemini / DeepSeek / Claude）を割り当て、<strong>執筆ワーカー（Worker）</strong>に公式 Mistral Vibe CLI 等を割り当てます。
               </p>
               <button
                 type="button"
                 onClick={() => p.onOpenHarnessSettings("harnesses")}
               >
-                <Settings size={14} /> Vibe・DSH API を追加・管理...
+                <Settings size={14} aria-hidden="true" /> Vibe・DSH API を追加・管理…
               </button>
             </div>
 
             <div className="chimera-role-grid">
               {renderEndpointEditor(
                 "planner",
-                "Step 3: 分割計画役 (Planner)",
-                "依頼文と作品構造から、並列実行できるタスクマニフェストを生成します。",
+                "計画役（Planner）",
+                "依頼文と作品構造から、並列実行できるタスク分割案を作成します。",
               )}
               {renderEndpointEditor(
                 "supervisor",
-                "Step 4 & 着地: 監督役 (Supervisor)",
-                "分割案の検証と、ワーカー成果物の検品・部分差し戻し (REJECT_TASKS) を行います。",
+                "監督役（Supervisor）",
+                "分割案の検証と、ワーカー成果物の検品・必要に応じた部分差し戻しを行います。",
               )}
               {renderEndpointEditor(
                 "worker",
-                "Step 1〜2: 執筆ワーカー (Worker · Vibe推奨)",
+                "執筆ワーカー（Worker・Vibe推奨）",
                 "各場面の本文執筆・推敲を並列実行します。公式 Vibe CLI 等を選択できます。",
               )}
             </div>
 
             <div className="harness-form">
-              <h3>運用ガードレール（CONCLUSION.md 準拠）</h3>
+              <h3>運用ガードレール（安全制限）</h3>
               <div className="fork-form-grid">
                 <label>
                   <span>同時並列数 (推奨 2〜3 / 上限 4)</span>
@@ -695,12 +756,23 @@ export function ChimeraStudioModal(p: Props) {
                     min={1}
                     max={4}
                     value={config.guardrails.maxConcurrency}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      if (raw === "") return;
+                      const val = Number(raw);
+                      if (Number.isFinite(val)) {
+                        setConfig((prev) => ({
+                          ...prev,
+                          guardrails: { ...prev.guardrails, maxConcurrency: val },
+                        }));
+                      }
+                    }}
+                    onBlur={() =>
                       setConfig((prev) => ({
                         ...prev,
                         guardrails: {
                           ...prev.guardrails,
-                          maxConcurrency: Number(e.target.value) || 2,
+                          maxConcurrency: Math.max(1, Math.min(4, Math.round(prev.guardrails.maxConcurrency || 2))),
                         },
                       }))
                     }
@@ -713,12 +785,23 @@ export function ChimeraStudioModal(p: Props) {
                     min={0}
                     max={5}
                     value={config.guardrails.maxReworkRounds}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      if (raw === "") return;
+                      const val = Number(raw);
+                      if (Number.isFinite(val)) {
+                        setConfig((prev) => ({
+                          ...prev,
+                          guardrails: { ...prev.guardrails, maxReworkRounds: val },
+                        }));
+                      }
+                    }}
+                    onBlur={() =>
                       setConfig((prev) => ({
                         ...prev,
                         guardrails: {
                           ...prev.guardrails,
-                          maxReworkRounds: Number(e.target.value) || 0,
+                          maxReworkRounds: Math.max(0, Math.min(5, Math.round(prev.guardrails.maxReworkRounds ?? 0))),
                         },
                       }))
                     }
@@ -731,12 +814,23 @@ export function ChimeraStudioModal(p: Props) {
                     min={1}
                     max={5}
                     value={config.guardrails.maxSameErrorStreak}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      if (raw === "") return;
+                      const val = Number(raw);
+                      if (Number.isFinite(val)) {
+                        setConfig((prev) => ({
+                          ...prev,
+                          guardrails: { ...prev.guardrails, maxSameErrorStreak: val },
+                        }));
+                      }
+                    }}
+                    onBlur={() =>
                       setConfig((prev) => ({
                         ...prev,
                         guardrails: {
                           ...prev.guardrails,
-                          maxSameErrorStreak: Number(e.target.value) || 3,
+                          maxSameErrorStreak: Math.max(1, Math.min(5, Math.round(prev.guardrails.maxSameErrorStreak || 3))),
                         },
                       }))
                     }
@@ -810,11 +904,23 @@ export function ChimeraStudioModal(p: Props) {
             </div>
           </div>
         ) : (
-          <div className="fork-studio-body">
+          <div className="fork-studio-body" role="tabpanel" aria-label="実行履歴・メトリクス">
             <div className="chimera-metrics-head">
-              <strong>メトリクス集計（Step 5 · .novel/chimera-runs/）</strong>
-              <button type="button" onClick={() => void loadAll()}>
-                <RefreshCw size={13} /> 再集計
+              <strong>実行メトリクス集計</strong>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setBusy(true);
+                  setError("");
+                  void loadAll()
+                    .catch((err) =>
+                      setError(err instanceof Error ? err.message : String(err)),
+                    )
+                    .finally(() => setBusy(false));
+                }}
+              >
+                <RefreshCw size={13} aria-hidden="true" /> 再集計
               </button>
             </div>
             {metrics && (
@@ -827,7 +933,7 @@ export function ChimeraStudioModal(p: Props) {
                   <small>監督承認率</small>
                   <strong>
                     {metrics.approval_rate === null
-                      ? "計測不能"
+                      ? "—"
                       : `${Math.round(metrics.approval_rate * 100)}%`}
                   </strong>
                 </div>
@@ -835,7 +941,7 @@ export function ChimeraStudioModal(p: Props) {
                   <small>タスク着地率</small>
                   <strong>
                     {metrics.task_landing_rate === null
-                      ? "計測不能"
+                      ? "—"
                       : `${Math.round(metrics.task_landing_rate * 100)}%`}
                   </strong>
                 </div>
@@ -843,7 +949,7 @@ export function ChimeraStudioModal(p: Props) {
                   <small>平均リワーク回数</small>
                   <strong>
                     {metrics.avg_reworks_per_run === null
-                      ? "計測不能"
+                      ? "—"
                       : `${metrics.avg_reworks_per_run} 回`}
                   </strong>
                 </div>
@@ -854,7 +960,7 @@ export function ChimeraStudioModal(p: Props) {
                 <span>失敗分類:</span>
                 {Object.entries(metrics.failure_breakdown).map(([cls, count]) => (
                   <span key={cls} className="fork-badge">
-                    {cls}: {count}件
+                    {FAILURE_CLASS_LABELS[cls] || cls}: {count}件
                   </span>
                 ))}
               </div>
@@ -865,12 +971,16 @@ export function ChimeraStudioModal(p: Props) {
                 <div key={r.run_id} className="harness-card">
                   <div className="harness-card-head">
                     <div>
-                      <strong>{r.goal.slice(0, 60)}</strong>
+                      <strong>
+                        {r.goal.length > 60 ? `${r.goal.slice(0, 60)}…` : r.goal}
+                      </strong>
                       <span className="fork-badge">
                         {STATUS_LABELS[r.status] || r.status}
                       </span>
                       {r.failure_class && (
-                        <span className="fork-badge">{r.failure_class}</span>
+                        <span className="fork-badge">
+                          {FAILURE_CLASS_LABELS[r.failure_class] || r.failure_class}
+                        </span>
                       )}
                     </div>
                     <div className="harness-card-actions">
@@ -890,13 +1000,13 @@ export function ChimeraStudioModal(p: Props) {
                             className="primary"
                             onClick={() => void handleResume(r.run_id)}
                           >
-                            <RotateCcw size={13} /> 再開
+                            <RotateCcw size={13} aria-hidden="true" /> 再開
                           </button>
                         )}
                     </div>
                   </div>
                   <small className="muted">
-                    {r.run_id} · {new Date(r.updated_at).toLocaleString()} · タスク{" "}
+                    {r.run_id} · {new Date(r.updated_at).toLocaleString("ja-JP")} · タスク{" "}
                     {Object.keys(r.tasks).length}件 · リワーク {r.counters.landing_reworks}回
                   </small>
                 </div>

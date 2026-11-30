@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Sparkles,
   Wand2,
@@ -85,17 +85,25 @@ export function HierarchyOrganizerModal(p: Props) {
   const [granularity, setGranularity] = useState<HierarchyGranularity>("flat");
   const [instruction, setInstruction] = useState("");
   const [plan, setPlan] = useState<HierarchyPlan | null>(null);
+  const [planSourceId, setPlanSourceId] = useState("");
   const [keepOriginal, setKeepOriginal] = useState(true);
   const [busy, setBusy] = useState(false);
   const [applying, setApplying] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (!p.open) return;
+    if (!p.open) {
+      wasOpenRef.current = false;
+      return;
+    }
+    if (wasOpenRef.current) return;
+    wasOpenRef.current = true;
     setError("");
     setNotice("");
     setPlan(null);
+    setPlanSourceId("");
     const preferred =
       (p.activeNodeId && candidateNodes.find((n) => n.id === p.activeNodeId)?.id) ||
       candidateNodes.find((n) => n.kind === "note" && n.title.includes("プロット"))?.id ||
@@ -108,6 +116,7 @@ export function HierarchyOrganizerModal(p: Props) {
   useEffect(() => {
     if (!p.open) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Escape" && !busy && !applying) {
         e.preventDefault();
         e.stopPropagation();
@@ -169,6 +178,7 @@ export function HierarchyOrganizerModal(p: Props) {
           : {}),
       });
       setPlan(res);
+      setPlanSourceId(sourceId);
       setNotice(res.summary);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -178,16 +188,23 @@ export function HierarchyOrganizerModal(p: Props) {
   };
 
   const updatePlannedNode = (tempId: string, patch: Partial<PlannedNode>) => {
-    setPlan((prev) =>
-      prev
-        ? {
-            ...prev,
-            nodes: prev.nodes.map((n) =>
-              n.tempId === tempId ? { ...n, ...patch } : n,
-            ),
+    setPlan((prev) => {
+      if (!prev) return prev;
+      const demotedFromContainer =
+        patch.kind !== undefined &&
+        patch.kind !== "part" &&
+        patch.kind !== "chapter";
+      return {
+        ...prev,
+        nodes: prev.nodes.map((n) => {
+          if (n.tempId === tempId) return { ...n, ...patch };
+          if (demotedFromContainer && n.parentTempId === tempId) {
+            return { ...n, parentTempId: "" };
           }
-        : prev,
-    );
+          return n;
+        }),
+      };
+    });
   };
 
   const removePlannedNode = (tempId: string) => {
@@ -225,10 +242,11 @@ export function HierarchyOrganizerModal(p: Props) {
           if (!firstSceneId && item.kind === "scene") firstSceneId = created.id;
         }
       }
-      if (!keepOriginal && sourceId && !idMap.has(sourceId)) {
+      const deleteTargetId = planSourceId || sourceId;
+      if (!keepOriginal && deleteTargetId && !idMap.has(deleteTargetId)) {
         await api.call("node.delete", {
           project_id: p.projectId,
-          node_id: sourceId,
+          node_id: deleteTargetId,
         }).catch(() => {});
       }
       await p.onApplied(firstSceneId || firstCreatedId || undefined);
@@ -252,26 +270,28 @@ export function HierarchyOrganizerModal(p: Props) {
         className="fork-studio-modal hierarchy-organizer-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="プロット・下書きをAI自動階層分け"
+        aria-labelledby="hierarchy-organizer-title"
+        tabIndex={-1}
       >
         <header className="fork-studio-header">
           <div className="fork-studio-title">
-            <FolderTree size={18} />
+            <FolderTree size={18} aria-hidden="true" />
             <div>
-              <h2>プロット・下書きを自動で階層分け</h2>
+              <h2 id="hierarchy-organizer-title">プロット・下書きを自動階層分け</h2>
               <p className="muted">
-                1枚のプロットやメモにまとめた内容を、AIまたはローカル解析で場面・章・人物・世界観ノードに自動整理します。適用前に自由に調整できます。
+                1枚のプロットやメモを章・場面・設定ノードへ分解し、適用前に編集できます。
               </p>
             </div>
           </div>
           <button
             type="button"
             className="fork-studio-close"
+            title="閉じる"
             aria-label="閉じる"
             disabled={busy || applying}
             onClick={p.onClose}
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         </header>
 
@@ -293,7 +313,15 @@ export function HierarchyOrganizerModal(p: Props) {
               <select
                 value={sourceId}
                 disabled={busy || applying}
-                onChange={(e) => setSourceId(e.target.value)}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setSourceId(nextId);
+                  if (plan && nextId !== planSourceId) {
+                    setPlan(null);
+                    setPlanSourceId("");
+                    setNotice("");
+                  }
+                }}
               >
                 {!candidateNodes.length && <option value="">文書がありません</option>}
                 {candidateNodes.map((n) => (
@@ -321,6 +349,7 @@ export function HierarchyOrganizerModal(p: Props) {
                 <button
                   key={g}
                   type="button"
+                  aria-pressed={granularity === g}
                   disabled={busy || applying}
                   className={granularity === g ? "is-active" : ""}
                   onClick={() => setGranularity(g)}
@@ -340,13 +369,18 @@ export function HierarchyOrganizerModal(p: Props) {
               type="button"
               className="primary"
               disabled={busy || applying || !sourceId}
+              title={
+                p.provider === "mock"
+                  ? "現在デモ接続のため、ローカルの自動判定で階層案を作成します"
+                  : "選択中のAI接続を使って階層案を作成します"
+              }
               onClick={() => void generatePlan(true)}
             >
-              <Sparkles size={14} />{" "}
+              <Sparkles size={14} aria-hidden="true" />{" "}
               {busy
-                ? "階層案を作成中..."
+                ? "階層案を作成中…"
                 : p.provider === "mock"
-                  ? "AIで階層案を作成（現在デモ接続のため自動判定）"
+                  ? "AIで階層案を作成（デモ接続）"
                   : "AIで階層案を作成"}
             </button>
             <button
@@ -382,7 +416,10 @@ export function HierarchyOrganizerModal(p: Props) {
                     disabled={applying}
                     onChange={(e) => setKeepOriginal(e.target.checked)}
                   />
-                  <span>元の文書はそのまま残す（推奨）</span>
+                  <span>
+                    元の文書はそのまま残す（推奨）
+                    {!keepOriginal && " ※適用後に元の文書は削除されます"}
+                  </span>
                 </label>
               </div>
 
@@ -426,10 +463,11 @@ export function HierarchyOrganizerModal(p: Props) {
                         <button
                           type="button"
                           title="この項目を除外"
+                          aria-label={`「${node.title || "無題"}」を除外`}
                           disabled={applying}
                           onClick={() => removePlannedNode(node.tempId)}
                         >
-                          <Trash2 size={13} />
+                          <Trash2 size={13} aria-hidden="true" />
                         </button>
                       </div>
                       {(node.content || node.memo) && (
@@ -462,9 +500,9 @@ export function HierarchyOrganizerModal(p: Props) {
                   disabled={applying || !plan.nodes.length}
                   onClick={() => void applyPlan()}
                 >
-                  <Check size={14} />{" "}
+                  <Check size={14} aria-hidden="true" />{" "}
                   {applying
-                    ? "作成中..."
+                    ? "作成中…"
                     : `この階層で ${plan.nodes.length} 件の文書を作成`}
                 </button>
               </div>

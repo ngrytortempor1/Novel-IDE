@@ -119,6 +119,7 @@ export function manuscriptCharacters(source: string): number {
   return countNonWhitespace(
     source
       .replace(/[｜|]([^\s｜|《》]{1,80})《([^\s《》]{1,80})》/gu, "$1")
+      .replace(/《《([^《》\r\n]{1,80})》》/gu, "$1")
       .replace(/^#{1,6}[ \t]+/gm, ""),
   );
 }
@@ -134,4 +135,10 @@ export function rubyToken(
 ): { raw: string; base: string; reading: string } | undefined {
   const match = /^[｜|]([^\s｜|《》]{1,80})《([^\s《》]{1,80})》/u.exec(source);
   if (match) return { raw: match[0], base: match[1], reading: match[2] };
+}
+export function boutenToken(
+  source: string,
+): { raw: string; text: string } | undefined {
+  const match = /^《《([^《》\r\n]{1,80})》》/u.exec(source);
+  if (match) return { raw: match[0], text: match[1] };
 }

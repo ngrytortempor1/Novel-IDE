@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { marked, type TokensList } from "marked";
 import DOMPurify from "dompurify";
-import { rubyToken, escapeRubyHtml } from "./japanese";
+import { rubyToken, boutenToken, escapeRubyHtml } from "./japanese";
 
 marked.use({
   extensions: [
@@ -15,6 +15,18 @@ marked.use({
       },
       renderer(token) {
         return `<ruby>${escapeRubyHtml(token.base)}<rt>${escapeRubyHtml(token.reading)}</rt></ruby>`;
+      },
+    },
+    {
+      name: "japaneseBouten",
+      level: "inline",
+      start: (source: string) => source.indexOf("《《"),
+      tokenizer(source: string) {
+        const token = boutenToken(source);
+        if (token) return { type: "japaneseBouten", ...token };
+      },
+      renderer(token) {
+        return `<em class="novel-bouten">${escapeRubyHtml(token.text)}</em>`;
       },
     },
   ],

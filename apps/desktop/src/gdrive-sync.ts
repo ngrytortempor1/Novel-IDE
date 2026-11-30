@@ -652,7 +652,7 @@ export async function startGoogleOAuthLoopback(params: {
       if (errParam) {
         res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
         res.end(
-          "<html><body><h2>Google Drive 連携がキャンセルされました</h2><p>このタブを閉じて Novel IDE に戻ってください。</p></body></html>",
+          "<!doctype html><html lang='ja'><head><meta charset='UTF-8'><title>Google Drive 連携</title></head><body style='font-family:sans-serif;padding:24px'><h2>Google Drive 連携がキャンセルされました</h2><p>このタブを閉じて Novel IDE に戻ってください。</p></body></html>",
         );
         rejectCode(new Error(`AUTH: Google 認可エラー (${errParam})`));
         return;
@@ -662,14 +662,14 @@ export async function startGoogleOAuthLoopback(params: {
       if (!code || returnedState !== state) {
         res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
         res.end(
-          "<html><body><h2>認可コードの検証に失敗しました</h2><p>もう一度 Novel IDE からやり直してください。</p></body></html>",
+          "<!doctype html><html lang='ja'><head><meta charset='UTF-8'><title>Google Drive 連携</title></head><body style='font-family:sans-serif;padding:24px'><h2>認可コードの検証に失敗しました</h2><p>もう一度 Novel IDE からやり直してください。</p></body></html>",
         );
         rejectCode(new Error("AUTH: OAuth state または認可コードが不正です"));
         return;
       }
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       res.end(
-        "<html><body style='font-family:sans-serif;padding:24px'><h2>Google Drive との連携が完了しました</h2><p>このブラウザタブを閉じて Novel IDE に戻ってください。</p></body></html>",
+        "<!doctype html><html lang='ja'><head><meta charset='UTF-8'><title>Google Drive 連携</title></head><body style='font-family:sans-serif;padding:24px'><h2>Google Drive との連携が完了しました</h2><p>このブラウザタブを閉じて Novel IDE に戻ってください。</p></body></html>",
       );
       resolveCode(code);
     } catch (err) {
@@ -727,8 +727,9 @@ export async function startGoogleOAuthLoopback(params: {
     });
     const tokenJson: any = await tokenResp.json().catch(() => ({}));
     if (!tokenResp.ok || typeof tokenJson?.access_token !== "string") {
+      const errDetail = tokenJson?.error ? ` ${tokenJson.error}` : "";
       throw new Error(
-        `AUTH: トークン交換に失敗しました (${tokenResp.status} ${tokenJson?.error || ""})`,
+        `AUTH: トークン交換に失敗しました (${tokenResp.status}${errDetail})`,
       );
     }
     return {

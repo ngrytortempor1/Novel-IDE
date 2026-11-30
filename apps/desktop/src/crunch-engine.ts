@@ -747,7 +747,9 @@ export function pickPressureMessage(
       idle_escalation: {
         title: "【緊急催促】このままでは落とします",
         bodies: [
-          `${idle}秒間ゼロ文字です。必要ペースは毎分${reqCpm}字。今すぐ1文だけ打ち始めてください！`,
+          reqCpm > 0
+            ? `${idle}秒間ゼロ文字です。必要ペースは毎分${reqCpm}字。今すぐ1文だけ打ち始めてください！`
+            : `${idle}秒間ゼロ文字です。ここで手が止まったままでは間に合いません。今すぐ1文だけ打ち始めてください！`,
           `編集部の印刷枠は動かせません。完璧主義を捨てて粗稿を書き殴ってください！`,
         ],
         severity: "danger",
@@ -821,7 +823,9 @@ export function pickPressureMessage(
       idle_escalation: {
         title: "【入稿遅延警報】印刷ライン停止寸前",
         bodies: [
-          `停止${idle}秒経過。現時点の必要出力速度は ${reqCpm}字/分。緊急入稿モードへ移行してください。`,
+          reqCpm > 0
+            ? `停止${idle}秒経過。現時点の必要出力速度は ${reqCpm}字/分。緊急入稿モードへ移行してください。`
+            : `停止${idle}秒経過。印刷ラインが待機しています。緊急入稿モードへ移行してください。`,
         ],
         severity: "danger",
       },
@@ -995,7 +999,7 @@ export function pickPressureMessage(
       sprint_success: {
         title: "スプリントお疲れさまでした！",
         bodies: [
-          `${snapshot.sprint.writtenChars.toLocaleString()}字を書けました。素晴らしい集中力です。`,
+          `${snapshot.sprint.writtenChars.toLocaleString()}字書けました。素晴らしい集中力です。`,
         ],
         severity: "info",
       },
@@ -1058,7 +1062,7 @@ export const DEFAULT_X_TEMPLATES: Record<XPostEventKind, string> = {
   milestone:
     "【執筆進捗】『{project}』本日 +{written}字突破！（目標 {percent}% / 累計 {total}字） {hashtags}",
   interval:
-    "【執筆定期報告】『{project}』現在 +{written}字（速度 {cpm}字/分 / 締切{deadline}）逃げずに書いています。 {hashtags}",
+    "【執筆定期報告】『{project}』現在 +{written}字（速度 {cpm}字/分 / 締切: {deadline}）逃げずに書いています。 {hashtags}",
   sprint_start:
     "【執筆スプリント宣言】『{project}』これから集中して +{target}字書きます！終わったら結果報告します。 {hashtags}",
   sprint_success:

@@ -1,61 +1,29 @@
 # Windows 11 x64版の起動
 
-この文書は現行ソースから作るWindows版の案内です。最終配布物のハッシュと掲載後の照合はGitHub Releaseの別添記録で確認できます。
+Setup または ZIP 展開後の `Novel IDE.exe` を起動（Node/Rust/Python 不要・未署名配布物。ZIP内リソースを保持）。既定の保存先は `Documents/Novel IDE Workspace`。
 
-## 起動
+## 基本操作・新機能
 
-原稿を保存して旧版を通常終了します。Setupを導入するか、ZIPをすべて展開し、**Novel IDE.exe** を起動します。付属の`resources`等を保持してください。Windows配布物は未署名です。
+1. 作品作成→原稿編集（2秒自動保存 / `Ctrl+S`）。ルビ `｜親《ルビ》`・傍点 `《《強調》》`・短編モードに対応。
+2. 簡易プレビューは横書き／縦書き／**スマホ幅（約20字）**に切替可能。Web小説向け変換（なろう・カクヨム等）は出力パネルからコピーできる。
+3. 「見た目・配置」で4テーマ×明暗・拡大率・別ウィンドウ同期。詳細検索は `F1`（319操作）。
+4. 分岐スタジオ・AI自動階層分け・Chimera・追い込み/X/Drive などの高度・実験機能はツールメニュー／設定 Phase 4「実験的・外部連携ツール」／`Ctrl+Shift+P` から利用可能。
 
-配布版の利用にNode.js、Rust、Python、Gitの導入は不要です。既定の作品の保存先はDocuments内の`Novel IDE Workspace`です。作品はアプリ本体のフォルダーと分かれて保存されます。旧版・バックアップは更新後の保存内容を確認するまで保持してください。
+## AI・出力・復旧の運用
 
-任意のローカルGit操作を使う場合は、Gitを別途導入し、コマンドとして実行できる状態にします。
+- **AI接続**: デモ・ローカル・OpenAI API・ChatGPT（[ChatGPT接続](chatgpt-integration.md)）・カスタムハーネス（Vibe CLI 等）。[Reasoning Effort](reasoning-effort.md) 対応、差分承認まで本文不変。Web自動検索には Brave キーが必要。
+- **PDF・音声**: 同梱 Typst 使用（Noto Serif JP 等・LibreOffice は設定から任意指定可。Typst 不足時は同梱 VC++ ランタイム案内を確認）。読み上げは Windows 音声設定を使用。ローカル Git は別途導入。
+- **安全・復旧**: 保存失敗／競合対応は [復旧ガイド](recovery.md)、自己点検は [自己改善](self-care.md)、4GiB保護は [メモリ保護](memory-safety.md) を参照。更新は保存終了後に SHA-256 検証済み配布物で上書き。
 
-PDF用ツールの起動時にランタイム不足が表示された場合は、同梱のVisual C++ランタイムの案内を確認してください。編集・保存・検索・同梱ツールでの出力は外部サービスの認証なしで使えます。
-
-## 最初の操作
-
-1. 「新しい作品」で作品を作り、部・章・シーンを開きます。
-2. 原稿を書き、入力停止後2秒の自動保存またはCtrl+Sを使います。「保存済み」を確認してください。
-3. 「出力」で対象と設定を選び、PDFを生成してアプリ内で確認します。簡易プレビューと実際の組版は異なります。
-4. F1／「使い方」で29分野・319操作を検索します。説明を閉じると入力中の画面へ戻ります。
-
-資料庫・採用版・世界観の分岐は「執筆管理」→「資料庫と世界観」から開きます。採用した資料の版は、明示的に更新するまで固定されます。各操作の詳細はF1／「使い方」から検索できます。
-
-## AI・音声・任意の出力経路
-
-AI接続で使う接続・モデル・読取対象を確認してから送信します。デモは固定応答です。実AIは接続先の認証が必要です。[ChatGPT接続](chatgpt-integration.md)の手順に従ってSign in with ChatGPTを使用できます。OpenAI APIを選ぶと、APIキーの入力・保存・置換・削除ができます。キーはWindowsの暗号化機能で保存します。[Reasoning Effort](reasoning-effort.md)はAIサイドバーまたは設定画面で変更できます。本文への反映は差分の承認後です。
-
-自動調査のWeb検索にはBrave検索キーが必要です。手元資料と指定URLの取得は検索キーなしで利用できます。調査はアプリ起動中に実行し、共有利用枠・停止・再開の状態を確認できます。
-
-読み上げはWindowsに導入済みの音声を使います。日本語音声がない場合はWindowsの音声設定を確認してください。音声の選択、速度、辞書、聴読コース、修正キューの使い方はF1で確認できます。
-
-通常のPDFは同梱Typst経路です。LibreOfficeを使う場合は、設定画面の「LibreOfficeの設定（任意）」から「LibreOfficeを選択」で実行ファイルを指定します。出力のPDF変換方式で「DOCX → LibreOffice（任意導入）」を選んだ場合にも同じ設定を開けます。「自動検出に戻す」で指定を解除すると、起動環境の指定・同梱先・標準導入先の順に検出します。指定したパスは端末のアプリ設定に保存し、作品や共有する出力プリセットには含めません。
-
-DOCXとLibreOffice経路では、選んだ書体を変換先のWindowsにも導入して使います。未導入の書体は代替され、字形・ルビ・改ページが変わる場合があります。1.6.0の縦書き実出力の検証書体はNoto Serif JPです。
-
-## 保存・復旧・更新
-
-保存失敗では本文を保持し、自動再試行を止めます。原因を解決して「保存を再試行」またはCtrl+Sを使います。外部競合では差分を確認し、外部版再読込または未保存分の別文書保存を選びます。[復旧の説明](recovery.md)を参照してください。
-
-設定の自己点検・メモリ整理とCore復旧は[運転仕様](self-care.md)を、4GiB保護は[メモリ保護](memory-safety.md)を参照してください。保護中は入力を停止し、整理と再開の案内を確認します。
-
-更新は正式版の確認、配布物の取得、容量・SHA-256の検証を経て保存先を開く方式です。原稿を保存し、アプリを通常終了してから更新します。検証失敗は成功ではありません。削除はWindowsの「設定→アプリ」から行い、作品の保存先は保持してください。
-
-## ソースからのビルド
-
-Node.js 24、Rust stableのMSVCツールチェーン、Visual Studio Build Toolsの「C++によるデスクトップ開発」を使います。
+## ソースビルド (Node 24 + Rust MSVC + VS Build Tools C++)
 
 ```powershell
 npm ci
 npm run build
-npm start
 npm run check
-# Visual StudioのDeveloper PowerShellで実行
 cl /nologo /W4 /DUNICODE tests/fixtures/windows-converter.c /Fe:target/windows-converter.exe
 npm test
 npm run test:node
 npm run test:e2e
 npm run package:win
 ```
-
-依存ライセンスは配布物の`THIRD-PARTY-NOTICES.txt`と`resources/tools/licenses`を参照してください。

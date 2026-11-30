@@ -24,6 +24,11 @@ export default function HelpPanel(p: {
       (_, key: string) => p.keybindings[key] || "設定画面のショートカット",
     );
   useEffect(() => {
+    setSection(p.request.section || "");
+    setQuery(p.request.query || "");
+    setSelected(p.request.guide || "");
+  }, [p.request.section, p.request.query, p.request.guide]);
+  useEffect(() => {
     search.current?.focus();
   }, []);
   useEffect(() => {
@@ -80,7 +85,11 @@ export default function HelpPanel(p: {
         <div className="guide-layout">
           <nav aria-label="ガイドの分類" className="guide-sections">
             <button
-              aria-current={!section && !reading ? "page" : undefined}
+              aria-current={
+                !section && !reading && selected !== "shortcuts"
+                  ? "page"
+                  : undefined
+              }
               onClick={() => chooseSection("")}
             >
               入門・すべての機能
@@ -97,6 +106,7 @@ export default function HelpPanel(p: {
               </button>
             ))}
             <button
+              aria-current={selected === "shortcuts" ? "page" : undefined}
               onClick={() => {
                 chooseSection("");
                 setSelected("shortcuts");
@@ -169,6 +179,9 @@ export default function HelpPanel(p: {
                     snippet: "定型文を挿入",
                     split: "エディタを分割",
                     export: "原稿を書き出す",
+                    sidebar: "サイドバーを表示／非表示",
+                    bottom: "出力ジョブ・診断ログ",
+                    ai: "AIアシスタント",
                     help: "このヘルプ",
                   }).map(([key, label]) => (
                     <div key={key}>

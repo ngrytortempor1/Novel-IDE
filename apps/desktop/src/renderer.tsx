@@ -1,4 +1,5 @@
 import { OpenAIKeyPanel } from "./openai-key-panel";
+import { WebNovelExportPanel } from "./web-novel-export-panel";
 import { SettingsAutosave } from "./settings-autosave";
 import { ReasoningEffortControl } from "./reasoning-effort-control";
 import { OpenAIModelSelect } from "./openai-model-select";
@@ -109,7 +110,9 @@ import {
   Cloud,
   Share2,
   Timer,
+  Gauge,
 } from "lucide-react";
+import { WritingDashboard } from "./writing-dashboard-panel";
 import "./style.css";
 import {
   KEYBINDING_LABELS,
@@ -164,6 +167,16 @@ import {
   type SprintState,
   type XPostEventKind,
 } from "./crunch-engine";
+import {
+  formatClockHms,
+  formatCountdownHms,
+  loadLaunchStats,
+  recordAppLaunch,
+  recordProjectOpen,
+  recordWritingActivity,
+  saveLaunchStats,
+  type LaunchStats,
+} from "./writing-dashboard";
 import {
   AIHarnessModal,
   type ApiProfileState,
@@ -318,7 +331,7 @@ const commandDescriptions: Record<string, string> = {
   openWorkspace: "別の執筆フォルダーを開きます。",
   forkStudio: "プリセットと自動依存解決で、現在の作品から別案やIFを分岐します。",
   forkLineage: "分岐ツリーの確認と、元作品との原稿差分を比較します。",
-  aiHarnessApi: "自作AIハーネス（STDIO / HTTP）の登録・切替とローカルHTTP APIを設定します。",
+  aiHarnessApi: "自作AIハーネス（CLI / STDIO / HTTP）・DSH互換5形式API・ローカルHTTP APIを設定します。",
   shortStoryMode: "最小限のUIだけで短編小説の執筆に集中します。",
   makingStats: "制作時間・執筆速度・作業内訳などの統計表示とインポート／エクスポートを行います。",
   makingReplay: "タイピングやタブ移動・プロット編集の過程をタイムラプス再生します。",
@@ -327,6 +340,7 @@ const commandDescriptions: Record<string, string> = {
   xAutoPost: "現在の執筆進捗を X に投稿（または投稿画面を開く）します。",
   gdriveSync: "現在の作品フォルダを Google Drive へ今すぐ同期します。",
 };
+let appLaunchRecorded = false;
 function App() {
   const [ui, setUI] = useState<UIPreferences>({ ...uiDefaults });
   const customUI = ui.custom.enabled ? ui.custom : customUIDefaults;
@@ -581,7 +595,13 @@ function App() {
     [shortStoryTargetChars, setShortStoryTargetChars] = useState(8000),
     [shortTargetEditing, setShortTargetEditing] = useState(false),
     [shortTargetInput, setShortTargetInput] = useState("8000"),
-    [makingSessionTick, setMakingSessionTick] = useState(0);
+    [makingSessionTick, setMakingSessionTick] = useState(0),
+    [dashboardOpen, setDashboardOpen] = useState(false),
+    [launchStats, setLaunchStats] = useState<LaunchStats>(() => loadLaunchStats()),
+    [welcomeNowMs, setWelcomeNowMs] = useState(() => Date.now());
+  const launchStatsRef = useRef(launchStats);
+  launchStatsRef.current = launchStats;
+  const lastLaunchWriteSyncRef = useRef(0);
   const makingQueueRef = useRef<MakingEvent[]>([]),
     makingLastTextRef = useRef<Record<string, string>>({}),
     makingSnapshottedRef = useRef(new Set<string>()),
@@ -845,7 +865,19 @@ function App() {
             ? `palette:${palette}`
             : snippetEditorOpen
               ? "snippet"
-              : "",
+              : crunchModal.open
+                ? "crunch-studio"
+                : chimeraModalOpen
+                  ? "chimera-studio"
+                  : hierarchyModalOpen
+                    ? "hierarchy-organizer"
+                    : makingStudio.open
+                      ? "making-studio"
+                      : harnessModal.open
+                        ? "ai-harness"
+                        : forkStudio.open
+                          ? "fork-studio"
+                          : "",
     !!memoryState?.locked && composing.current,
   );
   const careContext = useRef({ tabs, pdfUrl, ready, aiBusy });
@@ -1400,6 +1432,15 @@ function App() {
         });
         break;
       }
+      case "bouten": {
+        const selected = engine?.selection();
+        if (selected?.text && /[\r\n《》]/u.test(selected.text)) {
+          report("傍点は1行以内で、既存の傍点記号を含めずに選択してください。");
+          return;
+        }
+        formatWriting("《《", "》》");
+        break;
+      }
       case "annotation":
         setDeskView({ key: Date.now(), tab: "annotations" });
         setReviewOpen(false);
@@ -1636,6 +1677,11 @@ function App() {
     makingEditCountRef.current = {};
     makingLastViewSigRef.current = "";
     makingSessionStartRef.current = Date.now();
+    setLaunchStats((prev) => {
+      const next = recordProjectOpen(prev, id, Date.now());
+      saveLaunchStats(next);
+      return next;
+    });
     enqueueMaking({
       projectId: id,
       kind: "session_start",
@@ -2727,7 +2773,10 @@ function App() {
     } else if (pane === "reference") {
       setReference(id);
       setReferenceVisible(true);
-    } else setActive(id);
+    } else {
+      setActive(id);
+      setDashboardOpen(false);
+    }
     if (line) {
       jump.current[pane] = { projectId: project, nodeId: id, line };
       applyPendingJump(editorRefs.current[pane], pane);
@@ -3379,6 +3428,18 @@ function App() {
           ? null
           : prev,
       );
+      if (
+        nextCount > prevCount &&
+        (!launchStatsRef.current.currentSessionWritten ||
+          now - lastLaunchWriteSyncRef.current >= 15_000)
+      ) {
+        lastLaunchWriteSyncRef.current = now;
+        setLaunchStats((prev) => {
+          const next = recordWritingActivity(prev, pid || undefined, now);
+          saveLaunchStats(next);
+          return next;
+        });
+      }
     }
     if (makingPendingEditRef.current?.timer) {
       window.clearTimeout(makingPendingEditRef.current.timer);
@@ -3470,6 +3531,22 @@ function App() {
       requestAnimationFrame(() => editorRefs.current.main?.focus());
     }
   }
+  useEffect(() => {
+    if (!appLaunchRecorded) {
+      appLaunchRecorded = true;
+      setLaunchStats((prev) => {
+        const next = recordAppLaunch(prev, Date.now());
+        saveLaunchStats(next);
+        return next;
+      });
+    }
+  }, []);
+  useEffect(() => {
+    if (active || dashboardOpen) return;
+    setWelcomeNowMs(Date.now());
+    const timer = window.setInterval(() => setWelcomeNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [active, dashboardOpen]);
   useEffect(() => {
     const timer = window.setInterval(() => {
       void flushMakingQueue();
@@ -4577,10 +4654,11 @@ function App() {
       key: "",
       run: () => safe(() => navigateDocument("edit")),
     },
-    ...["ruby", "annotation", "consult"].map((id) => ({
+    ...["ruby", "bouten", "annotation", "consult"].map((id) => ({
       id,
       name: {
         ruby: "選択した本文にルビを付ける",
+        bouten: "選択した本文に傍点を付ける（《《文字》》）",
         annotation: "原稿の注釈を開く",
         consult: "選択範囲の相談",
       }[id]!,
@@ -4677,7 +4755,7 @@ function App() {
     },
     {
       id: "forkStudio",
-      name: "作品・物語を分岐（フォークスタジオ）",
+      name: "作品・物語を分岐（分岐スタジオ）",
       key: "",
       run: () => {
         if (pid) setForkStudio({ open: true, tab: "create" });
@@ -4702,6 +4780,17 @@ function App() {
       name: shortStoryMode ? "短編モードを終了" : "短編モードに切り替え",
       key: "",
       run: toggleShortStoryMode,
+    },
+    {
+      id: "dashboard",
+      name: dashboardOpen
+        ? "執筆ダッシュボードを閉じる"
+        : "執筆ダッシュボードを開く（目標・進捗・起動回数・時計）",
+      key: "",
+      run: () => {
+        setFocusMode(false);
+        setDashboardOpen((v) => !v);
+      },
     },
     {
       id: "makingStats",
@@ -5121,7 +5210,18 @@ function App() {
         showHelp();
         return;
       }
-      if ((modal || snippetEditorOpen || forkStudio.open || harnessModal.open) && !same(keybindings.save)) return;
+      if (
+        (modal ||
+          snippetEditorOpen ||
+          forkStudio.open ||
+          harnessModal.open ||
+          hierarchyModalOpen ||
+          chimeraModalOpen ||
+          makingStudio.open ||
+          crunchModal.open) &&
+        !same(keybindings.save)
+      )
+        return;
       if (same(keybindings.palette)) {
         e.preventDefault();
         setPalette("command");
@@ -6171,6 +6271,7 @@ function App() {
             <span className="spacer" />
             <div className="short-story-actions">
               <button
+                type="button"
                 aria-label="プロットを開閉"
                 aria-pressed={Boolean(reference && referenceVisible)}
                 disabled={!pid}
@@ -6180,14 +6281,7 @@ function App() {
                 <span>プロット</span>
               </button>
               <button
-                aria-label="AI自動階層分け"
-                disabled={!pid}
-                onClick={() => setHierarchyModalOpen(true)}
-              >
-                <FolderTree size={14} />
-                <span>AI整理</span>
-              </button>
-              <button
+                type="button"
                 aria-label="プレビュー"
                 aria-pressed={preview}
                 disabled={!active}
@@ -6196,30 +6290,26 @@ function App() {
                 <BookOpen size={14} />
                 <span>プレビュー</span>
               </button>
+              {(crunchConfig.deadline.enabled || sprintState.active) && (
+                <button
+                  type="button"
+                  className={`crunch-titlebar-btn is-active level-${crunchSnapshot.pressureLevel}`}
+                  aria-label="追い込み・進捗シェア・Google Drive同期"
+                  disabled={!pid}
+                  onClick={() => setCrunchModal({ open: true, tab: "crunch" })}
+                >
+                  <Flame size={14} />
+                  <span>
+                    {sprintState.active
+                      ? formatClockMmSs(crunchSnapshot.sprint.remainingSec)
+                      : crunchSnapshot.remainingMs !== null
+                        ? formatRemainingJa(crunchSnapshot.remainingMs)
+                        : "追い込み"}
+                  </span>
+                </button>
+              )}
               <button
-                aria-label="制作統計・メイキング"
-                disabled={!pid}
-                onClick={() => openMakingStudio("stats")}
-              >
-                <BarChart3 size={14} />
-                <span>統計・メイキング</span>
-              </button>
-              <button
-                className={`crunch-titlebar-btn${crunchConfig.deadline.enabled || sprintState.active ? ` is-active level-${crunchSnapshot.pressureLevel}` : ""}`}
-                aria-label="追い込み・進捗シェア・Google Drive同期"
-                disabled={!pid}
-                onClick={() => setCrunchModal({ open: true, tab: "crunch" })}
-              >
-                <Flame size={14} />
-                <span>
-                  {sprintState.active
-                    ? formatClockMmSs(crunchSnapshot.sprint.remainingSec)
-                    : crunchConfig.deadline.enabled && crunchSnapshot.remainingMs !== null
-                      ? formatRemainingJa(crunchSnapshot.remainingMs)
-                      : "追い込み"}
-                </span>
-              </button>
-              <button
+                type="button"
                 className={hasDirtyDocs ? "has-dirty" : ""}
                 aria-label="保存"
                 onClick={() => safe(saveAll)}
@@ -6228,11 +6318,12 @@ function App() {
                 <span>保存</span>
               </button>
               <button
+                type="button"
                 className="short-story-exit-btn"
                 onClick={toggleShortStoryMode}
               >
                 <Minimize2 size={14} />
-                <span>通常IDEに戻る</span>
+                <span>通常モードに戻る</span>
               </button>
             </div>
           </div>
@@ -6303,6 +6394,7 @@ function App() {
                 aria-label="執筆の基本操作"
               >
                 <button
+                  type="button"
                   title="最小限UIの短編モードに切り替え"
                   aria-label="短編モード"
                   aria-pressed={shortStoryMode}
@@ -6313,21 +6405,38 @@ function App() {
                   <span>短編</span>
                 </button>
                 <button
-                  className={`crunch-titlebar-btn${crunchConfig.deadline.enabled || sprintState.active ? ` is-active level-${crunchSnapshot.pressureLevel}` : ""}`}
-                  title="擬似締切・修羅場・X自動投稿・Google Drive同期"
-                  aria-label="追い込み・同期"
-                  disabled={!pid || !ready}
-                  onClick={() => setCrunchModal({ open: true, tab: "crunch" })}
+                  type="button"
+                  title="執筆目標・進捗率・起動回数・時計のダッシュボード"
+                  aria-label="執筆ダッシュボード"
+                  aria-pressed={dashboardOpen}
+                  disabled={!ready}
+                  onClick={() => {
+                    setFocusMode(false);
+                    setDashboardOpen((v) => !v);
+                  }}
                 >
-                  <Flame size={15} />
-                  <span>
-                    {sprintState.active
-                      ? `修羅場 ${formatClockMmSs(crunchSnapshot.sprint.remainingSec)}`
-                      : crunchConfig.deadline.enabled && crunchSnapshot.remainingMs !== null
-                        ? formatRemainingJa(crunchSnapshot.remainingMs)
-                        : "追い込み"}
-                  </span>
+                  <Gauge size={15} />
+                  <span>ダッシュボード</span>
                 </button>
+                {(crunchConfig.deadline.enabled || sprintState.active) && (
+                  <button
+                    type="button"
+                    className={`crunch-titlebar-btn is-active level-${crunchSnapshot.pressureLevel}`}
+                    title="追い込み・修羅場スタジオを開く"
+                    aria-label="追い込み・同期"
+                    disabled={!pid || !ready}
+                    onClick={() => setCrunchModal({ open: true, tab: "crunch" })}
+                  >
+                    <Flame size={15} />
+                    <span>
+                      {sprintState.active
+                        ? `修羅場 ${formatClockMmSs(crunchSnapshot.sprint.remainingSec)}`
+                        : crunchSnapshot.remainingMs !== null
+                          ? formatRemainingJa(crunchSnapshot.remainingMs)
+                          : "追い込み"}
+                    </span>
+                  </button>
+                )}
                 <button
                   title="プレビュー"
                   hidden={!features.preview}
@@ -6407,19 +6516,7 @@ function App() {
                     setPlanningOpen(true);
                   }}
                 >
-                  構成ボードを開く
-                </button>
-                <button
-                  hidden={!features.planning}
-                  disabled={!pid || !ready}
-                  onClick={() => {
-                    setPlanningOpen(false);
-                    setPlanningDocked(true);
-                    setSidebar(false);
-                    setAiVisible(false);
-                  }}
-                >
-                  構成と本文を並べる
+                  構成ボード
                 </button>
                 <button
                   hidden={!commandEnabled("story:scene", features)}
@@ -6464,7 +6561,7 @@ function App() {
                     setBrowserOpen(false);
                   }}
                 >
-                  注釈・目標・固定版（執筆管理）
+                  執筆管理（注釈・目標・固定版）
                 </button>
                 <button
                   hidden={!features.research}
@@ -6482,19 +6579,7 @@ function App() {
                     setSidebar(true);
                   }}
                 >
-                  原稿を書き出す
-                </button>
-                <button
-                  disabled={!pid || !ready}
-                  onClick={() => openMakingStudio("stats")}
-                >
-                  制作統計・インポート
-                </button>
-                <button
-                  disabled={!pid || !ready}
-                  onClick={() => openMakingStudio("replay")}
-                >
-                  メイキング・リプレイ
+                  書き出し・Web小説変換
                 </button>
                 <button
                   disabled={!pid || !ready}
@@ -6504,35 +6589,19 @@ function App() {
                 </button>
                 <button
                   disabled={!pid || !ready}
-                  onClick={() => setHierarchyModalOpen(true)}
+                  onClick={() => openMakingStudio("stats")}
                 >
-                  プロット・下書きをAI自動階層分け
+                  制作統計・メイキング
                 </button>
                 <button
-                  disabled={!pid || !ready}
-                  onClick={() => setChimeraModalOpen(true)}
+                  disabled={!ready}
+                  aria-pressed={dashboardOpen}
+                  onClick={() => {
+                    setFocusMode(false);
+                    setDashboardOpen(true);
+                  }}
                 >
-                  Chimera 囲い（並列・監督・Vibe）
-                </button>
-                <button
-                  disabled={!pid || !ready}
-                  onClick={() => setCrunchModal({ open: true, tab: "crunch" })}
-                >
-                  追い込み・X投稿・Google Drive同期
-                </button>
-                <button
-                  disabled={!pid || !ready || sprintState.active}
-                  onClick={() =>
-                    void startCrunchSprint(25 * 60, 1000, "25分集中スプリント")
-                  }
-                >
-                  25分スプリントを今すぐ開始
-                </button>
-                <button
-                  disabled={!pid || !ready}
-                  onClick={() => void syncGDriveProject()}
-                >
-                  Google Drive へ今すぐ同期
+                  執筆ダッシュボード（目標・時計・起動回数）
                 </button>
               </div>
               <details className="phase-submenu" data-phase="3">
@@ -6579,6 +6648,18 @@ function App() {
                   >
                     定型文（スニペット）
                   </button>
+                  <button
+                    disabled={!pid || !ready}
+                    onClick={() => setHierarchyModalOpen(true)}
+                  >
+                    AI自動階層分け
+                  </button>
+                  <button
+                    disabled={!pid || !ready}
+                    onClick={() => setForkStudio({ open: true, tab: "create" })}
+                  >
+                    分岐スタジオ（IF・別案）
+                  </button>
                   {(
                     [
                       "transform",
@@ -6597,16 +6678,6 @@ function App() {
                         onClick={() => openStoryTool(id)}
                       >
                         {storyToolLabels[id]}
-                      </button>
-                    ))}
-                  {features.ai &&
-                    aiActions.map((name) => (
-                      <button
-                        key={name}
-                        disabled={!current || aiBusy}
-                        onClick={() => prepareAIAction(name)}
-                      >
-                        選択範囲を{name}
                       </button>
                     ))}
                 </div>
@@ -6643,6 +6714,24 @@ function App() {
                   >
                     ワークスペース設定
                   </button>
+                  {ui.experimentalTools && (
+                    <>
+                      <button
+                        disabled={!pid || !ready}
+                        onClick={() =>
+                          setCrunchModal({ open: true, tab: "crunch" })
+                        }
+                      >
+                        追い込み・X投稿・Drive同期
+                      </button>
+                      <button
+                        disabled={!pid || !ready}
+                        onClick={() => setChimeraModalOpen(true)}
+                      >
+                        Chimera 囲い（並列AI）
+                      </button>
+                    </>
+                  )}
                   <button
                     disabled={!ready}
                     onClick={() =>
@@ -6664,17 +6753,6 @@ function App() {
               </details>
             </div>
           </details>
-          {pid && (
-            <button
-              type="button"
-              className="fork-studio-btn"
-              title="この作品からIF・別案・スピンオフを分岐または比較"
-              disabled={!ready}
-              onClick={() => setForkStudio({ open: true, tab: "create" })}
-            >
-              <GitBranch size={15} /> 分岐
-            </button>
-          )}
           <AppearancePopover
             theme={theme}
             ui={ui}
@@ -7181,6 +7259,16 @@ function App() {
                 >
                   PDFを生成して確認
                 </button>
+                {current && (
+                  <details className="export-subsection" data-phase="2" open>
+                    <summary>Web小説サイト向け変換・コピー</summary>
+                    <WebNovelExportPanel
+                      content={current.content}
+                      title={nodeIndex.get(current.id)?.title || ""}
+                      onNotify={(msg) => report(msg)}
+                    />
+                  </details>
+                )}
                 {current && (
                   <details className="export-subsection" data-phase="2">
                     <summary>日本語表記の簡易点検</summary>
@@ -8559,7 +8647,55 @@ function App() {
                 }}
               />
             )}
-            {active ? (
+            {dashboardOpen ? (
+              <WritingDashboard
+                projectId={pid}
+                projectName={projectIndex.get(pid)?.name || ""}
+                projects={projects}
+                hasActiveDoc={Boolean(active)}
+                activeDocTitle={active ? nodeIndex.get(active)?.title : undefined}
+                sessionStartedAtMs={makingSessionStartRef.current}
+                lastActivityAtMs={crunchLastKeystrokeRef.current}
+                sessionChars={crunchSessionCharsRef.current}
+                totalOpenDocChars={crunchTotalChars}
+                sprintActive={sprintState.active}
+                sprintRemainingText={
+                  sprintState.active
+                    ? formatClockMmSs(crunchSnapshot.sprint.remainingSec)
+                    : undefined
+                }
+                launchStats={launchStats}
+                onResumeWriting={() => {
+                  setDashboardOpen(false);
+                  if (!active && ready && nodes.length > 0) {
+                    const firstScene = nodes.find(
+                      (n) => n.kind === "scene" || n.kind === "note",
+                    );
+                    if (firstScene) void safe(() => openNode(firstScene.id));
+                  }
+                }}
+                onSelectProject={(id) => {
+                  void safe(() => resumeProject(id));
+                }}
+                onStartSprint={() => {
+                  if (pid && !sprintState.active) {
+                    void startCrunchSprint(25 * 60, 1000, "25分集中スプリント");
+                  }
+                }}
+                onOpenCrunch={() => {
+                  if (pid) setCrunchModal({ open: true, tab: "crunch" });
+                }}
+                onOpenWritingProgress={() => {
+                  setDashboardOpen(false);
+                  setReviewOpen(false);
+                  setWritingOpen(true);
+                  setContinuousOpen(false);
+                  setBrowserOpen(false);
+                  setDeskView({ key: Date.now(), tab: "progress" });
+                }}
+                onClose={() => setDashboardOpen(false)}
+              />
+            ) : active ? (
               renderEditor(active, "main")
             ) : (
               <div className="welcome">
@@ -8677,6 +8813,38 @@ function App() {
                   <Check size={13} />
                   オフラインで執筆・保存・出力できます
                 </div>
+                {ready && (
+                  <div className="welcome-pressure-strip" role="status" aria-label="現在時刻と起動回数">
+                    <span className="welcome-pressure-clock">
+                      <Clock size={13} aria-hidden="true" />
+                      {formatClockHms(welcomeNowMs)}
+                    </span>
+                    <span>
+                      今日残り{" "}
+                      {formatCountdownHms(
+                        Math.max(
+                          0,
+                          new Date(welcomeNowMs).setHours(24, 0, 0, 0) - welcomeNowMs,
+                        ),
+                      )}
+                    </span>
+                    <span>
+                      起動 {launchStats.totalLaunches}回（今日{" "}
+                      {launchStats.todayDate === localDateKey(welcomeNowMs)
+                        ? launchStats.todayLaunches
+                        : 0}
+                      回）
+                    </span>
+                    <button
+                      type="button"
+                      className="welcome-dashboard-btn"
+                      onClick={() => setDashboardOpen(true)}
+                    >
+                      <Gauge size={13} aria-hidden="true" />
+                      ダッシュボードを開く
+                    </button>
+                  </div>
+                )}
               </div>
             )}
             {split && features.split && (
@@ -9402,7 +9570,7 @@ function App() {
             </div>
             <div className="ai-config">
               <div className="ai-config-top">
-                <span className="ai-badge">WRITING ASSISTANT</span>
+                <span className="ai-badge">執筆アシスタント</span>
                 <select
                   aria-label="AIモード"
                   disabled={aiBusy || careAnalysis?.busy}
@@ -9532,11 +9700,11 @@ function App() {
                     <option value="local">ローカルモデル</option>
                     <option value="openai">OpenAI API</option>
                     <option value="chatgpt">ChatGPTプラン</option>
-                    <option value="custom_api">DSH互換 カスタムAPI（4形式）</option>
+                    <option value="custom_api">DSH互換 カスタムAPI（5形式）</option>
                   </select>
                   {provider === "custom_api" && (
                     <div className="harness-inline-select">
-                      <span>APIプロファイル（4形式対応）</span>
+                      <span>APIプロファイル（5形式対応）</span>
                       <div className="harness-inline-row">
                         <select
                           aria-label="使用するAPIプロファイル"
@@ -10227,6 +10395,7 @@ function App() {
             </span>
             {pid && (crunchConfig.deadline.enabled || sprintState.active) && (
               <button
+                type="button"
                 className={`crunch-statusbar-pill level-${crunchSnapshot.pressureLevel}`}
                 onClick={() => setCrunchModal({ open: true, tab: "crunch" })}
               >
@@ -10238,8 +10407,12 @@ function App() {
                 </span>
               </button>
             )}
-            {pid && (
+            {pid &&
+              (crunchConfig.gdrive.enabled ||
+                gdriveSyncState.status === "syncing" ||
+                gdriveSyncState.status === "error") && (
               <button
+                type="button"
                 className={`crunch-statusbar-pill${gdriveSyncState.status === "ok" ? " is-ok" : gdriveSyncState.status === "error" ? " is-error" : ""}`}
                 title={gdriveSyncState.message || "Google Drive 同期設定を開く"}
                 onClick={() => setCrunchModal({ open: true, tab: "gdrive" })}
@@ -10254,13 +10427,6 @@ function App() {
                 </span>
               </button>
             )}
-            <button
-              className="short-story-stat-link"
-              onClick={() => openMakingStudio("replay")}
-            >
-              <Film size={12} />
-              <span>メイキング再生</span>
-            </button>
           </div>
         ) : (
           <>
@@ -10316,6 +10482,7 @@ function App() {
             )}
             {pid && (crunchConfig.deadline.enabled || sprintState.active) && (
               <button
+                type="button"
                 className={`crunch-statusbar-pill level-${crunchSnapshot.pressureLevel}`}
                 title="追い込み・修羅場スタジオを開く"
                 onClick={() => setCrunchModal({ open: true, tab: "crunch" })}
@@ -10328,8 +10495,12 @@ function App() {
                 </span>
               </button>
             )}
-            {pid && (
+            {pid &&
+              (crunchConfig.gdrive.enabled ||
+                gdriveSyncState.status === "syncing" ||
+                gdriveSyncState.status === "error") && (
               <button
+                type="button"
                 className={`crunch-statusbar-pill${gdriveSyncState.status === "ok" ? " is-ok" : gdriveSyncState.status === "error" ? " is-error" : ""}`}
                 title={
                   gdriveSyncState.message ||
@@ -10346,15 +10517,16 @@ function App() {
                   {gdriveSyncState.status === "syncing"
                     ? "Drive同期中…"
                     : gdriveSyncState.status === "ok"
-                      ? "Drive同期済"
+                      ? "Drive同期済み"
                       : gdriveSyncState.status === "error"
                         ? "Drive失敗"
                         : "Drive同期"}
                 </span>
               </button>
             )}
-            {pid && (
+            {pid && crunchConfig.xPost.enabled && (
               <button
+                type="button"
                 className="crunch-statusbar-pill"
                 title="X へ進捗を投稿 / 設定"
                 aria-label="X へ進捗を投稿"
@@ -10364,14 +10536,6 @@ function App() {
                 <span>X進捗</span>
               </button>
             )}
-            <button
-              title="制作統計・メイキング"
-              aria-label="制作統計・メイキング"
-              disabled={!pid}
-              onClick={() => openMakingStudio("stats")}
-            >
-              <BarChart3 size={12} />
-            </button>
             <button aria-label="すべて保存" onClick={() => safe(saveAll)}>
               <Save size={12} />
             </button>
@@ -10381,7 +10545,7 @@ function App() {
                 <div className="status-details-meta">
                   <span className="status-brand">
                     <BookOpen size={12} />
-                    LOCAL
+                    ローカル保存
                   </span>
                   {current && (
                     <>
@@ -11563,7 +11727,7 @@ function App() {
             startCrunchSprint(dur, target, label, announce)
           }
           onStopSprint={stopCrunchSprint}
-          onTriggerTestNag={() => {
+          onTriggerTestNag={(personaOverride) => {
             const snap = computeCrunchSnapshot({
               settings: crunchConfig,
               sprint: sprintState,
@@ -11574,7 +11738,7 @@ function App() {
               recentSamples: crunchSamplesRef.current,
             });
             const msg = pickPressureMessage(
-              crunchConfig.pressure.persona,
+              personaOverride ?? crunchConfig.pressure.persona,
               "idle_escalation",
               snap,
               Math.floor(Date.now() / 1000),

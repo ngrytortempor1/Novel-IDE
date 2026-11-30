@@ -100,7 +100,7 @@ type Props = {
     announceOnX?: boolean,
   ) => Promise<void>;
   onStopSprint: () => void;
-  onTriggerTestNag: () => void;
+  onTriggerTestNag: (personaOverride?: PressurePersona) => void;
   onPostToX: (
     event: XPostEventKind,
     text: string,
@@ -116,7 +116,7 @@ const WEEKDAY_LABELS = ["日", "月", "火", "水", "木", "金", "土"];
 
 const PACE_LABELS: Record<CrunchSnapshot["paceStatus"], string> = {
   ahead: "リード（順調）",
-  on_track: "オントラック",
+  on_track: "順調（予定通り）",
   behind: "遅れ気味（要注意）",
   critical: "危険水準（修羅場）",
   overdue: "締切超過",
@@ -124,11 +124,18 @@ const PACE_LABELS: Record<CrunchSnapshot["paceStatus"], string> = {
 };
 
 const SOURCE_LABELS: Record<string, string> = {
-  "novel-vault": "暗号化保管庫",
+  "novel-vault": "暗号化保管庫（Vault）",
   "dsh-credentials": "DSH自動認証",
   env: "環境変数",
-  "workspace-env": "作品.env",
+  "workspace-env": "作品 .env",
   "dsh-env": "DSH .env",
+};
+
+const X_MODE_LABELS: Record<XDeliveryMode, string> = {
+  intent: "Webインテント",
+  oauth1: "OAuth 1.0a",
+  oauth2: "OAuth 2.0",
+  webhook: "Webhook",
 };
 
 const X_REF_META: Record<
@@ -138,27 +145,27 @@ const X_REF_META: Record<
   X_API_KEY: {
     label: "X API Key (Consumer Key)",
     modes: ["oauth1"],
-    placeholder: "Consumer API Key",
+    placeholder: "API Key（Consumer Key）を入力",
   },
   X_API_SECRET: {
     label: "X API Secret (Consumer Secret)",
     modes: ["oauth1"],
-    placeholder: "Consumer API Secret",
+    placeholder: "API Secret（Consumer Secret）を入力",
   },
   X_ACCESS_TOKEN: {
     label: "X Access Token",
     modes: ["oauth1"],
-    placeholder: "User Access Token",
+    placeholder: "ユーザー Access Token を入力",
   },
   X_ACCESS_TOKEN_SECRET: {
     label: "X Access Token Secret",
     modes: ["oauth1"],
-    placeholder: "User Access Token Secret",
+    placeholder: "ユーザー Access Token Secret を入力",
   },
   X_OAUTH2_ACCESS_TOKEN: {
     label: "X OAuth 2.0 Bearer Token",
     modes: ["oauth2"],
-    placeholder: "OAuth 2.0 User Access Token (tweet.write)",
+    placeholder: "OAuth 2.0 アクセストークン（tweet.write）を入力",
   },
   X_WEBHOOK_URL: {
     label: "Webhook URL (Make / IFTTT / Zapier / Discord)",
@@ -166,6 +173,57 @@ const X_REF_META: Record<
     placeholder: "https://hook.example.com/...",
   },
 };
+
+function CrunchNumberInput(p: {
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  ariaLabel?: string;
+  onCommit: (next: number) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [raw, setRaw] = useState(String(p.value));
+
+  useEffect(() => {
+    if (!editing) setRaw(String(p.value));
+  }, [p.value, editing]);
+
+  const clampVal = (val: number) =>
+    Math.max(p.min, Math.min(p.max, Math.round(val)));
+
+  return (
+    <input
+      type="number"
+      min={p.min}
+      max={p.max}
+      step={p.step}
+      aria-label={p.ariaLabel}
+      value={editing ? raw : p.value}
+      onFocus={() => {
+        setEditing(true);
+        setRaw(String(p.value));
+      }}
+      onChange={(e) => {
+        const nextRaw = e.target.value;
+        setRaw(nextRaw);
+        const parsed = Number(nextRaw);
+        if (nextRaw !== "" && Number.isFinite(parsed)) {
+          p.onCommit(parsed);
+        }
+      }}
+      onBlur={() => {
+        setEditing(false);
+        const parsed = Number(raw);
+        const finalVal = Number.isFinite(parsed) && raw.trim() !== ""
+          ? clampVal(parsed)
+          : p.value;
+        p.onCommit(finalVal);
+        setRaw(String(finalVal));
+      }}
+    />
+  );
+}
 
 export function CrunchStudioModal(p: Props) {
   const [tab, setTab] = useState<"crunch" | "x" | "gdrive">(
@@ -224,11 +282,16 @@ export function CrunchStudioModal(p: Props) {
   useEffect(() => {
     if (!p.open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !busy) p.onClose();
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === "Escape" && !busy) {
+        e.preventDefault();
+        e.stopPropagation();
+        p.onClose();
+      }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [p.open, busy]);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [p.open, busy, p.onClose]);
 
   const credMap = useMemo(() => {
     const m = new Map<string, CredentialDesc>();
@@ -274,7 +337,10 @@ export function CrunchStudioModal(p: Props) {
 
   if (!p.open) return null;
 
-  const saveDraft = async (next: CrunchAutomationSettings, msg?: string) => {
+  const saveDraft = async (
+    next: CrunchAutomationSettings,
+    msg?: string,
+  ): Promise<boolean> => {
     setBusy(true);
     setError("");
     try {
@@ -282,6 +348,27 @@ export function CrunchStudioModal(p: Props) {
       setDraft(next);
       await refreshServerState();
       if (msg) setNotice(msg);
+      return true;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleStartSprint = async (
+    durationSec: number,
+    targetDeltaChars: number,
+    label: string,
+    announceOnX: boolean,
+  ) => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await p.onStartSprint(durationSec, targetDeltaChars, label, announceOnX);
+      setNotice(`「${label}」を開始しました。`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -292,7 +379,7 @@ export function CrunchStudioModal(p: Props) {
   const handleSaveCred = async (ref: string, rawVal?: string) => {
     const value = (rawVal ?? credInputs[ref] ?? "").trim();
     if (!value) {
-      setError(`${ref} の値を入力してください`);
+      setError(`${ref} の値を入力してください。`);
       return;
     }
     setBusy(true);
@@ -336,15 +423,17 @@ export function CrunchStudioModal(p: Props) {
       if (opts?.openIntentOnly) {
         setNotice("ブラウザで X の投稿作成画面を開きました。");
       } else if (res?.result?.ok) {
+        const modeLabel =
+          X_MODE_LABELS[res.result.mode as XDeliveryMode] || res.result.mode;
         setNotice(
           opts?.dryRun
-            ? `ドライラン検証成功（${res.result.weightedLength}/280換算）`
+            ? `送信テスト成功（実際には投稿していません・${res.result.weightedLength}/280換算）。`
             : res.result.mode === "intent"
               ? "X の投稿画面を開きました。"
-              : `X（${res.result.mode}）へ進捗を送信しました。`,
+              : `X（${modeLabel}）へ進捗を送信しました。`,
         );
       } else {
-        setError(res?.result?.error || "X 投稿に失敗しました");
+        setError(res?.result?.error || "X 投稿に失敗しました。");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -400,7 +489,8 @@ export function CrunchStudioModal(p: Props) {
   return (
     <div
       className="fork-studio-backdrop"
-      onClick={(e) => {
+      role="presentation"
+      onMouseDown={(e) => {
         if (e.target === e.currentTarget && !busy) p.onClose();
       }}
     >
@@ -408,19 +498,20 @@ export function CrunchStudioModal(p: Props) {
         className="fork-studio-modal crunch-studio-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="追い込み・X投稿・Google Drive同期スタジオ"
+        aria-labelledby="crunch-studio-title"
+        tabIndex={-1}
       >
         <header className="fork-studio-header">
           <div className="fork-studio-title">
-            <Flame size={18} />
+            <Flame size={18} aria-hidden="true" />
             <div>
-              <h2>追い込み・進捗シェア・Google Drive 同期</h2>
+              <h2 id="crunch-studio-title">追い込み・X投稿・Drive同期</h2>
               <p className="muted">
-                擬似修羅場で執筆スピードを引き上げ、X 自動報告と Google Drive 自動バックアップを一元管理します（作品: {p.projectName || "無題"}）。
+                {p.projectName || "無題"} · スプリント／締切／外部同期を一元管理
               </p>
             </div>
           </div>
-          <div className="fork-studio-tabs" role="tablist">
+          <div className="fork-studio-tabs" role="tablist" aria-label="追い込みスタジオの切替">
             <button
               type="button"
               role="tab"
@@ -428,7 +519,7 @@ export function CrunchStudioModal(p: Props) {
               className={tab === "crunch" ? "active" : ""}
               onClick={() => setTab("crunch")}
             >
-              <Flame size={14} /> 追い込み・修羅場
+              <Flame size={14} aria-hidden="true" /> 追い込み・修羅場
             </button>
             <button
               type="button"
@@ -437,7 +528,7 @@ export function CrunchStudioModal(p: Props) {
               className={tab === "x" ? "active" : ""}
               onClick={() => setTab("x")}
             >
-              <Share2 size={14} /> X 自動投稿
+              <Share2 size={14} aria-hidden="true" /> X 自動投稿
             </button>
             <button
               type="button"
@@ -446,16 +537,17 @@ export function CrunchStudioModal(p: Props) {
               className={tab === "gdrive" ? "active" : ""}
               onClick={() => setTab("gdrive")}
             >
-              <Cloud size={14} /> Google Drive 同期
+              <Cloud size={14} aria-hidden="true" /> Google Drive 同期
             </button>
             <button
               type="button"
               className="fork-studio-close"
+              title="閉じる"
               aria-label="閉じる"
               disabled={busy}
               onClick={p.onClose}
             >
-              <X size={16} />
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
         </header>
@@ -472,7 +564,7 @@ export function CrunchStudioModal(p: Props) {
         )}
 
         {tab === "crunch" && (
-          <div className="fork-studio-body">
+          <div className="fork-studio-body" role="tabpanel" aria-label="追い込み・修羅場">
             <div className="crunch-dashboard-grid">
               <div className="crunch-stat-card">
                 <span className="crunch-stat-label">締切カウントダウン</span>
@@ -491,7 +583,14 @@ export function CrunchStudioModal(p: Props) {
                   {p.snapshot.writtenChars.toLocaleString()} /{" "}
                   {p.snapshot.targetChars.toLocaleString()} 字
                 </strong>
-                <div className="crunch-progress-bar">
+                <div
+                  className="crunch-progress-bar"
+                  role="progressbar"
+                  aria-label="ノルマ進捗"
+                  aria-valuenow={Math.round(p.snapshot.progressRatio * 100)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                >
                   <div
                     className="crunch-progress-fill"
                     style={{
@@ -518,7 +617,7 @@ export function CrunchStudioModal(p: Props) {
                 </small>
               </div>
               <div className="crunch-stat-card">
-                <span className="crunch-stat-label">連続達成ストリーク</span>
+                <span className="crunch-stat-label">連続達成記録</span>
                 <strong className="crunch-stat-value">
                   {draft.deadline.streakDays} 日連続
                 </strong>
@@ -532,7 +631,7 @@ export function CrunchStudioModal(p: Props) {
             <section className="crunch-panel-box">
               <div className="crunch-panel-head">
                 <strong>
-                  <Timer size={15} /> 今すぐ追い込む（タイムアタック・スプリント）
+                  <Timer size={15} aria-hidden="true" /> 今すぐ追い込む（タイムアタック・スプリント）
                 </strong>
                 {p.sprint.active && (
                   <span className="crunch-sprint-live-pill">
@@ -553,7 +652,7 @@ export function CrunchStudioModal(p: Props) {
                     type="button"
                     disabled={busy || p.sprint.active}
                     onClick={() =>
-                      void p.onStartSprint(
+                      void handleStartSprint(
                         preset.min * 60,
                         preset.chars,
                         preset.label,
@@ -561,36 +660,28 @@ export function CrunchStudioModal(p: Props) {
                       )
                     }
                   >
-                    <Play size={13} /> {preset.label}
+                    <Play size={13} aria-hidden="true" /> {preset.label}
                   </button>
                 ))}
               </div>
               <div className="crunch-custom-sprint-row">
                 <label>
                   <span>時間（分）</span>
-                  <input
-                    type="number"
+                  <CrunchNumberInput
                     min={1}
                     max={240}
                     value={customMin}
-                    onChange={(e) =>
-                      setCustomMin(Math.max(1, Math.min(240, Number(e.target.value) || 1)))
-                    }
+                    onCommit={setCustomMin}
                   />
                 </label>
                 <label>
                   <span>目標増加字数</span>
-                  <input
-                    type="number"
+                  <CrunchNumberInput
                     min={50}
                     max={50000}
                     step={100}
                     value={customTarget}
-                    onChange={(e) =>
-                      setCustomTarget(
-                        Math.max(50, Math.min(50000, Number(e.target.value) || 100)),
-                      )
-                    }
+                    onCommit={setCustomTarget}
                   />
                 </label>
                 <label className="crunch-checkbox-inline">
@@ -607,7 +698,7 @@ export function CrunchStudioModal(p: Props) {
                     className="primary"
                     disabled={busy}
                     onClick={() =>
-                      void p.onStartSprint(
+                      void handleStartSprint(
                         customMin * 60,
                         customTarget,
                         `${customMin}分 / ${customTarget.toLocaleString()}字スプリント`,
@@ -615,7 +706,7 @@ export function CrunchStudioModal(p: Props) {
                       )
                     }
                   >
-                    <Flame size={14} /> スプリント開始
+                    <Flame size={14} aria-hidden="true" /> スプリント開始
                   </button>
                 ) : (
                   <button
@@ -759,19 +850,15 @@ export function CrunchStudioModal(p: Props) {
                   )}
                   <label>
                     <span>目標文字数</span>
-                    <input
-                      type="number"
+                    <CrunchNumberInput
                       min={100}
                       max={500000}
                       step={100}
                       value={draft.deadline.targetChars}
-                      onChange={(e) =>
+                      onCommit={(val) =>
                         setDraft((prev) => ({
                           ...prev,
-                          deadline: {
-                            ...prev.deadline,
-                            targetChars: Math.max(100, Number(e.target.value) || 100),
-                          },
+                          deadline: { ...prev.deadline, targetChars: val },
                         }))
                       }
                     />
@@ -800,7 +887,7 @@ export function CrunchStudioModal(p: Props) {
               <section className="crunch-panel-box">
                 <div className="crunch-panel-head">
                   <strong>
-                    <Bell size={15} /> 催促ペルソナ & 視覚プレッシャー
+                    <Bell size={15} aria-hidden="true" /> 催促ペルソナ・視覚プレッシャー
                   </strong>
                   <label className="crunch-checkbox-inline">
                     <input
@@ -840,39 +927,28 @@ export function CrunchStudioModal(p: Props) {
                   </label>
                   <label>
                     <span>無操作で警告（秒）</span>
-                    <input
-                      type="number"
+                    <CrunchNumberInput
                       min={10}
                       max={600}
                       value={draft.pressure.idleWarningSec}
-                      onChange={(e) =>
+                      onCommit={(val) =>
                         setDraft((prev) => ({
                           ...prev,
-                          pressure: {
-                            ...prev.pressure,
-                            idleWarningSec: Math.max(10, Number(e.target.value) || 45),
-                          },
+                          pressure: { ...prev.pressure, idleWarningSec: val },
                         }))
                       }
                     />
                   </label>
                   <label>
                     <span>手が止まり続けると緊急催促（秒）</span>
-                    <input
-                      type="number"
+                    <CrunchNumberInput
                       min={20}
                       max={1200}
                       value={draft.pressure.idleEscalationSec}
-                      onChange={(e) =>
+                      onCommit={(val) =>
                         setDraft((prev) => ({
                           ...prev,
-                          pressure: {
-                            ...prev.pressure,
-                            idleEscalationSec: Math.max(
-                              20,
-                              Number(e.target.value) || 90,
-                            ),
-                          },
+                          pressure: { ...prev.pressure, idleEscalationSec: val },
                         }))
                       }
                     />
@@ -893,7 +969,7 @@ export function CrunchStudioModal(p: Props) {
                         }))
                       }
                     />
-                    <span>締切切迫・手止まり時に画面四隅へ緊張ビネットを表示</span>
+                    <span>締切切迫・手止まり時に画面四隅を強調（ビネット演出）</span>
                   </label>
                   <label className="crunch-checkbox-inline">
                     <input
@@ -947,7 +1023,10 @@ export function CrunchStudioModal(p: Props) {
                   </label>
                 </div>
                 <div className="crunch-inline-actions">
-                  <button type="button" onClick={p.onTriggerTestNag}>
+                  <button
+                    type="button"
+                    onClick={() => p.onTriggerTestNag(draft.pressure.persona)}
+                  >
                     催促メッセージをテスト表示
                   </button>
                 </div>
@@ -968,7 +1047,7 @@ export function CrunchStudioModal(p: Props) {
         )}
 
         {tab === "x" && (
-          <div className="fork-studio-body">
+          <div className="fork-studio-body" role="tabpanel" aria-label="X 自動投稿">
             <section className="crunch-panel-box">
               <div className="crunch-panel-head">
                 <strong>X（旧Twitter）自動進捗報告の設定</strong>
@@ -1001,7 +1080,7 @@ export function CrunchStudioModal(p: Props) {
                       }))
                     }
                   >
-                    <option value="intent">Webインテント（キー不要・投稿画面を開く）</option>
+                    <option value="intent">ブラウザ投稿画面を開く（APIキー不要・Webインテント）</option>
                     <option value="oauth1">X API v2（OAuth 1.0a 4キーで完全バックグラウンド自動投稿）</option>
                     <option value="oauth2">X API v2（OAuth 2.0 Bearer Token で自動投稿）</option>
                     <option value="webhook">Webhook連携（Make / IFTTT / Zapier / Discord等へPOST）</option>
@@ -1022,36 +1101,28 @@ export function CrunchStudioModal(p: Props) {
                 </label>
                 <label>
                   <span>連投防止クールダウン（秒）</span>
-                  <input
-                    type="number"
+                  <CrunchNumberInput
                     min={60}
                     max={86400}
                     value={draft.xPost.cooldownSec}
-                    onChange={(e) =>
+                    onCommit={(val) =>
                       setDraft((prev) => ({
                         ...prev,
-                        xPost: {
-                          ...prev.xPost,
-                          cooldownSec: Math.max(60, Number(e.target.value) || 600),
-                        },
+                        xPost: { ...prev.xPost, cooldownSec: val },
                       }))
                     }
                   />
                 </label>
                 <label>
                   <span>1日の自動投稿上限</span>
-                  <input
-                    type="number"
+                  <CrunchNumberInput
                     min={1}
                     max={100}
                     value={draft.xPost.maxPerDay}
-                    onChange={(e) =>
+                    onCommit={(val) =>
                       setDraft((prev) => ({
                         ...prev,
-                        xPost: {
-                          ...prev.xPost,
-                          maxPerDay: Math.max(1, Number(e.target.value) || 12),
-                        },
+                        xPost: { ...prev.xPost, maxPerDay: val },
                       }))
                     }
                   />
@@ -1076,22 +1147,16 @@ export function CrunchStudioModal(p: Props) {
                     />
                     <span>指定文字数ごとにマイルストーン投稿</span>
                   </label>
-                  <input
-                    type="number"
+                  <CrunchNumberInput
+                    ariaLabel="マイルストーン投稿の文字数間隔"
                     min={100}
                     max={50000}
                     step={100}
                     value={draft.xPost.milestoneStepChars}
-                    onChange={(e) =>
+                    onCommit={(val) =>
                       setDraft((prev) => ({
                         ...prev,
-                        xPost: {
-                          ...prev.xPost,
-                          milestoneStepChars: Math.max(
-                            100,
-                            Number(e.target.value) || 500,
-                          ),
-                        },
+                        xPost: { ...prev.xPost, milestoneStepChars: val },
                       }))
                     }
                   />
@@ -1115,18 +1180,15 @@ export function CrunchStudioModal(p: Props) {
                     />
                     <span>定期経過報告</span>
                   </label>
-                  <input
-                    type="number"
+                  <CrunchNumberInput
+                    ariaLabel="定期経過報告の間隔（分）"
                     min={5}
                     max={360}
                     value={draft.xPost.intervalMinutes}
-                    onChange={(e) =>
+                    onCommit={(val) =>
                       setDraft((prev) => ({
                         ...prev,
-                        xPost: {
-                          ...prev.xPost,
-                          intervalMinutes: Math.max(5, Number(e.target.value) || 30),
-                        },
+                        xPost: { ...prev.xPost, intervalMinutes: val },
                       }))
                     }
                   />
@@ -1248,7 +1310,7 @@ export function CrunchStudioModal(p: Props) {
                           <small className="muted">{meta.label}</small>
                           {desc?.configured ? (
                             <span className="ai-auth-pill is-ok">
-                              ✓ 設定済 ({SOURCE_LABELS[desc.source || ""] || desc.source}:{" "}
+                              ✓ 設定済み ({SOURCE_LABELS[desc.source || ""] || desc.source}:{" "}
                               {desc.masked})
                             </span>
                           ) : (
@@ -1258,6 +1320,8 @@ export function CrunchStudioModal(p: Props) {
                         <div className="dsh-cred-vault-actions">
                           <input
                             type="password"
+                            aria-label={`${ref} の認証情報`}
+                            autoComplete="off"
                             placeholder={meta.placeholder}
                             value={credInputs[ref] || ""}
                             onChange={(e) =>
@@ -1277,10 +1341,12 @@ export function CrunchStudioModal(p: Props) {
                           {desc?.source === "novel-vault" && (
                             <button
                               type="button"
+                              title="保管庫から削除"
+                              aria-label={`${ref} を保管庫から削除`}
                               disabled={busy}
                               onClick={() => void handleUnsetCred(ref)}
                             >
-                              <Trash2 size={13} />
+                              <Trash2 size={13} aria-hidden="true" />
                             </button>
                           )}
                         </div>
@@ -1293,7 +1359,7 @@ export function CrunchStudioModal(p: Props) {
 
             <section className="crunch-panel-box">
               <div className="crunch-panel-head">
-                <strong>ライブ投稿プレビュー & 手動テスト</strong>
+                <strong>ライブ投稿プレビュー・手動テスト</strong>
                 <div className="crunch-inline-actions">
                   <select
                     aria-label="プレビューイベント種別"
@@ -1323,34 +1389,40 @@ export function CrunchStudioModal(p: Props) {
               </div>
               <textarea
                 rows={3}
+                aria-label="X 投稿プレビュー文面"
                 value={activePostText}
                 onChange={(e) => {
                   setTextEdited(true);
                   setManualText(e.target.value);
                 }}
               />
+              {activePostWeight > 280 && (
+                <small className="muted">
+                  ※280換算を超過しています。送信時は上限内に収まるよう末尾が自動で省略されます。
+                </small>
+              )}
               <div className="crunch-inline-actions">
                 <button
                   type="button"
                   className="primary"
-                  disabled={busy}
+                  disabled={busy || !activePostText.trim()}
                   onClick={() => void handleXPostAction()}
                 >
-                  <Send size={14} /> 今すぐ設定方式で投稿
+                  <Send size={14} aria-hidden="true" /> 今すぐ設定方式で投稿
                 </button>
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || !activePostText.trim()}
                   onClick={() => void handleXPostAction({ openIntentOnly: true })}
                 >
-                  <ExternalLink size={14} /> X 投稿画面を開く
+                  <ExternalLink size={14} aria-hidden="true" /> X 投稿画面を開く
                 </button>
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || !activePostText.trim()}
                   onClick={() => void handleXPostAction({ dryRun: true })}
                 >
-                  ドライラン検証
+                  投稿テスト（ドライラン）
                 </button>
                 {textEdited && (
                   <button type="button" onClick={() => setTextEdited(false)}>
@@ -1365,9 +1437,10 @@ export function CrunchStudioModal(p: Props) {
                   {xLogs.slice(0, 8).map((item) => (
                     <div key={item.id} className="crunch-log-row">
                       <span
-                        className={`ai-auth-pill ${item.ok ? "is-ok" : "is-warn"}`}
+                        className={`ai-auth-pill ${item.ok ? "is-ok" : "is-error"}`}
                       >
-                        {item.ok ? "OK" : "失敗"} · {item.mode}
+                        {item.ok ? (item.dryRun ? "テスト成功" : "成功") : "失敗"} ·{" "}
+                        {X_MODE_LABELS[item.mode] || item.mode}
                       </span>
                       <span className="muted">
                         {new Date(item.ts).toLocaleString("ja-JP")}
@@ -1384,7 +1457,26 @@ export function CrunchStudioModal(p: Props) {
         )}
 
         {tab === "gdrive" && (
-          <div className="fork-studio-body">
+          <div className="fork-studio-body" role="tabpanel" aria-label="Google Drive 同期">
+            {(p.gdriveSyncState.status !== "idle" || p.gdriveSyncState.lastSyncedAt) && (
+              <div
+                className={`making-banner${p.gdriveSyncState.status === "error" ? " is-error" : ""}`}
+                role={p.gdriveSyncState.status === "error" ? "alert" : "status"}
+              >
+                <span>
+                  {p.gdriveSyncState.status === "syncing"
+                    ? "Google Drive と同期しています…"
+                    : p.gdriveSyncState.status === "error"
+                      ? `同期エラー: ${p.gdriveSyncState.message || "不明なエラー"}`
+                      : p.gdriveSyncState.message || "Google Drive と同期済みです。"}
+                </span>
+                {p.gdriveSyncState.lastSyncedAt && (
+                  <small className="muted">
+                    最終同期: {new Date(p.gdriveSyncState.lastSyncedAt).toLocaleString("ja-JP")}
+                  </small>
+                )}
+              </div>
+            )}
             <section className="crunch-panel-box">
               <div className="crunch-panel-head">
                 <strong>Google Drive 同期方式</strong>
@@ -1463,21 +1555,14 @@ export function CrunchStudioModal(p: Props) {
                 </label>
                 <label>
                   <span>定期バックグラウンド同期間隔（分）</span>
-                  <input
-                    type="number"
+                  <CrunchNumberInput
                     min={1}
                     max={180}
                     value={draft.gdrive.autoSyncIntervalMin}
-                    onChange={(e) =>
+                    onCommit={(val) =>
                       setDraft((prev) => ({
                         ...prev,
-                        gdrive: {
-                          ...prev.gdrive,
-                          autoSyncIntervalMin: Math.max(
-                            1,
-                            Number(e.target.value) || 10,
-                          ),
-                        },
+                        gdrive: { ...prev.gdrive, autoSyncIntervalMin: val },
                       }))
                     }
                   />
@@ -1488,13 +1573,13 @@ export function CrunchStudioModal(p: Props) {
                 <div className="crunch-gdrive-local">
                   <div className="crunch-panel-head">
                     <strong>
-                      <HardDrive size={14} /> 検出された Google Drive フォルダ
+                      <HardDrive size={14} aria-hidden="true" /> 検出された Google Drive フォルダ
                     </strong>
                     <button
                       type="button"
                       onClick={() => void refreshServerState()}
                     >
-                      <RefreshCw size={13} /> 再検出
+                      <RefreshCw size={13} aria-hidden="true" /> 再検出
                     </button>
                   </div>
                   <div className="crunch-preset-row">
@@ -1518,7 +1603,7 @@ export function CrunchStudioModal(p: Props) {
                             }))
                           }
                         >
-                          <FolderOpen size={13} /> {d.label}
+                          <FolderOpen size={13} aria-hidden="true" /> {d.label}
                         </button>
                       ))
                     ) : (
@@ -1530,6 +1615,7 @@ export function CrunchStudioModal(p: Props) {
                   <div className="crunch-folder-picker-row">
                     <input
                       type="text"
+                      aria-label="Google Drive ローカルフォルダパス"
                       value={draft.gdrive.localTargetRoot}
                       placeholder="例: G:\マイドライブ（空欄なら先頭の検出フォルダを使用）"
                       onChange={(e) =>
@@ -1599,14 +1685,14 @@ export function CrunchStudioModal(p: Props) {
                     )}
                   </div>
                   <p className="muted">
-                    Google Cloud Console で作成した Desktop App クライアントID を入力して「Googleアカウントで連携」を押すと、ブラウザで許可するだけでトークンが暗号化保存されます（<code>drive.file</code> スコープのみ使用）。
+                    Google Cloud Console で作成したデスクトップアプリ用クライアントIDを入力して「Google アカウントで連携（ブラウザを開く）」を押すと、ブラウザで許可するだけでトークンが暗号化保存されます（<code>drive.file</code> スコープのみ使用）。
                   </p>
                   <div className="crunch-form-grid">
                     <label>
                       <span>
-                        GDRIVE_CLIENT_ID{" "}
+                        Google クライアントID（GDRIVE_CLIENT_ID）{" "}
                         {credMap.get("GDRIVE_CLIENT_ID")?.configured
-                          ? `(保存済: ${credMap.get("GDRIVE_CLIENT_ID")?.masked})`
+                          ? `(保存済み: ${credMap.get("GDRIVE_CLIENT_ID")?.masked})`
                           : ""}
                       </span>
                       <input
@@ -1618,14 +1704,15 @@ export function CrunchStudioModal(p: Props) {
                     </label>
                     <label>
                       <span>
-                        GDRIVE_CLIENT_SECRET（任意）{" "}
+                        クライアントシークレット（任意・GDRIVE_CLIENT_SECRET）{" "}
                         {credMap.get("GDRIVE_CLIENT_SECRET")?.configured
-                          ? `(保存済: ${credMap.get("GDRIVE_CLIENT_SECRET")?.masked})`
+                          ? `(保存済み: ${credMap.get("GDRIVE_CLIENT_SECRET")?.masked})`
                           : ""}
                       </span>
                       <input
                         type="password"
-                        placeholder="Desktop クライアントシークレット（必要な場合）"
+                        autoComplete="off"
+                        placeholder="デスクトップアプリ用クライアントシークレット（必要な場合）"
                         value={oauthClientSecret}
                         onChange={(e) => setOauthClientSecret(e.target.value)}
                       />
@@ -1721,12 +1808,13 @@ export function CrunchStudioModal(p: Props) {
                   className="primary"
                   disabled={busy || p.gdriveSyncState.status === "syncing"}
                   onClick={async () => {
-                    await saveDraft(draft);
+                    const ok = await saveDraft(draft);
+                    if (!ok) return;
                     await p.onSyncGDriveNow();
                     await refreshServerState();
                   }}
                 >
-                  <RefreshCw size={14} />{" "}
+                  <RefreshCw size={14} aria-hidden="true" />{" "}
                   {p.gdriveSyncState.status === "syncing"
                     ? "同期中…"
                     : "設定を保存して今すぐ同期"}
@@ -1740,7 +1828,7 @@ export function CrunchStudioModal(p: Props) {
                 <div className="crunch-log-list">
                   {syncLogs.slice(0, 8).map((s, idx) => (
                     <div key={`${s.syncedAt}-${idx}`} className="crunch-log-row">
-                      <span className={`ai-auth-pill ${s.ok ? "is-ok" : "is-warn"}`}>
+                      <span className={`ai-auth-pill ${s.ok ? "is-ok" : "is-error"}`}>
                         {s.ok ? "成功" : "エラー"} ·{" "}
                         {s.mode === "local_folder" ? "ローカルDrive" : "Drive API"}
                       </span>
@@ -1750,7 +1838,7 @@ export function CrunchStudioModal(p: Props) {
                       <span className="crunch-log-text">
                         {s.error
                           ? s.error
-                          : `↑${s.uploaded} ↓${s.downloaded} ⚠競合${s.conflicts} 維持${s.skipped} (${s.targetPath})`}
+                          : `↑${s.uploaded} ↓${s.downloaded}${s.deleted > 0 ? ` 削除${s.deleted}` : ""} ⚠競合${s.conflicts} 維持${s.skipped} (${s.targetPath})`}
                       </span>
                     </div>
                   ))}

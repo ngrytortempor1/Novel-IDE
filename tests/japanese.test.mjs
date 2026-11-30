@@ -4,6 +4,7 @@ import {
   japaneseIssues,
   manuscriptCharacters,
   rubyToken,
+  boutenToken,
   escapeRubyHtml,
 } from "../dist/japanese.mjs";
 test("日本語の括弧と約物を点検するがコードは点検しない", () => {
@@ -23,6 +24,10 @@ test("ルビの読みと空白を除いたUnicode文字数を計算する", () =
   assert.equal(manuscriptCharacters("　｜𠮷野《よしの》\n😀。"), 4);
   assert.equal(rubyToken("｜漢字《かんじ》続き").base, "漢字");
   assert.equal(rubyToken("｜未完《よみ"), undefined);
+  assert.equal(boutenToken("《《強調》》続き").text, "強調");
+  assert.equal(boutenToken("《《改行\n》》"), undefined);
+  assert.equal(manuscriptCharacters("｜夜明け《よあけ》の《《光》》"), 5);
+  assert.deepEqual(japaneseIssues("《《おい！》》"), []);
   assert.equal(escapeRubyHtml('<&"'), "&lt;&amp;&quot;");
 });
 

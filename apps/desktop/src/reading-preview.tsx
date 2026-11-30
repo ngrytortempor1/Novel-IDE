@@ -7,16 +7,16 @@ export function ReadingPreview(p: {
   updating: boolean;
   dirty: boolean;
   fontSize: number;
-  initialDirection?: "horizontal" | "vertical";
+  initialDirection?: "horizontal" | "vertical" | "mobile";
   onFloat?(): void;
   onPopout?(): void;
   edit(line: number): void;
   link(href: string): void;
   close(): void;
 }) {
-  const [direction, setDirection] = useState(
-    p.initialDirection || "horizontal",
-  );
+  const [direction, setDirection] = useState<
+    "horizontal" | "vertical" | "mobile"
+  >(p.initialDirection || "horizontal");
   const [fontSize, setFontSize] = useState(p.fontSize);
   const [line, setLine] = useState(1);
   return (
@@ -47,14 +47,20 @@ export function ReadingPreview(p: {
           <select
             aria-label="プレビューの書字方向"
             value={direction}
-            onChange={(e) =>
+            onChange={(e) => {
+              const v = e.target.value;
               setDirection(
-                e.target.value === "vertical" ? "vertical" : "horizontal",
-              )
-            }
+                v === "vertical"
+                  ? "vertical"
+                  : v === "mobile"
+                    ? "mobile"
+                    : "horizontal",
+              );
+            }}
           >
             <option value="horizontal">横書き</option>
             <option value="vertical">縦書き</option>
+            <option value="mobile">スマホ幅（約20字）</option>
           </select>
         </label>
         <label>
@@ -80,14 +86,18 @@ export function ReadingPreview(p: {
         {p.updating
           ? "表示を更新中…"
           : p.dirty
-            ? "未保存の編集を含む本文"
-            : "開いている本文"}
-        。
-        段落を選んで編集へ移動できます。Enterでも移動します。出力PDFとは組版が異なります。
+            ? "未保存あり"
+            : "最新"}
+        · 段落選択 / Enterで原稿へ移動
       </p>
       {direction === "vertical" && (
         <small>
-          ルビと縦中横（2桁数字）を簡易表示します。禁則・改ページは生成物で確認してください。
+          ルビ・傍点・縦中横（2桁）を簡易表示します。
+        </small>
+      )}
+      {direction === "mobile" && (
+        <small>
+          スマホ読者向けの約20字/行で改行位置を確認できます。
         </small>
       )}
       <div

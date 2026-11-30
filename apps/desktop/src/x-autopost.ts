@@ -213,6 +213,18 @@ export function evaluateAutoPostGuard(
   return { allowed: true };
 }
 
+function formatXApiError(status: number, detail: string): string {
+  const hint =
+    status === 401
+      ? "認証エラー（トークンを確認してください）"
+      : status === 403
+        ? "権限不足または重複投稿"
+        : status === 429
+          ? "レート制限に達しました"
+          : "";
+  return `X API エラー (${status}${hint ? `・${hint}` : ""}): ${detail}`;
+}
+
 export async function postToX(params: {
   mode: XDeliveryMode;
   text: string;
@@ -301,7 +313,10 @@ export async function postToX(params: {
           text,
           weightedLength,
           statusCode: resp.status,
-          error: `X API エラー (${resp.status}): ${String(json?.detail || json?.title || resp.statusText).slice(0, 180)}`,
+          error: formatXApiError(
+            resp.status,
+            String(json?.detail || json?.title || resp.statusText).slice(0, 180),
+          ),
         };
       }
       return {
@@ -356,7 +371,10 @@ export async function postToX(params: {
           text,
           weightedLength,
           statusCode: resp.status,
-          error: `X API エラー (${resp.status}): ${String(json?.detail || json?.title || resp.statusText).slice(0, 180)}`,
+          error: formatXApiError(
+            resp.status,
+            String(json?.detail || json?.title || resp.statusText).slice(0, 180),
+          ),
         };
       }
       return {

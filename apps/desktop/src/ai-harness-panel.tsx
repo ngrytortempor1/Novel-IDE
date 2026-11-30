@@ -113,7 +113,7 @@ type Props = {
 
 const api = window.novel;
 
-const STDIO_SAMPLE = `// Dovel 最小自前ハーネス (Node.js STDIO / JSONL)
+const STDIO_SAMPLE = `// Novel IDE 最小自前ハーネス (Node.js STDIO / JSONL)
 // 例: command に node、args にこのスクリプトのパスを指定
 import readline from "node:readline";
 const rl = readline.createInterface({ input: process.stdin });
@@ -261,6 +261,7 @@ export function AIHarnessModal(p: Props) {
   useEffect(() => {
     if (!p.open) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Escape" && !busy) {
         e.preventDefault();
         e.stopPropagation();
@@ -782,19 +783,20 @@ export function AIHarnessModal(p: Props) {
         className="fork-studio-modal harness-studio-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="AIハーネス・DSH互換API・ローカルAPI設定"
+        aria-labelledby="ai-harness-title"
+        tabIndex={-1}
       >
         <header className="fork-studio-header">
           <div className="fork-studio-title">
-            <Cpu size={18} />
+            <Cpu size={18} aria-hidden="true" />
             <div>
-              <h2>AIハーネス ＆ DSH互換API形式</h2>
+              <h2 id="ai-harness-title">AIハーネス・外部API設定</h2>
               <p className="muted">
-                Mistral Vibe などのCLIエージェントを1クリックで接続したり、DSH対応の4種API形式で任意のAIプロバイダーを登録できます。
+                CLIエージェント接続や互換API形式（5形式）の接続先を管理します。
               </p>
             </div>
           </div>
-          <div className="fork-studio-tabs" role="tablist">
+          <div className="fork-studio-tabs" role="tablist" aria-label="AI設定の切替">
             <button
               type="button"
               role="tab"
@@ -802,7 +804,7 @@ export function AIHarnessModal(p: Props) {
               className={tab === "harnesses" ? "active" : ""}
               onClick={() => setTab("harnesses")}
             >
-              <Terminal size={14} /> ハーネス (Vibe / CLI)
+              <Terminal size={14} aria-hidden="true" /> ハーネス (Vibe / CLI)
             </button>
             <button
               type="button"
@@ -811,7 +813,7 @@ export function AIHarnessModal(p: Props) {
               className={tab === "providers" ? "active" : ""}
               onClick={() => setTab("providers")}
             >
-              <KeyRound size={14} /> API形式 (DSH互換)
+              <KeyRound size={14} aria-hidden="true" /> API形式 (DSH互換)
             </button>
             <button
               type="button"
@@ -820,16 +822,17 @@ export function AIHarnessModal(p: Props) {
               className={tab === "api" ? "active" : ""}
               onClick={() => setTab("api")}
             >
-              <Globe size={14} /> 外部ローカルAPI
+              <Globe size={14} aria-hidden="true" /> 外部ローカルAPI
             </button>
             <button
               type="button"
               className="fork-studio-close"
+              title="閉じる"
               aria-label="閉じる"
               disabled={busy}
               onClick={p.onClose}
             >
-              <X size={16} />
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
         </header>
@@ -846,7 +849,7 @@ export function AIHarnessModal(p: Props) {
         )}
 
         {tab === "harnesses" ? (
-          <div className="fork-studio-body">
+          <div className="fork-studio-body" role="tabpanel" aria-label="ハーネス設定">
             <div className="harness-preset-box">
               <div className="harness-preset-header">
                 <strong>かんたん1クリック追加（Vibe・外部CLI・自作スクリプト）</strong>
@@ -865,7 +868,7 @@ export function AIHarnessModal(p: Props) {
                           className={`harness-cli-pill${detected?.found ? " is-found" : ""}`}
                           title={detected?.path || `${preset.cliName} は PATH に見つかりませんでした`}
                         >
-                          {detected?.found ? `${preset.cliName} 検出済` : `${preset.cliName} 未検出`}
+                          {detected?.found ? `${preset.cliName} 検出済み` : `${preset.cliName} 未検出`}
                         </span>
                       </div>
                       <p className="muted">{preset.description}</p>
@@ -914,7 +917,7 @@ export function AIHarnessModal(p: Props) {
                   )}
                 </div>
                 <p className="muted">
-                  同梱の Pi SDK エージェント。DSH互換4種APIプロファイル・OpenAI・ChatGPTプラン・ローカルモデルすべてに対応し、原稿読取ツールを使えます。
+                  同梱の Pi SDK エージェント。DSH互換5種APIプロファイル・OpenAI・ChatGPTプラン・ローカルモデルすべてに対応し、原稿読取ツールを使えます。
                 </p>
               </div>
 
@@ -1001,7 +1004,7 @@ export function AIHarnessModal(p: Props) {
                     <span>ハーネス名</span>
                     <input
                       value={name}
-                      placeholder="例：Mistral Vibe / 俺のPythonエージェント"
+                      placeholder="例：Mistral Vibe / 自作Pythonエージェント"
                       onChange={(e) => setName(e.target.value)}
                     />
                   </label>
@@ -1039,7 +1042,7 @@ export function AIHarnessModal(p: Props) {
                             onClick={() => void handlePickCommand()}
                             title="実行ファイルを参照"
                           >
-                            <FolderSearch size={14} /> 参照...
+                            <FolderSearch size={14} /> 参照…
                           </button>
                         </div>
                       </label>
@@ -1190,13 +1193,13 @@ export function AIHarnessModal(p: Props) {
             </details>
           </div>
         ) : tab === "providers" ? (
-          <div className="fork-studio-body">
+          <div className="fork-studio-body" role="tabpanel" aria-label="API形式設定">
             <div className="harness-preset-box">
               <div className="harness-preset-header">
                 <div>
-                  <strong>DSH 自動連携 ＆ 共通APIキー管理（参照名ベース）</strong>
+                  <strong>DSH 自動連携・共通APIキー管理（参照名ベース）</strong>
                   <div className="muted">
-                    DSH (<code>~/.dsh/</code>)・OS環境変数・<code>.env</code>・Novel暗号化Vaultから必要なAPIキーを自動解決します。
+                    DSH (<code>~/.dsh/</code>)・OS環境変数・<code>.env</code>・暗号化保管庫（Vault）から必要なAPIキーを自動解決します。
                     {apiProfileState.dshSync?.found
                       ? `（DSH自動同期済み: ${apiProfileState.dshSync.syncedCount}モデル）`
                       : ""}
@@ -1217,7 +1220,7 @@ export function AIHarnessModal(p: Props) {
                       c.source === "dsh-credentials"
                         ? "DSH (.credentials.yaml)"
                         : c.source === "novel-vault"
-                          ? "Novel Vault保存"
+                          ? "暗号化保管庫（Vault）"
                           : c.source === "env"
                             ? "環境変数"
                             : c.source === "workspace-env"
@@ -1239,6 +1242,8 @@ export function AIHarnessModal(p: Props) {
                         <div className="dsh-cred-vault-actions">
                           <input
                             type="password"
+                            aria-label={`${c.ref} のAPIキー`}
+                            autoComplete="off"
                             value={credDrafts[c.ref] || ""}
                             placeholder="上書き・新規保存するキーを入力"
                             onChange={(e) =>
@@ -1334,7 +1339,7 @@ export function AIHarnessModal(p: Props) {
                       ? "✓ 環境変数認証"
                       : prof.keySource === "novel-vault"
                         ? "✓ Vault共通キー"
-                        : "✓ 個別キー済";
+                        : "✓ 個別キー済み";
                 return (
                   <div
                     key={prof.id}
@@ -1349,7 +1354,7 @@ export function AIHarnessModal(p: Props) {
                         )}
                         <span
                           className={`harness-cli-pill${prof.hasKey ? " is-found" : ""}`}
-                          title={prof.keyMasked ? `Masked: ${prof.keyMasked}` : undefined}
+                          title={prof.keyMasked ? `保存済みキー: ${prof.keyMasked}` : undefined}
                         >
                           {keyBadgeText}
                         </span>
@@ -1391,9 +1396,9 @@ export function AIHarnessModal(p: Props) {
                       </div>
                     </div>
                     <code className="harness-endpoint-preview">
-                      {prof.baseUrl} · model: {prof.model}
-                      {prof.apiKeyEnv ? ` · ref: ${prof.apiKeyEnv}` : ""}
-                      {prof.reasoning ? " · reasoning対応" : ""}
+                      {prof.baseUrl} · モデル: {prof.model}
+                      {prof.apiKeyEnv ? ` · 参照キー: ${prof.apiKeyEnv}` : ""}
+                      {prof.reasoning ? " · 推論対応" : ""}
                     </code>
                   </div>
                 );
@@ -1420,7 +1425,7 @@ export function AIHarnessModal(p: Props) {
                 <h3>
                   {profEditingId
                     ? "APIプロファイルを編集"
-                    : "新しいAPIプロファイルを作成（DSH互換4形式）"}
+                    : "新しいAPIプロファイルを作成（DSH互換5形式）"}
                 </h3>
                 <div className="fork-form-grid">
                   <label>
@@ -1432,7 +1437,7 @@ export function AIHarnessModal(p: Props) {
                     />
                   </label>
                   <label>
-                    <span>APIプロトコル形式（DSH対応4種）</span>
+                    <span>APIプロトコル形式（DSH対応5種）</span>
                     <select
                       value={profProtocol}
                       onChange={(e) =>
@@ -1505,7 +1510,7 @@ export function AIHarnessModal(p: Props) {
                     </div>
                   </label>
                   <label>
-                    <span>Context Window</span>
+                    <span>コンテキスト長（Context Window）</span>
                     <input
                       type="number"
                       min={2048}
@@ -1515,7 +1520,7 @@ export function AIHarnessModal(p: Props) {
                     />
                   </label>
                   <label>
-                    <span>Max Output Tokens</span>
+                    <span>最大出力トークン（Max Output Tokens）</span>
                     <input
                       type="number"
                       min={256}
@@ -1559,7 +1564,7 @@ export function AIHarnessModal(p: Props) {
             )}
           </div>
         ) : (
-          <div className="fork-studio-body">
+          <div className="fork-studio-body" role="tabpanel" aria-label="外部ローカルAPI">
             <div className="harness-api-card">
               <div className="harness-api-row">
                 <div>
@@ -1631,8 +1636,8 @@ export function AIHarnessModal(p: Props) {
                         type="button"
                         onClick={() => copyText("token", apiStatus.token)}
                       >
-                        <Copy size={13} />{" "}
-                        {copiedKey === "token" ? "コピー済" : "コピー"}
+                        <Copy size={13} aria-hidden="true" />{" "}
+                        {copiedKey === "token" ? "コピー済み" : "コピー"}
                       </button>
                       <button
                         type="button"

@@ -75,9 +75,7 @@ export function CustomizationPanel(p: {
           執筆の基本設定 <span className="phase-pill" data-phase="1">Phase 1</span>
         </h3>
         <GuideButton section="04" label="表示と配置の使い方" />
-        <p className="muted">
-          変更はすぐに反映され、このワークスペースに自動保存されます。
-        </p>
+        <p className="muted">変更はワークスペースに即時・自動保存されます。</p>
         {p.editorBasics}
         {select("editorFont", "本文の書体", [
           ["serif", "明朝体"],
@@ -91,9 +89,7 @@ export function CustomizationPanel(p: {
           ["48", "48字相当"],
           ["fluid", "画面に合わせる"],
         ])}
-        <p className="muted">
-          字数は書体による目安です。原稿に改行は追加しません。
-        </p>
+        <p className="muted">字数は目安であり、原稿へ改行は挿入しません。</p>
         <label>
           本文の行間
           <input
@@ -448,7 +444,7 @@ export function CustomizationPanel(p: {
           />
           <h3>同梱拡張のオン・オフ</h3>
           <p className="muted">
-            オフにした機能はボタン・コマンド・ショートカットから起動しません。保存済みの原稿や設定は保持します。使用中の画面は保存して閉じてからオフにしてください。「拡張」の同梱拡張一覧からも同じ設定を変更できます。
+            無効化するとメニュー・コマンドから外れます（原稿・設定は保持）。
           </p>
           {(Object.entries(featureLabels) as [Feature, string][]).map(
             ([key, label]) => (
@@ -462,9 +458,17 @@ export function CustomizationPanel(p: {
               </label>
             ),
           )}
-          <p className="muted">
-            自動保存・原稿の復旧・メモリ保護は常に有効です。自己改善の自動実行は下の設定で変更できます。
-          </p>
+          <p className="muted">自動保存・復旧・メモリ保護は常時有効です。</p>
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={p.ui.experimentalTools}
+              onChange={(e) =>
+                p.changeUI({ ...p.ui, experimentalTools: e.target.checked })
+              }
+            />
+            実験的・外部連携ツールをメニューに表示（Chimera・追い込み・X・Drive）
+          </label>
           <label className="checkbox">
             <input
               type="checkbox"

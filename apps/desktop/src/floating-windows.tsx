@@ -17,6 +17,19 @@ import type {
 } from "./ui-themes";
 import type { WorkbenchDoc, WorkbenchNode } from "./workbench-types";
 
+const OUTLINE_KIND_LABELS: Record<string, string> = {
+  part: "部",
+  chapter: "章",
+  scene: "場面",
+  folder: "フォルダ",
+  character: "人物",
+  world: "世界観",
+  worldbuilding: "世界観",
+  term: "用語",
+  note: "メモ",
+  reference: "資料",
+};
+
 export function ScratchpadView(p: {
   notes: ScratchpadNote[];
   change(next: ScratchpadNote[]): void;
@@ -204,7 +217,7 @@ export function FloatingWindowsLayer(p: {
   const minimizedWindows = p.windows.filter((w) => w.minimized);
 
   return (
-    <div className="floating-windows-layer" aria-label="ウィンドウ内サブウィンドウ">
+    <div className="floating-windows-layer" aria-label="子ウィンドウ（画面内）">
       {visibleWindows.map((win) => {
         const direction =
           previewDirections[win.id] || p.defaultDirection || "vertical";
@@ -433,7 +446,9 @@ export function FloatingWindowsLayer(p: {
                       }
                       disabled={n.kind === "folder"}
                     >
-                      <span className="floating-outline-kind">{n.kind}</span>
+                      <span className="floating-outline-kind">
+                        {OUTLINE_KIND_LABELS[n.kind] || n.kind}
+                      </span>
                       <span className="floating-outline-title">{n.title}</span>
                       {n.status && (
                         <span className="floating-outline-status">

@@ -52,16 +52,16 @@ export function AppearancePopover(p: {
     <details className="appearance-popover">
       <summary
         aria-label="見た目・ウィンドウ・配置メニュー"
-        title="テーマ・文字大きさ・レイアウト・別ウィンドウ"
+        title="テーマ・文字サイズ・レイアウト・別ウィンドウ"
       >
-        <Palette size={14} />
+        <Palette size={14} aria-hidden="true" />
         <span>見た目・配置</span>
         {p.detachedCount > 0 && (
           <span className="appearance-badge" title="別ウィンドウ表示中">
             {p.detachedCount}
           </span>
         )}
-        <ChevronDown size={12} />
+        <ChevronDown size={12} aria-hidden="true" />
       </summary>
       <div className="appearance-popover-panel">
         <div className="appearance-section">
@@ -205,7 +205,7 @@ export function AppearancePopover(p: {
 
         <div className="appearance-section">
           <div className="appearance-section-head">
-            <span>レイアウトプリセット &amp; マイ配置</span>
+            <span>レイアウトプリセット・マイ配置</span>
           </div>
           <div className="appearance-preset-row">
             {BUILT_IN_LAYOUT_PRESETS.map((preset) => (
@@ -222,10 +222,19 @@ export function AppearancePopover(p: {
           <div className="appearance-save-row">
             <input
               type="text"
+              aria-label="保存する配置の名前"
               value={layoutName}
               maxLength={40}
               placeholder="現在の配置に名前を付けて保存…"
               onChange={(e) => setLayoutName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  const trimmed = layoutName.trim() || "マイレイアウト";
+                  p.onSaveCustomLayout(trimmed);
+                  setLayoutName("");
+                }
+              }}
             />
             <button
               type="button"

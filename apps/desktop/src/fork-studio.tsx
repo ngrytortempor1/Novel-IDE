@@ -191,6 +191,7 @@ export function ForkStudioModal(p: Props) {
   useEffect(() => {
     if (!p.open) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.isComposing || e.keyCode === 229) return;
       if (e.key === "Escape" && !submitting) {
         e.preventDefault();
         e.stopPropagation();
@@ -363,19 +364,20 @@ export function ForkStudioModal(p: Props) {
         className="fork-studio-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="分岐スタジオ"
+        aria-labelledby="fork-studio-title"
+        tabIndex={-1}
       >
         <header className="fork-studio-header">
           <div className="fork-studio-title">
-            <GitBranch size={18} />
+            <GitBranch size={18} aria-hidden="true" />
             <div>
-              <h2>分岐スタジオ</h2>
+              <h2 id="fork-studio-title">分岐スタジオ</h2>
               <p className="muted">
-                元の作品「{p.projectName || "現在の作品"}」を残したまま、安全な別案やスピンオフを作成・比較できます。
+                「{p.projectName || "現在の作品"}」を残して別案・スピンオフを作成・比較。
               </p>
             </div>
           </div>
-          <div className="fork-studio-tabs" role="tablist">
+          <div className="fork-studio-tabs" role="tablist" aria-label="分岐スタジオの切替">
             <button
               type="button"
               role="tab"
@@ -386,7 +388,7 @@ export function ForkStudioModal(p: Props) {
                 setTab("create");
               }}
             >
-              <Sparkles size={14} /> 新しく分岐する
+              <Sparkles size={14} aria-hidden="true" /> 新しく分岐する
             </button>
             <button
               type="button"
@@ -398,28 +400,29 @@ export function ForkStudioModal(p: Props) {
                 setTab("lineage");
               }}
             >
-              <GitCompare size={14} /> 分岐ツリー・元作品と比較
+              <GitCompare size={14} aria-hidden="true" /> 分岐ツリー・元作品と比較
             </button>
             <button
               type="button"
               className="fork-studio-close"
+              title="閉じる"
               aria-label="分岐スタジオを閉じる"
               disabled={submitting}
               onClick={p.onClose}
             >
-              <X size={16} />
+              <X size={16} aria-hidden="true" />
             </button>
           </div>
         </header>
 
         {error && (
           <div className="fork-studio-error" role="alert">
-            <AlertTriangle size={15} /> <span>{error}</span>
+            <AlertTriangle size={15} aria-hidden="true" /> <span>{error}</span>
           </div>
         )}
 
         {tab === "create" ? (
-          <div className="fork-studio-body">
+          <div className="fork-studio-body" role="tabpanel" aria-label="新しく分岐する">
             <div className="fork-section">
               <div className="fork-section-label">1. どう分岐しますか？（選ぶだけで範囲を自動設定）</div>
               <div className="fork-preset-grid">
@@ -429,6 +432,7 @@ export function ForkStudioModal(p: Props) {
                     <button
                       type="button"
                       key={item.id}
+                      aria-pressed={active}
                       className={`fork-preset-card${active ? " is-active" : ""}`}
                       onClick={() => applyPreset(item.id)}
                     >
@@ -484,6 +488,7 @@ export function ForkStudioModal(p: Props) {
                     <button
                       type="button"
                       key={m}
+                      aria-pressed={mode === m}
                       className={mode === m ? "active" : ""}
                       onClick={() => {
                         setMode(m);
@@ -667,7 +672,7 @@ export function ForkStudioModal(p: Props) {
             </footer>
           </div>
         ) : (
-          <div className="fork-studio-body">
+          <div className="fork-studio-body" role="tabpanel" aria-label="分岐ツリー・元作品と比較">
             {loadingLineage ? (
               <p className="muted">分岐ツリーと差分を読み込んでいます…</p>
             ) : (

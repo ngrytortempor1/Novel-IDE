@@ -23,6 +23,9 @@ export function FloatingSelectionBar(p: {
       <button type="button" onClick={() => p.onAction("ruby")}>
         ルビ
       </button>
+      <button type="button" onClick={() => p.onAction("bouten")}>
+        傍点
+      </button>
       <button type="button" onClick={() => p.onAction("annotation")}>
         注釈
       </button>

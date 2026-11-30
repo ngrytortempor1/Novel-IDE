@@ -156,6 +156,8 @@ for (const name of [
   "auto-hierarchy",
   "document-headings",
   "japanese",
+  "web-novel-export",
+  "writing-dashboard",
   "updater",
   "chatgpt-auth",
   "chatgpt-connector",

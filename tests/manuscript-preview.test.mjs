@@ -11,9 +11,9 @@ const {
   renderNavigableManuscript,
 } = await import("../dist/manuscript-preview.mjs");
 
-test("本文プレビューのルビ・改行・内部リンクと作品内画像のURLを維持する", () => {
+test("本文プレビューのルビ・傍点・改行・内部リンクと作品内画像のURLを維持する", () => {
   const html = renderManuscriptMarkdown(
-    "｜夜明け《よあけ》\n次の行。\n\n[人物](novel:person)\n![挿絵](../assets/illustration.png)",
+    "｜夜明け《よあけ》の《《閃光》》\n次の行。\n\n[人物](novel:person)\n![挿絵](../assets/illustration.png)",
     "project",
     "manuscript/scene.md",
   );
@@ -22,6 +22,7 @@ test("本文プレビューのルビ・改行・内部リンクと作品内画�
     "text/html",
   );
   assert.equal(document.querySelector("ruby rt").textContent, "よあけ");
+  assert.equal(document.querySelector("em.novel-bouten").textContent, "閃光");
   assert.ok(document.querySelector("br"));
   assert.equal(
     document.querySelector("a").getAttribute("href"),
@@ -33,9 +34,9 @@ test("本文プレビューのルビ・改行・内部リンクと作品内画�
   );
 });
 
-test("読み返しプレビューはCRLFの段落位置とルビ・2桁の縦中横を維持する", () => {
+test("読み返しプレビューはCRLFの段落位置とルビ・傍点・2桁の縦中横を維持する", () => {
   const html = renderNavigableManuscript(
-    "# 見出し\r\n\r\n｜本文《ほんぶん》12字。123字。𠮷🐈\r\n\r\n次の段落。",
+    "# 見出し\r\n\r\n｜本文《ほんぶん》《《強調》》12字。123字。𠮷🐈\r\n\r\n次の段落。",
     "project",
     "scene.md",
   );
@@ -50,13 +51,14 @@ test("読み返しプレビューはCRLFの段落位置とルビ・2桁の縦中
     ["1", "3", "5"],
   );
   assert.equal(document.querySelector("ruby rt").textContent, "ほんぶん");
+  assert.equal(document.querySelector("em.novel-bouten").textContent, "強調");
   assert.deepEqual(
     [...document.querySelectorAll(".novel-tcy")].map((n) => n.textContent),
     ["12"],
   );
   assert.ok(document.body.textContent.includes("𠮷🐈"));
   const unsafe = renderNavigableManuscript(
-    "<script>bad()</script>\n\n![bad](https://bad.example/x.png)",
+    "<script>bad()</script>\n\n《《<script>bad()</script>》》\n\n![bad](https://bad.example/x.png)",
     "project",
     "scene.md",
   );

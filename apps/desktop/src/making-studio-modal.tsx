@@ -167,7 +167,8 @@ export function MakingStudioModal(p: Props) {
   useEffect(() => {
     if (!p.open) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === "Escape" && !busy) {
         e.preventDefault();
         e.stopPropagation();
         setPlaying(false);
@@ -176,7 +177,7 @@ export function MakingStudioModal(p: Props) {
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [p.open, p.onClose]);
+  }, [p.open, busy, p.onClose]);
 
   const stats = useMemo(() => computeMakingStats(events), [events]);
   const replayIndex = useMemo(() => buildReplayIndex(events, 40), [events]);
@@ -217,12 +218,15 @@ export function MakingStudioModal(p: Props) {
     if (tab !== "replay") setPlaying(false);
   }, [tab]);
 
-  // Keep highlighted typing span visible in the replay paper
+  // Keep highlighted typing span and active feed item visible in replay
   useEffect(() => {
     if (tab !== "replay") return;
     highlightRef.current?.scrollIntoView({
       block: "nearest",
       inline: "nearest",
+    });
+    feedActiveRef.current?.scrollIntoView({
+      block: "nearest",
     });
   }, [tab, cursor]);
 
@@ -287,7 +291,7 @@ export function MakingStudioModal(p: Props) {
       });
       if (res) {
         setStatus(
-          `書き出し完了: ${res.count.toLocaleString()}件 (${Math.round(res.bytes / 1024)} KB) → ${res.path}`,
+          `書き出し完了: ${res.count.toLocaleString()}件 (${(res.bytes / 1024).toFixed(1)} KB) → ${res.path}`,
         );
       }
     } catch (e: any) {
@@ -318,7 +322,7 @@ export function MakingStudioModal(p: Props) {
             ? "外部統計JSON"
             : res.format === "jsonl"
               ? "JSONLログ"
-              : "Makingアーカイブ";
+              : "メイキングアーカイブ";
         setStatus(
           `インポート完了 (${fmtLabel} / ${mode === "merge" ? "結合" : "上書き"}): ${res.imported.toLocaleString()}件を取り込み、合計 ${res.total.toLocaleString()}件になりました。`,
         );
@@ -397,8 +401,8 @@ export function MakingStudioModal(p: Props) {
     <div
       className="overlay"
       role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !busy) {
           setPlaying(false);
           p.onClose();
         }
@@ -408,15 +412,16 @@ export function MakingStudioModal(p: Props) {
         className="modal making-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="制作統計・メイキングリプレイ"
+        aria-labelledby="making-studio-title"
+        tabIndex={-1}
       >
         <header className="making-modal-head">
           <div className="making-modal-title">
-            <Activity size={18} />
+            <Activity size={18} aria-hidden="true" />
             <div>
-              <strong>
+              <h2 id="making-studio-title" style={{ margin: 0, fontSize: "inherit" }}>
                 {p.projectName ? `${p.projectName} — ` : ""}制作統計・メイキング
-              </strong>
+              </h2>
               <small>
                 記録 {events.length.toLocaleString()} 件
                 {fileBytes > 0
@@ -425,35 +430,40 @@ export function MakingStudioModal(p: Props) {
               </small>
             </div>
           </div>
-          <div className="making-modal-tabs" role="tablist">
+          <div className="making-modal-tabs" role="tablist" aria-label="制作統計・メイキングの切替">
             <button
+              type="button"
               role="tab"
               aria-selected={tab === "stats"}
               className={tab === "stats" ? "is-active" : ""}
               onClick={() => setTab("stats")}
             >
-              <BarChart3 size={14} />
+              <BarChart3 size={14} aria-hidden="true" />
               <span>制作統計・インポート</span>
             </button>
             <button
+              type="button"
               role="tab"
               aria-selected={tab === "replay"}
               className={tab === "replay" ? "is-active" : ""}
               onClick={() => setTab("replay")}
             >
-              <Film size={14} />
+              <Film size={14} aria-hidden="true" />
               <span>メイキング・リプレイ</span>
             </button>
           </div>
           <button
+            type="button"
             className="making-close-btn"
+            title="閉じる"
             aria-label="閉じる"
+            disabled={busy}
             onClick={() => {
               setPlaying(false);
               p.onClose();
             }}
           >
-            <X size={16} />
+            <X size={16} aria-hidden="true" />
           </button>
         </header>
 
@@ -464,6 +474,7 @@ export function MakingStudioModal(p: Props) {
           >
             <span>{error || status}</span>
             <button
+              type="button"
               onClick={() => {
                 setStatus("");
                 setError("");
@@ -475,50 +486,56 @@ export function MakingStudioModal(p: Props) {
         )}
 
         {tab === "stats" ? (
-          <div className="making-stats-body">
+          <div className="making-stats-body" role="tabpanel" aria-label="制作統計・インポート">
             <div className="making-toolbar">
               <button
-                disabled={loading || busy}
+                type="button"
+                disabled={loading || busy || !p.projectId}
                 onClick={() => void loadEvents(true)}
               >
-                <RefreshCw size={14} />
+                <RefreshCw size={14} aria-hidden="true" />
                 <span>{loading ? "読込中…" : "最新に更新"}</span>
               </button>
               <button
-                disabled={busy || events.length === 0}
+                type="button"
+                disabled={busy || !p.projectId || events.length === 0}
                 onClick={() => void handleExport()}
               >
-                <Download size={14} />
+                <Download size={14} aria-hidden="true" />
                 <span>統計・ログを書き出し</span>
               </button>
               <button
-                disabled={busy}
+                type="button"
+                disabled={busy || !p.projectId}
                 onClick={() => void handleImport("merge")}
               >
-                <Upload size={14} />
+                <Upload size={14} aria-hidden="true" />
                 <span>インポート（結合）</span>
               </button>
               <button
-                disabled={busy}
+                type="button"
+                disabled={busy || !p.projectId}
                 onClick={() => void handleImport("replace")}
               >
-                <Upload size={14} />
+                <Upload size={14} aria-hidden="true" />
                 <span>インポート（上書き）</span>
               </button>
               <span className="spacer" />
               {!confirmClear ? (
                 <button
+                  type="button"
                   className="making-danger-btn"
-                  disabled={busy || events.length === 0}
+                  disabled={busy || !p.projectId || events.length === 0}
                   onClick={() => setConfirmClear(true)}
                 >
-                  <RotateCcw size={14} />
+                  <RotateCcw size={14} aria-hidden="true" />
                   <span>記録リセット</span>
                 </button>
               ) : (
                 <div className="making-confirm-reset">
                   <span>本当に消去しますか？</span>
                   <button
+                    type="button"
                     className="making-danger-btn"
                     disabled={busy}
                     onClick={() => void handleClear()}
@@ -526,6 +543,7 @@ export function MakingStudioModal(p: Props) {
                     消去を実行
                   </button>
                   <button
+                    type="button"
                     disabled={busy}
                     onClick={() => setConfirmClear(false)}
                   >
@@ -589,7 +607,7 @@ export function MakingStudioModal(p: Props) {
                   {stats.plotActionCount.toLocaleString()} 回
                 </strong>
                 <small>
-                  プロット操作 {stats.plotActionCount.toLocaleString()} ·
+                  プロット操作 {stats.plotActionCount.toLocaleString()} 回 ·
                   画面切替 {stats.viewSwitchCount.toLocaleString()} 回
                 </small>
                 <small className="making-kpi-sub">
@@ -604,7 +622,7 @@ export function MakingStudioModal(p: Props) {
                   まだ制作ログがありません。原稿の入力、タブの切り替え、構成ボードの操作を行うと自動で記録されます。
                 </p>
                 <p>
-                  外部で記録した統計JSONや、別環境からエクスポートしたMakingファイルを「インポート」から取り込むこともできます。
+                  外部で記録した統計JSONや、別環境からエクスポートしたメイキングファイルを「インポート（結合）」または「インポート（上書き）」から取り込むこともできます。
                 </p>
               </div>
             ) : (
@@ -649,7 +667,10 @@ export function MakingStudioModal(p: Props) {
 
                 <div className="making-two-col">
                   <section className="making-section">
-                    <h3>日別の執筆推移</h3>
+                    <h3>
+                      日別の執筆推移
+                      {stats.dailyBreakdown.length > 20 ? "（直近20日）" : ""}
+                    </h3>
                     <div className="making-daily-list">
                       {stats.dailyBreakdown.slice(-20).map((day) => {
                         const pct = Math.max(
@@ -691,11 +712,17 @@ export function MakingStudioModal(p: Props) {
                               backgroundColor:
                                 intensity === 0
                                   ? "var(--bg)"
-                                  : `color-mix(in srgb, var(--accent) ${Math.round(intensity * 85)}%, var(--bg))`,
+                                  : `color-mix(in srgb, var(--accent) ${Math.round(intensity * 38)}%, var(--bg))`,
                             }}
                           >
                             <span>{hour}</span>
-                            <small>{mins > 0 ? `${Math.round(mins)}m` : ""}</small>
+                            <small>
+                              {mins > 0
+                                ? mins >= 1
+                                  ? `${Math.round(mins)}分`
+                                  : "<1分"
+                                : ""}
+                            </small>
                           </div>
                         );
                       })}
@@ -705,7 +732,10 @@ export function MakingStudioModal(p: Props) {
 
                 <div className="making-two-col">
                   <section className="making-section">
-                    <h3>文書・シーン別の作業時間</h3>
+                    <h3>
+                      文書・シーン別の作業時間
+                      {stats.timeByDocument.length > 10 ? "（上位10件）" : ""}
+                    </h3>
                     {stats.timeByDocument.length === 0 ? (
                       <p className="making-muted">文書別の記録はまだありません。</p>
                     ) : (
@@ -736,7 +766,10 @@ export function MakingStudioModal(p: Props) {
                   </section>
 
                   <section className="making-section">
-                    <h3>よく開いたタブ・画面</h3>
+                    <h3>
+                      よく開いたタブ・画面
+                      {stats.timeByTab.length > 10 ? "（上位10件）" : ""}
+                    </h3>
                     {stats.timeByTab.length === 0 ? (
                       <p className="making-muted">タブ別の記録はまだありません。</p>
                     ) : (
@@ -765,7 +798,7 @@ export function MakingStudioModal(p: Props) {
             )}
           </div>
         ) : (
-          <div className="making-replay-body">
+          <div className="making-replay-body" role="tabpanel" aria-label="メイキング・リプレイ">
             {!frame ? (
               <div className="making-empty">
                 <p>
@@ -784,9 +817,19 @@ export function MakingStudioModal(p: Props) {
                         className="making-hud-area"
                         style={{
                           borderColor: AREA_COLORS[frame.activeArea] || "#64748b",
-                          color: AREA_COLORS[frame.activeArea] || "#64748b",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
                         }}
                       >
+                        <span
+                          className="making-dot"
+                          aria-hidden="true"
+                          style={{
+                            backgroundColor:
+                              AREA_COLORS[frame.activeArea] || "#64748b",
+                          }}
+                        />
                         {MAKING_AREA_LABELS[frame.activeArea]}:{" "}
                         {frame.activeTabLabel}
                       </span>
@@ -832,6 +875,8 @@ export function MakingStudioModal(p: Props) {
                       ).map(([id, label]) => (
                         <button
                           key={id}
+                          type="button"
+                          aria-pressed={feedFilter === id}
                           className={feedFilter === id ? "is-active" : ""}
                           onClick={() => setFeedFilter(id)}
                         >
@@ -845,6 +890,7 @@ export function MakingStudioModal(p: Props) {
                         return (
                           <button
                             key={`${ev.id}-${index}`}
+                            type="button"
                             ref={isCurrent ? feedActiveRef : undefined}
                             className={`making-feed-item${isCurrent ? " is-current" : ""}`}
                             onClick={() => {
@@ -897,6 +943,7 @@ export function MakingStudioModal(p: Props) {
                       min={0}
                       max={Math.max(0, replayIndex.events.length - 1)}
                       value={cursor}
+                      disabled={replayIndex.events.length <= 1}
                       aria-label="タイムラプス再生位置"
                       onChange={(e) => {
                         setPlaying(false);
@@ -907,6 +954,8 @@ export function MakingStudioModal(p: Props) {
                   <div className="making-transport-row">
                     <div className="making-transport-buttons">
                       <button
+                        type="button"
+                        title="最初へ"
                         aria-label="最初へ"
                         disabled={cursor <= 0}
                         onClick={() => {
@@ -914,9 +963,11 @@ export function MakingStudioModal(p: Props) {
                           setCursor(0);
                         }}
                       >
-                        <SkipBack size={14} />
+                        <SkipBack size={14} aria-hidden="true" />
                       </button>
                       <button
+                        type="button"
+                        title="1ステップ戻る"
                         aria-label="1ステップ戻る"
                         disabled={cursor <= 0}
                         onClick={() => {
@@ -924,10 +975,12 @@ export function MakingStudioModal(p: Props) {
                           setCursor((c) => Math.max(0, c - 1));
                         }}
                       >
-                        <StepBack size={14} />
+                        <StepBack size={14} aria-hidden="true" />
                       </button>
                       <button
+                        type="button"
                         className="making-play-btn"
+                        disabled={replayIndex.events.length <= 1}
                         aria-label={playing ? "一時停止" : "再生"}
                         onClick={() => {
                           if (cursor >= replayIndex.events.length - 1) {
@@ -936,10 +989,16 @@ export function MakingStudioModal(p: Props) {
                           setPlaying((v) => !v);
                         }}
                       >
-                        {playing ? <Pause size={15} /> : <Play size={15} />}
+                        {playing ? (
+                          <Pause size={15} aria-hidden="true" />
+                        ) : (
+                          <Play size={15} aria-hidden="true" />
+                        )}
                         <span>{playing ? "一時停止" : "再生"}</span>
                       </button>
                       <button
+                        type="button"
+                        title="1ステップ進む"
                         aria-label="1ステップ進む"
                         disabled={cursor >= replayIndex.events.length - 1}
                         onClick={() => {
@@ -949,9 +1008,11 @@ export function MakingStudioModal(p: Props) {
                           );
                         }}
                       >
-                        <StepForward size={14} />
+                        <StepForward size={14} aria-hidden="true" />
                       </button>
                       <button
+                        type="button"
+                        title="最後へ"
                         aria-label="最後へ"
                         disabled={cursor >= replayIndex.events.length - 1}
                         onClick={() => {
@@ -961,7 +1022,7 @@ export function MakingStudioModal(p: Props) {
                           );
                         }}
                       >
-                        <SkipForward size={14} />
+                        <SkipForward size={14} aria-hidden="true" />
                       </button>
                     </div>
                     <span className="making-step-counter">
@@ -972,6 +1033,8 @@ export function MakingStudioModal(p: Props) {
                       {REPLAY_SPEEDS.map((s) => (
                         <button
                           key={s}
+                          type="button"
+                          aria-pressed={speed === s}
                           className={speed === s ? "is-active" : ""}
                           onClick={() => setSpeed(s)}
                         >
@@ -979,7 +1042,10 @@ export function MakingStudioModal(p: Props) {
                         </button>
                       ))}
                     </div>
-                    <label className="making-compress-toggle">
+                    <label
+                      className="making-compress-toggle"
+                      title="入力の待ち時間（空白時間）を短縮してテンポよく再生します"
+                    >
                       <input
                         type="checkbox"
                         checked={compressIdle}

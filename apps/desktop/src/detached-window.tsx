@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { BookOpen, FileText, RefreshCw, StickyNote } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { BookOpen, FileText, FolderTree, RefreshCw, StickyNote } from "lucide-react";
 import {
   MarkdownProse,
   renderNavigableManuscript,
@@ -27,20 +27,39 @@ type DetachedSnapshot = {
   scratchpad?: ScratchpadNote[];
 };
 
+const OUTLINE_KIND_LABELS: Record<string, string> = {
+  part: "部",
+  chapter: "章",
+  scene: "場面",
+  folder: "フォルダ",
+  character: "人物",
+  world: "世界観",
+  worldbuilding: "世界観",
+  term: "用語",
+  note: "メモ",
+  reference: "資料",
+};
+
 const api = window.novel;
 
 export function DetachedWindowApp() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const kind = params.get("kind") || "preview";
   const initialNode = params.get("node") || "";
-  const initialDir =
-    params.get("direction") === "vertical" ? "vertical" : "horizontal";
+  const rawDir = params.get("direction");
+  const initialDir: "horizontal" | "vertical" | "mobile" =
+    rawDir === "vertical"
+      ? "vertical"
+      : rawDir === "mobile"
+        ? "mobile"
+        : "horizontal";
 
   const [snapshot, setSnapshot] = useState<DetachedSnapshot>({});
-  const [direction, setDirection] = useState<"horizontal" | "vertical">(
-    initialDir,
-  );
+  const [direction, setDirection] = useState<
+    "horizontal" | "vertical" | "mobile"
+  >(initialDir);
   const [previewSize, setPreviewSize] = useState<number>(17);
+  const manualPreviewSizeRef = useRef(false);
   const [selectedRefId, setSelectedRefId] = useState<string>(initialNode);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("メイン画面とリアルタイム同期中");
@@ -70,8 +89,8 @@ export function DetachedWindowApp() {
     if (typeof snapshot.uiScale === "number") {
       api.setZoomFactor?.(snapshot.uiScale / 100);
     }
-    if (typeof snapshot.fontSize === "number" && kind === "preview") {
-      setPreviewSize((prev) => prev || snapshot.fontSize!);
+    if (typeof snapshot.fontSize === "number" && kind === "preview" && !manualPreviewSizeRef.current) {
+      setPreviewSize(snapshot.fontSize);
     }
   }, [
     snapshot.theme,
@@ -131,9 +150,10 @@ export function DetachedWindowApp() {
       )}
       <header className="detached-header">
         <div className="detached-title-group">
-          {kind === "preview" && <BookOpen size={15} />}
-          {kind === "reference" && <FileText size={15} />}
-          {kind === "scratchpad" && <StickyNote size={15} />}
+          {kind === "preview" && <BookOpen size={15} aria-hidden="true" />}
+          {kind === "reference" && <FileText size={15} aria-hidden="true" />}
+          {kind === "scratchpad" && <StickyNote size={15} aria-hidden="true" />}
+          {kind === "outline" && <FolderTree size={15} aria-hidden="true" />}
           <strong>
             {snapshot.projectName ? `${snapshot.projectName} · ` : ""}
             {kind === "preview"
@@ -162,14 +182,20 @@ export function DetachedWindowApp() {
                 <select
                   aria-label="書字方向"
                   value={direction}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const v = e.target.value;
                     setDirection(
-                      e.target.value === "vertical" ? "vertical" : "horizontal",
-                    )
-                  }
+                      v === "vertical"
+                        ? "vertical"
+                        : v === "mobile"
+                          ? "mobile"
+                          : "horizontal",
+                    );
+                  }}
                 >
                   <option value="horizontal">横書き</option>
                   <option value="vertical">縦書き</option>
+                  <option value="mobile">スマホ幅（約20字）</option>
                 </select>
               </label>
               <label>
@@ -179,11 +205,12 @@ export function DetachedWindowApp() {
                   min={12}
                   max={32}
                   value={previewSize}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    manualPreviewSizeRef.current = true;
                     setPreviewSize(
                       Math.max(12, Math.min(32, Number(e.target.value) || 16)),
-                    )
-                  }
+                    );
+                  }}
                 />
               </label>
               <span className="muted">段落クリックでメイン画面を該当行へ移動</span>
@@ -254,7 +281,7 @@ export function DetachedWindowApp() {
               ) : effectiveRefId ? (
                 <div className="floating-reference-empty">
                   <p className="muted">
-                    メイン画面で一度開くか「メイン側へ読み込み要求」を押すと表示されます。
+                    メイン画面で一度開くか「読み込みを要求」を押すと表示されます。
                   </p>
                   <button
                     type="button"
@@ -303,6 +330,7 @@ export function DetachedWindowApp() {
             <div className="detached-toolbar">
               <input
                 type="search"
+                aria-label="アウトラインを検索"
                 value={query}
                 placeholder="シーン名・メモを絞り込む…"
                 onChange={(e) => setQuery(e.target.value)}
@@ -321,7 +349,9 @@ export function DetachedWindowApp() {
                       .catch(() => {})
                   }
                 >
-                  <span className="floating-outline-kind">{n.kind}</span>
+                  <span className="floating-outline-kind">
+                    {OUTLINE_KIND_LABELS[n.kind] || n.kind}
+                  </span>
                   <span className="floating-outline-title">{n.title}</span>
                   {n.status && (
                     <span className="floating-outline-status">{n.status}</span>

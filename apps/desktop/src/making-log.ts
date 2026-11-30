@@ -227,6 +227,8 @@ export function areaForNodeKind(kind?: string): MakingViewArea {
   switch (kind) {
     case "character":
       return "character";
+    case "world":
+    case "term":
     case "worldbuilding":
       return "worldbuilding";
     case "reference":
@@ -751,7 +753,7 @@ export function buildReplayIndex(
     activeDocKind: "scene",
     activeArea: "manuscript",
     activeTabLabel: MAKING_AREA_LABELS.manuscript,
-    activeMode: "通常IDE",
+    activeMode: "通常モード",
     docs: {},
     recentPlotActions: [],
   };
