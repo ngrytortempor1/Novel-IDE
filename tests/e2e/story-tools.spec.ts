@@ -653,3 +653,79 @@ test("マトリクス使用中の無効化を拒否し、閉じた後は構成�
     await f.close();
   }
 });
+
+test("短編目標はEnter・Tabで整数を確定し、再読込後も保持する", async () => {
+  const f = await fixture();
+  try {
+    const { page } = f;
+    await page.getByRole("button", { name: "短編モード", exact: true }).click();
+    const target = page.locator(".short-story-target-btn");
+    const input = page.getByLabel("短編目標文字数");
+    await target.click();
+    await expect(input).toHaveValue("8000");
+    await input.press("Enter");
+    await expect(target).toBeFocused();
+
+    await target.click();
+    await input.fill("12000");
+    await input.press("Enter");
+    await expect(target).toContainText(/12,?000/);
+    await target.click();
+    await expect(input).toHaveValue("12000");
+    await input.fill("12345");
+    await input.press("Tab");
+    await expect(target).toContainText(/12,?345/);
+    await expect
+      .poll(async () => (await f.call("settings.get")).shortStoryTargetChars)
+      .toBe(12345);
+
+    await page.reload();
+    await target.click();
+    await expect(input).toHaveValue("12345");
+    expect(f.errors).toEqual([]);
+  } finally {
+    await f.close();
+  }
+});
+
+test("短編目標はIME変換中のキーを無視し、取り消しや無効な入力で上書きしない", async () => {
+  const f = await fixture();
+  try {
+    const { page } = f;
+    await page.getByRole("button", { name: "短編モード", exact: true }).click();
+    const target = page.locator(".short-story-target-btn");
+    const input = page.getByLabel("短編目標文字数");
+    await target.click();
+    await input.fill("12345");
+    for (const key of ["Enter", "Escape"]) {
+      await input.dispatchEvent("keydown", { key, isComposing: true });
+      await expect(input).toBeFocused();
+      await expect(input).toHaveValue("12345");
+    }
+    await input.dispatchEvent("keydown", { key: "Enter", keyCode: 229 });
+    await expect(input).toBeFocused();
+    await input.press("Escape");
+    await expect(target).toBeFocused();
+    await expect(target).toContainText(/8,?000/);
+
+    for (const invalid of ["", "199", "200001", "8000.5", "8000.00000001"]) {
+      await target.click();
+      await input.fill(invalid);
+      await input.press("Enter");
+      await expect(input).toBeFocused();
+      await input.blur();
+      await expect(target).toContainText(/8,?000/);
+    }
+    for (const limit of ["200", "200000"]) {
+      await target.click();
+      await input.fill(limit);
+      await page.locator(".short-story-count").click();
+      await target.click();
+      await expect(input).toHaveValue(limit);
+      await input.press("Escape");
+    }
+    expect(f.errors).toEqual([]);
+  } finally {
+    await f.close();
+  }
+});

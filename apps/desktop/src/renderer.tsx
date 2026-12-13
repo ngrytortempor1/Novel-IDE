@@ -594,11 +594,11 @@ function App() {
     [shortStoryMode, setShortStoryMode] = useState(false),
     [shortStoryTargetChars, setShortStoryTargetChars] = useState(8000),
     [shortTargetEditing, setShortTargetEditing] = useState(false),
-    [shortTargetInput, setShortTargetInput] = useState("8000"),
     [makingSessionTick, setMakingSessionTick] = useState(0),
     [dashboardOpen, setDashboardOpen] = useState(false),
     [launchStats, setLaunchStats] = useState<LaunchStats>(() => loadLaunchStats()),
     [welcomeNowMs, setWelcomeNowMs] = useState(() => Date.now());
+  const shortTargetButton = useRef<HTMLButtonElement>(null);
   const launchStatsRef = useRef(launchStats);
   launchStatsRef.current = launchStats;
   const lastLaunchWriteSyncRef = useRef(0);
@@ -1784,7 +1784,6 @@ function App() {
       shortStoryTargetChars: (value: unknown) => {
         if (typeof value === "number" && Number.isFinite(value)) {
           setShortStoryTargetChars(value);
-          setShortTargetInput(String(value));
         }
       },
       sidebarWidth: (value: unknown) =>
@@ -10350,37 +10349,55 @@ function App() {
                     />
                   </div>
                   {shortTargetEditing ? (
-                    <form
-                      className="short-story-target-form"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const parsed = Number(shortTargetInput);
-                        if (Number.isFinite(parsed) && parsed >= 200 && parsed <= 200_000) {
-                          setShortStoryTargetChars(Math.round(parsed));
-                        }
+                    <input
+                      className="short-story-target-input"
+                      type="number"
+                      min={200}
+                      max={200_000}
+                      step={1}
+                      required
+                      aria-label="短編目標文字数"
+                      defaultValue={shortStoryTargetChars}
+                      autoFocus
+                      onInput={({ currentTarget: input }) => {
+                        // Chromium tolerates tiny fractions even with step=1.
+                        const value = input.valueAsNumber;
+                        input.setCustomValidity(
+                          Number.isFinite(value) && !Number.isInteger(value)
+                            ? "目標文字数は整数で入力してください。"
+                            : "",
+                        );
+                      }}
+                      onBlur={({ currentTarget: input }) => {
+                        if (input.validity.valid)
+                          setShortStoryTargetChars(input.valueAsNumber);
                         setShortTargetEditing(false);
                       }}
-                    >
-                      <input
-                        type="number"
-                        min={200}
-                        max={200000}
-                        step={500}
-                        aria-label="短編目標文字数"
-                        value={shortTargetInput}
-                        onChange={(e) => setShortTargetInput(e.target.value)}
-                        onBlur={() => setShortTargetEditing(false)}
-                        autoFocus
-                      />
-                    </form>
+                      onKeyDown={(e) => {
+                        if (
+                          e.defaultPrevented ||
+                          e.nativeEvent.isComposing ||
+                          e.nativeEvent.keyCode === 229 ||
+                          (e.key !== "Enter" && e.key !== "Escape")
+                        )
+                          return;
+                        e.preventDefault();
+                        const input = e.currentTarget;
+                        if (e.key === "Escape") input.value = input.defaultValue;
+                        else if (!input.reportValidity()) return;
+                        input.blur();
+                        requestAnimationFrame(() => {
+                          if (document.activeElement === document.body)
+                            shortTargetButton.current?.focus();
+                        });
+                      }}
+                    />
                   ) : (
                     <button
+                      ref={shortTargetButton}
                       className="short-story-target-btn"
                       title="クリックして目標文字数を変更"
-                      onClick={() => {
-                        setShortTargetInput(String(shortStoryTargetChars));
-                        setShortTargetEditing(true);
-                      }}
+                      onClick={() => setShortTargetEditing(true)}
                     >
                       目標 {characterCount.toLocaleString()} /{" "}
                       {shortStoryTargetChars.toLocaleString()} 字
