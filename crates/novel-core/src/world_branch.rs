@@ -987,7 +987,7 @@ mod tests {
     fn plan_auto_include_lineage_and_diff_work_together() {
         let dir = TempDir::new().unwrap();
         let ws = Workspace::new(dir.path()).unwrap();
-        let proj = ws.create("本編".into()).unwrap();
+        let proj = ws.create("本編").unwrap();
         let pid = text(&proj, "id").unwrap();
         let ch = ws
             .add_node(&json!({"project_id": pid, "kind": "chapter", "title": "第一章", "content": ""}))
